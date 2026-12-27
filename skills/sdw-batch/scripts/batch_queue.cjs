@@ -374,6 +374,7 @@ function createManifest({ specs, options, config }) {
       turboBatch: config.turboBatchPresent ? config.turboBatch : 'off',
       turboBatchPresent: Boolean(config.turboBatchPresent),
       turboCli: Boolean(options.turbo),
+      loop: Boolean(options.loop),
       acLimit: snapshotLimits.acLimit,
       targetFileLimit: snapshotLimits.targetFileLimit
     },
@@ -539,6 +540,247 @@ function appendFollowUpQueueEntry(manifest, item, candidate, created, config) {
   manifest.queue.push(entry);
   manifest.total = manifest.queue.length;
   return entry;
+}
+
+// Spec 00432: --loop queue replenishment. At each iteration boundary after
+// an item completes (and the integration branch is synchronized), query the
+// configured SCM provider for open issues, import/validate/sync/commit each
+// new one on the integration branch, and append it to manifest.queue. The
+// seam (options._loopDeps) mirrors _invoke/_retroDeps: production defaults
+// shell out to gh/az, sdw-spec import, and validate_spec.cjs --mode=authoring.
+function canonicalLoopProvider(name) {
+  const norm = String(name || '').trim().toLowerCase();
+  if (norm === 'github' || norm === 'gh') return 'github';
+  if (norm === 'ado' || norm === 'azure-devops' || norm === 'azure_devops' || norm === 'az') return 'azure-devops';
+  return norm === '' || norm === 'none' ? null : norm;
+}
+
+function normalizeLoopIssue(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const idRaw = raw.id ?? raw.number ?? raw.sourceIssue;
+  if (idRaw === null || idRaw === undefined || !/^\d+$/.test(String(idRaw).trim())) return null;
+  return {
+    id: String(idRaw).trim(),
+    numericId: Number(String(idRaw).trim()),
+    title: raw.title || '',
+    url: raw.url || ''
+  };
+}
+
+function addFrontmatterIssueKeys(set, fields) {
+  if (!fields || typeof fields !== 'object') return;
+  const provider = canonicalLoopProvider(fields.source || fields.provider || fields.sourceProvider);
+  if (!provider) return;
+  for (const value of [fields.sourceIssue, fields.id]) {
+    if (value === null || value === undefined || String(value).trim() === '') continue;
+    const text = String(value).trim();
+    set.add(`${provider}:${/^\d+$/.test(text) ? Number(text) : text}`);
+  }
+}
+
+function knownLoopIssueKeys(config, manifest) {
+  const known = new Set();
+  try {
+    if (config.specsDir && fs.existsSync(config.specsDir)) {
+      for (const name of fs.readdirSync(config.specsDir)) {
+        if (!name.endsWith('.md') || name === 'index.specs.md') continue;
+        try {
+          addFrontmatterIssueKeys(known, parseFrontmatterFields(fs.readFileSync(path.join(config.specsDir, name), 'utf8')));
+        } catch (e) {}
+      }
+    }
+  } catch (e) {}
+  for (const item of (manifest && manifest.queue) || []) {
+    if (!item) continue;
+    addFrontmatterIssueKeys(known, readSpecFrontmatterAt(config.root, item.spec));
+    addFrontmatterIssueKeys(known, item.origin);
+    addFrontmatterIssueKeys(known, {
+      source: item.sourceProvider || item.provider,
+      sourceIssue: item.sourceIssue,
+      id: item.sourceIssue ? null : item.id
+    });
+  }
+  return known;
+}
+
+function defaultListOpenIssues({ config, provider }) {
+  if (provider === 'github') {
+    const result = spawnSync('gh', ['issue', 'list', '--state', 'open', '--json', 'number,title,url', '--limit', '100'], { cwd: config.root, encoding: 'utf8' });
+    if (result.error) throw new Error(`gh is unavailable: ${result.error.message}`);
+    if (result.status !== 0) throw new Error(String(result.stderr || '').trim() || String(result.stdout || '').trim() || `gh issue list exited with code ${result.status}`);
+    const parsed = JSON.parse(String(result.stdout || '[]').trim() || '[]');
+    if (!Array.isArray(parsed)) throw new Error('gh issue list did not return a JSON array');
+    return parsed;
+  }
+  if (provider === 'azure-devops') {
+    const wiql = "SELECT [System.Id], [System.Title], [System.State] FROM WorkItems WHERE [System.State] <> 'Closed' ORDER BY [System.Id] ASC";
+    const result = spawnSync('az', ['boards', 'query', '--wiql', wiql, '--output', 'json'], { cwd: config.root, encoding: 'utf8' });
+    if (result.error) throw new Error(`az is unavailable: ${result.error.message}`);
+    if (result.status !== 0) throw new Error(String(result.stderr || '').trim() || String(result.stdout || '').trim() || `az boards query exited with code ${result.status}`);
+    const parsed = JSON.parse(String(result.stdout || '[]').trim() || '[]');
+    if (!Array.isArray(parsed)) throw new Error('az boards query did not return a JSON array');
+    return parsed;
+  }
+  throw new Error(`unsupported scmProvider "${config.scmProvider || 'none'}"`);
+}
+
+function defaultImportLoopIssue({ config, provider, issue }) {
+  const result = spawnSync(process.execPath, [
+    specScript(),
+    'import',
+    '--provider', provider,
+    '--id', String(issue.id),
+    '--root', config.root,
+    '--json'
+  ], { cwd: config.root, encoding: 'utf8' });
+  if (result.error) throw result.error;
+  let payload = null;
+  try {
+    payload = String(result.stdout || '').trim() ? JSON.parse(String(result.stdout).trim()) : null;
+  } catch (e) {
+    payload = null;
+  }
+  if (result.status !== 0 || !payload || payload.status === 'error') {
+    const detail = (payload && payload.error) || String(result.stderr || '').trim();
+    throw new Error(detail || `sdw-spec import exited with code ${result.status}`);
+  }
+  if (typeof payload.filePath !== 'string' || !payload.filePath.trim()) {
+    throw new Error('sdw-spec import did not return the imported specification path');
+  }
+  return payload;
+}
+
+function defaultValidateLoopSpec({ config, filePath }) {
+  const script = path.resolve(__dirname, '..', '..', 'sdw-spec', 'scripts', 'validate_spec.cjs');
+  const abs = path.isAbsolute(filePath) ? filePath : path.resolve(config.root, filePath);
+  const result = spawnSync(process.execPath, [script, '--mode=authoring', abs], { cwd: config.root, encoding: 'utf8' });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(String(result.stderr || '').trim() || String(result.stdout || '').trim() || `validate_spec.cjs exited with code ${result.status}`);
+  }
+  return { ok: true };
+}
+
+// INV2: imported specs are committed only on the synchronized integration
+// branch between runs, never on a dirty feature branch. A non-git workspace
+// has nothing to commit to and is skipped.
+function defaultCommitLoopImport({ config, filePath }) {
+  if (!runGit(config, ['rev-parse', '--git-dir']).ok) return { committed: false, skipped: true };
+  const branching = config.branching || {};
+  const integrationBranch = branching.integrationBranch || branching.workBranch || 'develop';
+  const currentBranch = runGit(config, ['branch', '--show-current']).stdout;
+  if (currentBranch !== integrationBranch) {
+    throw new Error(`cannot commit imported spec on branch "${currentBranch || '(detached)' }"; expected the integration branch "${integrationBranch}"`);
+  }
+  const rel = normalizePath(path.relative(config.root, path.isAbsolute(filePath) ? filePath : path.resolve(config.root, filePath)));
+  const stagedPaths = [rel];
+  const indexFile = path.join(config.specsDir, 'index.specs.md');
+  if (fs.existsSync(indexFile)) stagedPaths.push(normalizePath(path.relative(config.root, indexFile)));
+  const added = runGit(config, ['add', '--', ...stagedPaths]);
+  if (!added.ok) throw new Error(added.stderr || added.stdout || 'git add failed for imported spec');
+  const staged = runGit(config, ['diff', '--cached', '--name-only']);
+  if (!staged.stdout) return { committed: false, skipped: true };
+  const committed = runGit(config, ['commit', '-m', 'chore: import open SCM issue(s) for sdw-batch --loop']);
+  if (!committed.ok) throw new Error(committed.stderr || committed.stdout || 'git commit failed for imported spec');
+  return { committed: true };
+}
+
+function discoverAndEnqueueOpenIssues({ config, manifest, options, deps } = {}) {
+  const loopDeps = deps || (options && options._loopDeps) || {};
+  const loopActive = Boolean((manifest && manifest.policy && manifest.policy.loop === true) || (options && options.loop === true));
+  if (!loopActive) return { enqueued: 0, discovered: 0, skipped: 0, specs: [] };
+  if (!config || !config.root) throw new Error('--loop requires a resolved batch config');
+  if (!manifest || !Array.isArray(manifest.queue)) throw new Error('--loop requires a batch manifest with a queue');
+  const provider = canonicalLoopProvider(config.scmProvider);
+  if (!provider || (provider !== 'github' && provider !== 'azure-devops')) {
+    throw new Error(`--loop requires a configured scmProvider ("github" or "azure-devops"); scmProvider is "${config.scmProvider || 'none'}". Refusing to silently drop --loop.`);
+  }
+  const listOpenIssues = typeof loopDeps.listOpenIssues === 'function' ? loopDeps.listOpenIssues : defaultListOpenIssues;
+  let rawIssues;
+  try {
+    rawIssues = listOpenIssues({ config, manifest, provider });
+  } catch (err) {
+    throw new Error(`--loop: failed to query open issues from scmProvider "${provider}": ${err && err.message ? err.message : String(err)}`);
+  }
+  if (!Array.isArray(rawIssues)) {
+    throw new Error(`--loop: failed to query open issues from scmProvider "${provider}": listOpenIssues did not return an array`);
+  }
+  const issues = rawIssues.map(normalizeLoopIssue).filter(Boolean).sort((a, b) => a.numericId - b.numericId);
+  const known = knownLoopIssueKeys(config, manifest);
+  const importIssue = typeof loopDeps.importIssue === 'function' ? loopDeps.importIssue : defaultImportLoopIssue;
+  const validateSpec = typeof loopDeps.validateSpec === 'function' ? loopDeps.validateSpec : defaultValidateLoopSpec;
+  const commitImportedSpecs = typeof loopDeps.commitImportedSpecs === 'function' ? loopDeps.commitImportedSpecs : defaultCommitLoopImport;
+  const enqueuedSpecs = [];
+  let skipped = 0;
+  for (const issue of issues) {
+    const key = `${provider}:${issue.numericId}`;
+    if (known.has(key)) {
+      skipped += 1;
+      continue;
+    }
+    let imported;
+    try {
+      imported = importIssue({ config, manifest, provider, issue });
+    } catch (err) {
+      throw new Error(`--loop: failed to import open issue #${issue.id} via sdw-spec import: ${err && err.message ? err.message : String(err)}`);
+    }
+    const filePath = imported && (imported.filePath || imported.file);
+    if (typeof filePath !== 'string' || !filePath.trim()) {
+      throw new Error(`--loop: sdw-spec import for issue #${issue.id} did not return the imported specification path`);
+    }
+    const absolute = path.isAbsolute(filePath) ? filePath : path.resolve(config.root, filePath);
+    let validation;
+    try {
+      validation = validateSpec({ config, manifest, provider, issue, imported, filePath: absolute, specPath: normalizePath(path.relative(config.root, absolute)) });
+    } catch (err) {
+      throw new Error(`--loop: imported spec for issue #${issue.id} failed authoring validation (validate_spec.cjs --mode=authoring): ${err && err.message ? err.message : String(err)}`);
+    }
+    if (validation === false || (validation && validation.ok === false)) {
+      const detail = (validation && validation.error) || 'validate_spec.cjs --mode=authoring rejected the imported spec';
+      throw new Error(`--loop: imported spec for issue #${issue.id} failed authoring validation (validate_spec.cjs --mode=authoring): ${detail}`);
+    }
+    if (typeof loopDeps.syncIndex === 'function') {
+      loopDeps.syncIndex({ config, manifest, provider, issue, imported });
+    } else {
+      triggerSpecSync(config);
+    }
+    try {
+      commitImportedSpecs({ config, manifest, provider, issue, imported, filePath: absolute, specPath: normalizePath(path.relative(config.root, absolute)) });
+    } catch (err) {
+      throw new Error(`--loop: failed to commit imported spec for issue #${issue.id} to the integration branch: ${err && err.message ? err.message : String(err)}`);
+    }
+    const nextIndex = manifest.queue.reduce(
+      (max, entry) => (Number.isInteger(entry.index) && entry.index > max ? entry.index : max),
+      -1
+    ) + 1;
+    const entry = {
+      index: nextIndex,
+      spec: normalizePath(path.relative(config.root, absolute)),
+      slug: imported.slug || inferSlug(absolute),
+      status: 'pending',
+      skipReason: null,
+      runId: null,
+      deliveryCommit: null,
+      branch: null,
+      durationMs: null,
+      startedAt: null,
+      endedAt: null,
+      error: null,
+      sourceIssue: issue.id,
+      sourceProvider: provider,
+      origin: {
+        sourceIssue: issue.id,
+        provider,
+        url: issue.url || null
+      }
+    };
+    manifest.queue.push(entry);
+    manifest.total = manifest.queue.length;
+    known.add(key);
+    enqueuedSpecs.push(entry.spec);
+    saveManifest(config, manifest);
+  }
+  return { enqueued: enqueuedSpecs.length, discovered: issues.length, skipped, specs: enqueuedSpecs };
 }
 
 function followUpReportPath(config, manifest) {
@@ -1376,6 +1618,32 @@ function finishFailure(manifest, config, item, exitCode, message, options, conti
 
 function executeQueue(manifest, config, options) {
   let anyFailed = false;
+  if (!manifest.policy || typeof manifest.policy !== 'object') manifest.policy = {};
+  if (options && options.loop === true && manifest.policy.loop !== true) {
+    manifest.policy.loop = true;
+    saveManifest(config, manifest);
+  }
+  const loopEnabled = () => Boolean(options && options.loop === true) || manifest.policy.loop === true;
+  let loopBoundaryPending = false;
+  const runLoopDiscovery = () => {
+    try {
+      const found = discoverAndEnqueueOpenIssues({ config, manifest, options, deps: options && options._loopDeps });
+      if (found.enqueued > 0) {
+        say(options, `[sdw-batch] --loop discovered ${found.enqueued} new open issue specification(s); appended to the queue.`);
+      }
+      return { error: null, enqueued: found.enqueued };
+    } catch (err) {
+      return { error: err };
+    }
+  };
+  const failLoopDiscovery = err => {
+    manifest.status = 'paused';
+    manifest.loopError = err && err.message ? err.message : String(err);
+    saveManifest(config, manifest);
+    console.error(`\n[sdw-batch] --loop halted: ${manifest.loopError}`);
+    printSummary(manifest, options || {});
+    return 1;
+  };
   const continueOnError = options.continueOnError !== undefined
     ? Boolean(options.continueOnError)
     : Boolean(manifest.policy.continueOnError);
@@ -1385,8 +1653,14 @@ function executeQueue(manifest, config, options) {
   const implemented = implementedStatuses(config);
 
   for (let i = manifest.currentIndex; i < manifest.queue.length; i += 1) {
+    if (loopBoundaryPending) {
+      loopBoundaryPending = false;
+      const boundary = runLoopDiscovery();
+      if (boundary.error) return failLoopDiscovery(boundary.error);
+    }
     const item = manifest.queue[i];
     if (item.status === 'completed') {
+      loopBoundaryPending = true;
       say(options, `[sdw-batch] Skipping completed specification [${item.index + 1}/${manifest.total}]: ${item.slug}`);
       continue;
     }
@@ -1420,6 +1694,7 @@ function executeQueue(manifest, config, options) {
         saveManifest(config, manifest);
         if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
         if (syncIndex) triggerSpecSync(config);
+        loopBoundaryPending = true;
         continue;
       }
       if (!recon.merged) {
@@ -1491,6 +1766,7 @@ function executeQueue(manifest, config, options) {
       saveManifest(config, manifest);
       if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
       if (syncIndex) triggerSpecSync(config);
+      loopBoundaryPending = true;
       continue;
     }
     // Re-check the registry per item so a spec completed since the manifest was
@@ -1518,6 +1794,7 @@ function executeQueue(manifest, config, options) {
         saveManifest(config, manifest);
         say(options, `[sdw-batch] Skipping already-implemented specification [${item.index + 1}/${manifest.total}]: ${item.slug} (${item.skipReason})`);
         if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
+        loopBoundaryPending = true;
         continue;
       }
       item.skipReason = null;
@@ -1745,6 +2022,7 @@ function executeQueue(manifest, config, options) {
       saveManifest(config, manifest);
       if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
       if (syncIndex) triggerSpecSync(config);
+      loopBoundaryPending = true;
     } else if (exitCode === ALREADY_IMPLEMENTED_EXIT) {
       const delivering = findDeliveringSpec(config, item);
       item.status = 'already_implemented';
@@ -1755,6 +2033,7 @@ function executeQueue(manifest, config, options) {
       saveManifest(config, manifest);
       say(options, `[sdw-batch] Skipping already-implemented specification [${item.index + 1}/${manifest.total}]: ${item.slug} (${item.skipReason})`);
       if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);
+      loopBoundaryPending = true;
     } else if (PAUSE_STATUS[exitCode]) {
       item.status = PAUSE_STATUS[exitCode];
       item.error = null;
@@ -1768,6 +2047,20 @@ function executeQueue(manifest, config, options) {
       anyFailed = true;
       const halt = finishFailure(manifest, config, item, exitCode, failureMessage, options, continueOnError);
       if (halt !== null) return halt;
+    }
+  }
+
+  // Final iteration boundary (spec 00432 AC5): when the queue is drained and
+  // --loop is active, discover once more; newly enqueued specs run in a
+  // recursive pass, and zero new issues leaves the terminal completed path.
+  if (loopEnabled()) {
+    const beforeLength = manifest.queue.length;
+    const boundary = runLoopDiscovery();
+    if (boundary.error) return failLoopDiscovery(boundary.error);
+    if (boundary.enqueued > 0) {
+      manifest.currentIndex = beforeLength;
+      saveManifest(config, manifest);
+      return executeQueue(manifest, config, options);
     }
   }
 
@@ -1834,7 +2127,7 @@ function runBatch(specs, options = {}) {
   }
   const manifest = createManifest({ specs: validation.resolved, options, config });
   say(options, `[sdw-batch] Initialized "${manifest.batchId}" with ${manifest.total} specification(s).`);
-  say(options, `Policy: continueOnError=${manifest.policy.continueOnError}, syncIndex=${manifest.policy.syncIndex}, turboBatch=${manifest.policy.turboBatch}${manifest.policy.turboCli ? ' (CLI --turbo overrides)' : ''}`);
+  say(options, `Policy: continueOnError=${manifest.policy.continueOnError}, syncIndex=${manifest.policy.syncIndex}, loop=${manifest.policy.loop}, turboBatch=${manifest.policy.turboBatch}${manifest.policy.turboCli ? ' (CLI --turbo overrides)' : ''}`);
   renderQueueTable(manifest, options);
   return executeQueue(manifest, config, options);
 }
@@ -1853,6 +2146,10 @@ function resumeBatch(batchId, options = {}) {
     return ok ? 0 : 1;
   }
   manifest.status = 'in_progress';
+  // Spec 00432 AC2: --loop on resume enables it; omitting it preserves the
+  // manifest value (including legacy manifests without policy.loop).
+  if (!manifest.policy || typeof manifest.policy !== 'object') manifest.policy = {};
+  if (options.loop === true) manifest.policy.loop = true;
   saveManifest(config, manifest);
   const recovered = recoverFollowUps(manifest, config, options, options._retroDeps);
   if (recovered > 0) {
@@ -2129,5 +2426,6 @@ module.exports = {
   ALREADY_IMPLEMENTED_EXIT,
   countSpecAcceptanceCriteria,
   countNamedExistingTargetFiles,
-  resolveBatchTurboDecision
+  resolveBatchTurboDecision,
+  discoverAndEnqueueOpenIssues
 };

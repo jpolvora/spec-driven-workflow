@@ -200,4 +200,5 @@ outcomes.
 | 00143 | fix(sdw-batch, sdw-run): re-delegating a failed turbo run re-enters full DAG/judge path while mode stays locked turbo |
 | 00146 | feat(sdw-batch): status auto-shows a queue table with batch state (or clear no-batch/paused messaging) |
 | 00163 | feat(sdw-batch): queue table shows start/end/elapsed timing per item and whole queue |
+| 00432 | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue |
 <!-- /sdw-constitution:managed -->
