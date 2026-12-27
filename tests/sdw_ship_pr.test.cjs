@@ -3793,6 +3793,49 @@ test('00385 AC6: buildPrBody redacts raw secrets, emails, and home paths from ge
   );
 });
 
+// Spec 00427: a generated body for a run carries the datasheet between the
+// delivery summary slot and Commits, and the datasheet renders only
+// allowlisted config values.
+test('00427 AC1/AC5: buildPrBody with a run renders the datasheet before Commits without leaking non-allowlisted config', () => {
+  const body = sdwShipPr.buildPrBody({
+    projectRoot: process.cwd(),
+    specSlug: '00427-run-datasheet',
+    head: 'feature/datasheet',
+    base: 'master',
+    commits: [{ hash: 'a1b2c3d4e5f6', short: 'a1b2c3d', subject: 'feat(datasheet): add section', author: 'SDW Tester', date: '2026-01-01' }],
+    files: ['skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs'],
+    config: {
+      scmProvider: 'github',
+      scoreMin: 9,
+      activeProfile: 'opencode',
+      harness: { adapter: 'opencode' },
+      judgeCommand: 'SENTINEL_JUDGE_CMD',
+      apiKey: 'SENTINEL_API_KEY'
+    },
+    runId: 'run-00427-test',
+    runState: {
+      runId: 'run-00427-test',
+      specSlug: '00427-run-datasheet',
+      specPath: '.sdw/specs/00427-run-datasheet.md',
+      mode: 'full',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:01:00.000Z',
+      steps: { 4: { name: 'implementation', status: 'completed', startedAt: '2026-01-01T00:00:10.000Z', completedAt: '2026-01-01T00:00:40.000Z' } }
+    }
+  });
+  const start = body.indexOf('## Run datasheet');
+  const end = body.indexOf('## Commits');
+  assert.ok(start >= 0 && end > start, 'datasheet renders before the commits section');
+  const section = body.slice(start, end);
+  assert.match(section, /Run id: run-00427-test/, 'datasheet names the run');
+  assert.match(section, /Total duration: 1m 0s/, 'datasheet reports total duration');
+  assert.match(section, /Step 4 \(implementation\): completed; duration: 30s/, 'datasheet reports step timing');
+  assert.match(section, /- implement:/, 'datasheet reports resolved roles');
+  assert.ok(!section.includes('SENTINEL_JUDGE_CMD'), 'datasheet omits custom command text');
+  assert.ok(!section.includes('SENTINEL_API_KEY'), 'datasheet omits secrets');
+  assert.match(body, /## Verification/, 'existing sections are preserved');
+});
+
 // ---------------------------------------------------------------------------
 // Spec 00407 AC1 (ship surface): the review-fix verification uses product
 // affected-test selection, which must exclude tests/conformance/**. When the

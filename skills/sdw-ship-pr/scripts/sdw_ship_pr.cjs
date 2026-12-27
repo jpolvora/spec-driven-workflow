@@ -601,7 +601,275 @@ function readRunTurboFlag(projectRoot, runId, specSlug, config) {
   }
 }
 
-function buildPrBody({ explicit, projectRoot, specSlug, specTitle, head, base, commits, files, config, issueLink, turbo }) {
+// Spec 00427: technical run datasheet. Informative only: rendered from run
+// state, batch manifests, and an explicit config allowlist, fail-open with
+// `n/a` when optional data is missing, and never consulted by any gate.
+const DATASHEET_STEP_NAMES = {
+  1: 'derivation', 2: 'refinement', 3: 'dag_generation', 4: 'implementation',
+  5: 'scoring', 6: 'delivery_commit', 7: 'code_review', 8: 'pr_preparation'
+};
+const DATASHEET_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+const DATASHEET_CONFIG_KEYS = [
+  'activeProfile', 'enableTestingFeatures', 'enableMultiAgent', 'scoreMin',
+  'automation.autoShip', 'automation.autoMerge', 'pushDelivery', 'securityChecksEnabled',
+  'useWorktrees', 'enableParallelDAG', 'parallelDagMinAcs', 'turboBatch',
+  'turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles', 'strictMode', 'autoResolveGaps',
+  'prePrDiscovery', 'runAllTests', 'requiredBuild', 'implementation.mode',
+  'verification.testScope', 'dag.maxUnits', 'dag.maxAcsPerUnit', 'dag.maxFilesPerUnit',
+  'scmProvider', 'scmCodeReviewEnabled', 'constitution.enabled', 'changelogEnabled',
+  'harness.adapter'
+];
+
+function datasheetText(value, maxLength = 120) {
+  if (value === null || value === undefined) return null;
+  const text = String(value).replace(/\s+/g, ' ').replace(/\|/g, '/').replace(/`/g, '').trim();
+  if (!text) return null;
+  if (/[@]/.test(text) || /:\/\//.test(text) || /\/(home|Users)\//i.test(text)
+    || /[A-Za-z]:\\/.test(text) || /secret|password|passwd|credential|api[-_]?key|access[-_]?token|bearer\s/i.test(text)) return null;
+  return text.length > maxLength ? text.slice(0, maxLength).trimEnd() : text;
+}
+
+function datasheetToken(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  if (typeof value !== 'string') return null;
+  const text = datasheetText(value, 200);
+  if (!text || /\s/.test(text)) return null;
+  return /^[A-Za-z0-9][A-Za-z0-9._\-/#:+]*$/.test(text) ? text : null;
+}
+
+function datasheetConfigValue(config, dotted) {
+  let current = config;
+  for (const part of dotted.split('.')) {
+    if (!current || typeof current !== 'object') return undefined;
+    current = current[part];
+  }
+  return current;
+}
+
+function datasheetTime(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function formatDatasheetDuration(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return 'n/a';
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  if (ms < 60000) return `${(ms / 1000).toFixed(1).replace(/\.0$/, '')}s`;
+  return `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`;
+}
+
+function datasheetStep(state, step) {
+  if (!state || typeof state !== 'object') return null;
+  const steps = state.steps;
+  if (Array.isArray(steps)) {
+    return steps.find((s) => s && (s.step === step || s.number === step)) || steps[step - 1] || null;
+  }
+  if (steps && typeof steps === 'object') return steps[step] || steps[String(step)] || null;
+  return null;
+}
+
+function datasheetStepSkipReason(step) {
+  if (!step || typeof step !== 'object') return null;
+  const output = step.output && typeof step.output === 'object' ? step.output : {};
+  for (const candidate of [step.skipReason, step.reason, output.skipReason, output.reason]) {
+    const text = datasheetText(candidate, 80);
+    if (text) return text;
+  }
+  return null;
+}
+
+function findDatasheetBatchOrigin(projectRoot, config, runId) {
+  if (!projectRoot || !runId) return null;
+  try {
+    const stateDir = resolveStateDir(projectRoot, config || {});
+    if (!fs.existsSync(stateDir)) return null;
+    const files = fs.readdirSync(stateDir)
+      .filter((name) => /^batch-.*\.json$/.test(name))
+      .sort();
+    for (const name of files) {
+      let manifest;
+      try { manifest = JSON.parse(fs.readFileSync(path.join(stateDir, name), 'utf8')); } catch (e) { continue; }
+      if (!manifest || typeof manifest !== 'object') continue;
+      const queue = Array.isArray(manifest.queue) ? manifest.queue
+        : (Array.isArray(manifest.items) ? manifest.items : []);
+      const foundIndex = queue.findIndex((item) => item && (item.runId === runId || item.stateRunId === runId));
+      if (foundIndex < 0) continue;
+      const item = queue[foundIndex];
+      const position = Number.isInteger(item.index) ? item.index + 1 : foundIndex + 1;
+      const total = queue.length || (Number.isInteger(manifest.total) ? manifest.total : position);
+      const batchId = datasheetToken(manifest.batchId) || datasheetToken(name.replace(/\.json$/, ''));
+      if (!batchId) return null;
+      return `${batchId} item ${position}/${total}`;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function resolveDatasheetRole(config, role) {
+  const cfg = config && typeof config === 'object' ? config : {};
+  let resolved = null;
+  try {
+    if (sdwConfig && typeof sdwConfig.resolveLlmConfig === 'function') {
+      resolved = sdwConfig.resolveLlmConfig(cfg, role);
+    }
+  } catch (e) {}
+  let agent = resolved && datasheetToken(resolved.agent);
+  if (!agent) {
+    const profileName = datasheetToken(cfg.activeProfile);
+    const profileRole = profileName && cfg.profiles && typeof cfg.profiles === 'object'
+      ? cfg.profiles[profileName] && cfg.profiles[profileName][role]
+      : null;
+    const llmRole = cfg.llmConfig && typeof cfg.llmConfig === 'object' ? cfg.llmConfig[role] : null;
+    agent = datasheetToken(llmRole && typeof llmRole === 'object' ? llmRole.agent : null)
+      || datasheetToken(profileRole && typeof profileRole === 'object' ? profileRole.agent : null);
+  }
+  return {
+    agent: agent || 'n/a',
+    model: datasheetToken(resolved && resolved.model) || 'n/a',
+    effort: datasheetToken(resolved && resolved.effort) || 'n/a'
+  };
+}
+
+function buildRunDatasheetLines({ projectRoot, specSlug, runId, config, turbo, state: injectedState } = {}) {
+  const cfg = config && typeof config === 'object' ? config : {};
+  let runState = injectedState && typeof injectedState === 'object' ? injectedState : null;
+  if (!runState && runId && projectRoot) {
+    try {
+      const stateFile = locateStateFile(projectRoot, runId, specSlug, cfg);
+      if (stateFile) runState = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+    } catch (e) { runState = null; }
+  }
+  const effectiveRunId = datasheetToken(runId) || datasheetToken(runState && runState.runId);
+  if (!effectiveRunId && !runState) return [];
+  const effectiveSpecSlug = datasheetToken(specSlug) || datasheetToken(runState && runState.specSlug);
+  let specFile = 'n/a';
+  const specPathBase = runState && typeof runState.specPath === 'string'
+    ? datasheetToken(path.basename(runState.specPath.replace(/\\/g, '/')))
+    : null;
+  if (specPathBase && specPathBase.endsWith('.md')) specFile = specPathBase;
+  else if (effectiveSpecSlug) specFile = `${effectiveSpecSlug}.md`;
+
+  const createdMs = datasheetTime(runState && runState.createdAt);
+  const updatedMs = datasheetTime(runState && runState.updatedAt);
+  let totalMs = (createdMs !== null && updatedMs !== null && updatedMs >= createdMs) ? updatedMs - createdMs : null;
+  if (totalMs === null && runState) {
+    const stamps = [];
+    for (let n = 1; n <= 8; n++) {
+      const step = datasheetStep(runState, n);
+      for (const value of [step && step.startedAt, step && step.completedAt]) {
+        const parsed = datasheetTime(value);
+        if (parsed !== null) stamps.push(parsed);
+      }
+    }
+    if (stamps.length >= 2) totalMs = Math.max(...stamps) - Math.min(...stamps);
+  }
+
+  const step3 = datasheetStep(runState, 3);
+  const guardrail = step3 && step3.output && typeof step3.output === 'object'
+    ? datasheetText(step3.output.guardrail, 40) : null;
+  const modeRaw = runState && typeof runState.mode === 'string' ? runState.mode.trim().toLowerCase() : null;
+  const isTurbo = modeRaw === 'turbo' || turbo === true || (runState && isTurboRunState(runState));
+  const modeDetails = [];
+  if (runState) {
+    if (runState.turboForced === true) modeDetails.push('forced');
+    if (runState.turboAuto === true) modeDetails.push('auto');
+    const fallback = datasheetText(runState.turboFallback, 60);
+    if (fallback) modeDetails.push(`fallback: ${fallback}`);
+  }
+  if (guardrail) modeDetails.push(`guardrail: ${guardrail}`);
+
+  const origins = [];
+  const batchOrigin = findDatasheetBatchOrigin(projectRoot, cfg, effectiveRunId);
+  if (batchOrigin) origins.push(batchOrigin);
+  if (runState && (runState.refineMode === true || runState.refineMode === 'second-pass' || runState.secondPass === true)) origins.push('second-pass');
+  const sandbox = runState && runState.sandbox;
+  if (runState && ((sandbox && sandbox !== false && !(typeof sandbox === 'object' && sandbox.enabled === false)) || runState.sandboxEnabled === true)) origins.push('sandbox');
+  if (origins.length === 0) origins.push('standalone sdw-run');
+
+  const tasks = [];
+  if (runState && Array.isArray(runState.dagTasks)) tasks.push(...runState.dagTasks);
+  if (step3 && step3.output && Array.isArray(step3.output.tasks)) tasks.push(...step3.output.tasks);
+  const worktrees = runState && Array.isArray(runState.worktrees) ? runState.worktrees : [];
+  const policyEffective = Boolean(runState && runState.worktreePolicy && runState.worktreePolicy.effective === true);
+  const parallelizable = tasks.some((task) => task && task.parallelizable === true);
+  const execModeRaw = runState && typeof runState.executionMode === 'string' ? runState.executionMode.trim().toLowerCase() : null;
+  let execution;
+  if (execModeRaw === 'parallel' || execModeRaw === 'parallel/worktree' || execModeRaw === 'worktree'
+    || worktrees.length > 0 || (policyEffective && parallelizable)) {
+    execution = worktrees.length > 0 ? `parallel/worktree (${worktrees.length} worktree(s))` : 'parallel/worktree';
+  } else {
+    execution = 'sequential';
+    const skipReason = datasheetText(runState && runState.worktreeSkipReason, 60);
+    if (skipReason) execution += ` (worktree skip reason: ${skipReason})`;
+  }
+
+  const profile = datasheetToken(cfg.activeProfile) || 'n/a';
+  const adapter = datasheetToken(cfg.harness && cfg.harness.adapter) || 'n/a';
+  const lines = [
+    '## Run datasheet',
+    '',
+    `- Spec file: ${specFile}`,
+    `- Spec slug: ${effectiveSpecSlug || 'n/a'}`,
+    `- Run id: ${effectiveRunId || 'n/a'}`,
+    `- Total duration: ${formatDatasheetDuration(totalMs)}`,
+    `- Mode: ${isTurbo ? 'turbo' : 'full'}${modeDetails.length ? ` (${modeDetails.join('; ')})` : ''}`,
+    `- Origin: ${origins.join('; ')}`,
+    `- Execution: ${execution}`,
+    `- Active profile: ${profile}`,
+    `- Harness adapter: ${adapter}`,
+    '',
+    '### Steps'
+  ];
+  for (let n = 1; n <= 8; n++) {
+    const step = datasheetStep(runState, n);
+    const name = datasheetToken(step && step.name) || DATASHEET_STEP_NAMES[n];
+    const status = datasheetText(step && step.status, 40) || 'n/a';
+    const startedMs = datasheetTime(step && step.startedAt);
+    const completedMs = datasheetTime(step && (step.completedAt || step.timestamp));
+    const duration = (startedMs !== null && completedMs !== null && completedMs >= startedMs)
+      ? formatDatasheetDuration(completedMs - startedMs) : 'n/a';
+    const parts = [`Step ${n} (${name}): ${status}`, `duration: ${duration}`];
+    if (datasheetTime(step && step.startedAt) !== null) parts.push(`started: ${datasheetText(step.startedAt, 40)}`);
+    if (datasheetTime(step && (step.completedAt || step.timestamp)) !== null) {
+      parts.push(`completed: ${datasheetText(step.completedAt || step.timestamp, 40)}`);
+    }
+    const skipReason = datasheetStepSkipReason(step);
+    if (skipReason) parts.push(`skip reason: ${skipReason}`);
+    lines.push(`- ${parts.join('; ')}`);
+  }
+  lines.push('', '### Roles');
+  for (const role of DATASHEET_ROLES) {
+    const resolved = resolveDatasheetRole(cfg, role);
+    lines.push(`- ${role}: agent=${resolved.agent}; model=${resolved.model}; effort=${resolved.effort}`);
+  }
+  const configLines = [];
+  for (const key of DATASHEET_CONFIG_KEYS) {
+    const value = datasheetConfigValue(cfg, key);
+    if (value === undefined) continue;
+    let rendered;
+    if (typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) rendered = String(value);
+    else if (typeof value === 'string') rendered = datasheetToken(value) || 'n/a';
+    else continue;
+    configLines.push(`- ${key}: ${rendered}`);
+  }
+  if (configLines.length > 0) lines.push('', '### Config (allowlisted)', ...configLines);
+  return lines;
+}
+
+function stripRunDatasheetSections(text) {
+  const kept = [];
+  let skipping = false;
+  for (const line of String(text || '').split(/\r?\n/)) {
+    if (/^##\s+Run datasheet\s*$/.test(line)) { skipping = true; continue; }
+    if (skipping && /^##\s+/.test(line)) skipping = false;
+    if (!skipping) kept.push(line);
+  }
+  return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function buildPrBody({ explicit, projectRoot, specSlug, specTitle, head, base, commits, files, config, issueLink, turbo, runId, runState }) {
   const closingKeyword = issueLink && issueLink.present ? issueLink.keyword : null;
   // Spec 00080 AC7: an explicit body keeps its content and gains the resolved
   // closing reference, appended once.
@@ -632,6 +900,14 @@ function buildPrBody({ explicit, projectRoot, specSlug, specTitle, head, base, c
     lines.push('## Delivery summary');
     lines.push('');
     lines.push(...deliveryLines);
+  }
+  const datasheetLines = buildRunDatasheetLines({
+    projectRoot, specSlug, runId, config, turbo,
+    state: runState && typeof runState === 'object' ? runState : undefined
+  });
+  if (datasheetLines.length > 0) {
+    lines.push('');
+    lines.push(...datasheetLines);
   }
   lines.push('');
   if (commits.length > 0) {
@@ -2120,6 +2396,7 @@ async function runShipPr(options = {}, customExecutor = null) {
   const body = buildPrBody({
     explicit: options.body, projectRoot, specSlug, specTitle, head, base,
     commits: branchCommits, files: branchFiles, config, issueLink,
+    runId: options.runId,
     turbo: readRunTurboFlag(projectRoot, options.runId, specSlug, config)
   });
 
@@ -3070,7 +3347,7 @@ async function runShipPr(options = {}, customExecutor = null) {
           // separator delimits whole prior bodies.
           const preservedSegments = String(strippedExisting || '')
             .split('\n\n---\n\n')
-            .map((segment) => segment.trim())
+            .map((segment) => stripRunDatasheetSections(segment.trim()).trim())
             .filter((segment) => segment
               && segment !== currentBody.trim()
               && !segment.startsWith('## Summary')
@@ -4501,6 +4778,8 @@ module.exports = {
   appendClosingKeyword,
   buildPrTitle,
   buildPrBody,
+  buildRunDatasheetLines,
+  stripRunDatasheetSections,
   redactSensitiveText,
   resolveRepoVisibility,
   runShipSecurityGate,

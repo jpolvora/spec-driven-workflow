@@ -7,10 +7,9 @@ sourceIssue: 427
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/427
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Add a technical run datasheet section to generated pull-request bodies
 
 **Goal:** Add a read-only `## Run datasheet` section to generated `sdw-ship-pr` pull-request bodies that summarizes the originating workflow run for reviewers: specification file name, timings, executed steps, mode and origin, behavior-driving config keys, and resolved agent/role/harness models.
