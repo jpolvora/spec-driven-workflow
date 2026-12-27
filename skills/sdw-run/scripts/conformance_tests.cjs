@@ -329,6 +329,10 @@ const REGEX_AFTER_KEYWORDS = new Set([
   'new', 'throw', 'yield', 'await', 'else', 'do', 'of'
 ]);
 
+// Spec 00466: a `)` closing one of these headers is followed by a statement,
+// so a `/` there opens a regex literal instead of continuing as division.
+const CONTROL_PAREN_KEYWORDS = new Set(['if', 'for', 'while', 'switch', 'with', 'catch']);
+
 // Spec 00449: scan code only. String literals, template literals, and
 // comments are skipped, regex literals are skipped when the previous token
 // allows one, and a `test` identifier directly after `.` (a property call
@@ -343,6 +347,15 @@ function extractTestCases(content) {
   let prevChar = '';
   let prevWord = '';
   let prevValue = false;
+  // Spec 00466: stack kinds let a statement-position closer (`)` of a control
+  // header, `}` of a block) mark prevValue false so a following `/` opens a
+  // regex literal, while a call/grouping `)` or object `}` keeps prevValue
+  // true so the slash stays division. Flags survive trivia (whitespace and
+  // comments) but are cleared by the next real token.
+  const parenKinds = [];
+  const braceKinds = [];
+  let pendingControlParen = false;
+  let afterArrow = false;
 
   const isIdentStart = (ch) => ch !== undefined && /[A-Za-z_$]/.test(ch);
   const isIdentChar = (ch) => ch !== undefined && /[A-Za-z0-9_$]/.test(ch);
@@ -359,6 +372,8 @@ function extractTestCases(content) {
     prevChar = quote;
     prevValue = true;
     prevWord = '';
+    pendingControlParen = false;
+    afterArrow = false;
   }
 
   function skipTemplate() {
@@ -378,11 +393,15 @@ function extractTestCases(content) {
     prevChar = '`';
     prevValue = true;
     prevWord = '';
+    pendingControlParen = false;
+    afterArrow = false;
   }
 
   function trySkipRegexLiteral() {
-    const allowed = (REGEX_AFTER_KEYWORDS.has(prevWord))
-      || (!prevValue && prevChar !== ')' && prevChar !== ']' && prevChar !== '}');
+    // prevValue encodes the closer role (spec 00466): statement-position
+    // closers set it false, value closers (`]`, call/grouping `)`, object
+    // `}`) keep it true, so a slash after a value stays division.
+    const allowed = (REGEX_AFTER_KEYWORDS.has(prevWord)) || !prevValue;
     if (!allowed) return false;
     let j = i + 1;
     let inClass = false;
@@ -403,12 +422,34 @@ function extractTestCases(content) {
     prevChar = '/';
     prevValue = true;
     prevWord = '';
+    pendingControlParen = false;
+    afterArrow = false;
     return true;
   }
 
+  // Spec 00466: whitespace and comments are both trivia in JS.
+  function skipTrivia(from) {
+    let k = from;
+    while (k < n) {
+      if (/\s/.test(text[k])) { k += 1; continue; }
+      if (text[k] === '/' && text[k + 1] === '/') {
+        k += 2;
+        while (k < n && text[k] !== '\n') k += 1;
+        continue;
+      }
+      if (text[k] === '/' && text[k + 1] === '*') {
+        const end = text.indexOf('*/', k + 2);
+        if (end === -1) return n;
+        k = end + 2;
+        continue;
+      }
+      break;
+    }
+    return k;
+  }
+
   function parseTestName() {
-    let j = i;
-    while (j < n && /\s/.test(text[j])) j += 1;
+    let j = skipTrivia(i);
     const quote = text[j];
     if (quote !== "'" && quote !== '"' && quote !== '`') return null;
     let k = j + 1;
@@ -460,13 +501,18 @@ function extractTestCases(content) {
       if (ch === '`') { skipTemplate(); continue; }
       if (ch === '/' && trySkipRegexLiteral()) continue;
       if (isIdentStart(ch)) {
+        const beforeWordChar = prevChar;
         let j = i + 1;
         while (j < n && isIdentChar(text[j])) j += 1;
         const word = text.slice(i, j);
+        pendingControlParen = CONTROL_PAREN_KEYWORDS.has(word) && beforeWordChar !== '.';
+        afterArrow = false;
         if (word === 'test' && prevChar !== '.') {
-          let k = j;
-          while (k < n && /\s/.test(text[k])) k += 1;
+          const k = skipTrivia(j);
           if (text[k] === '(') {
+            if (!inExpression) parenKinds.push('other');
+            pendingControlParen = false;
+            afterArrow = false;
             index += 1;
             i = k + 1;
             const name = parseTestName();
@@ -484,6 +530,52 @@ function extractTestCases(content) {
         continue;
       }
       if (!/\s/.test(ch)) {
+        if (!inExpression && ch === '(') {
+          parenKinds.push(pendingControlParen ? 'control' : 'other');
+          pendingControlParen = false;
+          afterArrow = false;
+          prevChar = '(';
+          prevWord = '';
+          prevValue = false;
+          i += 1;
+          continue;
+        }
+        if (!inExpression && ch === ')') {
+          const kind = parenKinds.pop();
+          pendingControlParen = false;
+          afterArrow = false;
+          prevChar = ')';
+          prevWord = '';
+          prevValue = kind !== 'control';
+          i += 1;
+          continue;
+        }
+        if (!inExpression && ch === '{') {
+          const kind = (afterArrow
+            || prevWord === 'else' || prevWord === 'do' || prevWord === 'try' || prevWord === 'finally'
+            || prevChar === '' || prevChar === ';' || prevChar === '{' || prevChar === '}' || prevChar === ')')
+            ? 'block' : 'object';
+          braceKinds.push(kind);
+          pendingControlParen = false;
+          afterArrow = false;
+          prevChar = '{';
+          prevWord = '';
+          prevValue = false;
+          i += 1;
+          continue;
+        }
+        if (!inExpression && ch === '}') {
+          const kind = braceKinds.pop();
+          pendingControlParen = false;
+          afterArrow = false;
+          prevChar = '}';
+          prevWord = '';
+          prevValue = kind !== 'block';
+          i += 1;
+          continue;
+        }
+        afterArrow = ch === '>' && i > 0 && text[i - 1] === '=';
+        pendingControlParen = false;
         prevChar = ch;
         prevWord = '';
         prevValue = /[0-9)\]}'"`]/.test(ch);

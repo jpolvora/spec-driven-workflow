@@ -548,6 +548,16 @@ test('00449 AC1/NS1: regex .test() method calls add no test case', () => {
     "test('real one', () => { const again = /x/.test(value); });"
   ].join('\n'));
   assert.deepStrictEqual(cases, [{ name: 'real one', index: 1 }]);
+  // Spec 00466 AC1/NS1: regex literals in statement position after `)` or
+  // `}` are skipped, so their fake-test text adds no case.
+  assert.deepStrictEqual(
+    mod.extractTestCases("if (ok) /test('fake')/.test(x);"),
+    []
+  );
+  assert.deepStrictEqual(
+    mod.extractTestCases("function f(){} /test('fake')/.test(x);"),
+    []
+  );
 });
 
 test('00449 AC1/NS2: test() text in strings and comments adds no test case', () => {
@@ -569,13 +579,25 @@ test('00449 AC2/NS3: real single, double, and template declarations extract once
     'test("double", () => {});',
     'test(`template`, () => {});',
     'test(dynamicName, () => {});',
-    "test ('spaced', () => {});"
+    "test ('spaced', () => {});",
+    // Spec 00466 AC2/NS2: comment trivia between the callee and `(`.
+    "test /* hi */ ('real', () => {});"
   ].join('\n'));
   assert.deepStrictEqual(
     cases.map((c) => c.name),
-    ['single', 'double', 'template', 'test#4', 'spaced']
+    ['single', 'double', 'template', 'test#4', 'spaced', 'real']
   );
-  assert.deepStrictEqual(cases.map((c) => c.index), [1, 2, 3, 4, 5]);
+  assert.deepStrictEqual(cases.map((c) => c.index), [1, 2, 3, 4, 5, 6]);
+  // Spec 00466 AC3/NS3: a division slash is not a regex opener, so a real
+  // declaration after a division expression still extracts.
+  assert.deepStrictEqual(
+    mod.extractTestCases("const q = (10) / 2; test('after division', () => {});"),
+    [{ name: 'after division', index: 1 }]
+  );
+  assert.deepStrictEqual(
+    mod.extractTestCases("const r = value / other; test('after ident division', () => {});"),
+    [{ name: 'after ident division', index: 1 }]
+  );
 });
 
 test('00449 AC3/NS4: repository corpus audit stays within the Node runner ceiling with no phantom fallback cases', () => {
