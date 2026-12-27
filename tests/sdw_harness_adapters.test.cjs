@@ -2114,3 +2114,49 @@ test('00406 AC3: live harness gate skips cleanly without opt-in or CLI, and CLI 
   assert.equal(hasLiveHarnessCli('opencode', { env: { PATH: '' }, candidates: [] }), false,
     'empty PATH with no candidates must report the CLI absent');
 });
+
+// Spec 00414: pinHarness must classify marker-only env stubs (no CONFIG_KEYS,
+// no PATH/HOME/etc.) as env form, stripping hostile harness markers and
+// pinning only the target adapter marker, while {} and CONFIG_KEYS objects
+// keep the config form with harness.adapter set.
+test('00414 AC1/AC2/AC3: pinHarness treats marker-only env stubs as env and keeps config forms', () => {
+  // Env form: single hostile marker, no config or classic env keys.
+  const single = pinHarness({ ANTIGRAVITY_AGENT: '1' }, 'opencode');
+  assert.deepEqual(single, { OPENCODE_SESSION_ID: 'pinned-opencode' },
+    'marker-only env stub must strip the hostile marker, pin the target marker, and add no harness key');
+
+  // Env form: every named harness env key is stripped; non-hostile keys stay.
+  for (const env of [
+    { OPENCODE: '1' },
+    { OPENCODE_SESSION_ID: 'hostile-session' },
+    { AI_AGENT: 'hostile-agent' },
+    { ANTIGRAVITY_AGENT: '1', OPENCODE_SESSION_ID: 'hostile-session', AI_AGENT: 'hostile-agent', FOO: 'bar' }
+  ]) {
+    const out = pinHarness(env, 'opencode');
+    assert.equal(out.OPENCODE_SESSION_ID, 'pinned-opencode',
+      `env stub ${JSON.stringify(env)} must receive only the pinned opencode marker`);
+    assert.ok(!('harness' in out), 'env form must not attach a harness config key');
+    assert.ok(!('ANTIGRAVITY_AGENT' in out), 'hostile ANTIGRAVITY_AGENT must be stripped');
+    assert.ok(!('OPENCODE' in out), 'hostile bare OPENCODE flag must be stripped');
+    assert.ok(!('AI_AGENT' in out), 'hostile AI_AGENT marker must be stripped');
+  }
+  assert.equal(pinHarness({ ANTIGRAVITY_AGENT: '1', FOO: 'bar' }, 'opencode').FOO, 'bar',
+    'non-hostile env keys must be preserved in env form');
+  assert.deepEqual(pinHarness({ ANTIGRAVITY_AGENT: '1' }, 'generic'), {},
+    'generic pin of a marker-only stub must strip the marker and set no marker');
+
+  // Config form preserved: empty object and CONFIG_KEYS objects.
+  assert.deepEqual(pinHarness({}, 'opencode'), { harness: { adapter: 'opencode' } },
+    'empty object must keep config form with harness.adapter set');
+  assert.deepEqual(pinHarness({ activeProfile: 'opencode' }, 'opencode'),
+    { activeProfile: 'opencode', harness: { adapter: 'opencode' } },
+    'activeProfile config must keep config form with harness.adapter set');
+  assert.equal(pinHarness({ profiles: {} }, 'opencode').harness.adapter, 'opencode',
+    'profiles config must keep config form with harness.adapter set');
+  assert.equal(pinHarness({ ANTIGRAVITY_AGENT: '1', activeProfile: 'opencode' }, 'opencode').harness.adapter,
+    'opencode', 'CONFIG_KEYS must take precedence over harness env keys');
+
+  // Negative scenario: unknown adapter still throws for a marker-only stub.
+  assert.throws(() => pinHarness({ ANTIGRAVITY_AGENT: '1' }, 'bogus-harness'),
+    /unknown harness adapter/, 'marker-only env stub with bogus adapter must throw');
+});
