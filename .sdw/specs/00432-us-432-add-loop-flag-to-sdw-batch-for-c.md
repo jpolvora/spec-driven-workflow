@@ -7,10 +7,9 @@ sourceIssue: 432
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/432
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Add --loop flag to sdw-batch for continuous SCM issue import and enqueue
 
 **Goal:** Add an explicit `--loop` switch (default `false`) to `sdw-batch run` and `sdw-batch resume` that polls the configured SCM tracker (`github` / `azure-devops`) at each queue iteration for newly filed open issues, imports and refines them into local specs, commits them to the integration branch, and appends them to the active batch queue until no unimported open issues remain.
