@@ -347,7 +347,7 @@ test('00407 AC9: inventory emits spec-numbered migration candidates and deletes 
   }
 });
 
-test('00407 AC9: inventory lists the repository\'s existing spec-numbered tests without changing tests/', () => {
+test('00407 AC9: inventory lists the repository\'s existing legacy candidate tests without changing tests/', () => {
   const testsDir = path.join(REPO_ROOT, 'tests');
   const before = snapshotTree(testsDir);
   try {
@@ -360,14 +360,15 @@ test('00407 AC9: inventory lists the repository\'s existing spec-numbered tests 
       Array.isArray(parsed.candidates) && parsed.candidates.length > 0,
       'the repository inventory must name migration candidates'
     );
-    // Exact fallback: a known spec-numbered file is inventoried with the
-    // exact reason spec-numbered-name.
-    const knownFile = 'tests/sdw_00161_parallel_dag_config.test.cjs';
+    // Exact fallback: a known legacy candidate file is inventoried with its
+    // exact reason. The pre-00407 spec-numbered files were retired by spec
+    // 00446, so the surviving candidates carry explicit-spec-reference.
+    const knownFile = 'tests/sdw_auto_cleanup_feature_branches.test.cjs';
     const known = parsed.candidates.find((c) => c.file === knownFile);
     assert.deepStrictEqual(
       known,
-      { file: knownFile, reason: 'spec-numbered-name' },
-      `the known spec-numbered test must be inventoried with reason spec-numbered-name, got: ${JSON.stringify(known)}`
+      { file: knownFile, reason: 'explicit-spec-reference' },
+      `the known candidate test must be inventoried with reason explicit-spec-reference, got: ${JSON.stringify(known)}`
     );
     for (const candidate of parsed.candidates) {
       assert.ok(
