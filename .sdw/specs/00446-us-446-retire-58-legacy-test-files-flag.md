@@ -7,10 +7,9 @@ sourceIssue: 446
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/446
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Retire 58 legacy test files flagged by conformance_tests audit (follow-up to #434)
 
 **Goal:** Retire or segregate the 58 legacy pre-00407 test files flagged as `retire` by `node skills/sdw-run/scripts/conformance_tests.cjs audit --root .` to satisfy the remaining ceiling/runtime reductions (`AC2`, `AC3`, `AC5`) deferred from #434.
