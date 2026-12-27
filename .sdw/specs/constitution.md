@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-27 · Specs folded: 231 · Areas: 16
+- Updated: 2026-12-27 · Specs folded: 232 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 231 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 232 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -27,7 +27,7 @@ The product is currently delivered by 231 implemented specification(s) across 16
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
-| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 10 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
+| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 11 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 15 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 5 | [area-sdw-config.md](constitution/area-sdw-config.md) |
@@ -267,6 +267,7 @@ The product is currently delivered by 231 implemented specification(s) across 16
 | 229 | 00473 | 00473-us-473-reject-scalar-json-artifacts-in | Reject scalar JSON artifacts in sdw_runner completed_unterminated harvest | general |
 | 230 | 00474 | 00474-us-474-propagate-evidence-artifact-path | Propagate evidence artifact paths through sdw_run multi-agent dispatch callers | general |
 | 231 | 00475 | 00475-us-475-expose-watchdog-state-dir-eviden | Expose watchdog state-dir, evidence, and runner flags in the sdw-yolo plan CLI | general |
+| 232 | 00451 | 00451-us-451-fix-stale-sdw-batch-constitution | Fix stale sdw-batch constitution marker so sdw_project check passes | sdw-batch |
 
 ## Delivered features
 
@@ -503,4 +504,5 @@ The product is currently delivered by 231 implemented specification(s) across 16
 | 00473-us-473-reject-scalar-json-artifacts-in | 00473 | Reject scalar JSON artifacts in sdw_runner completed_unterminated harvest |
 | 00474-us-474-propagate-evidence-artifact-path | 00474 | Propagate evidence artifact paths through sdw_run multi-agent dispatch callers |
 | 00475-us-475-expose-watchdog-state-dir-eviden | 00475 | Expose watchdog state-dir, evidence, and runner flags in the sdw-yolo plan CLI |
+| 00451-us-451-fix-stale-sdw-batch-constitution | 00451 | Fix stale sdw-batch constitution marker so sdw_project check passes |
 <!-- /sdw-constitution:managed -->
