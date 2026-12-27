@@ -3171,4 +3171,531 @@ test('watchdog AC5/AC6: failure-after-completion stays completed_recovered and l
     }
   }
 });
+
+// Helper: spawn a detached child (optionally with a sleeping grandchild) for orphan/reconcile tests.
+function spawnDetachedSleeper({ withGrandchild = false, sleepMs = 30000 } = {}) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-orphan-proc-'));
+  const metaFile = path.join(tmpDir, 'proc.json');
+  const script = [
+    "const fs = require('fs');",
+    "const { spawn } = require('child_process');",
+    `const sleepMs = ${Number(sleepMs)};`,
+    `const metaFile = ${JSON.stringify(metaFile)};`,
+    'let grandchildPid = null;',
+    withGrandchild
+      ? "const gc = spawn(process.execPath, ['-e', `setTimeout(() => {}, ${sleepMs})`], { stdio: 'ignore' }); grandchildPid = gc.pid;"
+      : '',
+    'fs.writeFileSync(metaFile, JSON.stringify({ childPid: process.pid, grandchildPid }));',
+    'setTimeout(() => process.exit(0), sleepMs);'
+  ].join('\n');
+  const child = spawn(process.execPath, ['-e', script], {
+    detached: process.platform !== 'win32',
+    stdio: 'ignore'
+  });
+  child.unref();
+  return {
+    childPid: child.pid,
+    tmpDir,
+    async waitReady(timeoutMs = 2000) {
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        try {
+          const data = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+          if (data && data.childPid && (!withGrandchild || data.grandchildPid)) return data;
+        } catch (_) {}
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      throw new Error('detached sleeper did not report PID metadata in time');
+    },
+    cleanup(meta) {
+      if (meta) {
+        killQuiet(meta.grandchildPid);
+        killQuiet(meta.childPid);
+      }
+      killQuiet(child.pid);
+      try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
+    }
+  };
+}
+
+// Helper: obtain a PID guaranteed to be dead (ESRCH).
+function getDeadPid() {
+  const { spawnSync } = require('node:child_process');
+  const res = spawnSync(process.execPath, ['-e', 'process.exit(0)'], { stdio: 'ignore' });
+  return res.pid;
+}
+
+test('watchdog AC7/NS5: status and reconcile detect dead PIDs, reap expired live process groups, harvest valid artifacts, preserve active records, and run pre-dispatch sweep', async () => {
+  const sdwRunner = require('../skills/sdw-run/scripts/sdw_runner.cjs');
+  assert.equal(typeof sdwRunner.reconcileRunnerRecords, 'function', 'sdw_runner must export reconcileRunnerRecords');
+  assert.equal(typeof sdwRunner.getRunnerStatus, 'function', 'sdw_runner must export getRunnerStatus');
+
+  // 1. Legacy stateDir without runner/ subdirectory works cleanly with status and reconcile.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 3000, completionGraceMs: 200, killGraceMs: 200, maxRetries: 0 },
+      { mode: 'always_succeed' }
+    );
+    try {
+      assert.equal(fs.existsSync(path.join(fixture.stateDir, 'runner')), false);
+      const statusRes = await runRecoveryRunner([
+        'status', '--root', fixture.root, '--state-dir', fixture.stateDir, '--json'
+      ], fixture);
+      assert.equal(statusRes.code, 0, `legacy status must exit 0; stderr=${statusRes.stderr}`);
+      assert.ok(statusRes.json && statusRes.json.ok === true, `status --json must return ok:true; stdout=${statusRes.stdout}`);
+      assert.deepEqual(statusRes.json.records, []);
+
+      const recRes = await runRecoveryRunner([
+        'reconcile', '--root', fixture.root, '--state-dir', fixture.stateDir, '--json'
+      ], fixture);
+      assert.equal(recRes.code, 0, `legacy reconcile must exit 0; stderr=${recRes.stderr}`);
+      assert.ok(recRes.json && recRes.json.ok === true, `reconcile --json must return ok:true; stdout=${recRes.stdout}`);
+      assert.deepEqual(recRes.json.reconciled, []);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // 2. Dead PIDs (with/without artifact), expired live process group, live non-expired record, and sorted order.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 3000, completionGraceMs: 200, killGraceMs: 200, maxRetries: 0 },
+      { mode: 'always_succeed' }
+    );
+    const runnerDir = path.join(fixture.stateDir, 'runner');
+    fs.mkdirSync(runnerDir, { recursive: true });
+    const expiredProc = spawnDetachedSleeper({ withGrandchild: true, sleepMs: 30000 });
+    const activeProc = spawnDetachedSleeper({ withGrandchild: false, sleepMs: 30000 });
+    let expiredMeta = null;
+    let activeMeta = null;
+    try {
+      expiredMeta = await expiredProc.waitReady();
+      activeMeta = await activeProc.waitReady();
+      const deadPid = getDeadPid();
+      const nowIso = new Date().toISOString();
+      const pastIso = new Date(Date.now() - 10000).toISOString();
+      const validArtifact = path.join(fixture.metaDir, 'orphan-valid.evidence.json');
+      const invalidArtifact = path.join(fixture.metaDir, 'orphan-invalid.evidence.json');
+      fs.writeFileSync(validArtifact, JSON.stringify(VALID_EVIDENCE, null, 2), 'utf8');
+      fs.writeFileSync(invalidArtifact, '{not-json', 'utf8');
+
+      const writeSeed = (name, rec) => {
+        fs.writeFileSync(path.join(runnerDir, `${name}.json`), `${JSON.stringify(rec, null, 2)}\n`, 'utf8');
+      };
+
+      // Write out of order to verify sorted filename processing order.
+      writeSeed('004-live-active', {
+        dispatchId: '004-live-active',
+        pid: activeMeta.childPid,
+        pgid: activeMeta.childPid,
+        role: 'implement',
+        agent: 'opencode',
+        startedAt: nowIso,
+        lastHeartbeatAt: nowIso,
+        timeoutMs: 60000,
+        evidenceFile: null,
+        attempt: 1,
+        status: 'running'
+      });
+      writeSeed('003-expired-live', {
+        dispatchId: '003-expired-live',
+        pid: expiredMeta.childPid,
+        pgid: expiredMeta.childPid,
+        role: 'implement',
+        agent: 'opencode',
+        startedAt: pastIso,
+        lastHeartbeatAt: pastIso,
+        timeoutMs: 1000,
+        evidenceFile: invalidArtifact,
+        attempt: 1,
+        status: 'running'
+      });
+      writeSeed('002-dead-with-artifact', {
+        dispatchId: '002-dead-with-artifact',
+        pid: deadPid,
+        pgid: deadPid,
+        role: 'implement',
+        agent: 'opencode',
+        startedAt: nowIso,
+        lastHeartbeatAt: nowIso,
+        timeoutMs: 60000,
+        evidenceFile: validArtifact,
+        attempt: 1,
+        status: 'running'
+      });
+      writeSeed('001-dead-no-artifact', {
+        dispatchId: '001-dead-no-artifact',
+        pid: deadPid,
+        pgid: deadPid,
+        role: 'implement',
+        agent: 'opencode',
+        startedAt: nowIso,
+        lastHeartbeatAt: nowIso,
+        timeoutMs: 60000,
+        evidenceFile: null,
+        attempt: 1,
+        status: 'running'
+      });
+      writeSeed('005-already-completed', {
+        dispatchId: '005-already-completed',
+        pid: deadPid,
+        pgid: deadPid,
+        role: 'implement',
+        agent: 'opencode',
+        startedAt: pastIso,
+        endedAt: pastIso,
+        lastHeartbeatAt: pastIso,
+        timeoutMs: 60000,
+        evidenceFile: null,
+        attempt: 1,
+        status: 'completed',
+        failureClass: null,
+        recoveryAction: null
+      });
+
+      const recRes = await runRecoveryRunner([
+        'reconcile', '--root', fixture.root, '--state-dir', fixture.stateDir, '--json'
+      ], fixture);
+
+      assert.equal(recRes.code, 0, `reconcile must exit 0 without throwing ESRCH; stderr=${recRes.stderr}`);
+      assert.equal(recRes.json.ok, true);
+      const reconciledIds = (recRes.json.reconciled || []).map((r) => r.dispatchId);
+      assert.deepEqual(
+        reconciledIds,
+        ['001-dead-no-artifact', '002-dead-with-artifact', '003-expired-live'],
+        'reconcile must process stale/expired records in sorted filename order and skip active/terminal records'
+      );
+
+      // Verify on-disk record states.
+      const readRec = (name) => JSON.parse(fs.readFileSync(path.join(runnerDir, `${name}.json`), 'utf8'));
+      const r1 = readRec('001-dead-no-artifact');
+      assert.equal(r1.status, 'reconciled_orphan');
+      assert.equal(r1.failureClass, 'orphaned_stale_record');
+      assert.equal(r1.recoveryAction, 'reconcile');
+
+      const r2 = readRec('002-dead-with-artifact');
+      assert.equal(r2.status, 'reconciled_orphan');
+      assert.equal(r2.failureClass, 'orphaned_stale_record');
+      assert.equal(r2.recoveryAction, 'harvest_and_continue');
+
+      const r3 = readRec('003-expired-live');
+      assert.equal(r3.status, 'reconciled_orphan');
+      assert.equal(r3.failureClass, 'orphaned_stale_record');
+      assert.equal(r3.recoveryAction, 'reconcile');
+      assert.equal(await waitForExit(expiredMeta.childPid, 1500), true, 'expired live child must be reaped');
+      assert.equal(await waitForExit(expiredMeta.grandchildPid, 1500), true, 'expired live grandchild must be reaped');
+
+      // NS5: still-running non-expired dispatch MUST NEVER be killed or marked reconciled.
+      const r4 = readRec('004-live-active');
+      assert.equal(r4.status, 'running');
+      assert.equal(isPidAlive(activeMeta.childPid), true, 'NS5: active non-expired dispatch must stay alive');
+
+      // Already-terminal record stays untouched.
+      const r5 = readRec('005-already-completed');
+      assert.equal(r5.status, 'completed');
+      assert.equal(r5.failureClass, null);
+
+      // Status reports live active record cleanly and idempotent reconcile re-reconciles zero records.
+      const statusRes = await runRecoveryRunner([
+        'status', '--root', fixture.root, '--state-dir', fixture.stateDir, '--json'
+      ], fixture);
+      assert.equal(statusRes.code, 0, `status must exit 0; stderr=${statusRes.stderr}`);
+      assert.equal(statusRes.json.ok, true);
+      const statusActive = (statusRes.json.records || []).find((r) => r.dispatchId === '004-live-active');
+      assert.ok(statusActive, 'status must include active record 004-live-active');
+      assert.equal(statusActive.status, 'running');
+
+      const secondRec = await runRecoveryRunner([
+        'reconcile', '--root', fixture.root, '--state-dir', fixture.stateDir, '--json'
+      ], fixture);
+      assert.equal(secondRec.code, 0);
+      assert.deepEqual(secondRec.json.reconciled, [], 'second reconcile must be a no-op');
+      assert.equal(isPidAlive(activeMeta.childPid), true, 'NS5: active dispatch must survive repeated reconcile');
+    } finally {
+      expiredProc.cleanup(expiredMeta);
+      activeProc.cleanup(activeMeta);
+      fixture.cleanup();
+    }
+  }
+
+  // 3. Pre-dispatch orphan sweep reconciles stale records automatically without blocking dispatch.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 3000, completionGraceMs: 200, killGraceMs: 200, maxRetries: 0 },
+      { mode: 'always_succeed' }
+    );
+    const runnerDir = path.join(fixture.stateDir, 'runner');
+    fs.mkdirSync(runnerDir, { recursive: true });
+    try {
+      const deadPid = getDeadPid();
+      const nowIso = new Date().toISOString();
+      const validArtifact = path.join(fixture.metaDir, 'pre-sweep.evidence.json');
+      fs.writeFileSync(validArtifact, JSON.stringify(VALID_EVIDENCE, null, 2), 'utf8');
+      fs.writeFileSync(path.join(runnerDir, '000-pre-sweep-dead.json'), `${JSON.stringify({
+        dispatchId: '000-pre-sweep-dead',
+        pid: deadPid,
+        pgid: deadPid,
+        role: 'implement',
+        agent: 'opencode',
+        startedAt: nowIso,
+        lastHeartbeatAt: nowIso,
+        timeoutMs: 60000,
+        evidenceFile: validArtifact,
+        attempt: 1,
+        status: 'running'
+      }, null, 2)}\n`, 'utf8');
+
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.equal(res.code, 0, `dispatch must succeed despite orphaned record; stderr=${res.stderr}`);
+      assert.equal(res.json.ok, true);
+      const swept = JSON.parse(fs.readFileSync(path.join(runnerDir, '000-pre-sweep-dead.json'), 'utf8'));
+      assert.equal(swept.status, 'reconciled_orphan');
+      assert.equal(swept.failureClass, 'orphaned_stale_record');
+      assert.equal(swept.recoveryAction, 'harvest_and_continue');
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+
+test('watchdog AC7: sdw-monitor surfaces live and stale runner records from stateDir/runner', () => {
+  const sdwMonitor = require('../skills/sdw-monitor/scripts/sdw_monitor.cjs');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-monitor-runners-'));
+  try {
+    const stateDir = path.join(tmpDir, '.sdw', 'state');
+    fs.mkdirSync(stateDir, { recursive: true });
+
+    // Legacy stateDir without runner/ returns empty runners array and zero warnings.
+    const legacySnap = sdwMonitor.collectSnapshot(tmpDir, { stateDir, skipGit: true, skipProcesses: true });
+    assert.deepEqual(legacySnap.runners, [], 'missing runner/ dir must yield empty runners array');
+    assert.equal(legacySnap.warnings.length, 0);
+
+    const runnerDir = path.join(stateDir, 'runner');
+    fs.mkdirSync(runnerDir, { recursive: true });
+    const nowIso = new Date().toISOString();
+    const pastIso = new Date(Date.now() - 15000).toISOString();
+    const deadPid = getDeadPid();
+
+    fs.writeFileSync(path.join(runnerDir, 'live-1.json'), `${JSON.stringify({
+      dispatchId: 'live-1',
+      pid: process.pid,
+      pgid: process.pid,
+      role: 'implement',
+      agent: 'opencode',
+      model: 'opencode-go/test',
+      effort: 'high',
+      startedAt: nowIso,
+      lastHeartbeatAt: nowIso,
+      timeoutMs: 60000,
+      attempt: 1,
+      status: 'running'
+    }, null, 2)}\n`, 'utf8');
+
+    fs.writeFileSync(path.join(runnerDir, 'stale-1.json'), `${JSON.stringify({
+      dispatchId: 'stale-1',
+      pid: deadPid,
+      pgid: deadPid,
+      role: 'judge',
+      agent: 'antigravity',
+      model: 'gemini-helium-high',
+      effort: 'high',
+      startedAt: pastIso,
+      lastHeartbeatAt: pastIso,
+      timeoutMs: 1000,
+      attempt: 2,
+      status: 'running'
+    }, null, 2)}\n`, 'utf8');
+
+    fs.writeFileSync(path.join(runnerDir, 'bad-json.json'), '{corrupt', 'utf8');
+
+    const snap = sdwMonitor.collectSnapshot(tmpDir, { stateDir, skipGit: true, skipProcesses: true });
+    assert.ok(Array.isArray(snap.runners), 'collectSnapshot must expose runners array');
+    assert.equal(snap.runners.length, 2, 'must load valid runner JSON records and skip malformed with warning');
+    const live = snap.runners.find((r) => r.dispatchId === 'live-1');
+    const stale = snap.runners.find((r) => r.dispatchId === 'stale-1');
+    assert.ok(live && stale, 'both live and stale runner records must be exposed');
+    assert.equal(live.stale, false, 'live non-expired running record must have stale: false');
+    assert.equal(stale.stale, true, 'dead/expired running record must have stale: true');
+    assert.ok(snap.warnings.some((w) => w.file.includes('bad-json.json')), 'malformed runner record must emit warning');
+
+    const table = sdwMonitor.formatTable(snap);
+    assert.ok(/RUNNERS/i.test(table), `formatTable must render RUNNERS section; got:\n${table}`);
+    assert.ok(table.includes('live-1') && table.includes('stale-1'), 'formatTable must list runner dispatchIds');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('watchdog AC8/NS6: enableMultiAgent true propagates watchdog flags and artifact paths across dispatchers while false stays inert and spawns nothing', () => {
+  const implRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
+  const scoreEval = require('../skills/sdw-run/scripts/score_evaluator.cjs');
+  const reviewRunner = require('../skills/sdw-run/scripts/review_runner.cjs');
+  const sdwYolo = require('../skills/sdw-yolo/scripts/sdw_yolo.cjs');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watchdog-prop-'));
+  try {
+    const stateDir = path.join(tmpDir, '.sdw', 'state');
+    const specsDir = path.join(tmpDir, '.sdw', 'specs');
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.mkdirSync(specsDir, { recursive: true });
+    const promptFile = path.join(stateDir, 'sample.prompt.md');
+    const evidenceFile = path.join(stateDir, 'sample.evidence.json');
+    fs.writeFileSync(promptFile, '# prompt\n', 'utf8');
+
+    const customRunner = {
+      pollIntervalMs: 1234,
+      idleTimeoutMs: 23456,
+      completionGraceMs: 3456,
+      killGraceMs: 4567,
+      maxRetries: 2,
+      advisorySkipRoles: ['retro']
+    };
+    const multiConfig = {
+      specsDir: '.sdw/specs',
+      stateDir,
+      enableMultiAgent: true,
+      activeProfile: 'default',
+      profiles: {
+        default: {
+          implement: { model: 'opencode-go/test', effort: 'high', agent: 'opencode' },
+          test: { model: 'opencode-go/test', effort: 'high', agent: 'opencode' },
+          judge: { model: 'opencode-go/test', effort: 'high', agent: 'opencode' },
+          reviewer: { model: 'opencode-go/test', effort: 'high', agent: 'opencode' },
+          fixer: { model: 'opencode-go/test', effort: 'high', agent: 'opencode' },
+          ship: { model: 'opencode-go/test', effort: 'high', agent: 'opencode' },
+          retro: { model: 'opencode-go/test', effort: 'low', agent: 'opencode' },
+          refine: { model: 'opencode-go/test', effort: 'low', agent: 'opencode' }
+        }
+      },
+      runner: customRunner
+    };
+    const disabledConfig = { ...multiConfig, enableMultiAgent: false };
+
+    const assertWatchdogFlags = (cmd, label) => {
+      assert.equal(typeof cmd, 'string', `${label}: command must be a string`);
+      assert.ok(cmd.includes('--state-dir'), `${label}: missing --state-dir in ${cmd}`);
+      assert.ok(/--(?:evidence|artifact)\s+"/.test(cmd), `${label}: missing --evidence/--artifact in ${cmd}`);
+      assert.ok(cmd.includes('--poll-interval-ms 1234'), `${label}: missing --poll-interval-ms 1234 in ${cmd}`);
+      assert.ok(cmd.includes('--idle-timeout-ms 23456'), `${label}: missing --idle-timeout-ms 23456 in ${cmd}`);
+      assert.ok(cmd.includes('--completion-grace-ms 3456'), `${label}: missing --completion-grace-ms 3456 in ${cmd}`);
+      assert.ok(cmd.includes('--kill-grace-ms 4567'), `${label}: missing --kill-grace-ms 4567 in ${cmd}`);
+      assert.ok(cmd.includes('--max-retries 2'), `${label}: missing --max-retries 2 in ${cmd}`);
+    };
+
+    // 1. sdw_run.multiAgentDispatchForRole
+    const multiRun = sdwRun.multiAgentDispatchForRole({
+      config: multiConfig,
+      targetRoot: tmpDir,
+      role: 'implement',
+      promptFile,
+      evidenceFile,
+      cwd: tmpDir
+    });
+    assert.ok(multiRun && multiRun.command);
+    assertWatchdogFlags(multiRun.command, 'sdw_run.multiAgentDispatchForRole');
+    assert.equal(
+      sdwRun.multiAgentDispatchForRole({ config: disabledConfig, targetRoot: tmpDir, role: 'implement', promptFile, evidenceFile, cwd: tmpDir }),
+      null,
+      'NS6: enableMultiAgent: false must return null from multiAgentDispatchForRole'
+    );
+
+    // 2. implementation_runner.renderTaskPrompt
+    const task = { id: 'task-1-impl', title: 'Impl', role: 'implementation', coveredAcs: ['AC1'], targetFiles: ['app.cjs'], dependencies: [] };
+    const renderedMulti = implRunner.renderTaskPrompt({
+      targetRoot: tmpDir,
+      specSlug: 'demo-spec',
+      specPath: '.sdw/specs/demo-spec.md',
+      runId: 'run-1',
+      stateDir,
+      task,
+      specAcs: [{ id: 'AC1', text: 'do work' }],
+      config: multiConfig
+    });
+    const renderedMultiText = fs.readFileSync(renderedMulti.promptFileAbs, 'utf8');
+    assertWatchdogFlags(renderedMultiText, 'implementation_runner.renderTaskPrompt');
+
+    const renderedDisabled = implRunner.renderTaskPrompt({
+      targetRoot: tmpDir,
+      specSlug: 'demo-spec',
+      specPath: '.sdw/specs/demo-spec.md',
+      runId: 'run-2',
+      stateDir,
+      task,
+      specAcs: [{ id: 'AC1', text: 'do work' }],
+      config: disabledConfig
+    });
+    const renderedDisabledText = fs.readFileSync(renderedDisabled.promptFileAbs, 'utf8');
+    assert.ok(!renderedDisabledText.includes('sdw_runner.cjs'), 'NS6: disabled renderTaskPrompt must not reference sdw_runner.cjs');
+    assert.ok(!renderedDisabledText.includes('## Multi-Agent Dispatch'), 'NS6: disabled renderTaskPrompt must not emit Multi-Agent Dispatch');
+
+    // 3. score_evaluator.buildJudgeEnvelope
+    const judgeMulti = scoreEval.buildJudgeEnvelope({
+      targetRoot: tmpDir,
+      stateDir,
+      slug: 'demo-spec',
+      runId: 'run-1',
+      config: multiConfig,
+      skillsRoot: path.resolve(__dirname, '..', 'skills')
+    });
+    assertWatchdogFlags(judgeMulti.runnerCommand, 'score_evaluator.buildJudgeEnvelope');
+
+    const judgeDisabled = scoreEval.buildJudgeEnvelope({
+      targetRoot: tmpDir,
+      stateDir,
+      slug: 'demo-spec',
+      runId: 'run-2',
+      config: disabledConfig,
+      skillsRoot: path.resolve(__dirname, '..', 'skills')
+    });
+    assert.equal(judgeDisabled.runnerCommand, undefined, 'NS6: disabled buildJudgeEnvelope must omit runnerCommand');
+    assert.equal(judgeDisabled.multiAgent, undefined, 'NS6: disabled buildJudgeEnvelope must omit multiAgent');
+
+    // 4. review_runner.buildReviewerRunnerCommand
+    const revCmd = reviewRunner.buildReviewerRunnerCommand({
+      config: multiConfig,
+      projectRoot: tmpDir,
+      promptFile,
+      evidenceFile,
+      cwd: tmpDir
+    });
+    assertWatchdogFlags(revCmd, 'review_runner.buildReviewerRunnerCommand');
+    assert.equal(
+      reviewRunner.buildReviewerRunnerCommand({ config: disabledConfig, projectRoot: tmpDir, promptFile, evidenceFile, cwd: tmpDir }),
+      null,
+      'NS6: disabled buildReviewerRunnerCommand must return null'
+    );
+
+    // 5. sdw_yolo.buildMultiAgentDisclosure
+    const yoloDisclosure = sdwYolo.buildMultiAgentDisclosure({
+      agent: 'opencode',
+      model: 'opencode-go/test',
+      effort: 'high',
+      promptFile,
+      cwd: tmpDir,
+      stateDir,
+      evidenceFile,
+      runner: customRunner
+    });
+    assertWatchdogFlags(yoloDisclosure.runnerCommand, 'sdw_yolo.buildMultiAgentDisclosure');
+    const yoloDisabledPlan = sdwYolo.buildPlan({ prompt: 'do work', multiAgent: null });
+    assert.equal(yoloDisabledPlan.runnerCommand, undefined, 'NS6: disabled sdw_yolo plan must omit runnerCommand');
+    assert.equal(yoloDisabledPlan.multiAgent, undefined, 'NS6: disabled sdw_yolo plan must omit multiAgent');
+
+    // NS6: None of the disabled paths created stateDir/runner/.
+    assert.equal(fs.existsSync(path.join(stateDir, 'runner')), false, 'NS6: enableMultiAgent: false must never create stateDir/runner/');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
 }
