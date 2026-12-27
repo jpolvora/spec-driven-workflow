@@ -820,4 +820,130 @@ test('00420 AC5: verdicts covering every acceptance criterion and every mapped r
   assert.ok(validation.data.verdicts.some((v) => v.id === 'NS1' && v.evidence), 'the risk verdict carries its evidence');
 });
 
+// ---------------------------------------------------------------------------
+// 00420 AC7: a fixture specification carrying an unhandled negative scenario —
+// the 00407 escaping-conformance-symlink scenario named verbatim by the
+// specification — must block delivery at judge validation and review instead
+// of recording a passing score and zero findings. The judge leg pins
+// validateVerdict + applyVerdict fail-closed behavior; the review leg
+// requires the Step 7 report validation to fail closed when a passed report
+// leaves a mapped risk unverified. Failing-first tests; no production code is
+// modified here.
+// ---------------------------------------------------------------------------
+
+const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs');
+
+const AC7_SYMLINK_SCENARIO = 'A conformance file symlink or path traversing outside the project root: expect the conformance command to fail closed with exit code `2` and no file execution.';
+const AC7_JUDGE_SPEC = `---
+slug: risk-symlink-spec
+---
+# Risk Symlink Spec
+
+Fixture specification carrying the 00407 escaping-conformance-symlink negative scenario.
+
+## Implementation Plan
+
+## Acceptance Criteria
+- AC1: The system shall discover conformance tests safely.
+
+## Invariants & Edge Cases
+- **Producers & consumers:** topic scaffolding, not a testable risk.
+- INV1 (AC1): Repeated conformance discovery returns identical results deterministically.
+
+### Negative scenarios
+- NS1 (AC1): ${AC7_SYMLINK_SCENARIO}
+`;
+
+const AC7_ACS = dagPlanner.parseAcceptanceCriteria(AC7_JUDGE_SPEC);
+const AC7_RISKS = dagPlanner.parseRiskObligations(AC7_JUDGE_SPEC);
+const AC7_ALL_ACS_VERIFIED_VERDICT = {
+  score: 10,
+  verdicts: [
+    { id: 'AC1', verdict: 'verified', evidence: 'index.cjs:1' }
+  ]
+};
+
+test('setup 00420 AC7: the symlink fixture yields the mapped negative scenario and invariant', () => {
+  assert.deepEqual(
+    AC7_RISKS.map((risk) => risk.id),
+    ['NS1', 'INV1'],
+    'parseRiskObligations maps NS1 (escaping symlink) and INV1 for the AC7 fixture'
+  );
+});
+
+test('00420 AC7: a verdict omitting the symlink risk fails validation and applyVerdict records no passing score', () => {
+  const validation = scoreEvaluator.validateVerdict(AC7_ALL_ACS_VERIFIED_VERDICT, { acs: AC7_ACS, risks: AC7_RISKS });
+  assert.equal(validation.valid, false, 'an omitted symlink risk verdict must fail judge validation');
+  assert.ok(
+    validation.errors.some((error) => error.includes('NS1')),
+    `the failure names the uncovered symlink risk NS1; errors=${validation.errors.join('; ')}`
+  );
+
+  const applied = scoreEvaluator.applyVerdict(AC7_ALL_ACS_VERIFIED_VERDICT, { acs: AC7_ACS, risks: AC7_RISKS });
+  assert.equal(applied.passed, false, 'applyVerdict records no passing score while the symlink risk is unverified');
+  assert.equal(applied.score, 10, 'every criterion verified computes a nominal 10/10 score');
+  assert.ok(applied.failingRisks.some((risk) => risk.id === 'NS1'), 'the applied report names the unverified symlink risk');
+  assert.match(applied.feedback, /NS1/, 'the fail-closed feedback names the uncovered symlink risk NS1');
+});
+
+test('00420 AC7: judging the symlink risk verified records the passing score', () => {
+  const completeVerdict = {
+    score: 10,
+    verdicts: [
+      ...AC7_ALL_ACS_VERIFIED_VERDICT.verdicts,
+      { id: 'NS1', verdict: 'verified', evidence: 'discoverConformanceTests fails closed on escaping symlinks' },
+      { id: 'INV1', verdict: 'verified', evidence: 'discovery is deterministic across repeated runs' }
+    ]
+  };
+  const applied = scoreEvaluator.applyVerdict(completeVerdict, { acs: AC7_ACS, risks: AC7_RISKS });
+  assert.equal(applied.passed, true, `a complete per-risk verdict records the passing score; feedback=${applied.feedback}`);
+  assert.deepEqual(applied.failingRisks, [], 'no mapped risk is left unverified');
+});
+
+test('00420 AC7: a passed zero-findings review of the symlink fixture fails closed naming the uncovered risks', () => {
+  const report = { passed: true, blockingCount: 0, findings: [] };
+  const validation = reviewEvaluator.validateReviewReport(report, { risks: AC7_RISKS });
+  assert.equal(validation.valid, false, 'a zero-findings passed review must fail closed while a mapped risk is unverified');
+  assert.ok(
+    validation.errors.some((error) => error.includes('NS1')),
+    `the failure names the uncovered symlink risk NS1; errors=${validation.errors.join('; ')}`
+  );
+  assert.ok(
+    validation.errors.some((error) => error.includes('INV1')),
+    `the failure names the uncovered invariant INV1; errors=${validation.errors.join('; ')}`
+  );
+});
+
+test('00420 AC7: a review that verifies every mapped risk with evidence validates', () => {
+  const report = {
+    passed: true,
+    blockingCount: 0,
+    findings: [],
+    riskChecks: [
+      { id: 'NS1', outcome: 'verified', evidence: 'escaping symlinks fail closed with exit code 2' },
+      { id: 'INV1', outcome: 'verified', evidence: 'discovery is deterministic across repeated runs' }
+    ]
+  };
+  const validation = reviewEvaluator.validateReviewReport(report, { risks: AC7_RISKS });
+  assert.equal(validation.valid, true, `a per-risk review report validates; errors=${validation.errors.join('; ')}`);
+});
+
+test('00420 AC7: a review reporting a mapped-risk mismatch cannot pass report validation', () => {
+  const report = {
+    passed: true,
+    blockingCount: 0,
+    findings: [],
+    riskChecks: [
+      { id: 'NS1', outcome: 'mismatch', evidence: 'discoverConformanceTests still skips escaping symlinks silently' },
+      { id: 'INV1', outcome: 'verified', evidence: 'discovery is deterministic across repeated runs' }
+    ]
+  };
+  const validation = reviewEvaluator.validateReviewReport(report, { risks: AC7_RISKS });
+  assert.equal(validation.valid, false, 'a risk mismatch must fail the report validation');
+  assert.ok(
+    validation.errors.some((error) => error.includes('NS1')),
+    `the failure names the mismatched risk NS1; errors=${validation.errors.join('; ')}`
+  );
+});
+
 

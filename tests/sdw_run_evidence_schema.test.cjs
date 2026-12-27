@@ -373,11 +373,12 @@ const RISK_FIXTURE_SPEC = `# Risk Fixture Spec
 - NS2 (AC1): Cleanup waivers are out of scope, waived because teardown owns cleanup.
 `;
 
-function makeRiskEvidenceRoot(mode) {
+function makeRiskEvidenceRoot(mode, specOverride) {
+  const specText = specOverride || RISK_FIXTURE_SPEC;
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00420-risk-evidence-'));
   const specRel = '.sdw/specs/00420-risk-fixture.md';
   fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
-  fs.writeFileSync(path.join(root, specRel), RISK_FIXTURE_SPEC, 'utf8');
+  fs.writeFileSync(path.join(root, specRel), specText, 'utf8');
   fs.mkdirSync(path.join(root, 'src'), { recursive: true });
   fs.writeFileSync(path.join(root, 'src', 'impl.cjs'), 'module.exports = {};\n', 'utf8');
   fs.mkdirSync(path.join(root, 'tests'), { recursive: true });
@@ -385,7 +386,7 @@ function makeRiskEvidenceRoot(mode) {
 
   // riskObligations mirror the persisted dagTasks snapshot a real run records:
   // dag_planner attaches mapped risks to the task covering their cited ACs.
-  const riskObligations = dagPlannerEvidence.parseRiskObligations(RISK_FIXTURE_SPEC)
+  const riskObligations = dagPlannerEvidence.parseRiskObligations(specText)
     .filter((risk) => risk.acIds.includes('AC1'));
   const task = {
     id: RISK_FIXTURE_TASK_ID,
@@ -540,6 +541,67 @@ test('00420 AC4/NS3: turbo run rejects complete acEvidence with no riskEvidence 
 
     const after = stateManagerEvidence.loadRunState(root, RISK_FIXTURE_RUN_ID);
     assert.equal(after.steps[4].dispatch.activeTaskId, RISK_FIXTURE_TASK_ID, 'the rejected turbo task stays dispatched');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00420 AC7: a fixture specification carrying an unhandled negative scenario —
+// the 00407 escaping-conformance-symlink scenario named verbatim by the
+// specification — must block delivery at evidence validation instead of
+// recording a passing, completed task. The evidence gate rejects complete AC
+// evidence with no resolvable `riskEvidence` pointer for the symlink risk,
+// leaves the task dispatched for a deterministic retry, and accepts the same
+// evidence once the risk pointer resolves.
+// ---------------------------------------------------------------------------
+
+const AC7_SYMLINK_SCENARIO = 'A conformance file symlink or path traversing outside the project root: expect the conformance command to fail closed with exit code `2` and no file execution.';
+const AC7_EVIDENCE_SPEC = `# Symlink Risk Fixture Spec
+
+## Acceptance Criteria
+- AC1: The system shall discover conformance tests safely.
+
+## Invariants & Edge Cases
+- **Producers & consumers:** discovery reads the conformance tree (scaffolding topic, not a testable risk).
+- INV1 (AC1): Repeated conformance discovery returns identical results deterministically.
+
+### Negative scenarios
+- NS1 (AC1): ${AC7_SYMLINK_SCENARIO}
+`;
+
+test('00420 AC7: task finish blocks at evidence validation for the 00407 escaping-symlink fixture instead of recording a passing task', () => {
+  const root = makeRiskEvidenceRoot(undefined, AC7_EVIDENCE_SPEC);
+  try {
+    const evidenceRel = writeRiskEvidence(root, {
+      acEvidence: { AC1: 'tests/fixture.test.cjs' }
+    });
+    const { code, output } = finishRiskTask(root, evidenceRel);
+
+    assert.notEqual(code, 0, 'complete AC evidence without the symlink riskEvidence pointer must fail task finish');
+    assert.ok(output.includes('NS1'), `the rejection names the uncovered symlink risk NS1; output=${output}`);
+    assert.ok(output.includes('riskEvidence'), `the rejection points at the riskEvidence map; output=${output}`);
+
+    const after = stateManagerEvidence.loadRunState(root, RISK_FIXTURE_RUN_ID);
+    assert.equal(after.steps[4].dispatch.activeTaskId, RISK_FIXTURE_TASK_ID, 'the blocked task stays dispatched');
+    assert.notEqual((after.steps[4].tasks || {})[RISK_FIXTURE_TASK_ID]?.status, 'completed', 'no passing task completion was recorded');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00420 AC7: the same symlink fixture completes the retry once the riskEvidence pointer resolves', () => {
+  const root = makeRiskEvidenceRoot(undefined, AC7_EVIDENCE_SPEC);
+  try {
+    const evidenceRel = writeRiskEvidence(root, {
+      acEvidence: { AC1: 'tests/fixture.test.cjs' },
+      riskEvidence: { NS1: 'tests/fixture.test.cjs', INV1: 'src/impl.cjs' }
+    });
+    const { code, output } = finishRiskTask(root, evidenceRel);
+
+    assert.equal(code, 0, `a resolvable symlink risk pointer accepts the retry; output=${output}`);
+    const after = stateManagerEvidence.loadRunState(root, RISK_FIXTURE_RUN_ID);
+    assert.equal((after.steps[4].tasks || {})[RISK_FIXTURE_TASK_ID].status, 'completed', 'the corrected retry completes deterministically');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

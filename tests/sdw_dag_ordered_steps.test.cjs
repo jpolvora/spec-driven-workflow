@@ -796,3 +796,81 @@ test('00420 AC3: implementation, test-author, and turbo task prompts include map
     assert.match(section, /AC1/, `the ${label} prompt links the invariant to its cited acceptance criterion`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00420 AC9: when rendering implementation instructions for a specification
+// that removes or renames a config role, key, or CLI token, the rendered task
+// prompt must require a repository-wide retired-token search across skills/,
+// docs, and tests/, and must require the worker to report the sweep result in
+// its evidence (issue #415: eight stale "orch" entries survived in two
+// sdw-config reference docs because no gate required the sweep).
+// Failing-first tests; no production code is modified here.
+// ---------------------------------------------------------------------------
+
+const RETIRED_TOKEN_SPEC = [
+  '---',
+  'id: "997"',
+  'slug: 00998-retired-token-sweep',
+  'title: "Retired token sweep widget"',
+  'type: feature',
+  'status: ready-to-implement',
+  'specDate: 2026-12-27',
+  '---',
+  '# Retired Token Sweep Widget',
+  '',
+  'Goal: Exercise the retired-token sweep obligation in Step 4 task prompts.',
+  'Why: Removed or renamed tokens must not survive anywhere in the repository.',
+  'User-visible change: Task prompts require a repository-wide retired-token search.',
+  'Scope: This fixture.',
+  'Out of scope: Legacy prompt shapes.',
+  'Human-owned decisions: None.',
+  '',
+  '## Implementation Plan',
+  '',
+  '### Ordered steps',
+  '',
+  '1. **Remove the retired role.** Remove the `orch` config role from `.sdw/config.json`, the schema, and all runtime consumers.',
+  '   Done when: no `orch` reference survives.',
+  '',
+  '### Acceptance Criteria',
+  '',
+  '- AC1: The system shall remove the retired `orch` config role from runtime, schema, and `.sdw/config.json`.',
+  '',
+  '## Invariants & Edge Cases',
+  '',
+  '- Producers: this fixture.',
+  '- Consumers: the Step 4 task prompts.',
+  '',
+  '### Negative scenarios',
+  '',
+  '- NS1 (AC1): A surviving `orch` reference anywhere in the repository must fail the delivery gates.',
+  '',
+  '### Validation commands',
+  '',
+  '- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`',
+  ''
+].join('\n');
+
+test('00420 AC9: the implementation prompt for a spec removing a config role requires the repository-wide retired-token sweep reported in evidence', () => {
+  const plan = planFor(RETIRED_TOKEN_SPEC, {
+    slug: '00998-retired-token-sweep',
+    blueprint: { targetFiles: ['.sdw/config.json'] }
+  });
+  assert.notEqual(plan.refused, true, 'the removal spec plans without refusal');
+  const removalTask = plan.tasks.find((task) => (task.coveredAcs || []).includes('AC1'))
+    || taskOwning(plan, ['.sdw/config.json']);
+  assert.ok(removalTask, 'a planner task covers the removal criterion');
+
+  const prompt = renderRiskPrompt(removalTask, { role: 'implementation' });
+
+  assert.match(prompt, /retired[- ]token/i, 'the prompt requires a retired-token sweep');
+  assert.match(prompt, /repository[- ]wide/i, 'the sweep is a repository-wide search');
+  assert.match(prompt, /skills\//, 'the sweep covers the skills/ tree');
+  assert.match(prompt, /\bdocs?\b|documentation/i, 'the sweep covers documentation');
+  assert.match(prompt, /tests?\//, 'the sweep covers the tests/ tree');
+  assert.match(
+    prompt,
+    /report[\s\S]{0,300}evidence|evidence[\s\S]{0,300}report/i,
+    'the prompt requires the sweep result to be reported in worker evidence'
+  );
+});

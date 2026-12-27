@@ -87,3 +87,54 @@ test('00420 AC6: a reviewer brief without mapped risks stays free of risk sectio
   assert.ok(!prompt.includes('NS1'), 'a riskless reviewer brief names no negative scenario');
   assert.ok(!prompt.includes('INV1'), 'a riskless reviewer brief names no invariant');
 });
+
+// ---------------------------------------------------------------------------
+// 00420 AC9: when rendering reviewer instructions for a specification that
+// removes or renames a config role, key, or CLI token, the brief must require
+// a repository-wide retired-token search across skills/, docs, and tests/,
+// and must require the reviewer to report the sweep result in its review
+// evidence (issue #415). Failing-first tests; no production code is modified
+// here.
+// ---------------------------------------------------------------------------
+
+const RETIRED_TOKEN_REVIEW_SPEC = `---
+slug: retired-token-review-spec
+---
+# Retired Token Review Spec
+
+Fixture specification removing a config role.
+
+## Implementation Plan
+
+## Acceptance Criteria
+- AC1: The system shall remove the retired \`orch\` config role from runtime, schema, and \`.sdw/config.json\`.
+
+### Negative scenarios
+- NS1 (AC1): A surviving \`orch\` reference anywhere in the repository must fail the delivery gates.
+`;
+
+const RETIRED_TOKEN_ACS = dagPlanner.parseAcceptanceCriteria(RETIRED_TOKEN_REVIEW_SPEC);
+const RETIRED_TOKEN_RISKS = dagPlanner.parseRiskObligations(RETIRED_TOKEN_REVIEW_SPEC);
+
+test('setup 00420 AC9: the removal fixture yields the mapped retired-role scenario', () => {
+  assert.deepEqual(
+    RETIRED_TOKEN_RISKS.map((risk) => risk.id),
+    ['NS1'],
+    'parseRiskObligations maps NS1 for the retired-token reviewer fixture'
+  );
+});
+
+test('00420 AC9: the reviewer brief for a token-removal spec requires the repository-wide retired-token sweep reported in evidence', () => {
+  const prompt = reviewerPrompt({ acs: RETIRED_TOKEN_ACS, risks: RETIRED_TOKEN_RISKS });
+
+  assert.match(prompt, /retired[- ]token/i, 'the brief requires a retired-token sweep');
+  assert.match(prompt, /repository[- ]wide/i, 'the sweep is a repository-wide search');
+  assert.match(prompt, /skills\//, 'the sweep covers the skills/ tree');
+  assert.match(prompt, /\bdocs?\b|documentation/i, 'the sweep covers documentation');
+  assert.match(prompt, /tests?\//, 'the sweep covers the tests/ tree');
+  assert.match(
+    prompt,
+    /report[\s\S]{0,300}evidence|evidence[\s\S]{0,300}report/i,
+    'the brief requires the sweep result to be reported in reviewer evidence'
+  );
+});
