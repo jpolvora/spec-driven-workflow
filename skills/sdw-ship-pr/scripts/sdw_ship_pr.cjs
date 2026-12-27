@@ -820,8 +820,12 @@ function buildRunDatasheetLines({ projectRoot, specSlug, runId, config, turbo, s
     `- Active profile: ${profile}`,
     `- Harness adapter: ${adapter}`,
     '',
-    '### Steps'
+    '### Steps',
+    '',
+    '| Step | Name | Status | Duration | Started | Completed | Skip reason |',
+    '| --- | --- | --- | --- | --- | --- | --- |'
   ];
+  const cell = (v) => String(v === undefined || v === null || v === '' ? '-' : v).replace(/\|/g, '\\|');
   for (let n = 1; n <= 8; n++) {
     const step = datasheetStep(runState, n);
     const name = datasheetToken(step && step.name) || DATASHEET_STEP_NAMES[n];
@@ -830,21 +834,23 @@ function buildRunDatasheetLines({ projectRoot, specSlug, runId, config, turbo, s
     const completedMs = datasheetTime(step && (step.completedAt || step.timestamp));
     const duration = (startedMs !== null && completedMs !== null && completedMs >= startedMs)
       ? formatDatasheetDuration(completedMs - startedMs) : 'n/a';
-    const parts = [`Step ${n} (${name}): ${status}`, `duration: ${duration}`];
-    if (datasheetTime(step && step.startedAt) !== null) parts.push(`started: ${datasheetText(step.startedAt, 40)}`);
-    if (datasheetTime(step && (step.completedAt || step.timestamp)) !== null) {
-      parts.push(`completed: ${datasheetText(step.completedAt || step.timestamp, 40)}`);
-    }
-    const skipReason = datasheetStepSkipReason(step);
-    if (skipReason) parts.push(`skip reason: ${skipReason}`);
-    lines.push(`- ${parts.join('; ')}`);
+    const started = startedMs !== null ? datasheetText(step.startedAt, 40) : '-';
+    const completed = completedMs !== null ? datasheetText(step.completedAt || step.timestamp, 40) : '-';
+    const skipReason = datasheetStepSkipReason(step) || '-';
+    lines.push(`| ${n} | \`${cell(name)}\` | \`${cell(status)}\` | ${cell(duration)} | ${cell(started)} | ${cell(completed)} | ${cell(skipReason)} |`);
   }
-  lines.push('', '### Roles');
+  lines.push(
+    '',
+    '### Roles',
+    '',
+    '| Role | Agent | Model | Effort |',
+    '| --- | --- | --- | --- |'
+  );
   for (const role of DATASHEET_ROLES) {
     const resolved = resolveDatasheetRole(cfg, role);
-    lines.push(`- ${role}: agent=${resolved.agent}; model=${resolved.model}; effort=${resolved.effort}`);
+    lines.push(`| \`${cell(role)}\` | \`${cell(resolved.agent)}\` | \`${cell(resolved.model)}\` | \`${cell(resolved.effort)}\` |`);
   }
-  const configLines = [];
+  const configRows = [];
   for (const key of DATASHEET_CONFIG_KEYS) {
     const value = datasheetConfigValue(cfg, key);
     if (value === undefined) continue;
@@ -852,9 +858,11 @@ function buildRunDatasheetLines({ projectRoot, specSlug, runId, config, turbo, s
     if (typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) rendered = String(value);
     else if (typeof value === 'string') rendered = datasheetToken(value) || 'n/a';
     else continue;
-    configLines.push(`- ${key}: ${rendered}`);
+    configRows.push(`| \`${cell(key)}\` | \`${cell(rendered)}\` |`);
   }
-  if (configLines.length > 0) lines.push('', '### Config (allowlisted)', ...configLines);
+  if (configRows.length > 0) {
+    lines.push('', '### Config (allowlisted)', '', '| Key | Value |', '| --- | --- |', ...configRows);
+  }
   return lines;
 }
 

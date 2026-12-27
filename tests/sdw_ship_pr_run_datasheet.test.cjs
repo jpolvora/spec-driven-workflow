@@ -188,10 +188,10 @@ test('00427 AC1/AC2: a run body carries the datasheet between delivery summary a
     assert.match(section, new RegExp(`Spec slug: ${SLUG}`), 'spec slug is reported');
     assert.match(section, /Run id: run-datasheet-1/, 'run id is reported');
     assert.match(section, /Total duration: 1m 0s/, 'total duration is reported');
-    assert.match(section, /Step 1 \(derivation\): skipped; duration: 5s/, 'skipped step timing is reported');
-    assert.match(section, /skip reason: turbo/, 'step skip reason is reported');
-    assert.match(section, /Step 4 \(implementation\): completed; duration: 30s/, 'step duration is reported');
-    assert.match(section, /Step 8 \(pr_preparation\): n\/a; duration: n\/a/, 'absent step renders n/a without a fabricated duration');
+    assert.match(section, /\| 1 \| `derivation` \| `skipped` \| 5s \|/, 'skipped step timing is reported');
+    assert.match(section, /\| turbo \|/, 'step skip reason is reported');
+    assert.match(section, /\| 4 \| `implementation` \| `completed` \| 30s \|/, 'step duration is reported');
+    assert.match(section, /\| 8 \| `pr_preparation` \| `n\/a` \| n\/a \|/, 'absent step renders n/a without a fabricated duration');
     assert.match(body, /## Commits/, 'existing commits section is preserved');
     assert.match(body, /## Verification/, 'existing verification section is preserved');
   } finally {
@@ -268,7 +268,7 @@ test('00427 AC4: each role reports resolved agent, model, and effort with active
       const effort = role === 'implement' ? 'max' : 'high';
       assert.match(
         section,
-        new RegExp(`- ${role}: agent=opencode; model=provider/${role}-model; effort=${effort}`),
+        new RegExp(`\\| \`${role}\` \\| \`opencode\` \\| \`provider/${role}-model\` \\| \`${effort}\` \\|`),
         `${role} resolved agent/model/effort is reported`
       );
     }
@@ -292,11 +292,11 @@ test('00427 AC5: only allowlisted config keys render and secrets, endpoints, com
       assert.ok(!section.includes(sentinel), `datasheet must not contain ${sentinel}`);
     }
     for (const driver of [
-      '- scoreMin: 9', '- scmProvider: github', '- useWorktrees: true',
-      '- enableParallelDAG: true', '- implementation.mode: subagent',
-      '- verification.testScope: affected', '- dag.maxUnits: 7',
-      '- automation.autoShip: true', '- constitution.enabled: true',
-      '- harness.adapter: opencode'
+      '| `scoreMin` | `9` |', '| `scmProvider` | `github` |', '| `useWorktrees` | `true` |',
+      '| `enableParallelDAG` | `true` |', '| `implementation.mode` | `subagent` |',
+      '| `verification.testScope` | `affected` |', '| `dag.maxUnits` | `7` |',
+      '| `automation.autoShip` | `true` |', '| `constitution.enabled` | `true` |',
+      '| `harness.adapter` | `opencode` |'
     ]) {
       assert.ok(section.includes(driver), `allowlisted driver renders: ${driver}`);
     }
@@ -321,7 +321,7 @@ test('00427 AC6: explicit bodies stay verbatim without a datasheet, missing run 
     const section = datasheetSection(missing);
     assert.match(section, /Run id: run-missing-state/, 'missing state still names the run');
     assert.match(section, /Total duration: n\/a/, 'missing timestamps render n/a');
-    assert.match(section, /Step 1 \(derivation\): n\/a; duration: n\/a/, 'missing steps render n/a');
+    assert.match(section, /\| 1 \| `derivation` \| `n\/a` \| n\/a \|/, 'missing steps render n/a');
     assert.match(section, /Mode: full/, 'missing state defaults to full mode without throwing');
 
     const standalone = sdwShipPr.buildPrBody({

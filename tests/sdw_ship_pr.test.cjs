@@ -3829,8 +3829,8 @@ test('00427 AC1/AC5: buildPrBody with a run renders the datasheet before Commits
   const section = body.slice(start, end);
   assert.match(section, /Run id: run-00427-test/, 'datasheet names the run');
   assert.match(section, /Total duration: 1m 0s/, 'datasheet reports total duration');
-  assert.match(section, /Step 4 \(implementation\): completed; duration: 30s/, 'datasheet reports step timing');
-  assert.match(section, /- implement:/, 'datasheet reports resolved roles');
+  assert.match(section, /\| 4 \| `implementation` \| `completed` \| 30s \|/, 'datasheet reports step timing');
+  assert.match(section, /\| `implement` \|/, 'datasheet reports resolved roles');
   assert.ok(!section.includes('SENTINEL_JUDGE_CMD'), 'datasheet omits custom command text');
   assert.ok(!section.includes('SENTINEL_API_KEY'), 'datasheet omits secrets');
   assert.match(body, /## Verification/, 'existing sections are preserved');
