@@ -1,7 +1,7 @@
 # Area — sdw-project
 <!-- sdw-constitution:managed area:sdw-project -->
 <!-- sdw-constitution:agent-state area:sdw-project -->
-<!-- synthesized-through: 150 -->
+<!-- synthesized-through: 152 -->
 ## Current state
 
 `sdw-project` maintains the optional Product Constitution: a mutable, always-current

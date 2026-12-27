@@ -1,7 +1,7 @@
 # Area — sdw-memory
 <!-- sdw-constitution:managed area:sdw-memory -->
 <!-- sdw-constitution:agent-state area:sdw-memory -->
-<!-- synthesized-through: 106 -->
+<!-- synthesized-through: 173 -->
 ## Current state
 
 `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`,

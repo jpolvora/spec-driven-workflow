@@ -1,7 +1,7 @@
 # Area — sdw-fixer
 <!-- sdw-constitution:managed area:sdw-fixer -->
 <!-- sdw-constitution:agent-state area:sdw-fixer -->
-<!-- synthesized-through: 21 -->
+<!-- synthesized-through: 176 -->
 ## Current state
 
 `sdw-fixer` is the single remediation authority for review, verification, and ship
