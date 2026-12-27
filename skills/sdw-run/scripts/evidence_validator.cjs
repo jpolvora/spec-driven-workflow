@@ -154,7 +154,7 @@ function validateEvidence(evidence, options = {}) {
     return { valid: false, errors: ['Evidence must be a JSON object.'] };
   }
 
-  const { expectedTaskId, specAcs, assignedAcIds, projectRoot, allowEmptyFilesChanged, taskRole, testPatterns, sandboxRoot, fenceRoot, orderedStepNumber, declaredTestFiles } = options;
+  const { expectedTaskId, specAcs, assignedAcIds, projectRoot, allowEmptyFilesChanged, taskRole, testPatterns, sandboxRoot, fenceRoot, orderedStepNumber, declaredTestFiles, riskObligations } = options;
   const root = projectRoot ? path.resolve(projectRoot) : process.cwd();
   const fenceResolved = (fenceRoot || sandboxRoot) ? path.resolve(String(fenceRoot || sandboxRoot)) : null;
   const fenceReal = fenceResolved ? resolveThroughSymlinks(fenceResolved) : null;
@@ -364,6 +364,16 @@ function validateEvidence(evidence, options = {}) {
     errors.push('"summary" must be a non-empty string.');
   }
 
+  // 6. riskEvidence (spec 00420 AC4): every mapped risk obligation needs a
+  // resolvable project-relative test or file pointer; uncovered ids fail
+  // closed by name. Tasks carrying no mapped risks skip the gate entirely.
+  if (riskObligationIds(riskObligations).length > 0) {
+    const riskCheck = validateRiskEvidenceCompleteness(evidence, riskObligations, root);
+    for (const id of riskCheck.uncovered) {
+      errors.push(`Missing resolvable "riskEvidence" pointer for mapped risk ${id}: map "${id}" in "riskEvidence" to an existing project-relative test or file (optional ::test or :line suffix) and resubmit.`);
+    }
+  }
+
   return {
     valid: errors.length === 0,
     errors,
@@ -427,7 +437,59 @@ function turboPointerFile(pointer) {
   return value.replace(/\\/g, '/').replace(/^\.\//, '');
 }
 
-function validateTurboEvidenceCompleteness(evidence, specAcs, projectRoot) {
+function riskObligationIds(risks) {
+  const ids = [];
+  if (!Array.isArray(risks)) return ids;
+  for (const risk of risks) {
+    const id = typeof risk === 'string' ? risk.trim() : (risk && typeof risk.id === 'string' ? risk.id.trim() : '');
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
+function isResolvablePointer(root, raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return false;
+  const file = turboPointerFile(raw);
+  if (!file || path.isAbsolute(file) || /^[a-zA-Z]:/.test(file)) return false;
+  const segments = file.split('/');
+  if (segments.includes('..') || segments[0] === '.git') return false;
+  try {
+    return fs.statSync(path.resolve(root, file)).isFile();
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
+ * Risk-evidence completeness gate (spec 00420 AC4): every mapped risk id
+ * needs a resolvable project-relative pointer in the risk evidence map.
+ * Returns the uncovered ids; an empty list means complete.
+ */
+function validateRiskEvidenceCompleteness(evidence, risks, projectRoot) {
+  const root = projectRoot ? path.resolve(projectRoot) : process.cwd();
+  const ids = riskObligationIds(risks);
+  const { riskEvidence: riskEvidenceValue } = (evidence && typeof evidence === 'object') ? evidence : {};
+  const riskEvidence = riskEvidenceValue && typeof riskEvidenceValue === 'object' && !Array.isArray(riskEvidenceValue)
+    ? riskEvidenceValue
+    : {};
+  const uncovered = [];
+  const pointers = {};
+  for (const id of ids) {
+    if (!isResolvablePointer(root, riskEvidence[id])) {
+      uncovered.push(id);
+      continue;
+    }
+    pointers[id] = String(riskEvidence[id]).trim();
+  }
+  return {
+    valid: uncovered.length === 0,
+    uncovered,
+    pointers,
+    required: ids
+  };
+}
+
+function validateTurboEvidenceCompleteness(evidence, specAcs, projectRoot, riskObligations) {
   const root = projectRoot ? path.resolve(projectRoot) : process.cwd();
   const ids = [];
   if (Array.isArray(specAcs)) {
@@ -468,11 +530,14 @@ function validateTurboEvidenceCompleteness(evidence, specAcs, projectRoot) {
     }
     pointers[id] = raw.trim();
   }
+  // Spec 00420 AC4: the same fail-closed rule covers mapped risks in turbo
+  // runs; uncovered risk ids join the uncovered list by name.
+  const riskCheck = validateRiskEvidenceCompleteness(evidence, riskObligations, root);
   return {
-    valid: uncovered.length === 0,
-    uncovered,
-    pointers,
-    required: ids
+    valid: uncovered.length === 0 && riskCheck.valid,
+    uncovered: [...uncovered, ...riskCheck.uncovered],
+    pointers: { ...pointers, ...riskCheck.pointers },
+    required: [...ids, ...riskCheck.required]
   };
 }
 
@@ -484,5 +549,6 @@ module.exports = {
   validateEvidence,
   validateEvidenceFile,
   turboPointerFile,
-  validateTurboEvidenceCompleteness
+  validateTurboEvidenceCompleteness,
+  validateRiskEvidenceCompleteness
 };

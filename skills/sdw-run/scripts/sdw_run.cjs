@@ -3599,10 +3599,12 @@ function cmdRun(options) {
         const isStep4OverflowTask = task.overflowUnit === true || recordedStep4Task.overflowUnit === true
           || (step4AssignedAcIds.length === 0 && /exact files overflow/i.test(String(task.title || recordedStep4Task.title || '')));
         const step4ValidationRoot = (useWorktrees && wtInfo) ? wtInfo.worktreeAbs : targetRoot;
+        const step4RiskObligations = taskMappedRisks(task, effectiveSpecContent, step4AssignedAcIds);
         const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {
           expectedTaskId: task.id,
           specAcs,
           ...((hasStep4OrderedStep || isStep4OverflowTask) ? { assignedAcIds: step4AssignedAcIds } : {}),
+          ...(step4RiskObligations.length > 0 ? { riskObligations: step4RiskObligations } : {}),
           orderedStepNumber: hasStep4OrderedStep ? step4OrderedStepNumber : (isStep4OverflowTask ? 0 : undefined),
           projectRoot: step4ValidationRoot,
           taskRole: task.role || (task.id.endsWith('-impl') ? 'implementation' : (task.id.endsWith('-test') ? 'test_author' : undefined)),
@@ -3625,7 +3627,7 @@ function cmdRun(options) {
         const evidenceData = evValidation.data;
 
         if (turboMode) {
-          const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, step4ValidationRoot);
+          const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, step4ValidationRoot, step4RiskObligations);
           if (!turboGate.valid) {
             const errMsg = `Turbo evidence-completeness gate rejected task ${task.id}: no resolvable pointer for ${turboGate.uncovered.join(', ')}. Map every acceptance criterion in "acEvidence" to an existing project-relative file (optional ::test or :line suffix).`;
             console.error(`[Step 4: Implementation] ${errMsg}`);
@@ -3888,6 +3890,7 @@ function cmdRun(options) {
     state = stateManager.updateStepState(targetRoot, state.runId, 5, 'in_progress');
 
     const specAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
+    const specRisks = mappedSpecRisks(effectiveSpecContent);
     const judgeConfig = scoreEvaluator.resolveJudgeConfig({ ...judgeDispatchConfig, scoring: options.scoring || config.scoring, availableModels: options.availableModels || judgeDispatchConfig.availableModels });
     const judgePaths = scoreEvaluator.resolveJudgePaths({
       targetRoot,
@@ -4043,6 +4046,7 @@ function cmdRun(options) {
         slug: specSlug,
         gateReuse,
         acs: specAcs,
+        risks: specRisks,
         diff: judgeDiff,
         criticity: judgeConfig.criticity,
         judge: judgeConfig,
@@ -4186,7 +4190,7 @@ function cmdRun(options) {
       }
     }
 
-    const verdictValidation = scoreEvaluator.validateVerdict(verdict, { acs: judgeCriteria });
+    const verdictValidation = scoreEvaluator.validateVerdict(verdict, { acs: judgeCriteria, risks: specRisks });
     if (!verdictValidation.valid) {
       return failClosedScoring(
         'Judge verdict is malformed or incomplete:\n  - ' + verdictValidation.errors.join('\n  - '),
@@ -4196,6 +4200,7 @@ function cmdRun(options) {
 
     scoreReport = scoreEvaluator.applyVerdict(verdictValidation.data, {
       acs: judgeCriteria,
+      risks: specRisks,
       minScore: effectiveMinScore,
       touchedFiles: scoringTouchedFiles,
       judge: { ...judgeMeta, mode: judgeResolution }
@@ -4608,6 +4613,7 @@ function cmdRun(options) {
       const reviewDiff = scoreEvaluator.collectDiff(targetRoot, state.baseCommit);
       const touchedFiles = scoreEvaluator.getTouchedFiles(state.baseCommit, targetRoot);
       const specAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
+      const specRisks = mappedSpecRisks(effectiveSpecContent);
       let instructions = '';
       try {
         instructions = typeof specGrilling.loadProjectInstructions === 'function'
@@ -4666,6 +4672,7 @@ function cmdRun(options) {
         diff: reviewDiff,
         touchedFiles,
         acs: specAcs,
+        risks: specRisks,
         instructions,
         traps,
         iteration: currentRound,
@@ -6874,6 +6881,30 @@ function branchExistsLocally(root, branch) {
   return proc.status === 0;
 }
 
+// Spec 00420: mapped risk obligations for a task come from the DAG
+// producer (`task.riskObligations`, attached by cited AC) or, for tasks
+// built elsewhere, from parsing the specification filtered to the
+// criteria the task covers. Whole-spec risks feed the Step 5 judge and
+// Step 7 reviewer prompts.
+function mappedSpecRisks(specContent) {
+  try {
+    return typeof dagPlanner.parseRiskObligations === 'function'
+      ? dagPlanner.parseRiskObligations(String(specContent || ''))
+      : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function taskMappedRisks(task, specContent, coveredAcIds) {
+  const direct = (Array.isArray(task && task.riskObligations) ? task.riskObligations : [])
+    .filter((risk) => risk && typeof risk.id === 'string' && risk.id.trim());
+  if (direct.length > 0) return direct;
+  const covered = new Set((Array.isArray(coveredAcIds) ? coveredAcIds : []).map((id) => String(id).trim()).filter(Boolean));
+  if (covered.size === 0) return [];
+  return mappedSpecRisks(specContent).filter((risk) => (risk.acIds || []).some((id) => covered.has(id)));
+}
+
 function cmdTaskFinish(options) {
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   let state = null;
@@ -7115,6 +7146,7 @@ function runTaskFinishUnlocked(options) {
     const peekedEvidence = JSON.parse(fs.readFileSync(evidenceFileAbs, 'utf8'));
     evidenceNoChange = Boolean(peekedEvidence && peekedEvidence.noChange === true);
   } catch (e) {}
+  const finishRiskObligations = taskMappedRisks(targetTask, specContent, assignedAcIds);
   const evValidation = evidenceValidator.validateEvidenceFile(evidenceFileAbs, {
     expectedTaskId: taskId,
     specAcs,
@@ -7125,6 +7157,7 @@ function runTaskFinishUnlocked(options) {
     taskRole,
     testPatterns,
     ...(declaredTestFiles.length > 0 ? { declaredTestFiles } : {}),
+    ...(finishRiskObligations.length > 0 ? { riskObligations: finishRiskObligations } : {}),
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
@@ -7144,7 +7177,7 @@ function runTaskFinishUnlocked(options) {
   // a resolvable acEvidence pointer before any checkpoint commit; rejection
   // leaves the task dispatched for correction, mirroring the security gate.
   if (isTurboRun(state)) {
-    const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, validationRoot);
+    const turboGate = evidenceValidator.validateTurboEvidenceCompleteness(evidenceData, specAcs, validationRoot, finishRiskObligations);
     if (!turboGate.valid) {
       console.error(`Error: Turbo evidence-completeness gate rejected task "${taskId}": no resolvable pointer for ${turboGate.uncovered.join(', ')}. Map every acceptance criterion in "acEvidence" to an existing project-relative file (optional ::test or :line suffix) and resubmit; the task stays dispatched and no checkpoint commit was created.`);
       return 1;
@@ -8217,7 +8250,8 @@ function cmdScoreSubmit(options) {
       })
     : specAcs;
 
-  const validation = scoreEvaluator.validateVerdict(verdictRead.verdict, { acs: judgeCriteria });
+  const specRisks = mappedSpecRisks(specContent);
+  const validation = scoreEvaluator.validateVerdict(verdictRead.verdict, { acs: judgeCriteria, risks: specRisks });
   if (!validation.valid) {
     console.error('Error: Judge verdict rejected:');
     validation.errors.forEach(item => console.error(`  - ${item}`));
@@ -8229,6 +8263,7 @@ function cmdScoreSubmit(options) {
     : (config.scoreMin !== undefined ? config.scoreMin : 9);
   const report = scoreEvaluator.applyVerdict(validation.data, {
     acs: judgeCriteria,
+    risks: specRisks,
     minScore,
     touchedFiles: scoreEvaluator.getTouchedFiles(state.baseCommit, targetRoot),
     judge: { ...judgeConfig, ...(priorOutput.judge || {}), mode: 'submitted' }
@@ -8812,9 +8847,11 @@ function cmdReviewFixFinish(options) {
   const reviewDiff = scoreEvaluator.collectDiff(targetRoot, state.baseCommit);
   const touchedFiles = scoreEvaluator.getTouchedFiles(state.baseCommit, targetRoot);
   let specAcs = [];
+  let specRisks = [];
   try {
     const specContent = fs.readFileSync(path.resolve(targetRoot, state.specPath), 'utf8');
     specAcs = dagPlanner.parseAcceptanceCriteria(specContent);
+    specRisks = mappedSpecRisks(specContent);
   } catch (e) {}
   let instructions = '';
   try {
@@ -8846,6 +8883,7 @@ function cmdReviewFixFinish(options) {
     diff: reviewDiff,
     touchedFiles,
     acs: specAcs,
+    risks: specRisks,
     instructions,
     traps,
     iteration: nextRound,

@@ -68,6 +68,25 @@ function pushRepositoryInstructions(lines, instructions) {
   }
 }
 
+// Mapped spec risks (spec 00420 AC6): negative scenarios and testable
+// invariants produced by dag_planner.parseRiskObligations. Entries are
+// normalized to {id, text}; anything unusable drops out.
+function normalizeRiskEntries(risks) {
+  if (!Array.isArray(risks)) return [];
+  const normalized = [];
+  for (const risk of risks) {
+    if (typeof risk === 'string' && risk.trim()) {
+      normalized.push({ id: risk.trim(), text: '' });
+    } else if (risk && typeof risk === 'object' && typeof risk.id === 'string' && risk.id.trim()) {
+      normalized.push({
+        id: risk.id.trim(),
+        text: String(risk.text || risk.bullet || '').trim().replace(/^(?:NS|INV)\d+\s*(?:\([^)]*\))?\s*:\s*/, '')
+      });
+    }
+  }
+  return normalized;
+}
+
 function pushTraps(lines, traps, heading) {
   if (Array.isArray(traps) && traps.length > 0) {
     lines.push(heading);
@@ -311,6 +330,15 @@ function buildReviewerPrompt(options = {}) {
   if (Array.isArray(acs) && acs.length > 0) {
     lines.push('## Specification Acceptance Criteria');
     acs.forEach(ac => lines.push(`- ${ac.id}: ${ac.text}`));
+    lines.push('');
+  }
+
+  const risks = normalizeRiskEntries(options.risks);
+  if (risks.length > 0) {
+    lines.push('## Specification Invariants & Negative Scenarios (mapped risks)');
+    risks.forEach(risk => lines.push(risk.text ? `- ${risk.id}: ${risk.text}` : `- ${risk.id}`));
+    lines.push('');
+    lines.push('Inspect each mapped risk above against the implementation and the tests, and report any mismatch between a risk and the implementation or tests as a finding.');
     lines.push('');
   }
 
