@@ -7,10 +7,9 @@ sourceIssue: 436
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/436
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Keep Run datasheet Step 8 status and total duration accurate across retries and PR reuse
 
 **Goal:** Make the generated `## Run datasheet` report the completed/final Step 8 state and a consistent total duration on retried, reused, and directly shipped runs, including after `persistShipState` writes the final delivery state.
