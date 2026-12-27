@@ -408,6 +408,121 @@ test('00427 AC7: reused pull-request update carries one datasheet and preserves 
   }
 });
 
+test('00436 AC1/NS1: stale updatedAt earlier than Step 8 completedAt never renders a total shorter than the step span', () => {
+  const { tmpDir, config } = setupWorkspace();
+  try {
+    const state = runState({
+      runId: 'run-stale-1',
+      updatedAt: '2026-01-01T00:01:00.000Z',
+      steps: {
+        ...completedSteps(),
+        8: { name: 'pr_preparation', status: 'completed', startedAt: '2026-01-01T00:00:50.000Z', completedAt: '2026-01-01T00:10:00.000Z', output: {} }
+      }
+    });
+    const section = sdwShipPr.buildRunDatasheetLines({
+      projectRoot: tmpDir, specSlug: SLUG, runId: state.runId, config, state
+    }).join('\n');
+    assert.match(section, /Total duration: 10m 0s/, 'total duration extends to the latest step end timestamp');
+    assert.match(section, /\| 8 \| `pr_preparation` \| `completed` \| 9m 10s \|/, 'step duration is reported');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00436 AC1/NS4: missing timestamps render total duration n/a without fabricating elapsed time', () => {
+  const { tmpDir, config } = setupWorkspace();
+  try {
+    const noTimestamps = sdwShipPr.buildRunDatasheetLines({
+      projectRoot: tmpDir, specSlug: SLUG, runId: 'run-no-ts-1', config,
+      state: runState({ runId: 'run-no-ts-1', createdAt: undefined, updatedAt: undefined, steps: {} })
+    }).join('\n');
+    assert.match(noTimestamps, /Total duration: n\/a/, 'no usable timestamps render n/a');
+    assert.match(noTimestamps, /\| 8 \| `pr_preparation` \| `n\/a` \| n\/a \|/, 'absent step renders n/a');
+
+    const createdOnly = sdwShipPr.buildRunDatasheetLines({
+      projectRoot: tmpDir, specSlug: SLUG, runId: 'run-created-only-1', config,
+      state: runState({ runId: 'run-created-only-1', updatedAt: undefined, steps: {} })
+    }).join('\n');
+    assert.match(createdOnly, /Total duration: n\/a/, 'createdAt alone fabricates no elapsed time');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00436 AC2/AC3/NS2/NS3: retry after a failed Step 8 refreshes one datasheet to completed and updates updatedAt', async () => {
+  const { tmpDir, config } = setupWorkspace();
+  config.scmProvider = 'github';
+  config.securityChecksEnabled = false;
+  config.requiredBuild = false;
+  config.runAllTests = false;
+  config.scmCodeReviewEnabled = false;
+  config.prePrCommand = '';
+  config.prePrInstructions = '';
+  config.constitution.enabled = false;
+  const staleUpdatedAt = '2026-01-01T00:01:00.000Z';
+  const state = runState({
+    runId: 'run-retry-1',
+    updatedAt: staleUpdatedAt,
+    steps: {
+      ...completedSteps(),
+      8: { name: 'pr_preparation', status: 'failed', startedAt: '2026-01-01T00:00:50.000Z', completedAt: '2026-01-01T00:01:30.000Z', output: {} }
+    }
+  });
+  writeRunState(tmpDir, state);
+  let storedBody = 'Foreign reviewer notes\n\n## Run datasheet\n\n- Run id: stale-run\n\n## Notes\nKeep me.';
+  const patchBodies = [];
+  const executor = (cmd) => {
+    if (cmd.startsWith('git log')) return gitExecutor()(cmd);
+    if (cmd.startsWith('git diff')) return gitExecutor()(cmd);
+    if (cmd.startsWith('git rev-parse --short HEAD')) return 'a1b2c3d';
+    if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+    if (cmd.includes('gh auth status')) return 'Logged in';
+    if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'fake-owner' }, name: 'fake-repo', visibility: 'PRIVATE' });
+    if (cmd.includes('gh pr list')) {
+      return JSON.stringify([{ number: 88, url: 'https://example.test/pull/88', headRefName: 'feature/datasheet', baseRefName: 'master', title: 'Existing PR' }]);
+    }
+    if (cmd.includes('gh pr view 88 --json body')) {
+      return JSON.stringify({ body: storedBody });
+    }
+    if (cmd.includes('gh api') && cmd.includes('/pulls/') && cmd.includes('-X PATCH')) {
+      const match = cmd.match(/--input\s+"([^"]+)"/) || cmd.match(/--input\s+(\S+)/);
+      if (match && fs.existsSync(match[1])) {
+        storedBody = JSON.parse(fs.readFileSync(match[1], 'utf8')).body;
+        patchBodies.push(storedBody);
+      }
+      return '{}';
+    }
+    return '';
+  };
+  try {
+    const report = await sdwShipPr.runShipPr({
+      projectRoot: tmpDir, config, head: 'feature/datasheet', base: 'master',
+      specSlug: SLUG, runId: 'run-retry-1'
+    }, executor);
+    assert.strictEqual(report.success, true);
+    assert.strictEqual(report.pullRequest.reused, true);
+    assert.ok(patchBodies.length > 0, 'reused PR body was rewritten');
+    const finalBody = patchBodies[patchBodies.length - 1];
+    assert.strictEqual((finalBody.match(/^## Run datasheet$/gm) || []).length, 1, 'final body has exactly one datasheet');
+    assert.doesNotMatch(finalBody, /\| 8 \| `pr_preparation` \| `failed`/, 'superseded failed Step 8 is not retained');
+    assert.match(finalBody, /\| 8 \| `pr_preparation` \| `completed` \|/, 'final completed Step 8 is rendered');
+    assert.match(finalBody, /Foreign reviewer notes[\s\S]*Keep me\./, 'existing foreign content is preserved');
+    assert.match(finalBody, /## Commits/, 'commits section survives retry');
+
+    const persisted = JSON.parse(fs.readFileSync(
+      path.join(tmpDir, '.sdw', 'state', 'run-retry-1.state.json'), 'utf8'));
+    assert.strictEqual(persisted.steps[8].status, 'completed', 'persisted Step 8 is completed');
+    assert.ok(persisted.updatedAt && persisted.updatedAt !== staleUpdatedAt,
+      'persisted updatedAt is refreshed, not the stale failed-attempt value');
+    assert.ok(Date.parse(persisted.updatedAt) >= Date.parse(persisted.steps[8].completedAt),
+      'persisted updatedAt reaches the Step 8 completion time');
+    assert.ok(finalBody.includes(persisted.steps[8].completedAt),
+      'final body carries the persisted Step 8 completion timestamp');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('00427 AC9: ship_protocol.md documents the datasheet fields, allowlist, placement, and fail-open behavior', () => {
   const repoRoot = path.resolve(__dirname, '..');
   const protocol = fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-ship-pr', 'references', 'ship_protocol.md'), 'utf8');
