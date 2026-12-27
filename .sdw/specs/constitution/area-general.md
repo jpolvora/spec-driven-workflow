@@ -706,4 +706,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00431 | Reject risk bullets that cite nonexistent acceptance-criteria ids |
 | 00433 | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix |
 | 00434 | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests |
+| 00436 | Keep Run datasheet Step 8 status and total duration accurate across retries and PR reuse |
 <!-- /sdw-constitution:managed -->
