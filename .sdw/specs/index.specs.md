@@ -268,6 +268,14 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00456 | 00456-us-456-promote-sdw-watch-verify-to-a-sh | Promote sdw-watch-verify to a shipped product skill with router, docs, site, and constitution coverage | pending | medium | github | 2026-12-27 | PASS | - |
 | 00458 | 00458-us-458-reorder-pending-sdw-batch-loop-q | Reorder pending sdw-batch --loop queue items by verification priority | pending | medium | github | 2026-12-27 | PASS | - |
 | 00459 | 00459-us-459-add-optional-four-level-verifica | Add optional four-level verification priority across sdw-spec, issue import, and verification skills | pending | medium | github | 2026-12-27 | PASS | - |
+| 00461 | 00461-us-461-fix-00216-feasibility-study-auth | Fix 00216 feasibility study authoring validation failure | pending | medium | github | 2026-12-27 | PASS | - |
+| 00462 | 00462-us-462-reconcile-go-no-go-draft-opencod | Reconcile go/no-go draft OpenCode probe path with contract-only validator | pending | medium | github | 2026-12-27 | FAIL | - |
+| 00463 | 00463-us-463-preserve-reproducible-00216-spik | Preserve reproducible 00216 spike contextChecks evidence | pending | medium | github | 2026-12-27 | FAIL | - |
+| 00464 | 00464-us-464-restore-durable-context-compacti | Restore durable context-compaction guardrail tests and remove stale references | pending | medium | github | 2026-12-27 | PASS | - |
+| 00465 | 00465-us-465-sync-area-general-constitution-m | Sync area-general constitution marker and prose so sdw_project check clears general drift | pending | medium | github | 2026-12-27 | PASS | - |
+| 00466 | 00466-us-466-fix-extracttestcases-regex-liter | Fix extractTestCases regex-literal and comment-trivia edge cases | pending | medium | github | 2026-12-27 | PASS | - |
+| 00467 | 00467-us-467-use-test-index-fallback-for-dyna | Use test#<index> fallback for dynamic template-literal test names | pending | medium | github | 2026-12-27 | PASS | - |
+| 00468 | 00468-us-468-add-multi-agent-dispatch-watchdo | Add multi-agent dispatch watchdog, stale-process detection, and recovery policy to sdw-runner | pending | medium | github | 2026-12-27 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
