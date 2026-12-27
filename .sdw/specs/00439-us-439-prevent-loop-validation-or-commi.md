@@ -7,10 +7,9 @@ sourceIssue: 439
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/439
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume
 
 **Goal:** Make `sdw-batch --loop` failure and resume handling transactional per imported issue so a spec created by `sdw-spec import` that fails validation, sync, or commit before enqueue is not treated as an already-known issue on the next resume, and clear stale `loopError` state after recovery.
@@ -19,7 +18,7 @@ specDate: 2026-12-27
 
 **User-visible change:** Operators resuming a paused `--loop` batch after resolving a validation, sync, or commit failure see the affected issue retried and enqueued (or still failing closed until resolved), never silently dropped as completed; recovered manifests no longer keep stale `loopError` text.
 
-**Scope:** `skills/sdw-batch/scripts/batch_queue.cjs` (`discoverAndEnqueueOpenIssues`, `knownLoopIssueKeys`, loop failure/recovery state, `manifest.loopError` lifecycle) and `tests/sdw_batch_loop.test.cjs`.
+**Scope:** `skills/sdw-batch/scripts/batch_queue.cjs` (`discoverAndEnqueueOpenIssues`, `knownLoopIssueKeys`, loop failure/recovery state, `manifest.loopError` lifecycle) and `tests/sdw_batch.test.cjs`.
 
 **Out of scope:** Changing `sdw-spec import` output format, SCM open-issue query behavior, normal duplicate skipping for already-validated specs, or changing batch queue ordering rules.
 
@@ -29,7 +28,7 @@ specDate: 2026-12-27
 
 ### Prior Work Sweep
 
-Inspected `skills/sdw-batch/scripts/batch_queue.cjs` at merge `933e72df` (`discoverAndEnqueueOpenIssues`, `knownLoopIssueKeys`, `defaultImportLoopIssue`, `defaultCommitLoopImport`, `runLoopDiscovery`/`failLoopDiscovery`) and `tests/sdw_batch_loop.test.cjs` (NS4 test only asserts the first pause and does not resume). Ran focused loop/batch/resume tests (100 pass), spec authoring validation (6 ACs pass), and isolated Node probes confirming the orphan-skip and stale-`loopError` behavior. Queried memory through SDW memory: no conflicting spec or trap.
+Inspected `skills/sdw-batch/scripts/batch_queue.cjs` at merge `933e72df` (`discoverAndEnqueueOpenIssues`, `knownLoopIssueKeys`, `defaultImportLoopIssue`, `defaultCommitLoopImport`, `runLoopDiscovery`/`failLoopDiscovery`) and `tests/sdw_batch.test.cjs` (NS4 test only asserts the first pause and does not resume). Ran focused loop/batch/resume tests (100 pass), spec authoring validation (6 ACs pass), and isolated Node probes confirming the orphan-skip and stale-`loopError` behavior. Queried memory through SDW memory: no conflicting spec or trap.
 
 ### Ordered Steps
 
@@ -37,7 +36,7 @@ Inspected `skills/sdw-batch/scripts/batch_queue.cjs` at merge `933e72df` (`disco
    - Done when: a failed apply leaves no orphan known spec or preserves an explicit retry path, and the batch still pauses with the existing diagnostic.
 2. Update `knownLoopIssueKeys` and resume flow so only validated, enqueued, or deliberately delivered issue/spec identities are considered known; make a retried issue enqueue exactly once after recovery, and clear `manifest.loopError` when a loop boundary succeeds or the resumed batch completes. Do not alter enqueued-item ordering or normal duplicate filtering.
    - Done when: resume after a resolved failure enqueues the issue exactly once and clears stale loopError.
-3. Add regression tests in `tests/sdw_batch_loop.test.cjs`: validation failure then resume after fix, sync/commit failure then resume, exactly-once enqueue after recovery, no orphan spec left or retried correctly, and stale `loopError` cleared.
+3. Add regression tests in `tests/sdw_batch.test.cjs`: validation failure then resume after fix, sync/commit failure then resume, exactly-once enqueue after recovery, no orphan spec left or retried correctly, and stale `loopError` cleared.
    - Done when: the focused loop test suite passes with the new failure-resume cases.
 4. Run focused and validation commands.
    - Done when: all validation commands exit 0.
@@ -45,7 +44,7 @@ Inspected `skills/sdw-batch/scripts/batch_queue.cjs` at merge `933e72df` (`disco
 ### Exact Files and Symbols
 
 - `skills/sdw-batch/scripts/batch_queue.cjs` (`discoverAndEnqueueOpenIssues`, `knownLoopIssueKeys`, `executeQueue` loop error state)
-- `tests/sdw_batch_loop.test.cjs`
+- `tests/sdw_batch.test.cjs`
 
 ### Acceptance Criteria
 
@@ -53,7 +52,7 @@ Inspected `skills/sdw-batch/scripts/batch_queue.cjs` at merge `933e72df` (`disco
 - AC2: When import, validation, sync, or commit fails before enqueue, the system shall clean up or durably mark the partial spec/index state so no unvalidated orphan spec remains that could suppress later discovery.
 - AC3: When a loop boundary or resumed loop batch completes successfully, the system shall clear any stale `manifest.loopError` from an earlier failed attempt.
 - AC4: When an issue is validly enqueued or already backed by a delivered spec, the system shall still skip it on later loop boundaries and resumes without duplicate queue entries.
-- AC5: When `node --test tests/sdw_batch_loop.test.cjs` and `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` are run, the system shall pass with regression coverage for the failure-resume sequence.
+- AC5: When `node --test tests/sdw_batch.test.cjs` and `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` are run, the system shall pass with regression coverage for the failure-resume sequence.
 
 ## Invariants & Edge Cases
 
@@ -72,7 +71,7 @@ Inspected `skills/sdw-batch/scripts/batch_queue.cjs` at merge `933e72df` (`disco
 
 ### Validation commands
 
-- `node --test tests/sdw_batch_loop.test.cjs tests/sdw_batch.test.cjs tests/sdw_batch_resume_reconcile.test.cjs`
+- `node --test tests/sdw_batch.test.cjs tests/sdw_batch.test.cjs tests/sdw_batch_resume_reconcile.test.cjs`
 - `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`
 - `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`
 
