@@ -7,10 +7,9 @@ sourceIssue: 445
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/445
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Fix Run datasheet dispatch and step durations from persisted state timestamps
 
 **Goal:** Persist start timestamps for Step 4 implementation dispatch and skipped step transitions, and make `buildRunDatasheetLines` derive missing step start and duration values from persisted run-state timing evidence (task `dispatchedAt`/`completedAt`, gate `durationMs`, preceding step completion, and state-file `createdAt`/`updatedAt`/mtime or artifact timestamps) so the Run datasheet table reports accurate workflow step durations instead of `n/a` and `-`.
