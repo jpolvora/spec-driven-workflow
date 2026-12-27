@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-27 · Specs folded: 219 · Areas: 16
+- Updated: 2026-12-27 · Specs folded: 220 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 219 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 220 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -27,7 +27,7 @@ The product is currently delivered by 219 implemented specification(s) across 16
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
-| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 9 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
+| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 10 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 15 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 5 | [area-sdw-config.md](constitution/area-sdw-config.md) |
@@ -255,6 +255,7 @@ The product is currently delivered by 219 implemented specification(s) across 16
 | 217 | 00432 | 00432-us-432-add-loop-flag-to-sdw-batch-for-c | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue | sdw-batch |
 | 218 | 00433 | 00433-us-433-remove-stale-opencode-variant-do | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix | general |
 | 219 | 00434 | 00434-us-434-reduce-overall-test-suite-size-t | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests | general |
+| 220 | 00424 | 00424-us-424-docs-only-launch-polish-highligh | Docs-only launch polish: highlight delivered batch features and add a top-10 home-page power list | sdw-batch |
 
 ## Delivered features
 
@@ -479,4 +480,5 @@ The product is currently delivered by 219 implemented specification(s) across 16
 | 00432-us-432-add-loop-flag-to-sdw-batch-for-c | 00432 | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue |
 | 00433-us-433-remove-stale-opencode-variant-do | 00433 | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix |
 | 00434-us-434-reduce-overall-test-suite-size-t | 00434 | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests |
+| 00424-us-424-docs-only-launch-polish-highligh | 00424 | Docs-only launch polish: highlight delivered batch features and add a top-10 home-page power list |
 <!-- /sdw-constitution:managed -->
