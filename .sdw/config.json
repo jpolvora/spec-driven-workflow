@@ -122,7 +122,7 @@
     "opencode": {
       "implement": {
         "model": "opencode-go/muse-ember-1.1",
-        "effort": "high"
+        "effort": "max"
       },
       "test": {
         "model": "opencode-go/glm-5.3-flash",
