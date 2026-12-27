@@ -7,10 +7,9 @@ sourceIssue: 465
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/465
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Sync area-general constitution marker and prose so sdw_project check clears general drift
 
 **Goal:** Advance `.sdw/specs/constitution/area-general.md` `synthesized-through` marker and current-state prose to cover the newest folded general-area specifications (currently through ledger order 225, spec `00449`) so `node skills/sdw-project/scripts/sdw_project.cjs check --root .` no longer reports `drift: stale area prose: general`.
