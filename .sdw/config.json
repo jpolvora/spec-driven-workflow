@@ -135,7 +135,7 @@
         "agent": "opencode"
       },
       "test": {
-        "model": "opencode-go/glm-5.3-flash",
+        "model": "opencode-go/hy4-flash",
         "effort": "high",
         "agent": "opencode"
       },
@@ -187,8 +187,8 @@
         "agent": "opencode"
       },
       "reviewer": {
-        "model": "opencode-go/beam-contributor",
-        "effort": "max",
+        "model": "opencode-go/hy4-flash",
+        "effort": "high",
         "agent": "opencode"
       },
       "fixer": {
@@ -326,9 +326,9 @@
     "reviewer": "current",
     "fixer": "current",
     "ship": {
-      "model": "gemini-helium-medium",
-      "effort": "medium",
-      "agent": "antigravity"
+      "model": "opencode-go/hy4-flash",
+      "effort": "high",
+      "agent": "opencode"
     },
     "retro": "current",
     "refine": "current"
