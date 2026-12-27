@@ -699,4 +699,5 @@ dispatch, and model configuration.
 | 00421 | Fix opencode run command format in sdw_runner.cjs and harness_adapters.cjs (use -m model#variant instead of --variant) |
 | 00427 | Add a technical run datasheet section to generated pull-request bodies |
 | 00423 | Reject symlinked conformance root and spec directories that escape the project |
+| 00431 | Reject risk bullets that cite nonexistent acceptance-criteria ids |
 <!-- /sdw-constitution:managed -->

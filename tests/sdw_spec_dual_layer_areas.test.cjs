@@ -667,6 +667,100 @@ test('00430 AC3: frozen specs and waived/n-a unlabelled bullets stay valid', () 
   assert.ok(!waivedRes.errors.some((e) => e.code === 'invariant-unmapped'), 'no invariant-unmapped for an n/a because section');
 });
 
+test('00431 AC1: a negative scenario citing an undeclared AC id fails with negative-unknown-ac naming the bullet and AC99', () => {
+  const body = riskTraceabilityFixture({
+    negativeBullet: `- NS1 (AC99): ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: mappedInvariantSection()
+  });
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, false, 'a negative scenario citing only an undeclared AC id must fail closed');
+  assert.ok(
+    res.errors.some((e) => e.code === 'negative-unknown-ac' && e.message.includes('AC99') && e.message.includes('escaping the project root')),
+    `expected negative-unknown-ac naming the bullet and AC99, got: ${JSON.stringify(res.errors)}`
+  );
+  assert.ok(!res.errors.some((e) => e.code === 'negative-unmapped'), 'an unknown-AC bullet is not reported as unmapped');
+  assert.ok(!res.errors.some((e) => e.code === 'invariant-unknown-ac'), 'the declared-AC invariant must not be flagged');
+});
+
+test('00431 AC2: a testable invariant citing an undeclared AC id fails with invariant-unknown-ac naming the bullet and AC99', () => {
+  const body = riskTraceabilityFixture({
+    negativeBullet: `- NS1 (AC1): ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: mappedInvariantSection().replace(
+      `- INV1 (AC2): ${RISK_INVARIANT_TEXT}`,
+      `- INV1 (AC99): ${RISK_INVARIANT_TEXT}`
+    )
+  });
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, false, 'a testable invariant citing only an undeclared AC id must fail closed');
+  assert.ok(
+    res.errors.some((e) => e.code === 'invariant-unknown-ac' && e.message.includes('AC99') && e.message.includes('identical risk ids')),
+    `expected invariant-unknown-ac naming the bullet and AC99, got: ${JSON.stringify(res.errors)}`
+  );
+  assert.ok(!res.errors.some((e) => e.code === 'invariant-unmapped'), 'an unknown-AC bullet is not reported as unmapped');
+  assert.ok(!res.errors.some((e) => e.code === 'negative-unknown-ac'), 'the declared-AC negative scenario must not be flagged');
+});
+
+test('00431 AC3: a bullet citing both declared and undeclared AC ids fails naming the undeclared id', () => {
+  const mixedNegative = riskTraceabilityFixture({
+    negativeBullet: `- NS1 (AC1, AC99): ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: mappedInvariantSection()
+  });
+  const negRes = validate(mixedNegative, { mode: 'authoring' });
+  assert.equal(negRes.ok, false, 'a mixed declared+undeclared negative scenario must fail instead of accepting AC1 as sufficient');
+  assert.ok(
+    negRes.errors.some((e) => e.code === 'negative-unknown-ac' && e.message.includes('AC99')),
+    `expected negative-unknown-ac naming AC99, got: ${JSON.stringify(negRes.errors)}`
+  );
+
+  const mixedInvariant = riskTraceabilityFixture({
+    negativeBullet: `- NS1 (AC1): ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: mappedInvariantSection().replace(
+      `- INV1 (AC2): ${RISK_INVARIANT_TEXT}`,
+      `- INV1 (AC2, AC98): ${RISK_INVARIANT_TEXT}`
+    )
+  });
+  const invRes = validate(mixedInvariant, { mode: 'authoring' });
+  assert.equal(invRes.ok, false, 'a mixed declared+undeclared invariant must fail instead of accepting AC2 as sufficient');
+  assert.ok(
+    invRes.errors.some((e) => e.code === 'invariant-unknown-ac' && e.message.includes('AC98')),
+    `expected invariant-unknown-ac naming AC98, got: ${JSON.stringify(invRes.errors)}`
+  );
+});
+
+test('00431 AC4: declared-AC, waived-because, and n/a-because risk bullets stay valid', () => {
+  const mapped = riskTraceabilityFixture({
+    negativeBullet: `- NS1 (AC1): ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: mappedInvariantSection()
+  });
+  const mappedRes = validate(mapped, { mode: 'authoring' });
+  assert.equal(mappedRes.ok, true, `declared-AC bullets must stay valid: ${JSON.stringify(mappedRes.errors)}`);
+
+  const waived = riskTraceabilityFixture({
+    negativeBullet: `- ${RISK_SYMLINK_SCENARIO} Waived because the scenario is covered by the manual audit cycle.`,
+    invariantSection: mappedInvariantSection().replace(
+      `- INV1 (AC2): ${RISK_INVARIANT_TEXT}`,
+      `- ${RISK_INVARIANT_TEXT} Waived because the determinism detail is descriptive prose this cycle.`
+    )
+  });
+  const waivedRes = validate(waived, { mode: 'authoring' });
+  assert.equal(waivedRes.ok, true, `waived-because bullets must stay valid: ${JSON.stringify(waivedRes.errors)}`);
+
+  const notApplicable = riskTraceabilityFixture({
+    negativeBullet: `- NS1 (AC1): ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: '## Invariants & Edge Cases\n\nn/a because this fixture carries no edge cases.'
+  });
+  const naRes = validate(notApplicable, { mode: 'authoring' });
+  assert.equal(naRes.ok, true, `an n/a because invariant section must stay valid: ${JSON.stringify(naRes.errors)}`);
+
+  const frozen = riskTraceabilityFixture({
+    status: 'ready-to-implement',
+    negativeBullet: `- NS1 (AC99): ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: mappedInvariantSection()
+  });
+  const frozenRes = validate(frozen, { mode: 'authoring' });
+  assert.equal(frozenRes.ok, true, `frozen ready-to-implement specs stay outside the hard gate: ${JSON.stringify(frozenRes.errors)}`);
+});
+
 test('00172 AC1: no new issue/spec template is introduced for SCM issues', () => {
   const refsDir = path.join(__dirname, '..', 'skills', 'sdw-spec', 'references');
   const files = fs.readdirSync(refsDir);
