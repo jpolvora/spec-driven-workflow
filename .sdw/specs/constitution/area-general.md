@@ -38,9 +38,10 @@ dispatch, and model configuration.
   Antigravity, DeepSeek Harness (`dsh`, auto-detected via its `DSH_USER_AGENT_SUFFIX`
   `dsh-profile/` marker and dispatched as `dsh headless`), and plain terminal CLIs while
   core state stays in portable files. CLI dispatch uses each vendor's verified headless
-  shape: `opencode run` with `-m` and `--variant` for effort, `claude -p`, Cursor
-  `agent -p --trust --force`, and Antigravity `agy -p` with `--model` and `--effort`,
-  every command carrying the shared prompt instruction text with shell-escaped quotes.
+  shape: `opencode run -m <model>#<effort>` (with `--auto` for non-interactive runner
+  dispatch), `claude -p`, Cursor `agent -p --trust --force`, and Antigravity `agy -p`
+  with `--model` and `--effort`, every command carrying the shared prompt instruction
+  text with shell-escaped quotes.
 - `llmConfig` selects model, provider, and effort per agent role (orchestration,
   implementation, judging, review, fixing, shipping, retro, refinement, and test
   authoring), with canonical model validation through `sdw-config check` against the
@@ -294,7 +295,7 @@ dispatch, and model configuration.
 - AC7: The harness confirmation/prompt modality for `dsh` shall resolve to the same default as `generic`.
 - AC8: When `harness` is absent from `.sdw/config.json`, the system shall keep defaulting `adapter` to `auto` and `sdw-config check` shall pass the scaffolded default configuration.
 - AC9: The system shall enumerate `dsh`, with its `DSH_USER_AGENT_SUFFIX` detection marker and headless dispatch, in user-facing adapter listings (the `FEATURES.md` harness-adapters description and any config reference table that lists adapter values).
-- AC10: When dispatch formats an `opencode` or `antigravity` task, the system shall emit `opencode run` with `-m` omitted for `current`/absent model and `--variant` carrying a resolved valid effort, or `agy -p` with `--model` omitted for `current`/absent model and `--effort` carrying a resolved valid effort.
+- AC10: When dispatch formats an `opencode` or `antigravity` task, the system shall emit `opencode run` with `-m <model>#<effort>` (omitting `-m` for `current`/absent model), or `agy -p` with `--model` omitted for `current`/absent model and `--effort` carrying a resolved valid effort.
 - AC11: When dispatch formats a `claude-code` or `cursor` task, the system shall emit a `cli` envelope with `claude -p` or `agent -p --trust --force` respectively, omitting `--model` when the resolved model is `current` or absent.
 - AC12: When any `cli`-mode adapter dispatch carries a prompt file, the system shall embed the shared prompt instruction text (the `Read <promptFile>...` instruction) in the command instead of the bare prompt-file path, and shall shell-escape embedded double quotes in the prompt argument.
 - AC1: The system shall deliver requirements for remote work item #106: fix: ship convergence fails on older gh without `pr checks --json` support
