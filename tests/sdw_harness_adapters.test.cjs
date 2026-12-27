@@ -41,7 +41,8 @@ try {
   sdwConfig = null;
 }
 
-test('AC1: harness.adapter configuration defaults to auto and supports valid enum values', () => {
+test('00448 consolidated sdw_harness_adapters group 13 (8 cases)', async (parent) => {
+await parent.test('AC1: harness.adapter configuration defaults to auto and supports valid enum values', () => {
   assert.ok(sdwConfig, 'sdw_config module must be available');
   
   // 1. Default to auto when unspecified
@@ -59,7 +60,7 @@ test('AC1: harness.adapter configuration defaults to auto and supports valid enu
   }
 });
 
-test('AC2: detectHarness detects active agent harness from environment variables', () => {
+await parent.test('AC2: detectHarness detects active agent harness from environment variables', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   assert.equal(typeof harnessAdapters.detectHarness, 'function');
 
@@ -89,7 +90,7 @@ test('AC2: detectHarness detects active agent harness from environment variables
   assert.equal(harnessAdapters.detectHarness({ SOME_OTHER_VAR: 'value' }), 'generic');
 });
 
-test('AC3 (updated for 00091 AC10): Antigravity dispatch emits agy -p CLI command with model and effort flags', () => {
+await parent.test('AC3 (updated for 00091 AC10): Antigravity dispatch emits agy -p CLI command with model and effort flags', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   assert.equal(typeof harnessAdapters.formatDispatch, 'function');
 
@@ -118,7 +119,7 @@ test('AC3 (updated for 00091 AC10): Antigravity dispatch emits agy -p CLI comman
     `Command must carry the shared prompt-file instruction: ${dispatch.command}`);
 });
 
-test('AC4 (extended for 00091 AC10, updated for 00421): OpenCode dispatch emits opencode CLI command with effort encoded in -m model#effort', () => {
+await parent.test('AC4 (extended for 00091 AC10, updated for 00421): OpenCode dispatch emits opencode CLI command with effort encoded in -m model#effort', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   const taskContext = {
@@ -144,7 +145,7 @@ test('AC4 (extended for 00091 AC10, updated for 00421): OpenCode dispatch emits 
   assert.equal(dispatch.effort, 'medium', 'Envelope must record the resolved effort');
 });
 
-test('00421 AC2/AC3: opencode dispatch encodes effort in -m model#effort, preserves existing variant, and omits #default', () => {
+await parent.test('00421 AC2/AC3: opencode dispatch encodes effort in -m model#effort, preserves existing variant, and omits #default', () => {
   const withEffort = harnessAdapters.formatDispatch('opencode', {
     role: 'implementation',
     promptContent: 'Run the marker task and report.',
@@ -179,7 +180,7 @@ test('00421 AC2/AC3: opencode dispatch encodes effort in -m model#effort, preser
     `Default effort must not append #default or --variant: ${defaultEffort.command}`);
 });
 
-test('AC5 (updated for 00091 AC11): Claude Code dispatch emits claude -p CLI command with model flag', () => {
+await parent.test('AC5 (updated for 00091 AC11): Claude Code dispatch emits claude -p CLI command with model flag', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   const taskContext = {
@@ -209,7 +210,7 @@ test('AC5 (updated for 00091 AC11): Claude Code dispatch emits claude -p CLI com
     `Command must carry the shared prompt-file instruction: ${dispatch.command}`);
 });
 
-test('AC6: Configurable subagent model and effort defaults under harness.subagent in .sdw/config.json', () => {
+await parent.test('AC6: Configurable subagent model and effort defaults under harness.subagent in .sdw/config.json', () => {
   assert.ok(sdwConfig, 'sdw_config module must be available');
 
   // Default subagent settings
@@ -234,7 +235,7 @@ test('AC6: Configurable subagent model and effort defaults under harness.subagen
   assert.equal(cfg2.harness.subagent.defaultEffort, 'medium');
 });
 
-test('AC7 (updated for 00091 AC10): Specification frontmatter model and effort override harness config defaults', () => {
+await parent.test('AC7 (updated for 00091 AC10): Specification frontmatter model and effort override harness config defaults', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   const configDefaults = {
@@ -283,8 +284,10 @@ test('AC7 (updated for 00091 AC10): Specification frontmatter model and effort o
   assert.ok(dispatchOverride.command.includes('--effort high'),
     `Frontmatter effort must reach the agy command: ${dispatchOverride.command}`);
 });
+});
 
-test('AC8: Unrecognized harness adapter logs actionable warning and falls back to generic', () => {
+test('00448 consolidated sdw_harness_adapters group 12 (8 cases)', async (parent) => {
+await parent.test('AC8: Unrecognized harness adapter logs actionable warning and falls back to generic', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   const warnings = [];
@@ -308,7 +311,7 @@ test('AC8: Unrecognized harness adapter logs actionable warning and falls back t
   }
 });
 
-test('AC8b: formatDispatch falls back to config.harness.subagent defaults when taskContext lacks overrides', () => {
+await parent.test('AC8b: formatDispatch falls back to config.harness.subagent defaults when taskContext lacks overrides', () => {
   const config = {
     harness: {
       adapter: 'generic',
@@ -325,7 +328,7 @@ test('AC8b: formatDispatch falls back to config.harness.subagent defaults when t
   assert.equal(dispatch.mode, 'instruction');
 });
 
-test('AC9: User confirmation modality selects based on active harness adapter', () => {
+await parent.test('AC9: User confirmation modality selects based on active harness adapter', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   assert.equal(typeof harnessAdapters.formatConfirmation, 'function');
 
@@ -346,7 +349,7 @@ test('AC9: User confirmation modality selects based on active harness adapter', 
   assert.equal(confGen.modality, 'readline');
 });
 
-test('AC10: Harness configuration properties registered in .sdw/config.schema.json with validation rules', () => {
+await parent.test('AC10: Harness configuration properties registered in .sdw/config.schema.json with validation rules', () => {
   const schemaPath = path.join(__dirname, '..', '.sdw', 'config.schema.json');
   assert.ok(fs.existsSync(schemaPath), 'config.schema.json must exist');
   const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
@@ -372,7 +375,7 @@ test('AC10: Harness configuration properties registered in .sdw/config.schema.js
   }
 });
 
-test('AC11: Reference documentation defines harness adapter interface and dispatch protocol', () => {
+await parent.test('AC11: Reference documentation defines harness adapter interface and dispatch protocol', () => {
   const root = path.resolve(__dirname, '..');
   
   // 1. orchestrator_protocol.md mentions harness adapters
@@ -386,7 +389,7 @@ test('AC11: Reference documentation defines harness adapter interface and dispat
     'sdw-rules must acknowledge agnosticism and simplicity');
 });
 
-test('AC12: Comprehensive automated unit test coverage for harness adapters', () => {
+await parent.test('AC12: Comprehensive automated unit test coverage for harness adapters', () => {
   assert.ok(harnessAdapters);
   assert.equal(typeof harnessAdapters.detectHarness, 'function');
   assert.equal(typeof harnessAdapters.formatDispatch, 'function');
@@ -394,7 +397,7 @@ test('AC12: Comprehensive automated unit test coverage for harness adapters', ()
   assert.ok(Array.isArray(harnessAdapters.VALID_ADAPTERS));
 });
 
-test('AC13: sdw_run dispatchNextTask attaches harness dispatch envelope', () => {
+await parent.test('AC13: sdw_run dispatchNextTask attaches harness dispatch envelope', () => {
   const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
   assert.equal(typeof sdwRun.dispatchNextTask, 'function');
 
@@ -446,7 +449,7 @@ test('AC13: sdw_run dispatchNextTask attaches harness dispatch envelope', () => 
 
 // Spec 00091: dsh (DeepSeek Harness) adapter, AC1-AC5
 
-test('00091 AC1: sdw-config validation accepts adapter "dsh" and both schema copies list it', () => {
+await parent.test('00091 AC1: sdw-config validation accepts adapter "dsh" and both schema copies list it', () => {
   assert.ok(sdwConfig, 'sdw_config module must be available');
   assert.equal(typeof sdwConfig.validateConfigSchema, 'function');
 
@@ -490,8 +493,10 @@ test('00091 AC1: sdw-config validation accepts adapter "dsh" and both schema cop
   assert.ok(rejected.errors.some(e => e.includes('harness.adapter')),
     `Rejection must name harness.adapter: ${JSON.stringify(rejected.errors)}`);
 });
+});
 
-test('00091 AC2: auto detection returns dsh for DSH_USER_AGENT_SUFFIX with dsh-profile/ prefix', () => {
+test('00448 consolidated sdw_harness_adapters group 11 (8 cases)', async (parent) => {
+await parent.test('00091 AC2: auto detection returns dsh for DSH_USER_AGENT_SUFFIX with dsh-profile/ prefix', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   assert.equal(typeof harnessAdapters.detectHarness, 'function');
 
@@ -511,7 +516,7 @@ test('00091 AC2: auto detection returns dsh for DSH_USER_AGENT_SUFFIX with dsh-p
   assert.equal(dispatch.mode, 'cli');
 });
 
-test('00091 AC3 (env-only premise superseded by 00133 AC2): dsh gains DSH_HOME and profiles filesystem markers', () => {
+await parent.test('00091 AC3 (env-only premise superseded by 00133 AC2): dsh gains DSH_HOME and profiles filesystem markers', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   // Spec 00133 deliberate behavior change: dsh is no longer env-only. A dsh
@@ -541,7 +546,7 @@ test('00091 AC3 (env-only premise superseded by 00133 AC2): dsh gains DSH_HOME a
   assert.equal(harnessAdapters.detectHarness({ DSH_USER_AGENT_SUFFIX: 123, HOME: bareHome }), 'generic');
 });
 
-test('00091 AC4: dsh dispatch emits cli envelope starting with "dsh headless " carrying shared prompt text', () => {
+await parent.test('00091 AC4: dsh dispatch emits cli envelope starting with "dsh headless " carrying shared prompt text', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   assert.equal(typeof harnessAdapters.formatDispatch, 'function');
 
@@ -581,7 +586,7 @@ test('00091 AC4: dsh dispatch emits cli envelope starting with "dsh headless " c
     `Command must carry the provided prompt content: ${withoutFile.command}`);
 });
 
-test('00091 AC5: dsh envelope records resolved model and effort without passing model as a CLI flag token', () => {
+await parent.test('00091 AC5: dsh envelope records resolved model and effort without passing model as a CLI flag token', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   const dispatch = harnessAdapters.formatDispatch('dsh', {
@@ -604,7 +609,7 @@ test('00091 AC5: dsh envelope records resolved model and effort without passing 
     `Resolved model must not appear as a CLI flag token in the command: ${dispatch.command}`);
 });
 
-test('00091 AC6: existing detection precedence unchanged, dsh inserted after antigravity, generic fallthrough, invalid adapter warns and falls back', () => {
+await parent.test('00091 AC6: existing detection precedence unchanged, dsh inserted after antigravity, generic fallthrough, invalid adapter warns and falls back', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   assert.equal(typeof harnessAdapters.detectHarness, 'function');
 
@@ -662,7 +667,7 @@ test('00091 AC6: existing detection precedence unchanged, dsh inserted after ant
   }
 });
 
-test('00091 AC7: dsh confirmation modality resolves like generic (readline)', () => {
+await parent.test('00091 AC7: dsh confirmation modality resolves like generic (readline)', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   assert.equal(typeof harnessAdapters.formatConfirmation, 'function');
 
@@ -681,7 +686,7 @@ test('00091 AC7: dsh confirmation modality resolves like generic (readline)', ()
   assert.equal(agyConf.modality, 'ask_question');
 });
 
-test('00091 AC8: absent harness defaults adapter to auto and scaffolded default config passes validation', () => {
+await parent.test('00091 AC8: absent harness defaults adapter to auto and scaffolded default config passes validation', () => {
   assert.ok(sdwConfig, 'sdw_config module must be available');
   assert.equal(typeof sdwConfig.validateConfigSchema, 'function');
 
@@ -707,7 +712,7 @@ test('00091 AC8: absent harness defaults adapter to auto and scaffolded default 
   assert.equal(checked.valid, true, `Scaffolded default config must pass validation: ${JSON.stringify(checked.errors)}`);
 });
 
-test('00091 AC9: FEATURES.md enumerates dsh with its marker and the refreshed dispatch shapes', () => {
+await parent.test('00091 AC9: FEATURES.md enumerates dsh with its marker and the refreshed dispatch shapes', () => {
   const root = path.resolve(__dirname, '..');
   const featuresPath = path.join(root, 'FEATURES.md');
   assert.ok(fs.existsSync(featuresPath), 'FEATURES.md must exist');
@@ -735,8 +740,10 @@ test('00091 AC9: FEATURES.md enumerates dsh with its marker and the refreshed di
   assert.ok(features.includes('agy -p --effort'),
     'FEATURES.md must name the refreshed antigravity dispatch shape');
 });
+});
 
-test('00091 AC10 (updated for 00421): opencode -m model#effort and antigravity agy -p --effort refresh, with current/absent model omission', () => {
+test('00448 consolidated sdw_harness_adapters group 10 (3 cases)', async (parent) => {
+await parent.test('00091 AC10 (updated for 00421): opencode -m model#effort and antigravity agy -p --effort refresh, with current/absent model omission', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   // opencode: model "current" omits -m, so there is no model reference to suffix and no --variant
@@ -823,7 +830,7 @@ test('00091 AC10 (updated for 00421): opencode -m model#effort and antigravity a
     `Invalid effort must be omitted from the command: ${agyInvalidEffort.command}`);
 });
 
-test('00091 AC11: claude-code emits claude -p and cursor emits agent -p --trust --force, omitting --model for current', () => {
+await parent.test('00091 AC11: claude-code emits claude -p and cursor emits agent -p --trust --force, omitting --model for current', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   // claude-code: cli-mode claude -p, model "current" omits --model
@@ -890,7 +897,7 @@ test('00091 AC11: claude-code emits claude -p and cursor emits agent -p --trust 
     `Concrete model must ride --model: ${cursorConcrete.command}`);
 });
 
-test('00091 AC12: every cli-mode adapter embeds the shared prompt instruction and shell-escapes embedded double quotes', () => {
+await parent.test('00091 AC12: every cli-mode adapter embeds the shared prompt instruction and shell-escapes embedded double quotes', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   const cliAdapters = ['opencode', 'claude-code', 'cursor', 'antigravity', 'dsh'];
@@ -938,6 +945,7 @@ test('00091 AC12: every cli-mode adapter embeds the shared prompt instruction an
       `${adapter} command must shell-escape backticks: ${quoted.command}`);
   }
 });
+});
 
 // Spec 00133: one declarative adapter registry drives alias resolution (AC1)
 // and per-adapter marker detection (AC2).
@@ -972,7 +980,8 @@ function dispatchWith(adapterName, env) {
   }
 }
 
-test('00133 AC1: canonical ids and registered aliases resolve to the documented canonical adapter', () => {
+test('00448 consolidated sdw_harness_adapters group 9 (5 cases)', async (parent) => {
+await parent.test('00133 AC1: canonical ids and registered aliases resolve to the documented canonical adapter', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   assert.equal(typeof harnessAdapters.formatDispatch, 'function');
 
@@ -1014,7 +1023,7 @@ test('00133 AC1: canonical ids and registered aliases resolve to the documented 
   }
 });
 
-test('00133 AC1: the cursor-sdk review engine named by the code-review workflow resolves to the cursor-sdk adapter', () => {
+await parent.test('00133 AC1: the cursor-sdk review engine named by the code-review workflow resolves to the cursor-sdk adapter', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   // Named consumer outside this spec's files: the review workflow already
@@ -1031,7 +1040,7 @@ test('00133 AC1: the cursor-sdk review engine named by the code-review workflow 
     'cursor-sdk has no CLI binary, so its documented envelope is instruction-mode');
 });
 
-test('00133 AC1: an unregistered adapter name falls back to the exact generic envelope with a warning', () => {
+await parent.test('00133 AC1: an unregistered adapter name falls back to the exact generic envelope with a warning', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   const resolved = dispatchWith('not-a-registered-harness', neutralEnv(isolatedHome('sdw-00133-invalid-home-')));
@@ -1043,7 +1052,7 @@ test('00133 AC1: an unregistered adapter name falls back to the exact generic en
     `The rejection must be reported descriptively: ${JSON.stringify(resolved.warnings)}`);
 });
 
-test('00133 AC2: each adapter is detected from only its own environment markers', () => {
+await parent.test('00133 AC2: each adapter is detected from only its own environment markers', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   assert.equal(typeof harnessAdapters.detectHarness, 'function');
 
@@ -1074,7 +1083,7 @@ test('00133 AC2: each adapter is detected from only its own environment markers'
   }
 });
 
-test('00133 AC2: each adapter is detected from only its own filesystem markers', () => {
+await parent.test('00133 AC2: each adapter is detected from only its own filesystem markers', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   const homeWith = (prefix, relPath) => {
@@ -1109,6 +1118,7 @@ test('00133 AC2: each adapter is detected from only its own filesystem markers',
   const xdgEnv = { ...neutralEnv(homeWith('sdw-00133-xdg-home-')), XDG_CONFIG_HOME: xdgConfig };
   assert.equal(harnessAdapters.detectHarness(xdgEnv), 'muse',
     '$XDG_CONFIG_HOME/muse alone must detect muse');
+});
 });
 
 // Spec 00133: marker collisions resolve by the documented precedence order and
@@ -1151,7 +1161,8 @@ function diagnoseWith(env) {
   return harnessAdapters.diagnoseHarness(env);
 }
 
-test('00133 AC3: every marker collision resolves by the documented precedence order', () => {
+test('00448 consolidated sdw_harness_adapters group 8 (7 cases)', async (parent) => {
+await parent.test('00133 AC3: every marker collision resolves by the documented precedence order', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   assert.equal(typeof harnessAdapters.detectHarness, 'function');
 
@@ -1180,7 +1191,7 @@ test('00133 AC3: every marker collision resolves by the documented precedence or
   }
 });
 
-test('00133 AC3: a collision names every matching adapter and marker, and the winner is exact', () => {
+await parent.test('00133 AC3: a collision names every matching adapter and marker, and the winner is exact', () => {
   const env = neutralEnv(isolatedHome('sdw-00133-collision-home-'));
   const colliding = { ...env };
   for (const adapter of PRECEDENCE_00133) Object.assign(colliding, MARKER_00133[adapter]);
@@ -1206,7 +1217,7 @@ test('00133 AC3: a collision names every matching adapter and marker, and the wi
   }
 });
 
-test('00133 AC3: the deliberate cursor-over-opencode change resolves to cursor and names both matches', () => {
+await parent.test('00133 AC3: the deliberate cursor-over-opencode change resolves to cursor and names both matches', () => {
   const env = {
     ...neutralEnv(isolatedHome('sdw-00133-cursor-collision-home-')),
     CURSOR_PROJECT_DIR: '/project',
@@ -1224,7 +1235,7 @@ test('00133 AC3: the deliberate cursor-over-opencode change resolves to cursor a
   ], `Diagnostics must name both colliding adapters and markers: ${JSON.stringify(diagnostics.matches)}`);
 });
 
-test('00133 AC3: CURSOR_SDK_* is never counted as a cursor marker during a collision', () => {
+await parent.test('00133 AC3: CURSOR_SDK_* is never counted as a cursor marker during a collision', () => {
   const env = {
     ...neutralEnv(isolatedHome('sdw-00133-cursor-sdk-collision-home-')),
     CURSOR_SDK_TOKEN: 'sdk-token',
@@ -1242,7 +1253,7 @@ test('00133 AC3: CURSOR_SDK_* is never counted as a cursor marker during a colli
   ], `CURSOR_SDK_* must be attributed only to cursor-sdk: ${JSON.stringify(diagnostics.matches)}`);
 });
 
-test('00133 AC3: sdw-run auto dispatch (consumer) resolves a collision by the documented winner', () => {
+await parent.test('00133 AC3: sdw-run auto dispatch (consumer) resolves a collision by the documented winner', () => {
   const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
   assert.equal(typeof sdwRun.dispatchNextTask, 'function');
 
@@ -1284,7 +1295,7 @@ test('00133 AC3: sdw-run auto dispatch (consumer) resolves a collision by the do
     'sdw-run auto dispatch must route a Cursor/OpenCode collision to cursor');
 });
 
-test('00133 AC4: an unmatched environment resolves to the exact generic fallback and lists the inspected markers', () => {
+await parent.test('00133 AC4: an unmatched environment resolves to the exact generic fallback and lists the inspected markers', () => {
   const env = neutralEnv(isolatedHome('sdw-00133-unmatched-home-'));
 
   assert.equal(harnessAdapters.detectHarness(env), 'generic',
@@ -1317,7 +1328,7 @@ test('00133 AC4: an unmatched environment resolves to the exact generic fallback
   }
 });
 
-test('00133 AC4: a near-miss marker stays generic and diagnostics still list the inspected markers', () => {
+await parent.test('00133 AC4: a near-miss marker stays generic and diagnostics still list the inspected markers', () => {
   const env = {
     ...neutralEnv(isolatedHome('sdw-00133-near-miss-home-')),
     DSH_USER_AGENT_SUFFIX: 'other-profile/headless',
@@ -1334,6 +1345,7 @@ test('00133 AC4: a near-miss marker stays generic and diagnostics still list the
     `A near-miss marker must not be reported as a match: ${JSON.stringify(diagnostics.matches)}`);
   assert.match(diagnostics.inspectedMarkers.join(' ').toLowerCase(), /dsh/,
     `Diagnostics must list the inspected dsh marker: ${JSON.stringify(diagnostics.inspectedMarkers)}`);
+});
 });
 
 // Spec 00133 AC5: harness diagnostics requested for a task context must name
@@ -1362,7 +1374,8 @@ function emittedDispatchText(envelope) {
   return envelope.command || envelope.instruction;
 }
 
-test('00133 AC5: antigravity diagnostics name the adapter, the matched marker, and the exact emitted command', () => {
+test('00448 consolidated sdw_harness_adapters group 7 (3 cases)', async (parent) => {
+await parent.test('00133 AC5: antigravity diagnostics name the adapter, the matched marker, and the exact emitted command', () => {
   const env = {
     ...neutralEnv(isolatedHome('sdw-00133-ac5-antigravity-home-')),
     ANTIGRAVITY_APP: '1'
@@ -1384,7 +1397,7 @@ test('00133 AC5: antigravity diagnostics name the adapter, the matched marker, a
     `Diagnostics must name the exact command emitted for the task context: ${JSON.stringify(diagnostics.dispatch)}`);
 });
 
-test('00133 AC5: generic diagnostics report no matched marker (null) and still name the emitted dispatch', () => {
+await parent.test('00133 AC5: generic diagnostics report no matched marker (null) and still name the emitted dispatch', () => {
   const env = neutralEnv(isolatedHome('sdw-00133-ac5-generic-home-'));
 
   const diagnostics = diagnoseForTask(env);
@@ -1403,7 +1416,7 @@ test('00133 AC5: generic diagnostics report no matched marker (null) and still n
     `Diagnostics must name the exact instruction emitted for the task context: ${JSON.stringify(diagnostics.dispatch)}`);
 });
 
-test('00133 AC5: every adapter names its resolved id, matched marker, and the dispatch the emitter emits for the task context', () => {
+await parent.test('00133 AC5: every adapter names its resolved id, matched marker, and the dispatch the emitter emits for the task context', () => {
   for (const adapter of PRECEDENCE_00133) {
     const marker = Object.keys(MARKER_00133[adapter])[0];
     const env = {
@@ -1429,6 +1442,7 @@ test('00133 AC5: every adapter names its resolved id, matched marker, and the di
     assert.ok(serialized.includes(marker),
       `The serialized diagnostics must name the matched marker "${marker}": ${serialized}`);
   }
+});
 });
 
 // Spec 00133 AC6: one registry drives VALID_ADAPTERS and the harness.adapter
@@ -1458,7 +1472,8 @@ function readSchemaCopy(relativePath) {
   return JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
 }
 
-test('00133 AC6: VALID_ADAPTERS is exactly auto plus every registry id and alias, with no duplicate', () => {
+test('00448 consolidated sdw_harness_adapters group 6 (4 cases)', async (parent) => {
+await parent.test('00133 AC6: VALID_ADAPTERS is exactly auto plus every registry id and alias, with no duplicate', () => {
   const registered = registryAdapterList();
   assert.equal(harnessAdapters.VALID_ADAPTERS[0], 'auto', 'VALID_ADAPTERS must start with the "auto" sentinel');
   assert.deepEqual([...harnessAdapters.VALID_ADAPTERS].sort(), ['auto', ...registered].sort(),
@@ -1481,7 +1496,7 @@ test('00133 AC6: VALID_ADAPTERS is exactly auto plus every registry id and alias
   }
 });
 
-test('00133 AC6: the config schema enum is the registry-derived VALID_ADAPTERS, not a second hand-kept list', () => {
+await parent.test('00133 AC6: the config schema enum is the registry-derived VALID_ADAPTERS, not a second hand-kept list', () => {
   const expected = [...harnessAdapters.VALID_ADAPTERS].sort();
   const defaultEnum = adapterEnumOf(sdwConfig.DEFAULT_SCHEMA, 'DEFAULT_SCHEMA');
 
@@ -1497,7 +1512,7 @@ test('00133 AC6: the config schema enum is the registry-derived VALID_ADAPTERS, 
   }
 });
 
-test('00133 AC6: every registry adapter is accepted by the config validator', () => {
+await parent.test('00133 AC6: every registry adapter is accepted by the config validator', () => {
   assert.ok(sdwConfig, 'sdw_config module must be available');
   const baseConfig = {
     specsDir: '{projectRoot}/.sdw/specs',
@@ -1511,7 +1526,7 @@ test('00133 AC6: every registry adapter is accepted by the config validator', ()
   }
 });
 
-test('00133 AC6: an unregistered adapter is rejected with a descriptive error, not accepted', () => {
+await parent.test('00133 AC6: an unregistered adapter is rejected with a descriptive error, not accepted', () => {
   const result = sdwConfig.validateConfigSchema({
     specsDir: '{projectRoot}/.sdw/specs',
     stateDir: '{projectRoot}/.sdw/state',
@@ -1526,6 +1541,7 @@ test('00133 AC6: an unregistered adapter is rejected with a descriptive error, n
     `The rejection must be descriptive: ${adapterErrors[0]}`);
   assert.ok(adapterErrors[0].includes('muse') && adapterErrors[0].includes('cursor-sdk'),
     `The rejection must name the registry-driven values: ${adapterErrors[0]}`);
+});
 });
 
 // Spec 00133 AC7: the delivery gate itself must pass — `sdw-rules doctor` and
@@ -1555,7 +1571,8 @@ function runDoctorGate00133() {
   }
 }
 
-test('00133 AC7: the sdw-rules doctor gate exits 0 and reports zero violations', () => {
+test('00448 consolidated sdw_harness_adapters group 5 (2 cases)', async (parent) => {
+await parent.test('00133 AC7: the sdw-rules doctor gate exits 0 and reports zero violations', () => {
   const doctor = runDoctorGate00133();
 
   assert.equal(doctor.status, 0,
@@ -1571,7 +1588,7 @@ test('00133 AC7: the sdw-rules doctor gate exits 0 and reports zero violations',
     `sdw-rules doctor must verify the installed skill set: ${report.checkedSkillsCount}`);
 });
 
-test('00133 AC7: npm test runs every tests/*.test.cjs file, including this adapter suite, with no skip or only escape', () => {
+await parent.test('00133 AC7: npm test runs every tests/*.test.cjs file, including this adapter suite, with no skip or only escape', () => {
   const pkg = JSON.parse(fs.readFileSync(PACKAGE_JSON_00133, 'utf8'));
   assert.equal(pkg.scripts && pkg.scripts.test, 'node --test tests/*.test.cjs',
     `The npm test gate must run every tests/*.test.cjs suite: ${JSON.stringify(pkg.scripts)}`);
@@ -1586,6 +1603,7 @@ test('00133 AC7: npm test runs every tests/*.test.cjs file, including this adapt
   assert.doesNotMatch(source, /\btest\.only\s*\(/, 'The adapter suite must not mark a test as only');
   assert.doesNotMatch(source, /\btest\.skip\s*\(/, 'The adapter suite must not skip a test');
   assert.doesNotMatch(source, /\bskip\s*:\s*true\b/, 'The adapter suite must not skip a test via options');
+});
 });
 
 // Spec 00187: the harness actually running the session must outrank a
@@ -1631,7 +1649,8 @@ function dispatch00187(adapterName, env, taskContext = taskContext00187()) {
   }
 }
 
-test('00187 AC1: an OpenCode session marker outranks a dsh install marker in the homedir', () => {
+test('00448 consolidated sdw_harness_adapters group 4 (8 cases)', async (parent) => {
+await parent.test('00187 AC1: an OpenCode session marker outranks a dsh install marker in the homedir', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const home = homeWithDshMarker('sdw-00187-ac1-dsh-home-');
   const env = opencodeSessionEnv(home);
@@ -1646,7 +1665,7 @@ test('00187 AC1: an OpenCode session marker outranks a dsh install marker in the
     `The winning marker must come from OpenCode session evidence, not an install marker: ${JSON.stringify(diagnostics)}`);
 });
 
-test('00187 AC1: an OpenCode session marker outranks both dsh and stale muse install markers', () => {
+await parent.test('00187 AC1: an OpenCode session marker outranks both dsh and stale muse install markers', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const home = homeWithDshMarker('sdw-00187-ac1-multi-home-');
   fs.mkdirSync(path.join(home, '.config', 'muse'), { recursive: true });
@@ -1656,7 +1675,7 @@ test('00187 AC1: an OpenCode session marker outranks both dsh and stale muse ins
     'Session evidence must beat every filesystem install marker, including a stale ~/.config/muse');
 });
 
-test('00187 AC1: a lone dsh install marker with no session evidence still detects dsh', () => {
+await parent.test('00187 AC1: a lone dsh install marker with no session evidence still detects dsh', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const home = homeWithDshMarker('sdw-00187-ac1-dsh-only-home-');
 
@@ -1664,7 +1683,7 @@ test('00187 AC1: a lone dsh install marker with no session evidence still detect
     'With no session marker present, ~/.dsh/profiles must keep detecting dsh exactly as today');
 });
 
-test('00187 AC1: OpenCode env detection does not invent a new session-marker requirement', () => {
+await parent.test('00187 AC1: OpenCode env detection does not invent a new session-marker requirement', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const bareHome = isolatedHome('sdw-00187-ac1-apikey-home-');
   const env = { ...neutralEnv(bareHome), OPENCODE_API_KEY: 'key-only' };
@@ -1673,7 +1692,7 @@ test('00187 AC1: OpenCode env detection does not invent a new session-marker req
     'OPENCODE_API_KEY alone must still follow the documented opencode env-marker set');
 });
 
-test('00187 AC2: auto dispatch in an OpenCode session emits opencode identity and opencode run command', () => {
+await parent.test('00187 AC2: auto dispatch in an OpenCode session emits opencode identity and opencode run command', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const home = homeWithDshMarker('sdw-00187-ac2-home-');
   const env = opencodeSessionEnv(home);
@@ -1688,7 +1707,7 @@ test('00187 AC2: auto dispatch in an OpenCode session emits opencode identity an
     `Auto dispatch must not launch the installed-but-not-running dsh CLI: ${envelope.command}`);
 });
 
-test('00187 AC2: sdw-run auto dispatch (consumer) inherits the OpenCode session harness', () => {
+await parent.test('00187 AC2: sdw-run auto dispatch (consumer) inherits the OpenCode session harness', () => {
   const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
   assert.equal(typeof sdwRun.dispatchNextTask, 'function');
 
@@ -1725,7 +1744,7 @@ test('00187 AC2: sdw-run auto dispatch (consumer) inherits the OpenCode session 
     `sdw-run auto dispatch must inherit the OpenCode session harness: ${JSON.stringify(result.envelope.harness)}`);
 });
 
-test('00187 AC1/AC2: a re-dispatch after abandonment inherits the same detected harness', () => {
+await parent.test('00187 AC1/AC2: a re-dispatch after abandonment inherits the same detected harness', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const home = homeWithDshMarker('sdw-00187-seq-home-');
   const env = opencodeSessionEnv(home);
@@ -1743,7 +1762,7 @@ test('00187 AC1/AC2: a re-dispatch after abandonment inherits the same detected 
   assert.deepEqual(env, envSnapshot, 'Detection and dispatch must not mutate the injected env');
 });
 
-test('00187 AC3: no session or install markers keeps the exact generic fallback', () => {
+await parent.test('00187 AC3: no session or install markers keeps the exact generic fallback', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const home = isolatedHome('sdw-00187-ac3-home-');
   const env = neutralEnv(home);
@@ -1766,8 +1785,10 @@ test('00187 AC3: no session or install markers keeps the exact generic fallback'
     `Read ${PROMPT_FILE_00187} and execute it exactly as written, then report back per its report contract.`,
     `The generic fallback must carry the exact prompt instruction: ${JSON.stringify(envelope)}`);
 });
+});
 
-test('00187 AC4: an explicit configured adapter overrides session-based detection', () => {
+test('00448 consolidated sdw_harness_adapters group 3 (8 cases)', async (parent) => {
+await parent.test('00187 AC4: an explicit configured adapter overrides session-based detection', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const home = homeWithDshMarker('sdw-00187-ac4-home-');
   const env = opencodeSessionEnv(home);
@@ -1787,7 +1808,7 @@ test('00187 AC4: an explicit configured adapter overrides session-based detectio
 
 // --- Spec 00199: Evaluate Gemini Helium and Hydrogen models on Antigravity ---
 
-test('00199 AC1: isSessionEvidence classifies Antigravity session env vars as session evidence', () => {
+await parent.test('00199 AC1: isSessionEvidence classifies Antigravity session env vars as session evidence', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   assert.equal(typeof harnessAdapters.isSessionEvidence, 'function',
     'harness_adapters must export isSessionEvidence');
@@ -1808,7 +1829,7 @@ test('00199 AC1: isSessionEvidence classifies Antigravity session env vars as se
     'Filesystem marker ~/.gemini/antigravity must not be classified as session evidence');
 });
 
-test('00199 AC2: detectHarness prefers antigravity over opencode when ANTIGRAVITY_CONVERSATION_ID and OPENCODE_SESSION_ID are both set', () => {
+await parent.test('00199 AC2: detectHarness prefers antigravity over opencode when ANTIGRAVITY_CONVERSATION_ID and OPENCODE_SESSION_ID are both set', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const home = isolatedHome('sdw-00199-ac2-home-');
   const env = {
@@ -1820,7 +1841,7 @@ test('00199 AC2: detectHarness prefers antigravity over opencode when ANTIGRAVIT
     'ANTIGRAVITY_CONVERSATION_ID must beat OPENCODE_SESSION_ID in registry precedence order');
 });
 
-test('00199 AC3: detectHarness prefers opencode over ~/.gemini/antigravity install marker when OPENCODE_SESSION_ID is set', () => {
+await parent.test('00199 AC3: detectHarness prefers opencode over ~/.gemini/antigravity install marker when OPENCODE_SESSION_ID is set', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const home = isolatedHome('sdw-00199-ac3-home-');
   fs.mkdirSync(path.join(home, '.gemini', 'antigravity'), { recursive: true });
@@ -1832,7 +1853,7 @@ test('00199 AC3: detectHarness prefers opencode over ~/.gemini/antigravity insta
     'Install marker ~/.gemini/antigravity must never beat foreign OPENCODE_SESSION_ID');
 });
 
-test('00199 AC4: formatDispatch for antigravity omits --effort when effort is default or invalid', () => {
+await parent.test('00199 AC4: formatDispatch for antigravity omits --effort when effort is default or invalid', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const invalidEfforts = ['default', 'turbo', 'ultra'];
   for (const effort of invalidEfforts) {
@@ -1848,7 +1869,7 @@ test('00199 AC4: formatDispatch for antigravity omits --effort when effort is de
   }
 });
 
-test('00199 AC5: formatDispatch for antigravity emits --effort for valid efforts with unsuffixed or omitted model', () => {
+await parent.test('00199 AC5: formatDispatch for antigravity emits --effort for valid efforts with unsuffixed or omitted model', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const validEfforts = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
   for (const effort of validEfforts) {
@@ -1871,7 +1892,7 @@ test('00199 AC5: formatDispatch for antigravity emits --effort for valid efforts
   }
 });
 
-test('00199 AC6: formatDispatch for antigravity omits --effort when model ID ends in effort suffix', () => {
+await parent.test('00199 AC6: formatDispatch for antigravity omits --effort when model ID ends in effort suffix', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const suffixes = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
   for (const suffix of suffixes) {
@@ -1890,7 +1911,7 @@ test('00199 AC6: formatDispatch for antigravity omits --effort when model ID end
   }
 });
 
-test('00199 AC7: formatDispatch for antigravity includes --disable-slash-commands', () => {
+await parent.test('00199 AC7: formatDispatch for antigravity includes --disable-slash-commands', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const dispatch = harnessAdapters.formatDispatch('antigravity', {
     taskId: 'task-2',
@@ -1902,8 +1923,10 @@ test('00199 AC7: formatDispatch for antigravity includes --disable-slash-command
   assert.ok(dispatch.command.includes('--disable-slash-commands'),
     `Command must include --disable-slash-commands: ${dispatch.command}`);
 });
+});
 
-test('00199 AC8: formatDispatch for antigravity maps read-only roles (judge, reviewer) to --mode plan', () => {
+test('00448 consolidated sdw_harness_adapters group 2 (8 cases)', async (parent) => {
+await parent.test('00199 AC8: formatDispatch for antigravity maps read-only roles (judge, reviewer) to --mode plan', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   for (const role of ['judge', 'reviewer']) {
     const dispatch = harnessAdapters.formatDispatch('antigravity', {
@@ -1919,7 +1942,7 @@ test('00199 AC8: formatDispatch for antigravity maps read-only roles (judge, rev
   }
 });
 
-test('00199 AC9: formatDispatch for antigravity maps writer roles (implement, test, fixer) to --mode accept-edits', () => {
+await parent.test('00199 AC9: formatDispatch for antigravity maps writer roles (implement, test, fixer) to --mode accept-edits', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   for (const role of ['implement', 'test', 'fixer']) {
     const dispatch = harnessAdapters.formatDispatch('antigravity', {
@@ -1935,7 +1958,7 @@ test('00199 AC9: formatDispatch for antigravity maps writer roles (implement, te
   }
 });
 
-test('00199 AC10: formatDispatch for antigravity emits --print-timeout ceil(timeoutMs/1000)s for positive timeoutMs', () => {
+await parent.test('00199 AC10: formatDispatch for antigravity emits --print-timeout ceil(timeoutMs/1000)s for positive timeoutMs', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const d1 = harnessAdapters.formatDispatch('antigravity', {
     taskId: 'task-2',
@@ -1967,7 +1990,7 @@ test('00199 AC10: formatDispatch for antigravity emits --print-timeout ceil(time
   }
 });
 
-test('00199 AC13: non-Antigravity adapters preserve dispatch command shapes and confirmation modalities', () => {
+await parent.test('00199 AC13: non-Antigravity adapters preserve dispatch command shapes and confirmation modalities', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const expected = {
     dsh: { mode: 'cli', prefix: 'dsh headless ', confirm: 'readline' },
@@ -2001,7 +2024,7 @@ test('00199 AC13: non-Antigravity adapters preserve dispatch command shapes and 
   }
 });
 
-test('00199 CR-001: empty-string effort/requestedEffort falls through to llmConfig, subagent default, and low', () => {
+await parent.test('00199 CR-001: empty-string effort/requestedEffort falls through to llmConfig, subagent default, and low', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const configHigh = { llmConfig: { implement: { model: 'm', effort: 'high' } } };
   const configDefault = { harness: { subagent: { defaultEffort: 'medium' } } };
@@ -2044,7 +2067,7 @@ test('00199 CR-001: empty-string effort/requestedEffort falls through to llmConf
   }
 });
 
-test('00199 AC15: orchestrator_protocol.md documents updated Antigravity session markers and agy -p dispatch contract', () => {
+await parent.test('00199 AC15: orchestrator_protocol.md documents updated Antigravity session markers and agy -p dispatch contract', () => {
   const protocolPath = path.resolve(__dirname, '../skills/sdw-run/references/orchestrator_protocol.md');
   const content = fs.readFileSync(protocolPath, 'utf8');
   for (const marker of [
@@ -2060,7 +2083,7 @@ test('00199 AC15: orchestrator_protocol.md documents updated Antigravity session
   assert.ok(content.includes('--print-timeout'), 'orchestrator_protocol.md must document --print-timeout');
 });
 
-test('00221 AC1/AC3: detected harness drives profile compatibility (generic env skips, antigravity session mismatches opencode profile)', () => {
+await parent.test('00221 AC1/AC3: detected harness drives profile compatibility (generic env skips, antigravity session mismatches opencode profile)', () => {
   const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
   const profiles = JSON.parse(JSON.stringify(llmConfig.BUILTIN_PROFILES));
   const cfg = { activeProfile: 'opencode-cheaper', profiles };
@@ -2093,7 +2116,7 @@ test('00221 AC1/AC3: detected harness drives profile compatibility (generic env 
 // Spec 00406: the shared Tier 1 helper isolates detection from ambient env
 // markers and installed-CLI filesystem markers, and the Tier 2 live gate
 // skips cleanly (recorded via a fake context) without opt-in or CLI.
-test('00406 AC1: pinHarnessEnv isolates detection from ambient env and installed CLI markers', () => {
+await parent.test('00406 AC1: pinHarnessEnv isolates detection from ambient env and installed CLI markers', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const emptyHome = isolatedHome('sdw-00406-empty-home-');
   const agyHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00406-agy-home-'));
@@ -2131,8 +2154,10 @@ test('00406 AC1: pinHarnessEnv isolates detection from ambient env and installed
     [...harnessAdapters.CANONICAL_ADAPTERS].sort(),
     'helper canonical adapters must match the production registry exactly');
 });
+});
 
-test('00406 AC3: live harness gate skips cleanly without opt-in or CLI, and CLI lookup is boolean', () => {
+test('00448 consolidated sdw_harness_adapters group 1 (2 cases)', async (parent) => {
+await parent.test('00406 AC3: live harness gate skips cleanly without opt-in or CLI, and CLI lookup is boolean', () => {
   const skips = [];
   const recorder = { skip: (message) => skips.push(message) };
   const ranWithoutOptIn = skipUnlessLiveHarness(recorder, 'opencode', {
@@ -2162,7 +2187,7 @@ test('00406 AC3: live harness gate skips cleanly without opt-in or CLI, and CLI 
 // no PATH/HOME/etc.) as env form, stripping hostile harness markers and
 // pinning only the target adapter marker, while {} and CONFIG_KEYS objects
 // keep the config form with harness.adapter set.
-test('00414 AC1/AC2/AC3: pinHarness treats marker-only env stubs as env and keeps config forms', () => {
+await parent.test('00414 AC1/AC2/AC3: pinHarness treats marker-only env stubs as env and keeps config forms', () => {
   // Env form: single hostile marker, no config or classic env keys.
   const single = pinHarness({ ANTIGRAVITY_AGENT: '1' }, 'opencode');
   assert.deepEqual(single, { OPENCODE_SESSION_ID: 'pinned-opencode' },
@@ -2202,4 +2227,5 @@ test('00414 AC1/AC2/AC3: pinHarness treats marker-only env stubs as env and keep
   // Negative scenario: unknown adapter still throws for a marker-only stub.
   assert.throws(() => pinHarness({ ANTIGRAVITY_AGENT: '1' }, 'bogus-harness'),
     /unknown harness adapter/, 'marker-only env stub with bogus adapter must throw');
+});
 });

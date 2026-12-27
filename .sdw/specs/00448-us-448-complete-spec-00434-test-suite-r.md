@@ -7,10 +7,9 @@ sourceIssue: 448
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/448
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Complete spec 00434 test-suite reduction and segregation so audit --check passes
 
 **Goal:** Execute the reduction and segregation required by spec 00434 so the top-level product suite has at most 100 files and at most 1,938 `test()` cases, no `retire`-classified legacy files remain under `tests/`, `node skills/sdw-run/scripts/conformance_tests.cjs audit --check` exits `0`, and full `npm test` wall time drops by at least 40% from the 234212 ms baseline (at most 140527 ms).

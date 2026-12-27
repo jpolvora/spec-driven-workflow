@@ -38,7 +38,8 @@ function removeRepo(dir) {
   } catch (e) {}
 }
 
-test('AC6-AC8: sandbox creates a local clone on a throwaway branch without origin', () => {
+test('00448 consolidated sdw_sandbox group 19 (8 cases)', async (parent) => {
+await parent.test('AC6-AC8: sandbox creates a local clone on a throwaway branch without origin', () => {
   const dir = createRepo();
   try {
     const meta = sandbox.createSandbox({ sourceRoot: dir, runId: 'run-1', slug: 'demo' });
@@ -61,7 +62,7 @@ test('AC6-AC8: sandbox creates a local clone on a throwaway branch without origi
   }
 });
 
-test('AC34: only the source branch is cloned (single-branch)', () => {
+await parent.test('AC34: only the source branch is cloned (single-branch)', () => {
   const dir = createRepo();
   try {
     const originalBranch = execSync('git rev-parse --abbrev-ref HEAD', { cwd: dir, encoding: 'utf8' }).trim();
@@ -80,7 +81,7 @@ test('AC34: only the source branch is cloned (single-branch)', () => {
   }
 });
 
-test('AC35: detached HEAD is cloned at the exact commit', () => {
+await parent.test('AC35: detached HEAD is cloned at the exact commit', () => {
   const dir = createRepo();
   try {
     execSync('git checkout -q --detach', { cwd: dir });
@@ -94,7 +95,7 @@ test('AC35: detached HEAD is cloned at the exact commit', () => {
   }
 });
 
-test('AC36-AC38: sandboxDir config is token-resolved and honored everywhere', () => {
+await parent.test('AC36-AC38: sandboxDir config is token-resolved and honored everywhere', () => {
   const dir = createRepo();
   const unique = `sdw-sbx-${process.pid}-${Date.now()}`;
   const expectedRoot = path.join(os.tmpdir(), unique);
@@ -134,7 +135,7 @@ test('AC36-AC38: sandboxDir config is token-resolved and honored everywhere', ()
   }
 });
 
-test('AC39: a custom sandboxDir inside the project root is rejected', () => {
+await parent.test('AC39: a custom sandboxDir inside the project root is rejected', () => {
   const dir = createRepo();
   try {
     const inside = path.join(dir, 'build', 'sbx');
@@ -152,7 +153,7 @@ test('AC39: a custom sandboxDir inside the project root is rejected', () => {
   }
 });
 
-test('AC40: an existing sandbox target halts creation with the cleanup command', () => {
+await parent.test('AC40: an existing sandbox target halts creation with the cleanup command', () => {
   const dir = createRepo();
   try {
     sandbox.createSandbox({ sourceRoot: dir, runId: 'run-dup' });
@@ -165,7 +166,7 @@ test('AC40: an existing sandbox target halts creation with the cleanup command',
   }
 });
 
-test('AC41: clean removes an orphaned sandbox directory without metadata', () => {
+await parent.test('AC41: clean removes an orphaned sandbox directory without metadata', () => {
   const dir = createRepo();
   try {
     const orphan = sandbox.getSandboxDir(dir, 'run-orphan');
@@ -179,7 +180,7 @@ test('AC41: clean removes an orphaned sandbox directory without metadata', () =>
   }
 });
 
-test('AC9: dirty source is warned and recorded in metadata', () => {
+await parent.test('AC9: dirty source is warned and recorded in metadata', () => {
   const dir = createRepo();
   try {
     fs.writeFileSync(path.join(dir, 'dirty.txt'), 'uncommitted');
@@ -190,8 +191,10 @@ test('AC9: dirty source is warned and recorded in metadata', () => {
     removeRepo(dir);
   }
 });
+});
 
-test('AC33: an uncommitted specification is copied into the clone', () => {
+test('00448 consolidated sdw_sandbox group 18 (8 cases)', async (parent) => {
+await parent.test('AC33: an uncommitted specification is copied into the clone', () => {
   const dir = createRepo();
   try {
     fs.writeFileSync(path.join(dir, '.sdw', 'specs', '00002-untracked.md'), '# Specification — Untracked\n');
@@ -203,7 +206,7 @@ test('AC33: an uncommitted specification is copied into the clone', () => {
   }
 });
 
-test('AC15: node_modules is linked into the clone when present', () => {
+await parent.test('AC15: node_modules is linked into the clone when present', () => {
   const dir = createRepo();
   try {
     fs.mkdirSync(path.join(dir, 'node_modules', 'pkg'), { recursive: true });
@@ -216,7 +219,7 @@ test('AC15: node_modules is linked into the clone when present', () => {
   }
 });
 
-test('AC10: nested sandbox execution is rejected', () => {
+await parent.test('AC10: nested sandbox execution is rejected', () => {
   const dir = createRepo();
   try {
     const meta = sandbox.createSandbox({ sourceRoot: dir, runId: 'run-nested' });
@@ -226,7 +229,7 @@ test('AC10: nested sandbox execution is rejected', () => {
   }
 });
 
-test('AC5: sandbox requires a git repository', () => {
+await parent.test('AC5: sandbox requires a git repository', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-sandbox-nogit-'));
   try {
     assert.throws(() => sandbox.createSandbox({ sourceRoot: dir, runId: 'run-nogit' }), /requires a git repository/);
@@ -235,7 +238,7 @@ test('AC5: sandbox requires a git repository', () => {
   }
 });
 
-test('AC19-AC20: report captures steps, tasks, errors, and git facts', () => {
+await parent.test('AC19-AC20: report captures steps, tasks, errors, and git facts', () => {
   const dir = createRepo();
   try {
     const meta = sandbox.createSandbox({ sourceRoot: dir, runId: 'run-report' });
@@ -275,7 +278,7 @@ test('AC19-AC20: report captures steps, tasks, errors, and git facts', () => {
   }
 });
 
-test('AC21-AC24: list, clean, and unknown ids', () => {
+await parent.test('AC21-AC24: list, clean, and unknown ids', () => {
   const dir = createRepo();
   try {
     const meta = sandbox.createSandbox({ sourceRoot: dir, runId: 'run-clean' });
@@ -293,7 +296,7 @@ test('AC21-AC24: list, clean, and unknown ids', () => {
   }
 });
 
-test('AC4/AC32: conflicting --dry-run/--sandbox and --sandbox/--push are rejected', () => {
+await parent.test('AC4/AC32: conflicting --dry-run/--sandbox and --sandbox/--push are rejected', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-conflict-'));
   try {
     const dry = sdwRun.cmdRun({ subcommand: 'run', specPath: 'x.md', root: dir, dryRun: true, sandbox: true });
@@ -306,7 +309,7 @@ test('AC4/AC32: conflicting --dry-run/--sandbox and --sandbox/--push are rejecte
   }
 });
 
-test('AC1-AC3: plan-only dry run prints the plan and returns 0', (t) => {
+await parent.test('AC1-AC3: plan-only dry run prints the plan and returns 0', (t) => {
   const root = path.resolve(__dirname, '..');
   const spec = path.join(os.tmpdir(), `sdw-plan-only-${process.pid}-${Date.now()}.md`);
   fs.writeFileSync(spec, canonicalSpec({ slug: '00029-plan-only-fixture', title: 'Plan-only fixture' }), 'utf8');
@@ -320,8 +323,10 @@ test('AC1-AC3: plan-only dry run prints the plan and returns 0', (t) => {
   });
   assert.equal(code, 0);
 });
+});
 
-test('00106 AC2/AC3: dry-run settings and loadProjectConfig resolve absent scoreMin to exactly 9 and preserve explicit values', (t) => {
+test('00448 consolidated sdw_sandbox group 17 (5 cases)', async (parent) => {
+await parent.test('00106 AC2/AC3: dry-run settings and loadProjectConfig resolve absent scoreMin to exactly 9 and preserve explicit values', (t) => {
   const root = path.resolve(__dirname, '..');
   const spec = path.join(os.tmpdir(), `sdw-scorecfg-spec-${process.pid}-${Date.now()}.md`);
   fs.writeFileSync(spec, canonicalSpec({ slug: '00029-plan-only-fixture', title: 'Plan-only fixture' }), 'utf8');
@@ -365,7 +370,7 @@ test('00106 AC2/AC3: dry-run settings and loadProjectConfig resolve absent score
   }
 });
 
-test('AC42: dry run fails closed when the validator cannot run', () => {
+await parent.test('AC42: dry run fails closed when the validator cannot run', () => {
   const root = path.resolve(__dirname, '..');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-plan-'));
   try {
@@ -383,7 +388,7 @@ test('AC42: dry run fails closed when the validator cannot run', () => {
   }
 });
 
-test('AC43: sandbox report suggests fixes for failed runs', () => {
+await parent.test('AC43: sandbox report suggests fixes for failed runs', () => {
   const completed = sandbox.suggestSandboxFixes({ status: 'completed', errors: [], steps: {} });
   assert.deepEqual(completed, []);
   const failed = sandbox.suggestSandboxFixes({
@@ -394,7 +399,7 @@ test('AC43: sandbox report suggests fixes for failed runs', () => {
   assert.ok(failed.some(line => line.includes('evidence contract')));
 });
 
-test('AC44: any config load inside a sandbox clone inherits isolation', () => {
+await parent.test('AC44: any config load inside a sandbox clone inherits isolation', () => {
   const dir = createRepo();
   try {
     const meta = sandbox.createSandbox({ sourceRoot: dir, runId: 'run-iso' });
@@ -423,7 +428,7 @@ test('AC44: any config load inside a sandbox clone inherits isolation', () => {
   }
 });
 
-test('AC16: sandbox prompts carry absolute working directory and evidence path', () => {
+await parent.test('AC16: sandbox prompts carry absolute working directory and evidence path', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-prompt-'));
   try {
     const rendered = implementationRunner.renderTaskPrompt({
@@ -452,6 +457,7 @@ test('AC16: sandbox prompts carry absolute working directory and evidence path',
   } finally {
     removeRepo(dir);
   }
+});
 });
 
 // --- Spec 00093: sandbox promote (AC1-AC10, test-authoring / TDD red) ---
@@ -583,7 +589,8 @@ function createOrphanCommit(dir) {
   return { sha, original };
 }
 
-test('00093 AC1: sandbox promote subcommand exists in the sdw-run CLI', () => {
+test('00448 consolidated sdw_sandbox group 16 (8 cases)', async (parent) => {
+await parent.test('00093 AC1: sandbox promote subcommand exists in the sdw-run CLI', () => {
   assert.equal(typeof sandbox.promoteSandbox, 'function', 'sandbox.cjs exports promoteSandbox(sourceRoot, runId, sandboxDir, options)');
   const help = spawnSync(process.execPath, [SDW_RUN_CLI, '--help'], { cwd: path.resolve(__dirname, '..'), encoding: 'utf8' });
   const output = `${help.stdout || ''}\n${help.stderr || ''}`;
@@ -591,7 +598,7 @@ test('00093 AC1: sandbox promote subcommand exists in the sdw-run CLI', () => {
   assert.match(output, /sandbox promote/, 'help names the promote subcommand');
 });
 
-test('00093 AC2: sandbox promote --dry-run prints the plan and mutates nothing', () => {
+await parent.test('00093 AC2: sandbox promote --dry-run prints the plan and mutates nothing', () => {
   const fx = createPromoteFixture();
   try {
     const before = promoteSnapshot(fx.dir);
@@ -617,7 +624,7 @@ test('00093 AC2: sandbox promote --dry-run prints the plan and mutates nothing',
   }
 });
 
-test('00093 AC3: promote with an unknown run id exits non-zero naming the run id', () => {
+await parent.test('00093 AC3: promote with an unknown run id exits non-zero naming the run id', () => {
   const dir = createRepo();
   try {
     const result = runPromote(dir, 'missing-run-00093');
@@ -629,7 +636,7 @@ test('00093 AC3: promote with an unknown run id exits non-zero naming the run id
   }
 });
 
-test('00093 AC3: promote of a cleaned sandbox (missing clone) exits non-zero naming the run id', () => {
+await parent.test('00093 AC3: promote of a cleaned sandbox (missing clone) exits non-zero naming the run id', () => {
   const fx = createPromoteFixture();
   try {
     sandbox.cleanSandbox(fx.dir, fx.runId, fx.sandboxRoot);
@@ -645,7 +652,7 @@ test('00093 AC3: promote of a cleaned sandbox (missing clone) exits non-zero nam
   }
 });
 
-test('00093 AC4: promote refuses when the sandbox run state is not completed', () => {
+await parent.test('00093 AC4: promote refuses when the sandbox run state is not completed', () => {
   const fx = createPromoteFixture({ mutateState: (state) => { state.status = 'paused'; } });
   try {
     const before = promoteSnapshot(fx.dir);
@@ -657,7 +664,7 @@ test('00093 AC4: promote refuses when the sandbox run state is not completed', (
   }
 });
 
-test('00093 AC4: promote refuses when a Step 4 task is not accepted', () => {
+await parent.test('00093 AC4: promote refuses when a Step 4 task is not accepted', () => {
   const fx = createPromoteFixture({ mutateState: (state) => { state.steps[4].tasks['task-1'].status = 'dispatched'; } });
   try {
     const before = promoteSnapshot(fx.dir);
@@ -669,7 +676,7 @@ test('00093 AC4: promote refuses when a Step 4 task is not accepted', () => {
   }
 });
 
-test('00093 AC4: promote refuses when a Step 4 verification gate has not passed', () => {
+await parent.test('00093 AC4: promote refuses when a Step 4 verification gate has not passed', () => {
   const fx = createPromoteFixture({ mutateState: (state) => { state.steps[4].gates.tests.status = 'failed'; } });
   try {
     const before = promoteSnapshot(fx.dir);
@@ -682,7 +689,7 @@ test('00093 AC4: promote refuses when a Step 4 verification gate has not passed'
   }
 });
 
-test('00093 AC5: promote refuses when the Step 5 score is below threshold', () => {
+await parent.test('00093 AC5: promote refuses when the Step 5 score is below threshold', () => {
   const fx = createPromoteFixture({ mutateState: (state) => { state.score = 5; state.scoreThreshold = 8; } });
   try {
     const before = promoteSnapshot(fx.dir);
@@ -695,8 +702,10 @@ test('00093 AC5: promote refuses when the Step 5 score is below threshold', () =
     removePromoteFixture(fx);
   }
 });
+});
 
-test('00106 AC2: sandbox promote resolves an absent threshold to exactly 9', () => {
+test('00448 consolidated sdw_sandbox group 15 (8 cases)', async (parent) => {
+await parent.test('00106 AC2: sandbox promote resolves an absent threshold to exactly 9', () => {
   const fx = createPromoteFixture({
     configOverrides: { scoreMin: undefined },
     mutateState: (state) => { delete state.scoreThreshold; state.score = 8; }
@@ -711,7 +720,7 @@ test('00106 AC2: sandbox promote resolves an absent threshold to exactly 9', () 
   }
 });
 
-test('00093 AC5: promote refuses when the Step 5 score is missing', () => {
+await parent.test('00093 AC5: promote refuses when the Step 5 score is missing', () => {
   const fx = createPromoteFixture({ mutateState: (state) => { delete state.score; state.scoreThreshold = 8; } });
   try {
     const before = promoteSnapshot(fx.dir);
@@ -724,7 +733,7 @@ test('00093 AC5: promote refuses when the Step 5 score is missing', () => {
   }
 });
 
-test('00093 AC6: promote refuses when the Step 7 review is not completed', () => {
+await parent.test('00093 AC6: promote refuses when the Step 7 review is not completed', () => {
   const fx = createPromoteFixture({
     mutateState: (state) => {
       state.steps[7].status = 'awaiting_review';
@@ -742,7 +751,7 @@ test('00093 AC6: promote refuses when the Step 7 review is not completed', () =>
   }
 });
 
-test('00093 AC6: promote refuses when Step 7 recorded blocking findings', () => {
+await parent.test('00093 AC6: promote refuses when Step 7 recorded blocking findings', () => {
   const fx = createPromoteFixture({
     mutateState: (state) => {
       state.steps[7].status = 'review_failed';
@@ -760,7 +769,7 @@ test('00093 AC6: promote refuses when Step 7 recorded blocking findings', () => 
   }
 });
 
-test('00093 AC7: promote refuses an empty baseCommit..HEAD range as nothing to promote', () => {
+await parent.test('00093 AC7: promote refuses an empty baseCommit..HEAD range as nothing to promote', () => {
   const fx = createPromoteFixture({ commitSandbox: false });
   try {
     const before = promoteSnapshot(fx.dir);
@@ -772,7 +781,7 @@ test('00093 AC7: promote refuses an empty baseCommit..HEAD range as nothing to p
   }
 });
 
-test('00093 AC8: promote refuses a dirty real workspace naming the dirty files and mutates nothing', () => {
+await parent.test('00093 AC8: promote refuses a dirty real workspace naming the dirty files and mutates nothing', () => {
   const fx = createPromoteFixture();
   try {
     fs.writeFileSync(path.join(fx.dir, 'dirty.txt'), 'uncommitted\n');
@@ -788,7 +797,7 @@ test('00093 AC8: promote refuses a dirty real workspace naming the dirty files a
   }
 });
 
-test('00093 AC8: promote refuses a detached real HEAD naming the detached state and mutates nothing', () => {
+await parent.test('00093 AC8: promote refuses a detached real HEAD naming the detached state and mutates nothing', () => {
   const fx = createPromoteFixture();
   try {
     execSync('git checkout -q --detach HEAD', { cwd: fx.dir });
@@ -804,7 +813,7 @@ test('00093 AC8: promote refuses a detached real HEAD naming the detached state 
   }
 });
 
-test('00093 AC9: promote refuses when baseCommit is not an ancestor of an existing feature branch tip', () => {
+await parent.test('00093 AC9: promote refuses when baseCommit is not an ancestor of an existing feature branch tip', () => {
   const fx = createPromoteFixture();
   try {
     const orphan = createOrphanCommit(fx.dir);
@@ -821,8 +830,10 @@ test('00093 AC9: promote refuses when baseCommit is not an ancestor of an existi
     removePromoteFixture(fx);
   }
 });
+});
 
-test('00093 AC9: promote refuses when baseCommit is not an ancestor of the creation source tip', () => {
+test('00448 consolidated sdw_sandbox group 14 (2 cases)', async (parent) => {
+await parent.test('00093 AC9: promote refuses when baseCommit is not an ancestor of the creation source tip', () => {
   const fx = createPromoteFixture();
   try {
     createOrphanCommit(fx.dir);
@@ -839,7 +850,7 @@ test('00093 AC9: promote refuses when baseCommit is not an ancestor of the creat
   }
 });
 
-test('00093 AC10: promote refuses commit ranges containing excluded paths', () => {
+await parent.test('00093 AC10: promote refuses commit ranges containing excluded paths', () => {
   const cases = [
     {
       excludedPath: '.sdw/state/evil.json',
@@ -883,6 +894,7 @@ test('00093 AC10: promote refuses commit ranges containing excluded paths', () =
       removePromoteFixture(fx);
     }
   }
+});
 });
 
 // --- Spec 00093: sandbox promote workflows & integration (AC11-AC19, test-authoring / TDD red) ---
@@ -1098,7 +1110,8 @@ function assertShipReadyMetadata(fx) {
   return meta;
 }
 
-test('00093 AC11: promote creates the absent feature branch from current HEAD, checks it out, fetches and merges the sandbox branch', () => {
+test('00448 consolidated sdw_sandbox group 13 (8 cases)', async (parent) => {
+await parent.test('00093 AC11: promote creates the absent feature branch from current HEAD, checks it out, fetches and merges the sandbox branch', () => {
   const fx = createPromotableFixture();
   try {
     const originalBranch = gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']);
@@ -1120,7 +1133,7 @@ test('00093 AC11: promote creates the absent feature branch from current HEAD, c
   }
 });
 
-test('00093 AC11: promote creates the absent feature branch from the configured local work lane tip', () => {
+await parent.test('00093 AC11: promote creates the absent feature branch from the configured local work lane tip', () => {
   const fx = createPromotableFixture({ configOverrides: { branching: { workBranch: 'develop' } } });
   try {
     const originalBranch = gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']);
@@ -1144,7 +1157,7 @@ test('00093 AC11: promote creates the absent feature branch from the configured 
   }
 });
 
-test('00093 AC11: promote checks out an existing feature branch and merges without losing its own commits', () => {
+await parent.test('00093 AC11: promote checks out an existing feature branch and merges without losing its own commits', () => {
   const fx = createPromotableFixture();
   try {
     const originalBranch = gitOut(fx.dir, ['rev-parse', '--abbrev-ref', 'HEAD']);
@@ -1171,7 +1184,7 @@ test('00093 AC11: promote checks out an existing feature branch and merges witho
   }
 });
 
-test('00093 AC11: a divergent local sdw-sandbox branch halts promotion without overwriting it', () => {
+await parent.test('00093 AC11: a divergent local sdw-sandbox branch halts promotion without overwriting it', () => {
   const fx = createPromotableFixture();
   try {
     const orphan = createOrphanCommit(fx.dir);
@@ -1191,7 +1204,7 @@ test('00093 AC11: a divergent local sdw-sandbox branch halts promotion without o
   }
 });
 
-test('00093 AC12: a conflicting merge aborts, restores the original branch, and leaves the feature tip and clone untouched', () => {
+await parent.test('00093 AC12: a conflicting merge aborts, restores the original branch, and leaves the feature tip and clone untouched', () => {
   const fx = createPromotableFixture({
     commitSandbox: false,
     sandboxSetup(cloneRoot) {
@@ -1225,7 +1238,7 @@ test('00093 AC12: a conflicting merge aborts, restores the original branch, and 
   }
 });
 
-test('00093 AC13: a failing post-merge verification gate exits non-zero, records pending evaluation, and keeps the merge', () => {
+await parent.test('00093 AC13: a failing post-merge verification gate exits non-zero, records pending evaluation, and keeps the merge', () => {
   const fx = createPromotableFixture({ gateMode: 'fail' });
   try {
     const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
@@ -1246,7 +1259,7 @@ test('00093 AC13: a failing post-merge verification gate exits non-zero, records
   }
 });
 
-test('00093 AC14: a fully passing promotion is recorded ship-ready with report, keeps the clone, proposes clean, and pushes nothing', () => {
+await parent.test('00093 AC14: a fully passing promotion is recorded ship-ready with report, keeps the clone, proposes clean, and pushes nothing', () => {
   const fx = createPromotableFixture();
   try {
     const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
@@ -1284,7 +1297,7 @@ test('00093 AC14: a fully passing promotion is recorded ship-ready with report, 
   }
 });
 
-test('00093 AC15: a below-threshold post-merge judge score refuses ship-ready and leaves the merge pending', () => {
+await parent.test('00093 AC15: a below-threshold post-merge judge score refuses ship-ready and leaves the merge pending', () => {
   const fx = createPromotableFixture({ judgeMode: 'low' });
   try {
     const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
@@ -1300,8 +1313,10 @@ test('00093 AC15: a below-threshold post-merge judge score refuses ship-ready an
     removePromotableFixture(fx);
   }
 });
+});
 
-test('00093 AC15: a missing post-merge judge score refuses ship-ready and leaves the merge pending', () => {
+test('00448 consolidated sdw_sandbox group 12 (7 cases)', async (parent) => {
+await parent.test('00093 AC15: a missing post-merge judge score refuses ship-ready and leaves the merge pending', () => {
   const fx = createPromotableFixture({ judgeMode: 'missing' });
   try {
     const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
@@ -1316,7 +1331,7 @@ test('00093 AC15: a missing post-merge judge score refuses ship-ready and leaves
   }
 });
 
-test('00093 AC15: a stale command-mode judge verdict from a previous tip is discarded, not accepted for the current tip', () => {
+await parent.test('00093 AC15: a stale command-mode judge verdict from a previous tip is discarded, not accepted for the current tip', () => {
   const fx = createPromotableFixture({ judgeMode: 'noop' });
   try {
     const evalDir = path.join(path.dirname(fx.meta.absoluteRoot), 'promote-eval');
@@ -1344,7 +1359,7 @@ test('00093 AC15: a stale command-mode judge verdict from a previous tip is disc
   }
 });
 
-test('00093 AC13: verification gates re-run when the post-merge review moves the tip', () => {
+await parent.test('00093 AC13: verification gates re-run when the post-merge review moves the tip', () => {
   const fx = createPromotableFixture({ reviewMode: 'commit-once' });
   try {
     const result = runPromote(fx.dir, fx.runId);
@@ -1357,7 +1372,7 @@ test('00093 AC13: verification gates re-run when the post-merge review moves the
   }
 });
 
-test('00093 AC16: a post-merge review recording a blocking finding refuses ship-ready and leaves the merge pending', () => {
+await parent.test('00093 AC16: a post-merge review recording a blocking finding refuses ship-ready and leaves the merge pending', () => {
   const fx = createPromotableFixture({ reviewMode: 'fail' });
   try {
     const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
@@ -1373,7 +1388,7 @@ test('00093 AC16: a post-merge review recording a blocking finding refuses ship-
   }
 });
 
-test('00093 AC16: an incomplete post-merge review (command mode without a command) refuses ship-ready', () => {
+await parent.test('00093 AC16: an incomplete post-merge review (command mode without a command) refuses ship-ready', () => {
   const fx = createPromotableFixture({ configOverrides: { codeReview: { mode: 'command', command: null } } });
   try {
     const sandboxTip = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
@@ -1387,7 +1402,7 @@ test('00093 AC16: an incomplete post-merge review (command mode without a comman
   }
 });
 
-test('00093 AC17: promoting an already ship-ready run reports the existing promotion without merging again', () => {
+await parent.test('00093 AC17: promoting an already ship-ready run reports the existing promotion without merging again', () => {
   const fx = createPromotableFixture();
   try {
     const first = runPromote(fx.dir, fx.runId);
@@ -1408,7 +1423,7 @@ test('00093 AC17: promoting an already ship-ready run reports the existing promo
   }
 });
 
-test('00093 AC17: promoting a pending-evaluation run resumes evaluation without merging again', () => {
+await parent.test('00093 AC17: promoting a pending-evaluation run resumes evaluation without merging again', () => {
   const fx = createPromotableFixture({ gateMode: 'flag' });
   try {
     const first = runPromote(fx.dir, fx.runId);
@@ -1429,6 +1444,7 @@ test('00093 AC17: promoting a pending-evaluation run resumes evaluation without 
   } finally {
     removePromotableFixture(fx);
   }
+});
 });
 
 function promoteEvalDir(fx) {
@@ -1454,7 +1470,8 @@ function writePassingPromoteReviewReport(reportFile) {
   fs.writeFileSync(reportFile, JSON.stringify({ passed: true, blockingCount: 0, findings: [], summary: 'merged result reviewed clean' }, null, 2) + '\n', 'utf8');
 }
 
-test('00093 CR-001/CR-002: subagent judge envelope names the promote-eval artifacts and a verdict bound to a moved tip is discarded instead of looping', () => {
+test('00448 consolidated sdw_sandbox group 11 (2 cases)', async (parent) => {
+await parent.test('00093 CR-001/CR-002: subagent judge envelope names the promote-eval artifacts and a verdict bound to a moved tip is discarded instead of looping', () => {
   const fx = createPromotableFixture({ reviewMode: 'commit-once', configOverrides: { scoring: { judgeMode: 'subagent', judgeCommand: null } } });
   try {
     const evalDir = promoteEvalDir(fx);
@@ -1490,7 +1507,7 @@ test('00093 CR-001/CR-002: subagent judge envelope names the promote-eval artifa
   }
 });
 
-test('00093 CR-002/CR-003: subagent review envelope names the promote-eval artifacts and a report bound to a moved tip is discarded', () => {
+await parent.test('00093 CR-002/CR-003: subagent review envelope names the promote-eval artifacts and a report bound to a moved tip is discarded', () => {
   const fx = createPromotableFixture({ configOverrides: { codeReview: { mode: 'subagent' } } });
   try {
     const evalDir = promoteEvalDir(fx);
@@ -1527,6 +1544,7 @@ test('00093 CR-002/CR-003: subagent review envelope names the promote-eval artif
     removePromotableFixture(fx);
   }
 });
+});
 
 // Spec 00119 round 5: the post-merge judge prompt (same builder as Step 5)
 // promises split-judge completion from an uncapped diff beside the capped
@@ -1541,7 +1559,8 @@ function largePromoteSandboxSetup(cloneRoot) {
   execSync('git add feature.txt filler.txt tail.txt && git commit -qm "large sandbox work"', { cwd: cloneRoot });
 }
 
-test('00119 round 5: truncated promote judge emits the uncapped diff, records it in envelope and facts, and a slice plus supplementary merge resumes to ship-ready', () => {
+test('00448 consolidated sdw_sandbox group 10 (5 cases)', async (parent) => {
+await parent.test('00119 round 5: truncated promote judge emits the uncapped diff, records it in envelope and facts, and a slice plus supplementary merge resumes to ship-ready', () => {
   const fx = createPromotableFixture({
     configOverrides: { scoring: { judgeMode: 'subagent', judgeCommand: null } },
     sandboxSetup: largePromoteSandboxSetup
@@ -1632,7 +1651,7 @@ test('00119 round 5: truncated promote judge emits the uncapped diff, records it
   }
 });
 
-test('00119 round 5: non-truncated promote judge deletes a stale uncapped artifact and advertises none in envelope or facts', () => {
+await parent.test('00119 round 5: non-truncated promote judge deletes a stale uncapped artifact and advertises none in envelope or facts', () => {
   const fx = createPromotableFixture({ configOverrides: { scoring: { judgeMode: 'subagent', judgeCommand: null } } });
   try {
     const evalDir = promoteEvalDir(fx);
@@ -1663,7 +1682,7 @@ test('00119 round 5: non-truncated promote judge deletes a stale uncapped artifa
   }
 });
 
-test('00119 round 5: command-mode truncated promote judge records the uncapped artifact emitted beside the capped diff', () => {
+await parent.test('00119 round 5: command-mode truncated promote judge records the uncapped artifact emitted beside the capped diff', () => {
   const fx = createPromotableFixture({ sandboxSetup: largePromoteSandboxSetup });
   try {
     const evalDir = promoteEvalDir(fx);
@@ -1682,7 +1701,7 @@ test('00119 round 5: command-mode truncated promote judge records the uncapped a
   }
 });
 
-test('00093 CR-004: promote dry-run plans the Step 4 default gates when requiredBuild/runAllTests set no explicit command', () => {
+await parent.test('00093 CR-004: promote dry-run plans the Step 4 default gates when requiredBuild/runAllTests set no explicit command', () => {
   const fx = createPromotableFixture({ configOverrides: { requiredBuild: true, runAllTests: true, verification: { buildCommand: null, testCommand: null } } });
   try {
     const result = runPromote(fx.dir, fx.runId, ['--dry-run']);
@@ -1694,7 +1713,7 @@ test('00093 CR-004: promote dry-run plans the Step 4 default gates when required
   }
 });
 
-test('00093 CR-004: post-merge gates honour runAllTests with the default npm test command', () => {
+await parent.test('00093 CR-004: post-merge gates honour runAllTests with the default npm test command', () => {
   const fx = createPromotableFixture({ configOverrides: { runAllTests: true, verification: { buildCommand: null, testCommand: null } } });
   try {
     const result = runPromote(fx.dir, fx.runId);
@@ -1704,6 +1723,7 @@ test('00093 CR-004: post-merge gates honour runAllTests with the default npm tes
   } finally {
     removePromotableFixture(fx);
   }
+});
 });
 
 // --- Spec 00093 AC18: sandbox fence wrapping of every dispatch prompt ---
@@ -1722,7 +1742,8 @@ function assertSandboxFence(text, fx, label) {
   return text.indexOf(cloneRoot);
 }
 
-test('00093 AC18: the sandbox task prompt opens with the fence block; the non-sandbox prompt carries none', () => {
+test('00448 consolidated sdw_sandbox group 9 (5 cases)', async (parent) => {
+await parent.test('00093 AC18: the sandbox task prompt opens with the fence block; the non-sandbox prompt carries none', () => {
   const fx = createPromoteFixture();
   try {
     const rendered = implementationRunner.renderTaskPrompt({
@@ -1754,7 +1775,7 @@ test('00093 AC18: the sandbox task prompt opens with the fence block; the non-sa
   }
 });
 
-test('00093 AC18: the sandbox judge prompt carries the fence block; the non-sandbox judge prompt carries none', () => {
+await parent.test('00093 AC18: the sandbox judge prompt carries the fence block; the non-sandbox judge prompt carries none', () => {
   const fx = createPromoteFixture();
   try {
     const diff = { files: ['feature.txt'], bytes: 12, text: '+sandbox work\n', truncated: false };
@@ -1778,7 +1799,7 @@ test('00093 AC18: the sandbox judge prompt carries the fence block; the non-sand
   }
 });
 
-test('00093 AC18: the sandbox reviewer prompt carries the fence block; the non-sandbox reviewer prompt carries none', () => {
+await parent.test('00093 AC18: the sandbox reviewer prompt carries the fence block; the non-sandbox reviewer prompt carries none', () => {
   const fx = createPromoteFixture();
   try {
     const base = {
@@ -1805,7 +1826,7 @@ test('00093 AC18: the sandbox reviewer prompt carries the fence block; the non-s
   }
 });
 
-test('00093 AC18: the sandbox fixer prompt carries the fence block; the non-sandbox fixer prompt carries none', () => {
+await parent.test('00093 AC18: the sandbox fixer prompt carries the fence block; the non-sandbox fixer prompt carries none', () => {
   const fx = createPromoteFixture();
   try {
     const base = {
@@ -1830,7 +1851,7 @@ test('00093 AC18: the sandbox fixer prompt carries the fence block; the non-sand
   }
 });
 
-test('00093 AC18: sandbox dispatch envelopes repeat the fence (exclusive root plus working directory)', () => {
+await parent.test('00093 AC18: sandbox dispatch envelopes repeat the fence (exclusive root plus working directory)', () => {
   const fx = createPromoteFixture();
   try {
     const cloneRoot = sandbox.normalizePath(fx.meta.absoluteRoot);
@@ -1874,6 +1895,7 @@ test('00093 AC18: sandbox dispatch envelopes repeat the fence (exclusive root pl
   } finally {
     removePromoteFixture(fx);
   }
+});
 });
 
 // --- Spec 00093 AC19: sandbox-mode evidence fence-escape rejection ---
@@ -2187,7 +2209,8 @@ function assertMultiNotPromoted(fx, run) {
   assert.equal(branchExists(fx.dir, run.featureBranch), false, `feature branch for ${run.runId} must not exist`);
 }
 
-test('00098 AC1: repeated --run-id promotes each sandbox sequentially in the order given', () => {
+test('00448 consolidated sdw_sandbox group 6 (6 cases)', async (parent) => {
+await parent.test('00098 AC1: repeated --run-id promotes each sandbox sequentially in the order given', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const fx = createMultiPromoteFixture({ runs: [a, b] });
@@ -2207,7 +2230,7 @@ test('00098 AC1: repeated --run-id promotes each sandbox sequentially in the ord
   }
 });
 
-test('00098 AC1: one --run-ids list promotes each sandbox sequentially in the order given', () => {
+await parent.test('00098 AC1: one --run-ids list promotes each sandbox sequentially in the order given', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const c = mRun('c', '00003-third');
@@ -2225,7 +2248,7 @@ test('00098 AC1: one --run-ids list promotes each sandbox sequentially in the or
   }
 });
 
-test('00098 AC2: a refused promotion stops the sequence, keeps earlier promotions, attempts no later promotion, and exits non-zero', () => {
+await parent.test('00098 AC2: a refused promotion stops the sequence, keeps earlier promotions, attempts no later promotion, and exits non-zero', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second', { mutateState: (state) => { state.status = 'paused'; } });
   const c = mRun('c', '00003-third');
@@ -2246,7 +2269,7 @@ test('00098 AC2: a refused promotion stops the sequence, keeps earlier promotion
   }
 });
 
-test('00098 AC2: a failed post-merge evaluation stops the sequence, keeps the earlier promotion, attempts no later promotion, and exits non-zero', () => {
+await parent.test('00098 AC2: a failed post-merge evaluation stops the sequence, keeps the earlier promotion, attempts no later promotion, and exits non-zero', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const c = mRun('c', '00003-third');
@@ -2271,7 +2294,7 @@ test('00098 AC2: a failed post-merge evaluation stops the sequence, keeps the ea
   }
 });
 
-test('00098 AC2: a conflicting promotion stops the sequence, keeps the earlier promotion, attempts no later promotion, and exits non-zero', () => {
+await parent.test('00098 AC2: a conflicting promotion stops the sequence, keeps the earlier promotion, attempts no later promotion, and exits non-zero', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second', {
     sandboxSetup(cloneRoot) {
@@ -2306,7 +2329,7 @@ test('00098 AC2: a conflicting promotion stops the sequence, keeps the earlier p
   }
 });
 
-test('00098 AC3: single-sandbox eligibility checks and post-merge evaluation are reused for every run in a multi-promote', () => {
+await parent.test('00098 AC3: single-sandbox eligibility checks and post-merge evaluation are reused for every run in a multi-promote', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const c = mRun('c', '00003-third', { mutateState: (state) => { state.score = 5; state.scoreThreshold = 8; } });
@@ -2329,6 +2352,7 @@ test('00098 AC3: single-sandbox eligibility checks and post-merge evaluation are
   } finally {
     removeMultiPromoteFixture(fx);
   }
+});
 });
 
 // --- Spec 00098: sandbox multi-promote dry-run and outcome reporting (AC4-AC5) ---
@@ -2369,7 +2393,8 @@ function assertMultiDryRunMutatedNothing(fx, before, cloneHeadsBefore, clonePorc
   }
 }
 
-test('00098 AC4: repeated --run-id --dry-run prints a promotion plan for every run and merges nothing', () => {
+test('00448 consolidated sdw_sandbox group 5 (8 cases)', async (parent) => {
+await parent.test('00098 AC4: repeated --run-id --dry-run prints a promotion plan for every run and merges nothing', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const fx = createMultiPromoteFixture({ runs: [a, b] });
@@ -2401,7 +2426,7 @@ test('00098 AC4: repeated --run-id --dry-run prints a promotion plan for every r
   }
 });
 
-test('00098 AC4: one --run-ids --dry-run prints a promotion plan for every given run in order and merges nothing', () => {
+await parent.test('00098 AC4: one --run-ids --dry-run prints a promotion plan for every given run in order and merges nothing', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const c = mRun('c', '00003-third');
@@ -2430,7 +2455,7 @@ test('00098 AC4: one --run-ids --dry-run prints a promotion plan for every given
   }
 });
 
-test('00098 CR-001: --dry-run with a refused first run prints a plan/outcome for every given run, merges nothing, and exits non-zero', () => {
+await parent.test('00098 CR-001: --dry-run with a refused first run prints a plan/outcome for every given run, merges nothing, and exits non-zero', () => {
   const a = mRun('a', '00001-demo', { mutateState: (state) => { state.status = 'paused'; } });
   const b = mRun('b', '00002-second');
   const fx = createMultiPromoteFixture({ runs: [a, b] });
@@ -2462,7 +2487,7 @@ test('00098 CR-001: --dry-run with a refused first run prints a plan/outcome for
   }
 });
 
-test('00098 AC5: a finished multi-promote reports each run outcome with its feature branch and ship-ready status', () => {
+await parent.test('00098 AC5: a finished multi-promote reports each run outcome with its feature branch and ship-ready status', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const fx = createMultiPromoteFixture({ runs: [a, b] });
@@ -2479,7 +2504,7 @@ test('00098 AC5: a finished multi-promote reports each run outcome with its feat
   }
 });
 
-test('00098 AC5: a finished multi-promote --dry-run reports each run outcome with its feature branch and dry-run status', () => {
+await parent.test('00098 AC5: a finished multi-promote --dry-run reports each run outcome with its feature branch and dry-run status', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const fx = createMultiPromoteFixture({ runs: [a, b] });
@@ -2496,7 +2521,7 @@ test('00098 AC5: a finished multi-promote --dry-run reports each run outcome wit
   }
 });
 
-test('00098 AC5: a multi-promote stopped by a refusal reports the promoted, refused, and not-attempted run outcomes with feature branches', () => {
+await parent.test('00098 AC5: a multi-promote stopped by a refusal reports the promoted, refused, and not-attempted run outcomes with feature branches', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second', { mutateState: (state) => { state.status = 'paused'; } });
   const c = mRun('c', '00003-third');
@@ -2516,7 +2541,7 @@ test('00098 AC5: a multi-promote stopped by a refusal reports the promoted, refu
   }
 });
 
-test('00098 AC5: a multi-promote stopped by a failed post-merge evaluation reports pending-eval and not-attempted outcomes with feature branches', () => {
+await parent.test('00098 AC5: a multi-promote stopped by a failed post-merge evaluation reports pending-eval and not-attempted outcomes with feature branches', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const c = mRun('c', '00003-third');
@@ -2539,7 +2564,7 @@ test('00098 AC5: a multi-promote stopped by a failed post-merge evaluation repor
 
 // --- Spec 00098: AC6 coordinator docs + AC7 coverage gaps (mixed/duplicate ids) ---
 
-test('00098 AC7: mixed repeated --run-id plus --run-ids promotes in the order given on the command line', () => {
+await parent.test('00098 AC7: mixed repeated --run-id plus --run-ids promotes in the order given on the command line', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const c = mRun('c', '00003-third');
@@ -2556,8 +2581,10 @@ test('00098 AC7: mixed repeated --run-id plus --run-ids promotes in the order gi
     removeMultiPromoteFixture(fx);
   }
 });
+});
 
-test('00098 AC7: mixed repeated --run-id plus --run-ids --dry-run prints plans in argv order and merges nothing', () => {
+test('00448 consolidated sdw_sandbox group 4 (4 cases)', async (parent) => {
+await parent.test('00098 AC7: mixed repeated --run-id plus --run-ids --dry-run prints plans in argv order and merges nothing', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const c = mRun('c', '00003-third');
@@ -2587,7 +2614,7 @@ test('00098 AC7: mixed repeated --run-id plus --run-ids --dry-run prints plans i
 // promotion): a duplicated run id is promoted once, the repeat reports
 // already ship-ready without a second merge or evaluation, and the
 // sequence continues with the next given run.
-test('00098 AC7: a duplicated run id promotes once, reports already ship-ready on the repeat, and continues the sequence', () => {
+await parent.test('00098 AC7: a duplicated run id promotes once, reports already ship-ready on the repeat, and continues the sequence', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const fx = createMultiPromoteFixture({ runs: [a, b] });
@@ -2606,7 +2633,7 @@ test('00098 AC7: a duplicated run id promotes once, reports already ship-ready o
   }
 });
 
-test('00098 AC7: a duplicated run id under --dry-run prints a plan per given occurrence and merges nothing', () => {
+await parent.test('00098 AC7: a duplicated run id under --dry-run prints a plan per given occurrence and merges nothing', () => {
   const a = mRun('a', '00001-demo');
   const fx = createMultiPromoteFixture({ runs: [a] });
   try {
@@ -2624,7 +2651,7 @@ test('00098 AC7: a duplicated run id under --dry-run prints a plan per given occ
   }
 });
 
-test('00098 AC6: sdw-run skill documentation describes the coordinator workflow (parallel sandbox sessions, sandbox list, multi-promote in order with stop-on-failure, then ship)', () => {
+await parent.test('00098 AC6: sdw-run skill documentation describes the coordinator workflow (parallel sandbox sessions, sandbox list, multi-promote in order with stop-on-failure, then ship)', () => {
   const docPaths = [
     path.join(__dirname, '..', 'skills', 'sdw-run', 'SKILL.md'),
     path.join(__dirname, '..', 'skills', 'sdw-run', 'references', 'orchestrator_protocol.md')
@@ -2640,6 +2667,7 @@ test('00098 AC6: sdw-run skill documentation describes the coordinator workflow 
   assert.ok(paraHas(/multi-promote|--run-ids/i, /stop|halt/i, /fail|refus|conflict|pending-eval/i), 'docs state multi-promote stops at the first refusal, conflict, or failed evaluation');
   assert.ok(paraHas(/earlier|previous|already promoted/i, /kept|remain|in place|not attempted|no later/i), 'docs state earlier promotions stay in place and no later promotion is attempted after a stop');
   assert.ok(paraHas(/multi-promote|--run-ids/i, /ship/i), 'docs place ship (ship-ready via sdw-ship-pr) after the multi-promote step');
+});
 });
 
 // --- Spec 00112: after promoting a sandboxed run, ask whether to remove the
@@ -2689,7 +2717,8 @@ function assertCloneKeptExactly(fx) {
   return meta;
 }
 
-test('00112 AC1+AC2: interactive confirm on ship-ready deletes the clone and retains metadata/report like sandbox clean', () => {
+test('00448 consolidated sdw_sandbox group 3 (6 cases)', async (parent) => {
+await parent.test('00112 AC1+AC2: interactive confirm on ship-ready deletes the clone and retains metadata/report like sandbox clean', () => {
   const fx = createPromotableFixture();
   try {
     const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
@@ -2713,7 +2742,7 @@ test('00112 AC1+AC2: interactive confirm on ship-ready deletes the clone and ret
   }
 });
 
-test('00112 AC1: interactive empty answer takes the default no and keeps the clone exactly', () => {
+await parent.test('00112 AC1: interactive empty answer takes the default no and keeps the clone exactly', () => {
   const fx = createPromotableFixture();
   try {
     const result = runPromoteWithInput(fx.dir, fx.runId, { input: '\n', extraArgs: ['--interactive'] });
@@ -2726,7 +2755,7 @@ test('00112 AC1: interactive empty answer takes the default no and keeps the clo
   }
 });
 
-test('00112 AC1: interactive decline keeps the clone exactly', () => {
+await parent.test('00112 AC1: interactive decline keeps the clone exactly', () => {
   const fx = createPromotableFixture();
   try {
     const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'n\n', extraArgs: ['--interactive'] });
@@ -2739,7 +2768,7 @@ test('00112 AC1: interactive decline keeps the clone exactly', () => {
   }
 });
 
-test('00112 AC1: an invalid prompt answer falls back to the exact default no (clone kept, promotion still ship-ready)', () => {
+await parent.test('00112 AC1: an invalid prompt answer falls back to the exact default no (clone kept, promotion still ship-ready)', () => {
   const fx = createPromotableFixture();
   try {
     const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'maybe\n', extraArgs: ['--interactive'] });
@@ -2753,7 +2782,7 @@ test('00112 AC1: an invalid prompt answer falls back to the exact default no (cl
   }
 });
 
-test('00112 AC3: without a TTY the prompt is skipped, a piped yes is ignored, files are kept, and the sandbox clean follow-up prints', () => {
+await parent.test('00112 AC3: without a TTY the prompt is skipped, a piped yes is ignored, files are kept, and the sandbox clean follow-up prints', () => {
   const fx = createPromotableFixture();
   try {
     const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: [] });
@@ -2767,7 +2796,7 @@ test('00112 AC3: without a TTY the prompt is skipped, a piped yes is ignored, fi
   }
 });
 
-test('00112 AC3: --unattended never prompts, keeps the files, and prints the sandbox clean follow-up', () => {
+await parent.test('00112 AC3: --unattended never prompts, keeps the files, and prints the sandbox clean follow-up', () => {
   const fx = createPromotableFixture();
   try {
     const result = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--unattended'] });
@@ -2779,6 +2808,7 @@ test('00112 AC3: --unattended never prompts, keeps the files, and prints the san
   } finally {
     removePromotableFixture(fx);
   }
+});
 });
 
 // --- Spec 00112 AC4/AC5 (test-authoring, task-2-test): a failed promote must
@@ -2802,7 +2832,8 @@ function assertCloneKeptIntactAfterFailedPromote(fx, cloneHeadBefore) {
   return meta;
 }
 
-test('00112 AC4+AC5: a pending-eval promotion never offers removal, even interactively with a piped yes', () => {
+test('00448 consolidated sdw_sandbox group 2 (4 cases)', async (parent) => {
+await parent.test('00112 AC4+AC5: a pending-eval promotion never offers removal, even interactively with a piped yes', () => {
   const fx = createPromotableFixture({ gateMode: 'fail' });
   try {
     const cloneHeadBefore = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
@@ -2820,7 +2851,7 @@ test('00112 AC4+AC5: a pending-eval promotion never offers removal, even interac
   }
 });
 
-test('00112 AC4+AC5: a conflicted promotion never offers removal, even interactively with a piped yes', () => {
+await parent.test('00112 AC4+AC5: a conflicted promotion never offers removal, even interactively with a piped yes', () => {
   const fx = createPromotableFixture({
     commitSandbox: false,
     sandboxSetup(cloneRoot) {
@@ -2855,7 +2886,7 @@ test('00112 AC4+AC5: a conflicted promotion never offers removal, even interacti
   }
 });
 
-test('00112 AC4+AC5: a refused promotion never offers removal, even interactively with a piped yes', () => {
+await parent.test('00112 AC4+AC5: a refused promotion never offers removal, even interactively with a piped yes', () => {
   const fx = createPromotableFixture();
   try {
     const orphan = createOrphanCommit(fx.dir);
@@ -2877,7 +2908,7 @@ test('00112 AC4+AC5: a refused promotion never offers removal, even interactivel
   }
 });
 
-test('00112 AC4+AC5: a pending-eval attempt offers no removal, and the resumed ship-ready attempt prompts (confirm removes the clone)', () => {
+await parent.test('00112 AC4+AC5: a pending-eval attempt offers no removal, and the resumed ship-ready attempt prompts (confirm removes the clone)', () => {
   const fx = createPromotableFixture({ gateMode: 'flag' });
   try {
     const cloneHeadBefore = gitOut(fx.meta.absoluteRoot, ['rev-parse', 'HEAD']);
@@ -2903,6 +2934,7 @@ test('00112 AC4+AC5: a pending-eval attempt offers no removal, and the resumed s
     removePromotableFixture(fx);
   }
 });
+});
 
 // --- Spec 00112 follow-up (PR #167 thread): duplicated run ids in an
 // interactive multi-promote. A repeat occurrence must report the existing
@@ -2927,7 +2959,8 @@ function removalPromptCount(result, runId) {
   return countOccurrences(result.output, `Remove the sandbox clone for run "${runId}" now?`);
 }
 
-test('00112 duplicate after confirm: repeat reports already ship-ready, prompts once per distinct run, and piped answers stay aligned', () => {
+test('00448 consolidated sdw_sandbox group 1 (7 cases)', async (parent) => {
+await parent.test('00112 duplicate after confirm: repeat reports already ship-ready, prompts once per distinct run, and piped answers stay aligned', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const fx = createMultiPromoteFixture({ runs: [a, b] });
@@ -2960,7 +2993,7 @@ test('00112 duplicate after confirm: repeat reports already ship-ready, prompts 
   }
 });
 
-test('00112 duplicate after decline: repeat does not prompt again and the next run receives its own piped answer', () => {
+await parent.test('00112 duplicate after decline: repeat does not prompt again and the next run receives its own piped answer', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const fx = createMultiPromoteFixture({ runs: [a, b] });
@@ -2988,7 +3021,7 @@ test('00112 duplicate after decline: repeat does not prompt again and the next r
   }
 });
 
-test('00112 interleaved duplicate: A,B,A prompts once per distinct run and continues to completion', () => {
+await parent.test('00112 interleaved duplicate: A,B,A prompts once per distinct run and continues to completion', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const fx = createMultiPromoteFixture({ runs: [a, b] });
@@ -3009,7 +3042,7 @@ test('00112 interleaved duplicate: A,B,A prompts once per distinct run and conti
   }
 });
 
-test('00112 single repeat invocation after decline: already-promoted re-promote exits 0 without prompting or removing', () => {
+await parent.test('00112 single repeat invocation after decline: already-promoted re-promote exits 0 without prompting or removing', () => {
   const fx = createPromotableFixture();
   try {
     const first = runPromoteWithInput(fx.dir, fx.runId, { input: 'n\n', extraArgs: ['--interactive'] });
@@ -3032,7 +3065,7 @@ test('00112 single repeat invocation after decline: already-promoted re-promote 
   }
 });
 
-test('00112 single repeat invocation after confirm: cleaned ship-ready re-promote reports already promoted, prompts nothing, exits 0', () => {
+await parent.test('00112 single repeat invocation after confirm: cleaned ship-ready re-promote reports already promoted, prompts nothing, exits 0', () => {
   const fx = createPromotableFixture();
   try {
     const first = runPromoteWithInput(fx.dir, fx.runId, { input: 'y\n', extraArgs: ['--interactive'] });
@@ -3059,7 +3092,7 @@ test('00112 single repeat invocation after confirm: cleaned ship-ready re-promot
   }
 });
 
-test('00112 removal failure stops multi-promote with not-attempted outcomes for later runs and keeps the ship-ready clone', (t) => {
+await parent.test('00112 removal failure stops multi-promote with not-attempted outcomes for later runs and keeps the ship-ready clone', (t) => {
   if (typeof process.getuid === 'function' && process.getuid() === 0) {
     t.skip('permission-based removal failure cannot be triggered when running as root');
     return;
@@ -3094,7 +3127,7 @@ test('00112 removal failure stops multi-promote with not-attempted outcomes for 
   }
 });
 
-test('00112 dry-run on an already-promoted cleaned run prompts nothing, removes nothing, and still plans later runs', () => {
+await parent.test('00112 dry-run on an already-promoted cleaned run prompts nothing, removes nothing, and still plans later runs', () => {
   const a = mRun('a', '00001-demo');
   const b = mRun('b', '00002-second');
   const fx = createMultiPromoteFixture({ runs: [a, b] });
@@ -3121,4 +3154,5 @@ test('00112 dry-run on an already-promoted cleaned run prompts nothing, removes 
   } finally {
     removeMultiPromoteFixture(fx);
   }
+});
 });

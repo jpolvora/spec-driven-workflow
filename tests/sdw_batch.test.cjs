@@ -2516,3 +2516,4007 @@ test('00163 AC2 producer: an awaiting_merge item stays running and unstamped whi
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// Spec 00448 consolidation: tests from tests/sdw_batch_loop.test.cjs merged verbatim below
+// (block-scoped so its helpers cannot collide with this suite's helpers).
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+// sdw-batch --loop contract (spec 00432 AC1-AC6): default false with no SCM
+// query, policy.loop persisted across pause/resume, per-boundary open-issue
+// discovery with duplicate skipping, import/validate/sync/commit + enqueue,
+// clean termination at zero new issues, and fail-closed SCM/validation errors.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
+const cli = require('../skills/sdw-batch/scripts/sdw_batch.cjs');
+
+function writeSpec(root, name, slug, extraFrontmatter = '') {
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  const file = path.join(specsDir, name);
+  fs.writeFileSync(file, `---\nslug: ${slug}\ntitle: "${slug}"\n${extraFrontmatter}---\n# ${slug}\n\n## Acceptance Criteria\n\n- AC1: The system shall exist.\n`, 'utf8');
+  return file;
+}
+
+function writeConfig(root, scmProvider) {
+  fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), `${JSON.stringify({
+    scmProvider,
+    specsDir: '{projectRoot}/.sdw/specs',
+    stateDir: '{projectRoot}/.sdw/state'
+  }, null, 2)}\n`, 'utf8');
+}
+
+function makeRoot(scmProvider = 'github') {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-loop-'));
+  writeConfig(root, scmProvider);
+  const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+  return { root, alpha };
+}
+
+function writeState(root, runId, status, extra = {}) {
+  const stateDir = path.join(root, '.sdw', 'state');
+  fs.mkdirSync(stateDir, { recursive: true });
+  fs.writeFileSync(path.join(stateDir, `${runId}.state.json`), JSON.stringify({
+    runId,
+    status,
+    specSlug: extra.specSlug || 'fixture',
+    deliveryCommit: extra.deliveryCommit || null,
+    branch: extra.branch || 'develop'
+  }, null, 2), 'utf8');
+}
+
+function completingInvoke(root, calls) {
+  return ({ runId, specPath }) => {
+    calls.push(specPath);
+    writeState(root, runId, 'completed', { deliveryCommit: `commit-${runId}` });
+    return 0;
+  };
+}
+
+function loadManifest(root, batchId) {
+  return queue.loadManifest(queue.loadConfig(root), batchId);
+}
+
+test('AC1/AC2: --loop defaults false and parses true on run and resume', () => {
+  assert.equal(cli.parseArgs(['run', 'x.md']).loop, false);
+  assert.equal(cli.parseArgs(['run', 'x.md', '--loop']).loop, true);
+  const resumed = cli.parseArgs(['resume', 'batch-1', '--loop']);
+  assert.equal(resumed.loop, true);
+  assert.equal(resumed.batchId, 'batch-1');
+});
+
+test('AC1/NS1: omitting --loop never queries open SCM issues and completes the finite queue', () => {
+  const { root, alpha } = makeRoot();
+  try {
+    let listCalls = 0;
+    const calls = [];
+    const code = queue.runBatch([alpha], {
+      root,
+      noSync: true,
+      _invoke: completingInvoke(root, calls),
+      _loopDeps: {
+        listOpenIssues: () => { listCalls += 1; throw new Error('gh must not be queried'); }
+      }
+    });
+    assert.equal(code, 0);
+    assert.equal(listCalls, 0, 'no open-issue query when --loop is omitted');
+    const manifest = loadManifest(root);
+    assert.equal(manifest.policy.loop, false);
+    assert.equal(manifest.status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC2: --loop is recorded in the manifest and preserved across pause/resume', () => {
+  const { root, alpha } = makeRoot();
+  try {
+    const pausedCalls = [];
+    const pauseCode = queue.runBatch([alpha], {
+      root,
+      noSync: true,
+      loop: true,
+      _invoke: ({ runId, specPath }) => {
+        pausedCalls.push(specPath);
+        writeState(root, runId, 'paused');
+        return 4;
+      },
+      _loopDeps: { listOpenIssues: () => [] }
+    });
+    assert.equal(pauseCode, 4);
+    let manifest = loadManifest(root);
+    assert.equal(manifest.policy.loop, true);
+    assert.equal(manifest.status, 'paused');
+
+    const calls = [];
+    const code = queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      _invoke: completingInvoke(root, calls),
+      _loopDeps: { listOpenIssues: () => [] }
+    });
+    assert.equal(code, 0);
+    manifest = loadManifest(root, manifest.batchId);
+    assert.equal(manifest.policy.loop, true, 'resume without --loop preserves policy.loop');
+    assert.equal(manifest.status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC2: --loop on resume enables loop mode on a batch created without it', () => {
+  const { root, alpha } = makeRoot();
+  try {
+    const pauseCode = queue.runBatch([alpha], {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeState(root, runId, 'paused'); return 4; }
+    });
+    assert.equal(pauseCode, 4);
+    let manifest = loadManifest(root);
+    assert.equal(manifest.policy.loop, false);
+
+    let listCalls = 0;
+    const calls = [];
+    const code = queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      loop: true,
+      _invoke: completingInvoke(root, calls),
+      _loopDeps: { listOpenIssues: () => { listCalls += 1; return []; } }
+    });
+    assert.equal(code, 0);
+    assert.ok(listCalls >= 1, 'loop discovery runs after the resumed item completes');
+    manifest = loadManifest(root, manifest.batchId);
+    assert.equal(manifest.policy.loop, true);
+    assert.equal(manifest.status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC3/AC4/AC5/NS2: --loop imports, validates, syncs, commits, enqueues new issues once, skips known issues, and terminates cleanly', () => {
+  const { root, alpha } = makeRoot();
+  try {
+    // Issue 900 already has a spec backed by frontmatter source+sourceIssue.
+    writeSpec(root, '00900-existing.md', '00900-existing', 'id: "900"\nsource: github\nsourceIssue: 900\n');
+    const imported = [];
+    const validated = [];
+    const committed = [];
+    let syncs = 0;
+    let listCalls = 0;
+    const calls = [];
+    const code = queue.runBatch([alpha], {
+      root,
+      noSync: true,
+      loop: true,
+      _invoke: completingInvoke(root, calls),
+      _loopDeps: {
+        listOpenIssues: () => {
+          listCalls += 1;
+          return [
+            { number: 900, title: 'already imported', url: 'https://example.test/issues/900' },
+            { number: 1002, title: 'second new', url: 'https://example.test/issues/1002' },
+            { number: 1001, title: 'first new', url: 'https://example.test/issues/1001' }
+          ];
+        },
+        importIssue: ({ issue }) => {
+          imported.push(issue.id);
+          const slug = `010${issue.id}-loop-${issue.id}`;
+          const filePath = writeSpec(root, `${slug}.md`, slug, `id: "${issue.id}"\nsource: github\nsourceIssue: ${issue.id}\n`);
+          return { filePath, slug };
+        },
+        validateSpec: ({ issue }) => { validated.push(issue.id); return { ok: true }; },
+        syncIndex: () => { syncs += 1; return true; },
+        commitImportedSpecs: ({ issue }) => { committed.push(issue.id); return { committed: true }; }
+      }
+    });
+    assert.equal(code, 0);
+    assert.ok(listCalls >= 2, 'discovery runs at boundaries and again until zero new issues remain');
+    assert.deepEqual(imported, ['1001', '1002'], 'new issues imported once in ascending order; spec-backed 900 skipped');
+    assert.deepEqual(validated, ['1001', '1002']);
+    assert.deepEqual(committed, ['1001', '1002']);
+    assert.equal(syncs, 2);
+    const manifest = loadManifest(root);
+    assert.equal(manifest.policy.loop, true);
+    assert.equal(manifest.status, 'completed');
+    assert.equal(manifest.total, 3);
+    assert.deepEqual(manifest.queue.map(item => item.slug), ['00001-alpha', '0101001-loop-1001', '0101002-loop-1002']);
+    assert.deepEqual(manifest.queue.map(item => item.status), ['completed', 'completed', 'completed']);
+    assert.equal(calls.length, 3, 'loop-enqueued specs are delegated after the initial item');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC6/NS3: --loop with scmProvider none fails closed instead of silently completing', () => {
+  const { root, alpha } = makeRoot('none');
+  try {
+    let listCalls = 0;
+    const calls = [];
+    const code = queue.runBatch([alpha], {
+      root,
+      noSync: true,
+      loop: true,
+      _invoke: completingInvoke(root, calls),
+      _loopDeps: { listOpenIssues: () => { listCalls += 1; return []; } }
+    });
+    assert.notEqual(code, 0);
+    assert.equal(listCalls, 0);
+    const manifest = loadManifest(root);
+    assert.equal(manifest.status, 'paused');
+    assert.match(manifest.loopError, /--loop requires a configured scmProvider/);
+    assert.match(manifest.loopError, /scmProvider is "none"/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC6/NS3: --loop with an unauthenticated SCM provider fails closed with a diagnostic', () => {
+  const { root, alpha } = makeRoot('github');
+  try {
+    const calls = [];
+    const code = queue.runBatch([alpha], {
+      root,
+      noSync: true,
+      loop: true,
+      _invoke: completingInvoke(root, calls),
+      _loopDeps: {
+        listOpenIssues: () => { throw new Error('gh auth login required'); }
+      }
+    });
+    assert.notEqual(code, 0);
+    const manifest = loadManifest(root);
+    assert.equal(manifest.status, 'paused');
+    assert.match(manifest.loopError, /failed to query open issues from scmProvider "github"/);
+    assert.match(manifest.loopError, /gh auth login required/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC4/NS4: authoring validation failure halts the loop and never delegates the invalid spec', () => {
+  const { root, alpha } = makeRoot();
+  try {
+    const calls = [];
+    const code = queue.runBatch([alpha], {
+      root,
+      noSync: true,
+      loop: true,
+      _invoke: completingInvoke(root, calls),
+      _loopDeps: {
+        listOpenIssues: () => [{ number: 2001, title: 'bad issue', url: 'https://example.test/issues/2001' }],
+        importIssue: ({ issue }) => {
+          const slug = `02001-loop-${issue.id}`;
+          const filePath = writeSpec(root, `${slug}.md`, slug, `id: "${issue.id}"\nsource: github\nsourceIssue: ${issue.id}\n`);
+          return { filePath, slug };
+        },
+        validateSpec: () => ({ ok: false, error: 'missing acceptance criteria' }),
+        syncIndex: () => true,
+        commitImportedSpecs: () => { throw new Error('must not commit an invalid spec'); }
+      }
+    });
+    assert.notEqual(code, 0);
+    assert.equal(calls.length, 1, 'only the initial spec is delegated');
+    const manifest = loadManifest(root);
+    assert.equal(manifest.status, 'paused');
+    assert.match(manifest.loopError, /failed authoring validation/);
+    assert.match(manifest.loopError, /missing acceptance criteria/);
+    assert.equal(manifest.queue.length, 1, 'the invalid imported spec is not enqueued');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+}
+
+// ---------------------------------------------------------------------------
+// Spec 00448 consolidation: tests from tests/sdw_batch_status_step.test.cjs merged verbatim below
+// (block-scoped so its helpers cannot collide with this suite's helpers).
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+// sdw-batch status table: a running item's Status cell names the step being
+// executed (dedicated Step column), derived from its run state (first step not completed/skipped),
+// while completed/pending rows keep their plain status. Rendering stays
+// pure: no manifest mutation, and a missing run state degrades silently.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
+
+function writeRunState(root, runId, steps, currentStep) {
+  const stateDir = path.join(root, '.sdw', 'state');
+  fs.mkdirSync(stateDir, { recursive: true });
+  fs.writeFileSync(path.join(stateDir, `${runId}.state.json`), JSON.stringify({
+    runId,
+    status: 'paused',
+    specSlug: 'fixture',
+    currentStep,
+    totalSteps: 8,
+    steps
+  }, null, 2), 'utf8');
+}
+
+function completedSteps(upTo) {
+  const names = { 1: 'ingestion', 2: 'refinement', 3: 'dag_generation', 4: 'implementation', 5: 'scoring', 6: 'delivery_commit', 7: 'code_review', 8: 'pr_preparation' };
+  const steps = {};
+  for (let n = 1; n <= upTo; n += 1) steps[String(n)] = { name: names[n], status: 'completed' };
+  return steps;
+}
+
+function rowCells(output, slugPrefix) {
+  const line = output.split('\n').find((l) => l.includes(slugPrefix));
+  assert.ok(line, `expected a row for ${slugPrefix}:\n${output}`);
+  return line.split('|').map((cell) => cell.trim());
+}
+
+test('running row shows the executing step derived from run state, completed/pending rows stay plain', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-step-'));
+  try {
+    // currentStep lags at 3 while Step 4 is executing: the label must be 4/8.
+    const steps = completedSteps(3);
+    steps['4'] = { name: 'implementation', status: 'awaiting_implementation' };
+    writeRunState(root, 'run-live', steps, 3);
+    const doneSteps = completedSteps(8);
+    writeRunState(root, 'run-done', doneSteps, 8);
+
+    const manifest = {
+      batchId: 'batch-step',
+      status: 'paused',
+      total: 4,
+      startedAt: '2026-12-16T08:00:00.000Z',
+      queue: [
+        { index: 0, slug: '00001-done', spec: '00001-done.md', status: 'completed', runId: 'run-done', startedAt: '2026-12-16T08:00:00.000Z', endedAt: '2026-12-16T08:10:00.000Z' },
+        { index: 1, slug: '00002-live', spec: '00002-live.md', status: 'awaiting_implementation', runId: 'run-live', startedAt: '2026-12-16T08:10:00.000Z', endedAt: null },
+        { index: 2, slug: '00003-ghost', spec: '00003-ghost.md', status: 'in_progress', runId: 'run-missing', startedAt: '2026-12-16T08:10:00.000Z', endedAt: null },
+        { index: 3, slug: '00004-next', spec: '00004-next.md', status: 'pending', runId: null, startedAt: null, endedAt: null }
+      ]
+    };
+    const before = JSON.parse(JSON.stringify(manifest));
+    const config = { root, stateDir: path.join(root, '.sdw', 'state') };
+    const output = queue.formatStatus(manifest, { config });
+    assert.deepEqual(manifest, before, 'rendering must not mutate the manifest');
+
+    assert.equal(rowCells(output, '00001-done')[2], 'completed', 'completed rows never carry a step label');
+    assert.equal(rowCells(output, '00002-live')[2], 'awaiting_implementation');
+    assert.equal(rowCells(output, '00002-live')[3], '4/8 impl');
+    assert.equal(rowCells(output, '00003-ghost')[2], 'in_progress', 'a missing run state degrades to the plain status');
+    assert.equal(rowCells(output, '00004-next')[2], 'pending', 'pending rows without a run stay plain');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('judge/review/shipping steps render by derivation, and a stateless render stays plain', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-step-'));
+  try {
+    const manifest = {
+      batchId: 'batch-step-2',
+      status: 'paused',
+      total: 1,
+      queue: [
+        { index: 0, slug: '00001-live', spec: '00001-live.md', status: 'awaiting_implementation', runId: 'run-live', startedAt: '2026-12-16T08:00:00.000Z', endedAt: null }
+      ]
+    };
+    const config = { root, stateDir: path.join(root, '.sdw', 'state') };
+
+    const scoring = completedSteps(4);
+    scoring['5'] = { name: 'scoring', status: 'awaiting_judgment' };
+    writeRunState(root, 'run-live', scoring, 4);
+    assert.equal(rowCells(queue.formatStatus(manifest, { config }), '00001-live')[3], '5/8 scoring');
+
+    const reviewing = completedSteps(6);
+    reviewing['7'] = { name: 'code_review', status: 'awaiting_review' };
+    writeRunState(root, 'run-live', reviewing, 6);
+    assert.equal(rowCells(queue.formatStatus(manifest, { config }), '00001-live')[3], '7/8 review');
+
+    // Root-only resolution (loadConfig fallback) finds the same run state.
+    assert.equal(rowCells(queue.formatStatus(manifest, { root }), '00001-live')[3], '7/8 review');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+}
+
+// ---------------------------------------------------------------------------
+// Spec 00448 consolidation: tests from tests/sdw_batch_resume_reconcile.test.cjs merged verbatim below
+// (block-scoped so its helpers cannot collide with this suite's helpers).
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+// RETRO-001 (issue #145): batch resume must reconcile a paused/in-progress
+// recorded run before applying the already-implemented registry skip.
+// Step 6 writes the registry row to `completed` before Step 8 runs, so a
+// run paused after Step 6 (Step 7 judgment pause) must still be delegated
+// through `sdw-run resume` on batch resume; it must never be skipped past
+// delivery as `already_implemented`. The registry skip applies only to
+// items with no open run. A `failed` recorded run is treated the same way
+// (CR-002): it must be delegated again with its recorded runId, never
+// masked as `already_implemented` with the failure dropped.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
+
+function writeSpec(root, name, slug) {
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  const file = path.join(specsDir, name);
+  fs.writeFileSync(file, `---\nslug: ${slug}\ntitle: "${slug}"\n---\n# ${slug}\n\n## Acceptance Criteria\n\n- AC1: The system shall exist.\n`, 'utf8');
+  return file;
+}
+
+function writeState(root, runId, status, extra = {}) {
+  const stateDir = path.join(root, '.sdw', 'state');
+  fs.mkdirSync(stateDir, { recursive: true });
+  fs.writeFileSync(path.join(stateDir, `${runId}.state.json`), JSON.stringify({
+    runId,
+    status,
+    specSlug: 'fixture',
+    deliveryCommit: extra.deliveryCommit || null,
+    branch: extra.branch || 'develop'
+  }, null, 2), 'utf8');
+}
+
+function setup() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-resume-'));
+  const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+  const beta = writeSpec(root, '00002-beta.md', '00002-beta');
+  return { root, specs: [alpha, beta] };
+}
+
+function writeRegistry(root, rows) {
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  const lines = [
+    '# Specification Index',
+    '',
+    '| Prefix | Slug | Title | Status | Source | Spec Date | Validation | Archival Date |',
+    '|---|---|---|---|---|---|---|---|',
+    ...rows.map(row => `| ${row.prefix} | ${row.slug} | ${row.title || row.slug} | ${row.status} | local | 2026-10-21 | PASS | - |`),
+    ''
+  ];
+  fs.writeFileSync(path.join(specsDir, 'index.specs.md'), lines.join('\n'), 'utf8');
+}
+
+function captureLogs(fn) {
+  const logs = [];
+  const original = console.log;
+  console.log = (...args) => logs.push(args.join(' '));
+  try {
+    return { result: fn(), logs };
+  } finally {
+    console.log = original;
+  }
+}
+
+// Drives the real sequence: the first run pauses at judgment (exit 5) after
+// Step 6 has already synced the registry, then the registry row for the
+// paused spec reads `completed` when the batch is resumed.
+function pauseAtJudgment(root, specs) {
+  const { result } = captureLogs(() => queue.runBatch(specs, {
+    root,
+    noSync: true,
+    _invoke: ({ runId }) => { writeState(root, runId, 'paused'); return 5; }
+  }));
+  assert.equal(result, 5, 'the initial run pauses at judgment');
+  const manifest = queue.loadManifest(queue.loadConfig(root));
+  assert.equal(manifest.queue[0].status, 'awaiting_judgment');
+  assert.ok(manifest.queue[0].runId, 'the paused item records its run id');
+  return manifest;
+}
+
+test('resume: a judgment-paused run is resumed before the registry skip, even when the registry already reads completed', () => {
+  const { root, specs } = setup();
+  try {
+    const paused = pauseAtJudgment(root, specs);
+    const firstRunId = paused.queue[0].runId;
+
+    // Step 6 delivery sync: the registry now marks alpha completed, even
+    // though Step 8 (delivery) has not run yet.
+    writeRegistry(root, [
+      { prefix: '00001', slug: '00001-alpha', status: 'completed' },
+      { prefix: '00002', slug: '00002-beta', status: 'pending' }
+    ]);
+
+    const calls = [];
+    const { result } = captureLogs(() => queue.resumeBatch(paused.batchId, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, resume }) => {
+        calls.push({ runId, resume });
+        if (runId === firstRunId) {
+          // Simulates Step 8 executing on resume.
+          writeState(root, runId, 'completed', { deliveryCommit: 'step8-done' });
+          return 0;
+        }
+        writeState(root, runId, 'paused');
+        return 4;
+      }
+    }));
+
+    assert.equal(result, 4, 'the queue advances past alpha and pauses on beta');
+    assert.deepEqual(calls[0], { runId: firstRunId, resume: true },
+      'the paused run is delegated through sdw-run resume with its recorded id, not skipped');
+
+    const manifest = queue.loadManifest(queue.loadConfig(root), paused.batchId);
+    assert.equal(manifest.queue[0].status, 'completed',
+      'a run reconciled past delivery completes; it is never already_implemented');
+    assert.notEqual(manifest.queue[0].status, 'already_implemented');
+    assert.equal(manifest.queue[0].runId, firstRunId);
+    assert.equal(manifest.queue[0].deliveryCommit, 'step8-done');
+    assert.equal(manifest.queue[1].status, 'awaiting_implementation');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('resume: a paused run that pauses again on resume stays paused and blocks the next item', () => {
+  const { root, specs } = setup();
+  try {
+    const paused = pauseAtJudgment(root, specs);
+    const firstRunId = paused.queue[0].runId;
+
+    writeRegistry(root, [
+      { prefix: '00001', slug: '00001-alpha', status: 'completed' },
+      { prefix: '00002', slug: '00002-beta', status: 'pending' }
+    ]);
+
+    const calls = [];
+    const { result } = captureLogs(() => queue.resumeBatch(paused.batchId, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, resume }) => {
+        calls.push({ runId, resume });
+        writeState(root, runId, 'paused');
+        return 5;
+      }
+    }));
+
+    assert.equal(result, 5, 'the re-paused run pauses the queue again');
+    assert.deepEqual(calls, [{ runId: firstRunId, resume: true }],
+      'only the paused run is delegated; the next item is not reached');
+
+    const manifest = queue.loadManifest(queue.loadConfig(root), paused.batchId);
+    assert.equal(manifest.status, 'paused');
+    assert.equal(manifest.queue[0].status, 'awaiting_judgment',
+      'a still-paused run is never skipped past delivery as already_implemented');
+    assert.equal(manifest.queue[0].runId, firstRunId);
+    assert.equal(manifest.queue[1].status, 'pending');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('resume: an in_progress run is resumed before the registry skip', () => {
+  const { root, specs } = setup();
+  try {
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-manual' }, config });
+    manifest.status = 'paused';
+    manifest.queue[0].status = 'in_progress';
+    manifest.queue[0].runId = 'run-open';
+    queue.saveManifest(config, manifest);
+    writeState(root, 'run-open', 'in_progress');
+    writeRegistry(root, [
+      { prefix: '00001', slug: '00001-alpha', status: 'archived' },
+      { prefix: '00002', slug: '00002-beta', status: 'pending' }
+    ]);
+
+    const calls = [];
+    const { result } = captureLogs(() => queue.resumeBatch('batch-manual', {
+      root,
+      noSync: true,
+      _invoke: ({ runId, resume }) => {
+        calls.push({ runId, resume });
+        if (runId === 'run-open') {
+          writeState(root, runId, 'completed', { deliveryCommit: 'open-done' });
+          return 0;
+        }
+        writeState(root, runId, 'paused');
+        return 4;
+      }
+    }));
+
+    assert.equal(result, 4);
+    assert.deepEqual(calls[0], { runId: 'run-open', resume: true },
+      'an in_progress recorded run resumes before any registry skip is applied');
+
+    const updated = queue.loadManifest(config, 'batch-manual');
+    assert.equal(updated.queue[0].status, 'completed');
+    assert.notEqual(updated.queue[0].status, 'already_implemented');
+    assert.equal(updated.queue[0].deliveryCommit, 'open-done');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('resume: a completed run state is reconciled before the registry skip, without re-execution', () => {
+  const { root, specs } = setup();
+  try {
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-manual' }, config });
+    manifest.status = 'paused';
+    manifest.queue[0].status = 'awaiting_judgment';
+    manifest.queue[0].runId = 'run-done';
+    queue.saveManifest(config, manifest);
+    writeState(root, 'run-done', 'completed', { deliveryCommit: 'done-123' });
+    writeRegistry(root, [
+      { prefix: '00001', slug: '00001-alpha', status: 'completed' },
+      { prefix: '00002', slug: '00002-beta', status: 'pending' }
+    ]);
+
+    const invoked = [];
+    const { result } = captureLogs(() => queue.resumeBatch('batch-manual', {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => {
+        invoked.push(runId);
+        writeState(root, runId, 'paused');
+        return 4;
+      }
+    }));
+
+    assert.equal(result, 4, 'the queue advances to the second item and pauses there');
+    assert.ok(!invoked.includes('run-done'), 'the completed run is reconciled, not delegated again');
+
+    const updated = queue.loadManifest(config, 'batch-manual');
+    assert.equal(updated.queue[0].status, 'completed',
+      'a completed recorded run reconciles to completed, not already_implemented');
+    assert.equal(updated.queue[0].deliveryCommit, 'done-123');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('resume: a registry-completed item with no open run is still skipped', () => {
+  const { root, specs } = setup();
+  try {
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-manual' }, config });
+    manifest.status = 'paused';
+    queue.saveManifest(config, manifest);
+    // No runId and no run state for alpha: there is no open run to reconcile.
+    writeRegistry(root, [
+      { prefix: '00001', slug: '00001-alpha', status: 'completed' },
+      { prefix: '00002', slug: '00002-beta', status: 'pending' }
+    ]);
+
+    const calls = [];
+    const { result } = captureLogs(() => queue.resumeBatch('batch-manual', {
+      root,
+      noSync: true,
+      _invoke: ({ runId, specPath, resume }) => {
+        calls.push({ runId, specPath, resume });
+        writeState(root, runId, 'completed', { deliveryCommit: 'beta-done' });
+        return 0;
+      }
+    }));
+
+    assert.equal(result, 0);
+    assert.equal(calls.length, 1, 'only the pending item with no registry completion is delegated');
+    assert.ok(calls[0].specPath.includes('beta'), 'alpha is skipped, beta is delegated');
+
+    const updated = queue.loadManifest(config, 'batch-manual');
+    assert.equal(updated.queue[0].status, 'already_implemented');
+    assert.match(updated.queue[0].skipReason, /already implemented/);
+    assert.equal(updated.queue[1].status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('resume: a failed run is delegated again before the registry skip, never masked as already_implemented', () => {
+  const { root, specs } = setup();
+  try {
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-failed' }, config });
+    manifest.status = 'halted';
+    manifest.queue[0].status = 'failed';
+    manifest.queue[0].runId = 'run-failed';
+    manifest.queue[0].error = 'step 8 exploded';
+    queue.saveManifest(config, manifest);
+    // The run failed after Step 6, so the registry already reads completed.
+    writeState(root, 'run-failed', 'failed');
+    writeRegistry(root, [
+      { prefix: '00001', slug: '00001-alpha', status: 'completed' },
+      { prefix: '00002', slug: '00002-beta', status: 'pending' }
+    ]);
+
+    const calls = [];
+    let alphaAttempts = 0;
+    const invoke = ({ runId }) => {
+      calls.push(runId);
+      if (runId === 'run-failed') {
+        alphaAttempts += 1;
+        if (alphaAttempts === 1) {
+          writeState(root, runId, 'failed');
+          return 1;
+        }
+        writeState(root, runId, 'completed', { deliveryCommit: 'failed-then-done' });
+        return 0;
+      }
+      writeState(root, runId, 'paused');
+      return 4;
+    };
+
+    // First resume: the failed run is re-delegated and fails again, so the
+    // failure stays visible instead of becoming already_implemented exit 0.
+    const first = captureLogs(() => queue.resumeBatch('batch-failed', { root, noSync: true, _invoke: invoke }));
+    assert.equal(first.result, 1, 'a re-delegated run that fails again halts the queue with failure');
+    assert.deepEqual(calls, ['run-failed'], 'only the failed recorded run is delegated; beta is not reached');
+    let updated = queue.loadManifest(config, 'batch-failed');
+    assert.equal(updated.status, 'halted');
+    assert.equal(updated.queue[0].status, 'failed',
+      'a failed recorded run is never rewritten as already_implemented');
+    assert.match(updated.queue[0].error, /exited with code 1/);
+    assert.equal(updated.queue[1].status, 'pending');
+
+    // Second resume: the same recorded run now completes through delivery.
+    const second = captureLogs(() => queue.resumeBatch('batch-failed', { root, noSync: true, _invoke: invoke }));
+    assert.equal(second.result, 4, 'the queue advances past alpha and pauses on beta');
+    assert.equal(calls.length, 3, 'alpha is delegated on each resume before beta is reached');
+    assert.deepEqual(calls.slice(0, 2), ['run-failed', 'run-failed'],
+      'the failed run is delegated again with its recorded runId before beta');
+    updated = queue.loadManifest(config, 'batch-failed');
+    assert.equal(updated.queue[0].status, 'completed');
+    assert.equal(updated.queue[0].runId, 'run-failed');
+    assert.equal(updated.queue[0].deliveryCommit, 'failed-then-done');
+    assert.equal(updated.queue[0].error, null);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+for (const variant of ['absent', 'unparsable']) {
+  test(`resume: a failed manifest item with an ${variant === 'absent' ? 'absent' : 'unparsable'} run state is delegated again before the registry skip`, () => {
+    const { root, specs } = setup();
+    try {
+      const config = queue.loadConfig(root);
+      const manifest = queue.createManifest({ specs, options: { batchId: 'batch-failed-missing-state' }, config });
+      manifest.status = 'halted';
+      manifest.queue[0].status = 'failed';
+      manifest.queue[0].runId = 'run-failed';
+      manifest.queue[0].error = 'step 8 exploded';
+      queue.saveManifest(config, manifest);
+      if (variant === 'unparsable') {
+        const stateDir = path.join(root, '.sdw', 'state');
+        fs.mkdirSync(stateDir, { recursive: true });
+        fs.writeFileSync(path.join(stateDir, 'run-failed.state.json'), '{"runId":"run-failed","status":"failed",', 'utf8');
+      }
+      // Absent/unparsable run state reads as null, so the manifest `failed`
+      // status alone must keep the item out of the registry skip (CR-001).
+      writeRegistry(root, [
+        { prefix: '00001', slug: '00001-alpha', status: 'completed' },
+        { prefix: '00002', slug: '00002-beta', status: 'pending' }
+      ]);
+
+      const calls = [];
+      const { result } = captureLogs(() => queue.resumeBatch('batch-failed-missing-state', {
+        root,
+        noSync: true,
+        _invoke: ({ runId, resume }) => {
+          calls.push({ runId, resume });
+          if (runId === 'run-failed') {
+            writeState(root, runId, 'completed', { deliveryCommit: 'recovered-done' });
+            return 0;
+          }
+          writeState(root, runId, 'paused');
+          return 4;
+        }
+      }));
+
+      assert.equal(result, 4, 'the queue advances past alpha and pauses on beta');
+      assert.deepEqual(calls[0], { runId: 'run-failed', resume: false },
+        'the failed recorded run is delegated again with its recorded id, not skipped');
+      const updated = queue.loadManifest(config, 'batch-failed-missing-state');
+      assert.equal(updated.queue[0].status, 'completed',
+        'a failed recorded run is never masked as already_implemented');
+      assert.notEqual(updated.queue[0].status, 'already_implemented');
+      assert.equal(updated.queue[0].runId, 'run-failed');
+      assert.equal(updated.queue[0].deliveryCommit, 'recovered-done');
+      assert.equal(updated.queue[0].error, null);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
+
+test('resume: an already_implemented item with a paused recorded run is resumed, not skipped again', () => {
+  const { root, specs } = setup();
+  try {
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-incident' }, config });
+    manifest.status = 'paused';
+    manifest.queue[0].status = 'already_implemented';
+    manifest.queue[0].runId = 'run-incident';
+    manifest.queue[0].skipReason = 'already implemented (index.specs.md status: completed)';
+    queue.saveManifest(config, manifest);
+    writeState(root, 'run-incident', 'paused');
+    writeRegistry(root, [
+      { prefix: '00001', slug: '00001-alpha', status: 'completed' },
+      { prefix: '00002', slug: '00002-beta', status: 'pending' }
+    ]);
+    const calls = [];
+    const { result } = captureLogs(() => queue.resumeBatch('batch-incident', {
+      root,
+      noSync: true,
+      _invoke: ({ runId, resume }) => {
+        calls.push({ runId, resume });
+        writeState(root, runId, 'completed', { deliveryCommit: 'incident-done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 0);
+    assert.deepEqual(calls[0], { runId: 'run-incident', resume: true });
+    const updated = queue.loadManifest(config, 'batch-incident');
+    assert.equal(updated.queue[0].status, 'completed');
+    assert.equal(updated.queue[0].skipReason, null);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('resume: an unknown batch id is rejected without delegating anything', () => {
+  const { root } = setup();
+  try {
+    let invoked = false;
+    const code = queue.resumeBatch('batch-does-not-exist', {
+      root,
+      noSync: true,
+      _invoke: () => { invoked = true; return 0; }
+    });
+    assert.equal(code, 1);
+    assert.equal(invoked, false, 'no delegation happens for a missing manifest');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+}
+
+// ---------------------------------------------------------------------------
+// Spec 00448 consolidation: tests from tests/sdw_batch_awaiting_merge.test.cjs merged verbatim below
+// (block-scoped so its helpers cannot collide with this suite's helpers).
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+// Spec 00095 AC1-AC8: sdw-batch shall await pull-request convergence and
+// merge before starting the next queued spec. An item is not done because
+// its run exited 0; with automation.autoMerge enabled it is done when its
+// pull request landed. The batch records awaiting_merge, pauses, and on
+// resume reconciles the observed pull-request state before advancing.
+// With autoMerge disabled it advances on run completion, recording the
+// open pull request (AC5); Step 8 records the merge outcome in run state
+// (AC6); summary/status show awaiting_merge items (AC7).
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { spawnSync } = require('child_process');
+
+const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const CLI = path.join(__dirname, '..', 'skills', 'sdw-batch', 'scripts', 'sdw_batch.cjs');
+
+// Spec 027: Step 5 delegates scoring to a judge; wire the deterministic stub
+// so the AC6 sdw-run integration test runs unattended past Step 4.
+require('./fixtures/judge_env.cjs').installJudgeEnv();
+const JUDGE_STUB = path.resolve(__dirname, 'fixtures', 'judge_stub.cjs');
+function judgeScoring(mode = 'all') {
+  return { judgeCommand: `node "${JUDGE_STUB}" {promptFile} {verdictFile} ${mode}` };
+}
+
+function writeSpec(root, name, slug) {
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  const file = path.join(specsDir, name);
+  fs.writeFileSync(file, `---\nslug: ${slug}\ntitle: "${slug}"\n---\n# ${slug}\n\nFixture specification.\n\n## Implementation Plan\n\n## Acceptance Criteria\n\n- AC1: The system shall exist.\n`, 'utf8');
+  return file;
+}
+
+function writeConfig(root, { autoMerge = true, branching } = {}) {
+  fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+    automation: { autoShip: autoMerge, autoMerge },
+    branching: branching || {
+      workBranch: 'develop',
+      integrationBranch: 'develop',
+      syncWorkBranchAfterMerge: true,
+      featurePrefix: 'feature/'
+    },
+    scmProvider: 'github'
+  }, null, 2), 'utf8');
+}
+
+function setupProject(options) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-await-'));
+  const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+  const beta = writeSpec(root, '00002-beta.md', '00002-beta');
+  writeConfig(root, options);
+  return { root, specs: [alpha, beta] };
+}
+
+function openPr(number = 122, extra = {}) {
+  return {
+    number,
+    url: `https://example.invalid/pull/${number}`,
+    state: 'OPEN',
+    merged: false,
+    head: 'feature/00001-alpha',
+    base: 'develop',
+    ...extra
+  };
+}
+
+function mergedPr(number = 122, extra = {}) {
+  return {
+    number,
+    url: `https://example.invalid/pull/${number}`,
+    state: 'MERGED',
+    merged: true,
+    head: 'feature/00001-alpha',
+    base: 'develop',
+    ...extra
+  };
+}
+
+function mergeRefused(extra = {}) {
+  return {
+    requested: true,
+    attempted: true,
+    ok: false,
+    reason: 'merge refused: checks pending',
+    error: 'merge refused: checks pending',
+    ...extra
+  };
+}
+
+function writeRunState(root, runId, extra = {}) {
+  const stateDir = path.join(root, '.sdw', 'state');
+  fs.mkdirSync(stateDir, { recursive: true });
+  const state = {
+    runId,
+    status: 'completed',
+    specSlug: 'fixture',
+    deliveryCommit: null,
+    branch: 'feature/00001-alpha',
+    shipStatus: 'delivered',
+    pullRequest: null,
+    merge: null,
+    branchingSync: null,
+    reviewConvergence: null,
+    ...extra
+  };
+  fs.writeFileSync(path.join(stateDir, `${runId}.state.json`), JSON.stringify(state, null, 2), 'utf8');
+  return state;
+}
+
+function captureAll(fn) {
+  const chunks = [];
+  const originals = { log: console.log, warn: console.warn, error: console.error };
+  console.log = (...args) => chunks.push(args.join(' '));
+  console.warn = (...args) => chunks.push(args.join(' '));
+  console.error = (...args) => chunks.push(args.join(' '));
+  try {
+    return { result: fn(), output: chunks.join('\n') };
+  } finally {
+    console.log = originals.log;
+    console.warn = originals.warn;
+    console.error = originals.error;
+  }
+}
+
+// Resume observes the pull request through the production SCM query path:
+// a stub `gh`/`az` CLI on PATH answers `pr view`/`repos pr show` from env
+// vars, so the tests exercise the same command the CLI runs in production.
+const GH_STUB = [
+  '#!/usr/bin/env node',
+  "'use strict';",
+  'const args = process.argv.slice(2);',
+  'if (process.env.SDW_STUB_GH_FAIL) process.exit(1);',
+  "if (args[0] === 'pr' && args[1] === 'view') {",
+  '  const numArg = args.find(a => /^\\d+$/.test(a));',
+  "  const state = process.env.SDW_STUB_GH_STATE || 'OPEN';",
+  '  const number = numArg ? Number(numArg) : 122;',
+  "  console.log(JSON.stringify({ number, state, mergedAt: state === 'MERGED' ? '2026-12-12T00:00:00Z' : null, url: 'https://example.invalid/pull/' + number }));",
+  '  process.exit(0);',
+  '}',
+  'process.exit(1);',
+  ''
+].join('\n');
+
+const AZ_STUB = [
+  '#!/usr/bin/env node',
+  "'use strict';",
+  'const args = process.argv.slice(2);',
+  'if (process.env.SDW_STUB_AZ_FAIL) process.exit(1);',
+  "if (args[0] === 'repos' && args[1] === 'pr' && args[2] === 'show') {",
+  '  const idArg = args.find(a => /^\\d+$/.test(a));',
+  "  const status = process.env.SDW_STUB_AZ_STATUS || 'completed';",
+  '  const number = idArg ? Number(idArg) : 122;',
+  "  console.log(JSON.stringify({ pullRequestId: number, status, url: 'https://example.invalid/pull/' + number }));",
+  '  process.exit(0);',
+  '}',
+  'process.exit(1);',
+  ''
+].join('\n');
+
+function withStubBin(root, files, env, fn) {
+  const binDir = path.join(root, '.stub-bin');
+  fs.mkdirSync(binDir, { recursive: true });
+  for (const [name, script] of Object.entries(files)) {
+    const file = path.join(binDir, name);
+    fs.writeFileSync(file, script, { mode: 0o755 });
+    fs.chmodSync(file, 0o755);
+  }
+  const previous = {};
+  for (const key of Object.keys(env)) previous[key] = process.env[key];
+  const previousPath = process.env.PATH;
+  process.env.PATH = binDir + path.delimiter + (previousPath || '');
+  for (const [key, value] of Object.entries(env)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  try {
+    return fn();
+  } finally {
+    if (previousPath === undefined) delete process.env.PATH;
+    else process.env.PATH = previousPath;
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+function withGhStub(root, { state = 'OPEN', fail = false } = {}, fn) {
+  return withStubBin(root, { gh: GH_STUB }, {
+    SDW_STUB_GH_STATE: state,
+    SDW_STUB_GH_FAIL: fail ? '1' : undefined
+  }, fn);
+}
+
+function itemPrNumber(item) {
+  if (!item) return null;
+  const value = item.prNumber ?? item.pullRequestNumber
+    ?? (item.pullRequest && item.pullRequest.number)
+    ?? (item.pr && item.pr.number);
+  return value === null || value === undefined ? null : String(value);
+}
+
+function itemPrState(item) {
+  if (!item) return null;
+  const value = item.prState ?? item.pullRequestState ?? item.observedPrState
+    ?? (item.pullRequest && item.pullRequest.state)
+    ?? (item.pr && item.pr.state);
+  return value === null || value === undefined ? null : String(value);
+}
+
+function itemShowsMerged(item) {
+  if (!item) return false;
+  if (itemPrState(item) === 'MERGED') return true;
+  if (item.prMerged === true || item.merged === true) return true;
+  if (item.pullRequest && item.pullRequest.merged === true) return true;
+  return false;
+}
+
+function combinedText(output, manifest, item) {
+  return [output || '', JSON.stringify(manifest || {}), JSON.stringify(item || {})].join('\n');
+}
+
+function awaitingManifest(root, specs, runId, { prNumber = 122, prState = 'OPEN' } = {}) {
+  const config = queue.loadConfig(root);
+  const manifest = queue.createManifest({ specs, options: { batchId: 'batch-pr-wait' }, config });
+  const item = manifest.queue[0];
+  item.status = 'awaiting_merge';
+  item.runId = runId;
+  item.deliveryCommit = 'commit-1';
+  item.branch = 'feature/00001-alpha';
+  item.pullRequest = { number: prNumber, state: prState, url: `https://example.invalid/pull/${prNumber}` };
+  item.prNumber = prNumber;
+  item.prState = prState;
+  manifest.status = 'paused';
+  queue.saveManifest(config, manifest);
+  return { config, manifest };
+}
+
+function resumeAwaiting({ observed, stateExtra }) {
+  const { root, specs } = setupProject({ autoMerge: true });
+  const runId = 'run-pr-122';
+  const { config, manifest } = awaitingManifest(root, specs, runId);
+  writeRunState(root, runId, {
+    deliveryCommit: 'commit-1',
+    pullRequest: openPr(122),
+    merge: mergeRefused(),
+    branchingSync: {
+      status: 'skipped',
+      reason: 'pull request not observed as MERGED',
+      workBranch: 'develop',
+      integrationBranch: 'develop'
+    },
+    ...stateExtra
+  });
+  const calls = [];
+  const { result, output } = withGhStub(root, { state: observed.state || 'OPEN' }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
+    root,
+    noSync: true,
+    autoMerge: true,
+    _invoke: (args) => {
+      calls.push(args);
+      writeRunState(root, args.runId, {
+        deliveryCommit: 'commit-2',
+        pullRequest: mergedPr(123, { head: 'feature/00002-beta' })
+      });
+      return 0;
+    }
+  })));
+  const after = queue.loadManifest(config, manifest.batchId);
+  return { root, config, after, calls, result, output, item: after.queue[0] };
+}
+
+test('AC1: autoMerge enabled and a completed run with an open pull request records awaiting_merge, pauses, and does not delegate the next spec', () => {
+  const { root, specs } = setupProject({ autoMerge: true });
+  try {
+    const calls = [];
+    const { result, output } = captureAll(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      _invoke: ({ runId, specPath }) => {
+        calls.push({ runId, specPath });
+        writeRunState(root, runId, {
+          deliveryCommit: 'commit-1',
+          pullRequest: openPr(122),
+          merge: mergeRefused(),
+          branchingSync: {
+            status: 'skipped',
+            reason: 'pull request not observed as MERGED',
+            workBranch: 'develop',
+            integrationBranch: 'develop'
+          }
+        });
+        return 0;
+      }
+    }));
+
+    assert.notEqual(result, 0, 'awaiting_merge must not report the batch as successfully completed');
+    assert.equal(calls.length, 1, 'the next queued spec is not delegated while PR #122 is open');
+
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.status, 'paused', 'the batch manifest pauses on awaiting_merge');
+    assert.equal(manifest.queue[0].status, 'awaiting_merge');
+    assert.equal(manifest.queue[1].status, 'pending');
+    assert.equal(itemPrNumber(manifest.queue[0]), '122', 'the awaiting item records the open pull request number');
+    assert.ok(combinedText(output, manifest, manifest.queue[0]).includes('122'), 'the pause names PR #122');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC1: a pull request already observed MERGED at run completion does not pause the queue', () => {
+  const { root, specs } = setupProject({ autoMerge: true });
+  try {
+    const calls = [];
+    const { result } = captureAll(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      _invoke: ({ runId }) => {
+        calls.push(runId);
+        writeRunState(root, runId, {
+          deliveryCommit: `commit-${calls.length}`,
+          pullRequest: mergedPr(calls.length === 1 ? 122 : 123),
+          merge: { requested: true, attempted: true, ok: true, reason: null },
+          branchingSync: { status: 'synced', workBranch: 'develop', integrationBranch: 'develop' }
+        });
+        return 0;
+      }
+    }));
+
+    assert.equal(result, 0);
+    assert.equal(calls.length, 2, 'both specs are delegated when each pull request already landed');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.deepEqual(manifest.queue.map(item => item.status), ['completed', 'completed']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC2: resume reconciles an awaiting_merge item against the observed MERGED state and clears it without re-executing its run', () => {
+  const { root, specs } = setupProject({ autoMerge: true });
+  const runId = 'run-pr-122';
+  const { config, manifest } = awaitingManifest(root, specs, runId);
+  // Real ship-pr shape: the recorded pull request carries no state/merged,
+  // so only the live stubbed `gh pr view` observation can clear the item.
+  writeRunState(root, runId, {
+    deliveryCommit: 'commit-1',
+    pullRequest: { number: 122, url: 'https://example.invalid/pull/122', head: 'feature/00001-alpha', base: 'develop', reused: false, dryRun: false },
+    merge: mergeRefused(),
+    branchingSync: {
+      status: 'skipped',
+      reason: 'pull request not observed as MERGED',
+      workBranch: 'develop',
+      integrationBranch: 'develop'
+    }
+  });
+  try {
+    const calls = [];
+    const { result } = withGhStub(root, { state: 'MERGED' }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      _invoke: (args) => {
+        calls.push(args);
+        writeRunState(root, args.runId, {
+          deliveryCommit: 'commit-2',
+          pullRequest: mergedPr(123, { head: 'feature/00002-beta' })
+        });
+        return 0;
+      }
+    })));
+
+    assert.equal(result, 0, 'the queue advances and completes after the merge is observed');
+    assert.equal(calls.length, 1, 'only the next spec is delegated; the merged item is not re-executed');
+    assert.notEqual(calls[0].runId, runId, 'the cleared item run is never delegated again');
+
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.equal(after.queue[0].status, 'completed', `the merged item is cleared, got status ${after.queue[0].status}`);
+    assert.equal(itemPrState(after.queue[0]), 'MERGED', 'the live observed state is recorded on the item');
+    assert.equal(after.queue[0].runId, runId);
+    assert.equal(after.queue[0].deliveryCommit, 'commit-1');
+    assert.ok(itemShowsMerged(after.queue[0]), 'the cleared item records the observed MERGED state');
+    assert.equal(after.queue[1].status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC2: the single synchronous observePullRequest seam overrides the SCM query', () => {
+  const { root, specs } = setupProject({ autoMerge: true });
+  const runId = 'run-pr-122';
+  const { config, manifest } = awaitingManifest(root, specs, runId);
+  writeRunState(root, runId, {
+    deliveryCommit: 'commit-1',
+    pullRequest: openPr(122),
+    merge: mergeRefused()
+  });
+  try {
+    const calls = [];
+    // The stubbed SCM CLI fails, so only the seam can clear the item.
+    const { result } = withGhStub(root, { fail: true }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      observePullRequest: () => ({ number: 122, state: 'MERGED', merged: true }),
+      _invoke: (args) => {
+        calls.push(args);
+        writeRunState(root, args.runId, {
+          deliveryCommit: 'commit-2',
+          pullRequest: mergedPr(123, { head: 'feature/00002-beta' })
+        });
+        return 0;
+      }
+    })));
+    assert.equal(result, 0);
+    assert.equal(calls.length, 1, 'only the next spec is delegated');
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.equal(after.queue[0].status, 'completed');
+    assert.equal(itemPrState(after.queue[0]), 'MERGED');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC2: async observer results and legacy observer aliases are ignored in favour of the SCM query', () => {
+  const { root, specs } = setupProject({ autoMerge: true });
+  const runId = 'run-pr-122';
+  const { config, manifest } = awaitingManifest(root, specs, runId);
+  writeRunState(root, runId, {
+    deliveryCommit: 'commit-1',
+    pullRequest: openPr(122),
+    merge: mergeRefused()
+  });
+  try {
+    const calls = [];
+    const open = () => ({ number: 122, state: 'OPEN', merged: false });
+    const { result } = withGhStub(root, { state: 'MERGED' }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      observePullRequest: async () => open(),
+      _observePullRequest: open,
+      _isPullRequestMerged: () => false,
+      _scmProvider: { isPullRequestMerged: async () => false },
+      _invoke: (args) => {
+        calls.push(args);
+        writeRunState(root, args.runId, {
+          deliveryCommit: 'commit-2',
+          pullRequest: mergedPr(123, { head: 'feature/00002-beta' })
+        });
+        return 0;
+      }
+    })));
+    assert.equal(result, 0, 'the live SCM observation (MERGED) wins over async/alias results');
+    assert.equal(calls.length, 1, 'only the next spec is delegated');
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.equal(after.queue[0].status, 'completed');
+    assert.equal(itemPrState(after.queue[0]), 'MERGED');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC2: readScmPullRequestState maps an Azure DevOps completed PR to MERGED', () => {
+  const { root } = setupProject({ autoMerge: true });
+  try {
+    const config = { ...queue.loadConfig(root), scmProvider: 'ado' };
+    const observed = withStubBin(root, { az: AZ_STUB }, { SDW_STUB_AZ_STATUS: 'completed' },
+      () => queue.readScmPullRequestState(config, 122));
+    assert.equal(observed.state, 'MERGED');
+    assert.equal(observed.merged, true);
+    assert.equal(observed.number, 122);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC3: after a merge the next spec is delegated from the synchronized work-branch tip containing the merged queue item', () => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-ac3-'));
+  const root = path.join(parent, 'repo');
+  const origin = path.join(parent, 'origin.git');
+  fs.mkdirSync(root, { recursive: true });
+  const git = (...args) => {
+    const run = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
+    return String(run.stdout || '').trim();
+  };
+  try {
+    git('init', '-q');
+    git('config', 'user.email', 'batch-test@example.invalid');
+    git('config', 'user.name', 'Batch Test');
+    git('config', 'commit.gpgsign', 'false');
+    // Test artifacts under the repo root are not a dirty tree for the sync.
+    fs.writeFileSync(path.join(root, '.gitignore'), '.stub-bin/\n.sdw/state/\n', 'utf8');
+    fs.writeFileSync(path.join(root, 'base.txt'), 'base\n', 'utf8');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'base');
+    git('branch', '-M', 'main');
+
+    writeSpec(root, '00001-alpha.md', '00001-alpha');
+    writeSpec(root, '00002-beta.md', '00002-beta');
+    writeConfig(root, {
+      autoMerge: true,
+      branching: {
+        workBranch: 'develop',
+        integrationBranch: 'main',
+        syncWorkBranchAfterMerge: true,
+        featurePrefix: 'feature/'
+      }
+    });
+    git('add', '-A');
+    git('commit', '-q', '-m', 'fixture specs');
+    git('branch', 'develop');
+    git('init', '-q', '--bare', origin);
+    git('remote', 'add', 'origin', origin);
+    git('push', '-q', 'origin', 'main', 'develop');
+
+    fs.writeFileSync(path.join(root, 'merged.txt'), 'merged queue item\n', 'utf8');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'merged queue item');
+    git('push', '-q', 'origin', 'main');
+    const mergedSha = git('rev-parse', 'main');
+    // Local develop stays at the fixture commit: it does not yet contain
+    // the merged queue item until the batch syncs it before delegating.
+
+    const specs = [
+      path.join(root, '.sdw', 'specs', '00001-alpha.md'),
+      path.join(root, '.sdw', 'specs', '00002-beta.md')
+    ];
+    const runId = 'run-pr-122';
+    const { config, manifest } = awaitingManifest(root, specs, runId);
+    writeRunState(root, runId, {
+      deliveryCommit: 'commit-1',
+      pullRequest: mergedPr(122, { base: 'main' }),
+      merge: { requested: true, attempted: true, ok: true, reason: null },
+      branchingSync: {
+        status: 'skipped',
+        reason: 'pull request not observed as MERGED',
+        workBranch: 'develop',
+        integrationBranch: 'main'
+      }
+    });
+
+    const calls = [];
+    let captured = null;
+    const { result } = withGhStub(root, { state: 'MERGED' }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      _invoke: (args) => {
+        calls.push(args);
+        const ancestor = spawnSync('git', ['merge-base', '--is-ancestor', mergedSha, 'develop'], { cwd: root, encoding: 'utf8' });
+        captured = {
+          specPath: args.specPath,
+          developTip: git('rev-parse', 'develop'),
+          developContainsMerged: ancestor.status === 0
+        };
+        writeRunState(root, args.runId, {
+          deliveryCommit: 'commit-2',
+          pullRequest: mergedPr(123, { head: 'feature/00002-beta', base: 'main' })
+        });
+        return 0;
+      }
+    })));
+
+    assert.equal(result, 0);
+    assert.equal(calls.length, 1, 'the merged item is cleared without re-execution and only the next spec runs');
+    assert.ok(captured, 'the next spec was delegated');
+    assert.ok(captured.specPath.includes('00002-beta'), 'the delegated spec is the next queued item');
+
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.equal(after.queue[0].status, 'completed');
+    assert.equal(after.queue[1].status, 'completed');
+    assert.ok(
+      captured.developContainsMerged && captured.developTip === mergedSha,
+      `next feature branch must start from the synchronized develop tip ${mergedSha} containing the merged item; `
+      + `develop at delegation was ${captured.developTip}, containsMerged=${captured.developContainsMerged}`
+    );
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});
+
+test('AC3: syncWorkBranchAfterMerge refuses a dirty tree without switching branches or moving the work branch', () => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-ac3-dirty-'));
+  const root = path.join(parent, 'repo');
+  fs.mkdirSync(root, { recursive: true });
+  const git = (...args) => {
+    const run = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
+    return String(run.stdout || '').trim();
+  };
+  try {
+    git('init', '-q');
+    git('config', 'user.email', 'batch-test@example.invalid');
+    git('config', 'user.name', 'Batch Test');
+    git('config', 'commit.gpgsign', 'false');
+    fs.writeFileSync(path.join(root, 'base.txt'), 'base\n', 'utf8');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'base');
+    git('branch', '-M', 'main');
+    git('branch', 'develop');
+    git('checkout', '-q', '-b', 'feature/x');
+    // Advance main so develop could fast-forward to it.
+    git('checkout', '-q', 'main');
+    fs.writeFileSync(path.join(root, 'merged.txt'), 'merged queue item\n', 'utf8');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'merged queue item');
+    const mainSha = git('rev-parse', 'main');
+    const developBefore = git('rev-parse', 'develop');
+    git('checkout', '-q', 'feature/x');
+    // Unowned unstaged edit to a file identical on both lanes: switching
+    // to develop would carry it onto the work branch.
+    fs.writeFileSync(path.join(root, 'base.txt'), 'dirty edit\n', 'utf8');
+
+    const config = {
+      root,
+      branching: { workBranch: 'develop', integrationBranch: 'main', syncWorkBranchAfterMerge: true }
+    };
+    const sync = queue.syncWorkBranchAfterMerge(config, {
+      item: { pullRequest: { number: 122, base: 'main' } },
+      state: { pullRequest: { number: 122, base: 'main' } },
+      options: {}
+    });
+
+    assert.equal(sync.status, 'failed', 'a dirty tree blocks the sync');
+    assert.match(sync.reason, /dirty/, 'the refusal names the dirty tree');
+    assert.equal(git('branch', '--show-current'), 'feature/x', 'the checked-out branch is unchanged');
+    assert.equal(git('rev-parse', 'develop'), developBefore, 'the work branch did not move');
+    assert.notEqual(git('rev-parse', 'develop'), mainSha);
+    assert.equal(fs.readFileSync(path.join(root, 'base.txt'), 'utf8'), 'dirty edit\n', 'the unowned edit stays put');
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});
+
+test('AC3: syncWorkBranchAfterMerge refreshes origin/<integration> instead of trusting a stale remote-tracking ref', () => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-ac3-stale-'));
+  const root = path.join(parent, 'repo');
+  const bare = path.join(parent, 'origin.git');
+  fs.mkdirSync(root, { recursive: true });
+  const git = (cwd, ...args) => {
+    const run = spawnSync('git', args, { cwd, encoding: 'utf8' });
+    if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
+    return String(run.stdout || '').trim();
+  };
+  try {
+    git(root, 'init', '-q');
+    git(root, 'config', 'user.email', 'batch-test@example.invalid');
+    git(root, 'config', 'user.name', 'Batch Test');
+    git(root, 'config', 'commit.gpgsign', 'false');
+    fs.writeFileSync(path.join(root, 'base.txt'), 'base\n', 'utf8');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'base');
+    const baseSha = git(root, 'rev-parse', 'HEAD');
+    git(root, 'branch', '-M', 'develop');
+    git(root, 'clone', '-q', '--bare', root, bare);
+    git(root, 'remote', 'add', 'origin', bare);
+    git(root, 'fetch', '-q', 'origin', '+refs/heads/develop:refs/remotes/origin/develop');
+    // Advance origin/develop past the local work branch, then rewind the
+    // remote-tracking ref to the stale base sha.
+    fs.writeFileSync(path.join(root, 'merged.txt'), 'merged queue item\n', 'utf8');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'merged queue item');
+    const mergedSha = git(root, 'rev-parse', 'HEAD');
+    git(root, 'push', '-q', 'origin', 'develop');
+    git(root, 'update-ref', 'refs/remotes/origin/develop', baseSha);
+    git(root, 'update-ref', 'refs/heads/develop', baseSha);
+    git(root, 'reset', '--hard', '-q', baseSha);
+    git(root, 'checkout', '-q', '-b', 'feature/x', baseSha);
+
+    const config = {
+      root,
+      branching: { workBranch: 'develop', integrationBranch: 'develop', syncWorkBranchAfterMerge: true }
+    };
+    const sync = queue.syncWorkBranchAfterMerge(config, {
+      item: { pullRequest: { number: 125, base: 'develop' } },
+      state: { pullRequest: { number: 125, base: 'develop' } },
+      options: {}
+    });
+
+    assert.equal(sync.status, 'synced', `sync must fast-forward past the stale ref: ${JSON.stringify(sync)}`);
+    assert.equal(sync.sha, mergedSha, 'synced sha is the freshly fetched integration tip');
+    assert.equal(git(root, 'rev-parse', 'develop'), mergedSha, 'work branch moved to the fetched tip');
+    assert.equal(git(root, 'rev-parse', 'origin/develop'), mergedSha, 'remote-tracking ref was refreshed by the fetch');
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});
+
+test('AC4: failing required checks keep the item awaiting_merge naming the pull request and the blocking reason', () => {
+  const reason = 'failing required checks: test';
+  const { root, after, calls, result, output, item } = resumeAwaiting({
+    observed: {
+      number: 122, state: 'OPEN', merged: false,
+      failingChecks: ['test'], activeThreads: 0,
+      blockingReason: reason, reason
+    },
+    stateExtra: {
+      reviewConvergence: { converged: false, failingChecks: ['test'], activeThreads: 0 },
+      merge: mergeRefused({ reason, error: 'merge refused: required checks failing' })
+    }
+  });
+  try {
+    assert.notEqual(result, 0, 'the batch must not report success while checks fail');
+    assert.equal(calls.length, 0, 'no spec is delegated while PR #122 has failing checks');
+    assert.equal(item.status, 'awaiting_merge');
+    assert.equal(after.queue[1].status, 'pending', 'the queue does not advance silently');
+    assert.ok(['paused', 'halted'].includes(after.status), `manifest pauses or halts, got ${after.status}`);
+    const text = combinedText(output, after, item);
+    assert.ok(text.includes('122'), 'the blocking report names PR #122');
+    assert.match(text, /check/i, 'the blocking report names the failing checks');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC4: unresolved blocking review threads keep the item awaiting_merge naming the pull request and the blocking reason', () => {
+  const reason = 'unresolved blocking review threads: 3';
+  const { root, after, calls, result, output, item } = resumeAwaiting({
+    observed: {
+      number: 122, state: 'OPEN', merged: false,
+      failingChecks: [], activeThreads: 3, unresolvedThreads: 3,
+      blockingReason: reason, reason
+    },
+    stateExtra: {
+      reviewConvergence: { converged: false, failingChecks: [], activeThreads: 3 },
+      merge: mergeRefused({ reason, error: 'merge refused: unresolved review threads' })
+    }
+  });
+  try {
+    assert.notEqual(result, 0);
+    assert.equal(calls.length, 0, 'no spec is delegated while blocking threads remain');
+    assert.equal(item.status, 'awaiting_merge');
+    assert.equal(after.queue[1].status, 'pending');
+    assert.ok(['paused', 'halted'].includes(after.status), `manifest pauses or halts, got ${after.status}`);
+    const text = combinedText(output, after, item);
+    assert.ok(text.includes('122'), 'the blocking report names PR #122');
+    assert.match(text, /thread|review/i, 'the blocking report names the unresolved review threads');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC4: a refused merge keeps the item awaiting_merge naming the pull request and the blocking reason', () => {
+  const reason = 'merge refused by branch protection: required approval missing';
+  const { root, after, calls, result, output, item } = resumeAwaiting({
+    observed: {
+      number: 122, state: 'OPEN', merged: false,
+      blockingReason: reason, reason,
+      merge: { requested: true, attempted: true, ok: false, error: reason }
+    },
+    stateExtra: {
+      merge: mergeRefused({ reason, error: reason }),
+      reviewConvergence: { converged: true, failingChecks: [], activeThreads: 0 }
+    }
+  });
+  try {
+    assert.notEqual(result, 0);
+    assert.equal(calls.length, 0, 'no spec is delegated after a refused merge');
+    assert.equal(item.status, 'awaiting_merge');
+    assert.equal(after.queue[1].status, 'pending');
+    assert.ok(['paused', 'halted'].includes(after.status), `manifest pauses or halts, got ${after.status}`);
+    const text = combinedText(output, after, item);
+    assert.ok(text.includes('122'), 'the blocking report names PR #122');
+    assert.match(text, /refused|branch protection|approval/i, 'the blocking report names the refused merge');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC4/AC2: an unrecognized observed pull-request state is rejected descriptively and never treated as merged', () => {
+  const { root, after, calls, result, output, item } = resumeAwaiting({
+    observed: { number: 122, state: 'SOME_FUTURE_STATE', merged: false },
+    stateExtra: {
+      pullRequest: openPr(122, { state: 'SOME_FUTURE_STATE' }),
+      reviewConvergence: { converged: false, failingChecks: [], activeThreads: 0 }
+    }
+  });
+  try {
+    assert.notEqual(result, 0);
+    assert.equal(calls.length, 0, 'an unrecognized state must not delegate the next spec');
+    assert.equal(item.status, 'awaiting_merge');
+    assert.equal(after.queue[1].status, 'pending');
+    const text = combinedText(output, after, item);
+    assert.ok(text.includes('122'), 'the rejection names PR #122');
+    assert.ok(
+      text.includes('SOME_FUTURE_STATE') || /unknown|unrecognized|unexpected|unrecognised/i.test(text),
+      'the rejection describes the unrecognized observed state'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AC5: with automation.autoMerge disabled the batch advances on run
+// completion as today, recording the open pull request number and state.
+// ---------------------------------------------------------------------------
+
+test('AC5: autoMerge disabled in config advances on run completion with an open pull request, recording its number and state', () => {
+  const { root, specs } = setupProject({ autoMerge: false });
+  try {
+    const calls = [];
+    const { result } = captureAll(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      // Deliberately no options.autoMerge: the disabled config decides.
+      _invoke: ({ runId }) => {
+        calls.push(runId);
+        writeRunState(root, runId, {
+          deliveryCommit: `commit-${calls.length}`,
+          pullRequest: openPr(calls.length === 1 ? 122 : 123, calls.length === 1 ? {} : { head: 'feature/00002-beta' })
+        });
+        return 0;
+      }
+    }));
+
+    assert.equal(result, 0, 'with autoMerge disabled the queue completes on run completion');
+    assert.equal(calls.length, 2, 'the next spec is delegated without waiting for the open pull request');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.status, 'completed');
+    assert.deepEqual(manifest.queue.map(item => item.status), ['completed', 'completed']);
+    assert.equal(itemPrNumber(manifest.queue[0]), '122', 'the advanced item records the open pull request number');
+    assert.equal(itemPrState(manifest.queue[0]), 'OPEN', 'the advanced item records the open pull request state');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC5: autoMerge disabled by option (--no-auto-merge) overrides an enabled config and advances, recording the open pull request', () => {
+  const { root, specs } = setupProject({ autoMerge: true });
+  try {
+    const calls = [];
+    const { result } = captureAll(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      autoMerge: false,
+      _invoke: ({ runId }) => {
+        calls.push(runId);
+        writeRunState(root, runId, {
+          deliveryCommit: `commit-${calls.length}`,
+          pullRequest: openPr(calls.length === 1 ? 122 : 123, calls.length === 1 ? {} : { head: 'feature/00002-beta' })
+        });
+        return 0;
+      }
+    }));
+
+    assert.equal(result, 0);
+    assert.equal(calls.length, 2, 'no awaiting_merge pause when auto-merge is disabled by option');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.queue[0].status, 'completed');
+    assert.equal(itemPrNumber(manifest.queue[0]), '122');
+    assert.equal(itemPrState(manifest.queue[0]), 'OPEN');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC5: resume with autoMerge disabled clears an awaiting_merge item on its recorded open pull request and advances', () => {
+  const { root, specs } = setupProject({ autoMerge: false });
+  const runId = 'run-pr-122';
+  const { config, manifest } = awaitingManifest(root, specs, runId);
+  writeRunState(root, runId, {
+    deliveryCommit: 'commit-1',
+    pullRequest: openPr(122),
+    merge: mergeRefused()
+  });
+  try {
+    const calls = [];
+    const { result } = withGhStub(root, { fail: true }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: false,
+      _invoke: (args) => {
+        calls.push(args);
+        writeRunState(root, args.runId, {
+          deliveryCommit: 'commit-2',
+          pullRequest: openPr(123, { head: 'feature/00002-beta' })
+        });
+        return 0;
+      }
+    })));
+
+    assert.equal(result, 0, 'a disabled autoMerge resume advances instead of waiting for the merge');
+    assert.equal(calls.length, 1, 'only the next spec is delegated; the delivered item is not re-executed');
+    assert.notEqual(calls[0].runId, runId);
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.equal(after.queue[0].status, 'completed');
+    assert.equal(itemPrNumber(after.queue[0]), '122', 'the open pull request number stays recorded');
+    assert.equal(itemPrState(after.queue[0]), 'OPEN', 'the open pull request state stays recorded');
+    assert.equal(after.queue[1].status, 'completed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC5: autoMerge disabled with the real sdw-ship-pr pull request shape observes and records the live pull request state', () => {
+  const { root, specs } = setupProject({ autoMerge: false });
+  try {
+    const calls = [];
+    // sdw-ship-pr records {number,url,head,base,reused,dryRun} with no
+    // state/merged, so only the live stubbed `gh pr view` observation
+    // (MERGED here, while the recorded merge outcome is absent and the
+    // OPEN fallback would otherwise apply) can record the state.
+    const { result } = withGhStub(root, { state: 'MERGED' }, () => captureAll(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      autoMerge: false,
+      _invoke: ({ runId }) => {
+        calls.push(runId);
+        const number = calls.length === 1 ? 122 : 123;
+        writeRunState(root, runId, {
+          deliveryCommit: `commit-${calls.length}`,
+          pullRequest: {
+            number,
+            url: `https://example.invalid/pull/${number}`,
+            head: calls.length === 1 ? 'feature/00001-alpha' : 'feature/00002-beta',
+            base: 'develop',
+            reused: false,
+            dryRun: false
+          }
+        });
+        return 0;
+      }
+    })));
+
+    assert.equal(result, 0, 'with autoMerge disabled the queue completes on run completion');
+    assert.equal(calls.length, 2, 'the next spec is delegated without waiting for the pull request');
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.deepEqual(manifest.queue.map(item => item.status), ['completed', 'completed']);
+    assert.equal(itemPrNumber(manifest.queue[0]), '122', 'the advanced item records the pull request number');
+    assert.equal(itemPrState(manifest.queue[0]), 'MERGED', 'the advanced item records the live observed pull request state');
+    assert.equal(manifest.queue[0].prMerged, true, 'the advanced item records the merged flag');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AC6: Step 8 records the merge attempt outcome (requested, attempted,
+// ok, reason) and the observed merged state in run state, and batch
+// reconciliation reads those recorded facts.
+// ---------------------------------------------------------------------------
+
+test('AC6: sdw-run Step 8 records the ship-pr merge outcome and convergence facts in run state', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-ac6-'));
+  const priorArgvFile = process.env.SDW_FAKE_SHIP_ARGV;
+  try {
+    const specDir = path.join(root, '.sdw', 'specs');
+    const stateDir = path.join(root, '.sdw', 'state');
+    fs.mkdirSync(specDir, { recursive: true });
+    fs.mkdirSync(stateDir, { recursive: true });
+    const slug = 'merge-recording';
+    fs.writeFileSync(path.join(specDir, `${slug}.md`), [
+      '---',
+      `slug: ${slug}`,
+      `title: ${slug}`,
+      '---',
+      `# ${slug}`,
+      '',
+      'Fixture specification.',
+      '',
+      '## Implementation Plan',
+      '',
+      '## Acceptance Criteria',
+      '',
+      '- AC1: The system shall record the merge outcome.',
+      ''
+    ].join('\n'), 'utf8');
+    fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+      automation: { autoShip: true, autoMerge: true },
+      scmProvider: 'none'
+    }, null, 2), 'utf8');
+
+    // Fake skills root: every real skill is linked through, except
+    // sdw-ship-pr, which is replaced by a stub reporting a refused merge
+    // for open PR #122 (the real ship-pr report shape: no PR state field).
+    const realSkillsRoot = path.join(__dirname, '..', 'skills');
+    const fakeRoot = path.join(root, 'fake-skills');
+    fs.mkdirSync(fakeRoot, { recursive: true });
+    for (const entry of fs.readdirSync(realSkillsRoot)) {
+      if (!entry.startsWith('sdw-')) continue;
+      const realEntry = path.join(realSkillsRoot, entry);
+      if (!fs.statSync(realEntry).isDirectory()) continue;
+      if (entry === 'sdw-ship-pr') continue;
+      fs.symlinkSync(realEntry, path.join(fakeRoot, entry), 'dir');
+    }
+    const fakeShipDir = path.join(fakeRoot, 'sdw-ship-pr', 'scripts');
+    fs.mkdirSync(fakeShipDir, { recursive: true });
+    fs.writeFileSync(path.join(fakeRoot, 'sdw-ship-pr', 'SKILL.md'), '# sdw-ship-pr (fake)\n', 'utf8');
+    const argvFile = path.join(root, 'ship-argv.json');
+    process.env.SDW_FAKE_SHIP_ARGV = argvFile;
+    fs.writeFileSync(path.join(fakeShipDir, 'sdw_ship_pr.cjs'), [
+      "'use strict';",
+      "const fs = require('fs');",
+      "if (process.env.SDW_FAKE_SHIP_ARGV) { try { fs.writeFileSync(process.env.SDW_FAKE_SHIP_ARGV, JSON.stringify(process.argv)); } catch (e) {} }",
+      'const report = {',
+      '  success: true,',
+      "  shipStatus: 'delivered',",
+      '  blocking: false,',
+      '  pushed: false,',
+      "  pullRequest: { number: 122, url: 'https://example.invalid/pull/122', head: 'feature/merge-recording', base: 'develop', reused: false, dryRun: false },",
+      "  merge: { requested: true, attempted: true, ok: false, reason: 'merge refused: checks pending', error: 'merge refused: checks pending' },",
+      "  branchingSync: { status: 'skipped', reason: 'pull request not observed as MERGED', workBranch: 'develop', integrationBranch: 'develop' },",
+      "  reviewConvergence: { enabled: true, converged: false, rounds: 1, resolvedThreads: 0, activeThreads: 0, pendingThreads: [], failingChecks: ['test'], issuesFixed: [] }",
+      '};',
+      'console.log(JSON.stringify(report));',
+      ''
+    ].join('\n'), 'utf8');
+
+    const runId = `run-${Date.now()}-${slug}`;
+    const { result: exitCode } = captureAll(() => sdwRun.cmdRun({
+      root,
+      specPath: `.sdw/specs/${slug}.md`,
+      runId,
+      skillsRoot: fakeRoot,
+      minScore: 0,
+      skipReview: true,
+      skipPr: false,
+      implementation: {
+        mode: 'command',
+        segregateTests: false,
+        command: `node -e "const fs = require('fs'); fs.writeFileSync(process.env.SDW_EVIDENCE_FILE, JSON.stringify({ taskId: process.env.SDW_TASK_ID, acIds: ['AC1'], filesChanged: ['.sdw/specs/${slug}.md'], summary: 'merge recording done' }));"`
+      },
+      scoring: judgeScoring()
+    }));
+
+    assert.equal(exitCode, 0, 'a single run still reports delivered when its merge attempt was refused (fire-and-forget unchanged)');
+    assert.ok(fs.existsSync(argvFile), 'the fake sdw-ship-pr was invoked through the skills root');
+    const shipArgv = JSON.parse(fs.readFileSync(argvFile, 'utf8'));
+    assert.ok(shipArgv.includes('--merge'), 'autonomous delivery requests the merge from sdw-ship-pr');
+
+    const state = stateManager.loadRunState(root, runId);
+    assert.equal(state.status, 'completed');
+    const recordedMerge = state.merge;
+    assert.ok(recordedMerge && typeof recordedMerge === 'object', 'run state top level records the Step 8 merge outcome (state.merge)');
+    assert.equal(recordedMerge.requested, true, 'the merge outcome records requested');
+    assert.equal(recordedMerge.attempted, true, 'the merge outcome records attempted');
+    assert.equal(recordedMerge.ok, false, 'the merge outcome records ok=false for a refused merge');
+    assert.match(String(recordedMerge.reason || recordedMerge.error || ''), /merge refused/i, 'the merge outcome records the refusal reason');
+    assert.ok(state.pullRequest, 'run state records the pull request');
+    assert.equal(state.pullRequest.number, 122);
+    const step8Merge = state.steps && state.steps[8] && state.steps[8].output && state.steps[8].output.merge;
+    assert.ok(step8Merge && typeof step8Merge === 'object', 'steps[8] output records the merge outcome');
+    assert.equal(step8Merge.ok, false);
+    assert.equal(step8Merge.requested, true);
+    assert.equal(step8Merge.attempted, true);
+    assert.deepEqual(
+      state.reviewConvergence && state.reviewConvergence.failingChecks,
+      ['test'],
+      'run state top level records the convergence facts batch reconciliation reads'
+    );
+    const observedNotMerged = (state.branchingSync && state.branchingSync.status === 'skipped')
+      || (state.steps[8].output.branchingSync && state.steps[8].output.branchingSync.status === 'skipped')
+      || recordedMerge.ok === false;
+    assert.ok(observedNotMerged, 'run state records that the pull request was not observed as MERGED');
+  } finally {
+    if (priorArgvFile === undefined) delete process.env.SDW_FAKE_SHIP_ARGV;
+    else process.env.SDW_FAKE_SHIP_ARGV = priorArgvFile;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC6: batch reconciliation reads recorded facts when the SCM CLI is unavailable: a recorded refused merge keeps awaiting_merge and names the reason', () => {
+  const { root, specs } = setupProject({ autoMerge: true });
+  const runId = 'run-pr-122';
+  const { config, manifest } = awaitingManifest(root, specs, runId);
+  writeRunState(root, runId, {
+    deliveryCommit: 'commit-1',
+    pullRequest: openPr(122),
+    merge: mergeRefused({ reason: 'merge refused: checks pending' }),
+    reviewConvergence: { converged: false, failingChecks: ['test'], activeThreads: 2 },
+    branchingSync: {
+      status: 'skipped',
+      reason: 'pull request not observed as MERGED',
+      workBranch: 'develop',
+      integrationBranch: 'develop'
+    }
+  });
+  try {
+    const calls = [];
+    // No observer seam and the SCM CLI fails: only the recorded run state
+    // can name the block (the offline fallback path).
+    const { result, output } = withGhStub(root, { fail: true }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      _invoke: (args) => { calls.push(args); return 0; }
+    })));
+
+    assert.notEqual(result, 0);
+    assert.equal(calls.length, 0, 'no spec is delegated on recorded refused facts alone');
+    const after = queue.loadManifest(config, manifest.batchId);
+    const item = after.queue[0];
+    assert.equal(item.status, 'awaiting_merge');
+    assert.equal(after.queue[1].status, 'pending');
+    assert.equal(after.status, 'paused');
+    assert.equal(itemPrNumber(item), '122');
+    const text = combinedText(output, after, item);
+    assert.ok(text.includes('122'), 'the recorded-fact pause names PR #122');
+    assert.match(text, /merge refused/i, 'the pause names the recorded merge refusal');
+    assert.match(text, /test/, 'the pause names the recorded failing check');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC6: batch reconciliation reads recorded facts when the SCM CLI is unavailable: a recorded MERGED state clears the item without re-execution', () => {
+  const { root, specs } = setupProject({ autoMerge: true });
+  const runId = 'run-pr-122';
+  const { config, manifest } = awaitingManifest(root, specs, runId);
+  writeRunState(root, runId, {
+    deliveryCommit: 'commit-1',
+    pullRequest: mergedPr(122),
+    merge: { requested: true, attempted: true, ok: true, reason: null },
+    branchingSync: { status: 'synced', workBranch: 'develop', integrationBranch: 'develop' }
+  });
+  try {
+    const calls = [];
+    const { result } = withGhStub(root, { fail: true }, () => captureAll(() => queue.resumeBatch(manifest.batchId, {
+      root,
+      noSync: true,
+      autoMerge: true,
+      _invoke: (args) => {
+        calls.push(args);
+        writeRunState(root, args.runId, {
+          deliveryCommit: 'commit-2',
+          pullRequest: mergedPr(123, { head: 'feature/00002-beta' })
+        });
+        return 0;
+      }
+    })));
+
+    assert.equal(result, 0, 'the recorded MERGED fact clears the item and completes the queue');
+    assert.equal(calls.length, 1, 'only the next spec is delegated');
+    assert.notEqual(calls[0].runId, runId, 'the cleared item is never re-executed');
+    const after = queue.loadManifest(config, manifest.batchId);
+    assert.equal(after.queue[0].status, 'completed');
+    assert.ok(itemShowsMerged(after.queue[0]), 'the cleared item records the observed MERGED state');
+    assert.equal(itemPrNumber(after.queue[0]), '122');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AC7: the batch summary and `sdw-batch status` show awaiting_merge items
+// with their pull request number and observed state.
+// ---------------------------------------------------------------------------
+
+function pausedAwaitingProject() {
+  const { root, specs } = setupProject({ autoMerge: true });
+  const { result, output } = captureAll(() => queue.runBatch(specs, {
+    root,
+    noSync: true,
+    autoMerge: true,
+    _invoke: ({ runId }) => {
+      writeRunState(root, runId, {
+        deliveryCommit: 'commit-1',
+        pullRequest: openPr(122),
+        merge: mergeRefused(),
+        branchingSync: {
+          status: 'skipped',
+          reason: 'pull request not observed as MERGED',
+          workBranch: 'develop',
+          integrationBranch: 'develop'
+        }
+      });
+      return 0;
+    }
+  }));
+  assert.notEqual(result, 0, 'fixture: the batch pauses awaiting_merge');
+  const manifest = queue.loadManifest(queue.loadConfig(root));
+  assert.equal(manifest.queue[0].status, 'awaiting_merge', 'fixture: item 1 is awaiting_merge');
+  return { root, manifest, output };
+}
+
+test('AC7: the batch summary shows the awaiting_merge item with its pull request number and observed state', () => {
+  const { root, manifest, output } = pausedAwaitingProject();
+  try {
+    assert.match(output, /#\s*\|\s*Spec\s*\|\s*Status/, 'the pause prints the unified closing table');
+    const line = output.split('\n').find(l => l.includes('awaiting_merge') && l.includes('00001-alpha'));
+    assert.ok(line, 'the summary has a row for the awaiting_merge item');
+    assert.ok(line.includes('122'), `the summary row names PR #122 (row: ${line})`);
+    assert.ok(line.includes('OPEN'), `the summary row shows the observed state OPEN (row: ${line})`);
+    assert.equal(itemPrNumber(manifest.queue[0]), '122');
+    assert.equal(itemPrState(manifest.queue[0]), 'OPEN');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC7: sdw-batch status shows the awaiting_merge item with its pull request number and observed state', () => {
+  const { root, manifest } = pausedAwaitingProject();
+  try {
+    const run = spawnSync(process.execPath, [CLI, 'status', manifest.batchId, '--root', root], {
+      cwd: root,
+      encoding: 'utf8'
+    });
+    assert.equal(run.status, 0, `sdw-batch status exits 0 (stderr: ${run.stderr})`);
+    const line = String(run.stdout || '').split('\n').find(l => l.includes('awaiting_merge'));
+    assert.ok(line, `status output has a line for the awaiting_merge item (stdout: ${run.stdout})`);
+    assert.ok(line.includes('122'), `the status line names PR #122 (line: ${line})`);
+    assert.ok(line.includes('OPEN'), `the status line shows the observed state OPEN (line: ${line})`);
+    assert.match(String(run.stdout), new RegExp(manifest.batchId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'status names the batch');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+}
+
+// ---------------------------------------------------------------------------
+// Spec 00448 consolidation: tests from tests/sdw_batch_harness_reload.test.cjs merged verbatim below
+// (block-scoped so its helpers cannot collide with this suite's helpers).
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+// Spec 00113 (issue 153), AC1-AC5: sdw-batch records a harness digest per
+// delegation, detects harness-surface changes between a completed item and
+// the next delegation, prints a reload notice, and records `harnessReload`
+// on the next manifest item, its delegation handoff, its run state, and its
+// Step 2 artifact. The batch and orchestrator protocols must state the
+// host reload obligation in host-driven mode. An unchanged harness surface
+// emits no notice and no `harnessReload` record field (AC4), and a
+// harness-changing fake item followed by normal items fires exactly once
+// (AC5).
+//
+// Red-phase contract for the implementation task: tests assert the public
+// behavior only (manifest fields, notice line, delegation seam, sdw-run
+// state/artifact, protocol text), never internal helper names.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { spawnSync } = require('child_process');
+
+const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
+const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+
+// Deterministic judge stub so the cmdRun case passes Step 5 unattended.
+require('./fixtures/judge_env.cjs').installJudgeEnv();
+
+const HARNESS_FILE = 'skills/example/harness.cjs';
+const NON_HARNESS_FILE = 'src/feature.txt';
+
+function git(root, args) {
+  const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  assert.equal(result.status, 0, `git ${args.join(' ')} failed: ${result.stderr}`);
+  return String(result.stdout || '').trim();
+}
+
+function writeSpec(root, name, slug) {
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  const file = path.join(specsDir, name);
+  fs.writeFileSync(file, `---\nslug: ${slug}\ntitle: "${slug}"\n---\n# ${slug}\n\nFixture specification.\n\n## Implementation Plan\n\n## Acceptance Criteria\n\n- AC1: The system shall exist.\n`, 'utf8');
+  return file;
+}
+
+function writeState(root, runId, status, extra = {}) {
+  const stateDir = path.join(root, '.sdw', 'state');
+  fs.mkdirSync(stateDir, { recursive: true });
+  fs.writeFileSync(path.join(stateDir, `${runId}.state.json`), JSON.stringify({
+    runId,
+    status,
+    specSlug: extra.specSlug || 'fixture',
+    deliveryCommit: extra.deliveryCommit || null,
+    branch: extra.branch || 'develop'
+  }, null, 2), 'utf8');
+}
+
+function mutateAndCommit(root, relPath, content, message) {
+  const abs = path.join(root, relPath);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, content, 'utf8');
+  git(root, ['add', '--', relPath]);
+  git(root, ['commit', '-q', '-m', message]);
+  return git(root, ['rev-parse', 'HEAD']);
+}
+
+function commitFiles(root, files, message) {
+  for (const [relPath, content] of Object.entries(files)) {
+    const abs = path.join(root, relPath);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, content, 'utf8');
+    git(root, ['add', '--', relPath]);
+  }
+  git(root, ['commit', '-q', '-m', message]);
+  return git(root, ['rev-parse', 'HEAD']);
+}
+
+// A git workspace whose harness surface (skills/, AGENTS.md) and one
+// non-harness file (src/) are committed at HEAD0, with three queued specs.
+function setupGitRepo() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-harness-'));
+  git(root, ['init', '-q']);
+  git(root, ['config', 'user.name', 'SDW Tester']);
+  git(root, ['config', 'user.email', 'tester@example.com']);
+  git(root, ['config', 'commit.gpgsign', 'false']);
+  const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+  const beta = writeSpec(root, '00002-beta.md', '00002-beta');
+  const gamma = writeSpec(root, '00003-gamma.md', '00003-gamma');
+  commitFiles(root, {
+    [HARNESS_FILE]: "'use strict';\nmodule.exports = { version: 1 };\n",
+    'AGENTS.md': '# Fixture instructions v1\n',
+    [NON_HARNESS_FILE]: 'feature v1\n'
+  }, 'initial fixture commit');
+  const head0 = git(root, ['rev-parse', 'HEAD']);
+  return { root, specs: [alpha, beta, gamma], head0 };
+}
+
+function captureLogs(fn) {
+  const logs = [];
+  const original = console.log;
+  console.log = (...args) => logs.push(args.join(' '));
+  try {
+    return { result: fn(), logs };
+  } finally {
+    console.log = original;
+  }
+}
+
+function readManifest(root) {
+  return queue.loadManifest(queue.loadConfig(root));
+}
+
+function harnessNotices(logs) {
+  return logs.filter(line => line.includes('Harness changed'));
+}
+
+function cleanup(root) {
+  fs.rmSync(root, { recursive: true, force: true });
+}
+
+test('00113 AC1: a harness digest is recorded in the manifest per delegation and changes with the harness surface', () => {
+  const { root, specs } = setupGitRepo();
+  try {
+    const digestAtDelegation = {};
+    const { result } = captureLogs(() => queue.runBatch(specs.slice(0, 2), {
+      root,
+      noSync: true,
+      _invoke: ({ runId, specPath }) => {
+        // The digest must already be in the saved manifest when the
+        // delegation happens, not only reconstructed after completion.
+        const item = readManifest(root).queue[specPath.includes('alpha') ? 0 : 1];
+        digestAtDelegation[item.slug] = item.harnessDigest;
+        if (specPath.includes('alpha')) {
+          commitFiles(root, {
+            [HARNESS_FILE]: "'use strict';\nmodule.exports = { version: 2 };\n",
+            [NON_HARNESS_FILE]: 'feature v2\n'
+          }, 'alpha changes the harness');
+        }
+        writeState(root, runId, 'completed', { deliveryCommit: `commit-${specPath.includes('alpha') ? 1 : 2}` });
+        return 0;
+      }
+    }));
+    assert.equal(result, 0);
+
+    for (const slug of ['00001-alpha', '00002-beta']) {
+      assert.equal(typeof digestAtDelegation[slug], 'string', `${slug} records a harness digest at delegation time`);
+      assert.match(digestAtDelegation[slug], /^[0-9a-f]{7,64}$/, `${slug} digest is a hex digest`);
+    }
+    assert.notEqual(
+      digestAtDelegation['00002-beta'],
+      digestAtDelegation['00001-alpha'],
+      'the digest changes after the harness surface changed'
+    );
+
+    const manifest = readManifest(root);
+    assert.equal(manifest.queue[0].harnessDigest, digestAtDelegation['00001-alpha'], 'the alpha digest persists unchanged after its delegation');
+    assert.equal(manifest.queue[1].harnessDigest, digestAtDelegation['00002-beta'], 'the beta digest persists unchanged after its delegation');
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('00113 AC2+AC3: a harness change prints the notice and records harnessReload on the next item and its delegation', () => {
+  const { root, specs } = setupGitRepo();
+  try {
+    let headAfterAlpha = null;
+    const contexts = [];
+    const reloadAtBetaDelegation = [];
+    const { result, logs } = captureLogs(() => queue.runBatch(specs.slice(0, 2), {
+      root,
+      noSync: true,
+      _invoke: (context) => {
+        contexts.push(context);
+        const { runId, specPath } = context;
+        if (specPath.includes('alpha')) {
+          headAfterAlpha = commitFiles(root, {
+            [HARNESS_FILE]: "'use strict';\nmodule.exports = { version: 2 };\n",
+            [NON_HARNESS_FILE]: 'feature v2\n'
+          }, 'alpha changes the harness');
+        } else {
+          reloadAtBetaDelegation.push(readManifest(root).queue[1].harnessReload);
+        }
+        writeState(root, runId, 'completed', { deliveryCommit: 'done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 0);
+    assert.ok(headAfterAlpha, 'fake alpha item committed its harness change');
+
+    const expectedRecord = {
+      previousSlug: '00001-alpha',
+      changedFiles: [HARNESS_FILE],
+      atHead: headAfterAlpha
+    };
+
+    // Exactly one notice, in the specified format, naming only the changed
+    // harness file (the src/ change by the same item is not harness surface).
+    assert.deepEqual(harnessNotices(logs), [
+      `[sdw-batch] Harness changed by 00001-alpha: reload before next delegation: ${HARNESS_FILE}`
+    ]);
+
+    const manifest = readManifest(root);
+    assert.deepEqual(manifest.queue[1].harnessReload, expectedRecord, 'harnessReload is recorded on the next manifest item');
+    assert.equal(manifest.queue[0].harnessReload, undefined, 'no harnessReload is recorded on the item that changed the harness');
+    assert.deepEqual(reloadAtBetaDelegation, [expectedRecord], 'harnessReload is already on the manifest when the next item is delegated');
+
+    // The delegation handoff carries the record into the next run.
+    assert.equal(contexts[0].harnessReload, undefined, 'the first delegation carries no harnessReload');
+    assert.deepEqual(contexts[1].harnessReload, expectedRecord, 'the next delegation receives harnessReload');
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('00113 AC3: the reload record applies only to the immediate next item in a three-item sequence', () => {
+  const { root, specs } = setupGitRepo();
+  try {
+    let headAfterAlpha = null;
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, specPath }) => {
+        if (specPath.includes('alpha')) {
+          headAfterAlpha = mutateAndCommit(root, HARNESS_FILE, "'use strict';\nmodule.exports = { version: 2 };\n", 'alpha changes the harness');
+        }
+        writeState(root, runId, 'completed', { deliveryCommit: 'done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 0);
+
+    assert.deepEqual(harnessNotices(logs), [
+      `[sdw-batch] Harness changed by 00001-alpha: reload before next delegation: ${HARNESS_FILE}`
+    ], 'exactly one notice is printed for the whole sequence');
+
+    const manifest = readManifest(root);
+    assert.deepEqual(manifest.queue[1].harnessReload, {
+      previousSlug: '00001-alpha',
+      changedFiles: [HARNESS_FILE],
+      atHead: headAfterAlpha
+    });
+    assert.equal(manifest.queue[2].harnessReload, undefined, 'gamma gets no reload record: beta changed no harness file since its delegation');
+    assert.equal(typeof manifest.queue[2].harnessDigest, 'string');
+    assert.equal(manifest.queue[2].harnessDigest, manifest.queue[1].harnessDigest, 'an unchanged harness surface keeps the same digest');
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('00113 AC2+AC3: pause and resume neither duplicate nor rewrite the reload record', () => {
+  const { root, specs } = setupGitRepo();
+  try {
+    let headAfterAlpha = null;
+    let betaRunId = null;
+    const first = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, specPath }) => {
+        if (specPath.includes('alpha')) {
+          headAfterAlpha = mutateAndCommit(root, HARNESS_FILE, "'use strict';\nmodule.exports = { version: 2 };\n", 'alpha changes the harness');
+          writeState(root, runId, 'completed', { deliveryCommit: 'alpha-done' });
+          return 0;
+        }
+        betaRunId = runId;
+        writeState(root, runId, 'paused');
+        return 4;
+      }
+    }));
+    assert.equal(first.result, 4, 'the queue pauses on beta');
+
+    const pausedManifest = readManifest(root);
+    const expectedBetaRecord = {
+      previousSlug: '00001-alpha',
+      changedFiles: [HARNESS_FILE],
+      atHead: headAfterAlpha
+    };
+    assert.deepEqual(pausedManifest.queue[1].harnessReload, expectedBetaRecord, 'the reload record survives the pause in the manifest');
+    assert.deepEqual(harnessNotices(first.logs).length, 1);
+
+    // The harness changes again while beta is paused.
+    const headDuringPause = mutateAndCommit(root, 'AGENTS.md', '# Fixture instructions v2\n', 'external harness change during pause');
+
+    const resumedContexts = [];
+    const second = captureLogs(() => queue.resumeBatch(pausedManifest.batchId, {
+      root,
+      noSync: true,
+      _invoke: (context) => {
+        resumedContexts.push(context);
+        writeState(root, context.runId, 'completed', { deliveryCommit: 'done' });
+        return 0;
+      }
+    }));
+    assert.equal(second.result, 0);
+
+    assert.equal(resumedContexts[0].runId, betaRunId, 'beta resumes its paused run instead of starting a new delegation');
+    assert.equal(resumedContexts[0].resume, true);
+
+    const manifest = readManifest(root);
+    assert.deepEqual(manifest.queue[1].harnessReload, expectedBetaRecord, 'resuming beta keeps the original reload record verbatim');
+    assert.equal(
+      harnessNotices([...first.logs, ...second.logs]).filter(line => line.includes('00001-alpha')).length,
+      1,
+      'the alpha notice fires exactly once across pause and resume'
+    );
+    // The change made during beta's pause is detected against beta's own
+    // delegation (not alpha's) when gamma is delegated.
+    assert.deepEqual(manifest.queue[2].harnessReload, {
+      previousSlug: '00002-beta',
+      changedFiles: ['AGENTS.md'],
+      atHead: headDuringPause
+    });
+    assert.deepEqual(harnessNotices(second.logs), [
+      '[sdw-batch] Harness changed by 00002-beta: reload before next delegation: AGENTS.md'
+    ]);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('00113 AC2: a failed item does not trigger a harness-change notice for the next item', () => {
+  const { root, specs } = setupGitRepo();
+  try {
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      continueOnError: true,
+      _invoke: ({ runId, specPath }) => {
+        if (specPath.includes('alpha')) {
+          mutateAndCommit(root, HARNESS_FILE, "'use strict';\nmodule.exports = { version: 2 };\n", 'failed alpha still changed the harness');
+          writeState(root, runId, 'failed');
+          return 1;
+        }
+        writeState(root, runId, 'completed', { deliveryCommit: 'done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 1, 'the queue finishes with errors');
+
+    assert.deepEqual(harnessNotices(logs), [], 'detection is gated on a completed item: no notice names the failed alpha');
+    const manifest = readManifest(root);
+    assert.equal(manifest.queue[0].status, 'failed');
+    assert.equal(manifest.queue[1].harnessReload, undefined, 'beta carries no reload record after a failed predecessor');
+    assert.equal(manifest.queue[2].harnessReload, undefined, 'gamma carries no reload record either');
+    assert.equal(typeof manifest.queue[1].harnessDigest, 'string', 'beta still records its delegation digest as the new baseline');
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('00113 AC3: a failure after the reload fired does not erase or re-fire the record', () => {
+  const { root, specs } = setupGitRepo();
+  try {
+    let headAfterAlpha = null;
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      continueOnError: true,
+      _invoke: ({ runId, specPath }) => {
+        if (specPath.includes('alpha')) {
+          headAfterAlpha = mutateAndCommit(root, HARNESS_FILE, "'use strict';\nmodule.exports = { version: 2 };\n", 'alpha changes the harness');
+          writeState(root, runId, 'completed', { deliveryCommit: 'alpha-done' });
+          return 0;
+        }
+        if (specPath.includes('beta')) {
+          writeState(root, runId, 'failed');
+          return 1;
+        }
+        writeState(root, runId, 'completed', { deliveryCommit: 'gamma-done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 1, 'the queue finishes with errors');
+
+    assert.deepEqual(harnessNotices(logs), [
+      `[sdw-batch] Harness changed by 00001-alpha: reload before next delegation: ${HARNESS_FILE}`
+    ], 'the notice fires once, at beta delegation, and never again');
+
+    const manifest = readManifest(root);
+    assert.deepEqual(manifest.queue[1].harnessReload, {
+      previousSlug: '00001-alpha',
+      changedFiles: [HARNESS_FILE],
+      atHead: headAfterAlpha
+    }, 'the failed beta keeps the reload record it was delegated with');
+    assert.equal(manifest.queue[2].harnessReload, undefined, 'gamma gets no record: the surface did not change since beta delegation');
+    assert.equal(manifest.queue[2].harnessDigest, manifest.queue[1].harnessDigest);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('00113 AC1+AC2: a legacy manifest without harness fields resumes without fabricating a digest or a notice', () => {
+  const { root, specs } = setupGitRepo();
+  try {
+    const config = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs: specs.slice(0, 2), options: { batchId: 'batch-legacy' }, config });
+    // Predates this feature: no harnessDigest/harnessReload anywhere, alpha
+    // already ran to completion, beta is pending.
+    manifest.queue[0].status = 'awaiting_implementation';
+    manifest.queue[0].runId = 'run-legacy-alpha';
+    manifest.status = 'paused';
+    manifest.currentIndex = 0;
+    queue.saveManifest(config, manifest);
+    writeState(root, 'run-legacy-alpha', 'completed', { deliveryCommit: 'legacy-done' });
+
+    const calls = [];
+    const { result, logs } = captureLogs(() => queue.resumeBatch('batch-legacy', {
+      root,
+      noSync: true,
+      _invoke: ({ runId, specPath }) => {
+        calls.push(specPath);
+        writeState(root, runId, 'completed', { deliveryCommit: 'beta-done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 0);
+    assert.equal(calls.length, 1, 'only beta is delegated; the completed legacy alpha reconciles');
+    assert.ok(calls[0].includes('beta'));
+
+    assert.deepEqual(harnessNotices(logs), [], 'no-baseline legacy records produce no notice');
+    const updated = queue.loadManifest(config, 'batch-legacy');
+    assert.equal(updated.queue[0].status, 'completed');
+    assert.equal(updated.queue[0].deliveryCommit, 'legacy-done');
+    assert.equal(updated.queue[0].harnessDigest, undefined, 'the legacy alpha digest is not fabricated after the fact');
+    assert.equal(updated.queue[1].harnessReload, undefined, 'beta gets the exact fallback: no reload record without a previous digest');
+    assert.equal(typeof updated.queue[1].harnessDigest, 'string', 'beta records its own delegation digest as the baseline');
+    assert.match(updated.queue[1].harnessDigest, /^[0-9a-f]{7,64}$/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('00113 AC1: a non-git workspace records the exact null digest fallback and never notices', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-harness-nogit-'));
+  try {
+    const specs = [
+      writeSpec(root, '00001-alpha.md', '00001-alpha'),
+      writeSpec(root, '00002-beta.md', '00002-beta')
+    ];
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => {
+        writeState(root, runId, 'completed', { deliveryCommit: 'done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 0, 'a non-git workspace still completes the queue');
+    assert.deepEqual(harnessNotices(logs), []);
+
+    const manifest = readManifest(root);
+    assert.equal(manifest.queue[0].harnessDigest, null, 'exact fallback when no HEAD exists: null, not a fabricated digest');
+    assert.equal(manifest.queue[1].harnessDigest, null);
+    assert.equal(manifest.queue[1].harnessReload, undefined);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('00113 AC3: sdw-run records harnessReload in run state and renders it in the Step 2 artifact', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-run-harness-'));
+  try {
+    git(root, ['init', '-q']);
+    git(root, ['config', 'user.name', 'SDW Tester']);
+    git(root, ['config', 'user.email', 'tester@example.com']);
+    git(root, ['config', 'commit.gpgsign', 'false']);
+    sdwConfig.cmdInit({ root, force: true });
+    fs.writeFileSync(path.join(root, '.gitignore'), '.sdw/state/*\n!.sdw/state/.gitkeep\n.sdw/worktrees/\n', 'utf8');
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'test-harness-reload', version: '1.0.0' }, null, 2), 'utf8');
+
+    const slug = '00113-harness-reload-fixture';
+    const specsDir = path.join(root, '.sdw', 'specs');
+    const specPath = path.join(specsDir, `${slug}.md`);
+    fs.writeFileSync(specPath, `---
+id: null
+slug: ${slug}
+title: "Harness Reload Fixture ${slug}"
+source: local
+
+status: draft
+specDate: 2026-12-13
+---
+
+# Harness Reload Fixture ${slug}
+
+Fixture specification for the harness-reload run-state contract.
+Affects file: skills/${slug}/scripts/worker.cjs
+
+### Design Intent
+Verify that a delegated harnessReload record reaches run state and Step 2.
+
+## Implementation Plan
+
+## Acceptance Criteria
+- AC1: The system shall persist the harness reload record in run state.
+- AC2: The system shall render the harness reload record in the Step 2 artifact.
+
+## Notes
+Implementation notes.
+
+## Out of Scope
+| Feature | Reason |
+|---|---|
+| None | None |
+
+## Assumptions & Open Questions
+| Assumption | Chosen default | Rationale | Confirmed |
+|---|---|---|---|
+| None | None | None | y |
+
+## Definition of Ready (DoR)
+| Readiness Item | Requirement | Verification Method |
+|---|---|---|
+| Ready | Valid | Check |
+
+## Validation & Observation Notes
+### Telemetry & Observable Signals
+Artifacts written to disk.
+
+### Negative & Failing Test Scenarios
+- Scenario 1: Fails on invalid input.
+`, 'utf8');
+
+    git(root, ['add', '-A']);
+    git(root, ['commit', '-q', '-m', 'initial fixture commit']);
+
+    const harnessReload = {
+      previousSlug: '00001-alpha',
+      changedFiles: [HARNESS_FILE],
+      atHead: '0123456789abcdef0123456789abcdef01234567'
+    };
+    const runId = `run-harness-reload-${Date.now()}`;
+    const res = sdwRun.cmdRun({
+      specPath,
+      root,
+      runId,
+      skipSecurity: true,
+      skipReview: true,
+      unattended: true,
+      harnessReload,
+      implementation: {
+        mode: 'command',
+        segregateTests: false,
+        command: 'node -e "const fs = require(\'fs\'); const acs = process.env.SDW_AC_IDS ? process.env.SDW_AC_IDS.split(\',\').filter(Boolean) : [\'AC1\', \'AC2\']; fs.writeFileSync(\'artifact-task.txt\', \'done\'); fs.writeFileSync(process.env.SDW_EVIDENCE_FILE, JSON.stringify({ taskId: process.env.SDW_TASK_ID, acIds: acs.length > 0 ? acs : [\'AC1\'], filesChanged: [\'artifact-task.txt\'], summary: \'done\' }));"'
+      }
+    });
+    assert.equal(res, 0);
+
+    const state = stateManager.loadRunState(root, runId);
+    assert.deepEqual(state.harnessReload, harnessReload, 'run state carries the harnessReload record verbatim');
+
+    const step2Abs = path.join(root, state.steps[2].artifact);
+    assert.ok(fs.existsSync(step2Abs), 'the Step 2 artifact exists');
+    const step2 = fs.readFileSync(step2Abs, 'utf8');
+    assert.ok(step2.includes('00001-alpha'), 'the Step 2 artifact names the previous slug');
+    assert.ok(step2.includes(HARNESS_FILE), 'the Step 2 artifact lists the changed harness file');
+    assert.ok(step2.includes(harnessReload.atHead), 'the Step 2 artifact records the head the reload applies at');
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('00113 AC3: both protocols state the host reload obligation in host-driven mode', () => {
+  const protocols = [
+    path.join(__dirname, '..', 'skills', 'sdw-batch', 'references', 'batch_protocol.md'),
+    path.join(__dirname, '..', 'skills', 'sdw-run', 'references', 'orchestrator_protocol.md')
+  ];
+  for (const file of protocols) {
+    const content = fs.readFileSync(file, 'utf8');
+    const obligationLines = content.split('\n').filter(line => line.includes('harnessReload'));
+    assert.ok(obligationLines.length > 0, `${path.basename(file)} mentions harnessReload`);
+    assert.ok(
+      obligationLines.some(line => line.includes('host-driven') && /re-read|reload/i.test(line)),
+      `${path.basename(file)} states that in host-driven mode the host must re-read/reload before the next delegation`
+    );
+  }
+});
+
+test('00113 AC4: an unchanged harness surface across three items emits no notice and no harnessReload record', () => {
+  const { root, specs } = setupGitRepo();
+  try {
+    const contexts = [];
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: (context) => {
+        contexts.push(context);
+        writeState(root, context.runId, 'completed', { deliveryCommit: 'done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 0);
+
+    // Exact silence: no harness-change notice anywhere in the whole run,
+    // across every delegation boundary in the three-item sequence.
+    assert.deepEqual(harnessNotices(logs), []);
+    assert.deepEqual(logs.filter(line => line.includes('reload before next delegation')), []);
+    assert.deepEqual(contexts.map(context => context.harnessReload), [undefined, undefined, undefined]);
+
+    const manifest = readManifest(root);
+    assert.equal(manifest.queue.length, 3);
+    for (const item of manifest.queue) {
+      assert.equal(item.harnessReload, undefined, `${item.slug} carries the exact fallback: no harnessReload field`);
+      assert.equal(
+        Object.prototype.hasOwnProperty.call(item, 'harnessReload'),
+        false,
+        `${item.slug} has no harnessReload property at all when the surface is unchanged`
+      );
+      assert.equal(typeof item.harnessDigest, 'string', `${item.slug} still records its delegation digest`);
+    }
+    assert.equal(manifest.queue[1].harnessDigest, manifest.queue[0].harnessDigest, 'beta reuses the unchanged digest');
+    assert.equal(manifest.queue[2].harnessDigest, manifest.queue[0].harnessDigest, 'gamma reuses the unchanged digest');
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('00113 AC4: a non-harness-only change between items still emits no notice and no harnessReload record', () => {
+  const { root, specs, head0 } = setupGitRepo();
+  try {
+    const contexts = [];
+    let headAfterAlpha = null;
+    const { result, logs } = captureLogs(() => queue.runBatch(specs.slice(0, 2), {
+      root,
+      noSync: true,
+      _invoke: (context) => {
+        contexts.push(context);
+        if (context.specPath.includes('alpha')) {
+          headAfterAlpha = mutateAndCommit(root, NON_HARNESS_FILE, 'feature v2\n', 'alpha changes only non-harness surface');
+        }
+        writeState(root, context.runId, 'completed', { deliveryCommit: 'done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 0);
+    assert.notEqual(headAfterAlpha, head0, 'premise: HEAD moved between alpha delegation and beta delegation');
+
+    assert.deepEqual(harnessNotices(logs), [], 'a HEAD move outside the harness surface is silent');
+    assert.deepEqual(contexts.map(context => context.harnessReload), [undefined, undefined]);
+
+    const manifest = readManifest(root);
+    assert.equal(manifest.queue[1].harnessReload, undefined, 'beta carries the exact fallback: no harnessReload field');
+    assert.equal(Object.prototype.hasOwnProperty.call(manifest.queue[1], 'harnessReload'), false);
+    assert.equal(
+      manifest.queue[1].harnessDigest,
+      manifest.queue[0].harnessDigest,
+      'the harness digest is unchanged by a non-harness-only commit'
+    );
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('00113 AC5: a harness-changing fake item followed by normal items fires the notice/record exactly once, then stays silent', () => {
+  const { root, specs } = setupGitRepo();
+  try {
+    const contexts = [];
+    let headAfterAlpha = null;
+    const { result, logs } = captureLogs(() => queue.runBatch(specs, {
+      root,
+      noSync: true,
+      _invoke: (context) => {
+        contexts.push(context);
+        if (context.specPath.includes('alpha')) {
+          headAfterAlpha = commitFiles(root, {
+            [HARNESS_FILE]: "'use strict';\nmodule.exports = { version: 2 };\n",
+            [NON_HARNESS_FILE]: 'feature v2\n'
+          }, 'alpha changes the harness');
+        }
+        writeState(root, context.runId, 'completed', { deliveryCommit: 'done' });
+        return 0;
+      }
+    }));
+    assert.equal(result, 0);
+
+    const expectedRecord = {
+      previousSlug: '00001-alpha',
+      changedFiles: [HARNESS_FILE],
+      atHead: headAfterAlpha
+    };
+    assert.deepEqual(harnessNotices(logs), [
+      `[sdw-batch] Harness changed by 00001-alpha: reload before next delegation: ${HARNESS_FILE}`
+    ], 'exactly one notice for the crossing, naming only the changed harness file');
+
+    assert.equal(contexts[0].harnessReload, undefined, 'the harness-changing item itself carries no record');
+    assert.deepEqual(contexts[1].harnessReload, expectedRecord, 'the normal item after it receives the record');
+    assert.equal(contexts[2].harnessReload, undefined, 'the following normal item carries no record');
+
+    const manifest = readManifest(root);
+    assert.equal(manifest.queue[0].harnessReload, undefined);
+    assert.equal(Object.prototype.hasOwnProperty.call(manifest.queue[0], 'harnessReload'), false);
+    assert.deepEqual(manifest.queue[1].harnessReload, expectedRecord, 'the record lands on the immediate next item');
+    assert.equal(manifest.queue[2].harnessReload, undefined, 'gamma carries the exact fallback: no harnessReload field');
+    assert.equal(Object.prototype.hasOwnProperty.call(manifest.queue[2], 'harnessReload'), false);
+    assert.notEqual(manifest.queue[1].harnessDigest, manifest.queue[0].harnessDigest, 'the digest moved with the harness change');
+    assert.equal(manifest.queue[2].harnessDigest, manifest.queue[1].harnessDigest, 'the digest is stable again after the crossing');
+  } finally {
+    cleanup(root);
+  }
+});
+}
+
+// ---------------------------------------------------------------------------
+// Spec 00448 consolidation: tests from tests/sdw_batch_turbo.test.cjs merged verbatim below
+// (block-scoped so its helpers cannot collide with this suite's helpers).
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+// Spec 00142 AC14-AC17: sdw-batch turboBatch auto/on/off selection, the batch
+// --turbo override, manifest snapshotting, and invalid-value rejection.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { execSync } = require('child_process');
+
+const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
+const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
+
+function writeGitRepoSpec(root, acCount) {
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+  fs.mkdirSync(specsDir, { recursive: true });
+  fs.writeFileSync(path.join(root, 'src', 'app.cjs'), '// baseline\n');
+  const acs = Array.from({ length: acCount }, (_, i) => `- AC${i + 1}: The system shall handle case ${i + 1} in \`src/app.cjs\`.`);
+  const spec = path.join(specsDir, '00001-snapshot.md');
+  fs.writeFileSync(spec, `---\nslug: 00001-snapshot\n---\n# 00001-snapshot\n\nExercises snapshot guardrail enforcement.\n\n## Implementation Plan\n\n## Acceptance Criteria\n\n${acs.join('\n')}\n\n## Definition of Ready (DoR)\n\n| Readiness Item | Requirement | Verification Method |\n|----------------|-------------|---------------------|\n| Specification schema | YAML frontmatter and EARS acceptance criteria present | Run validate_spec.cjs in authoring mode |\n`, 'utf8');
+  execSync('git init -q', { cwd: root, stdio: 'ignore' });
+  require('child_process').execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: root, stdio: 'ignore' });
+  require('child_process').execFileSync('git', ['config', 'user.name', 'SDW Test'], { cwd: root, stdio: 'ignore' });
+  execSync('git add .sdw src', { cwd: root, stdio: 'ignore' });
+  execSync('git commit -qm "baseline"', { cwd: root, stdio: 'ignore' });
+  return spec;
+}
+
+function writeSpec(root, name, slug, acCount, extraText = '') {
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  const acs = Array.from({ length: acCount }, (_, i) => `- AC${i + 1}: The system shall handle case ${i + 1}.`);
+  const file = path.join(specsDir, name);
+  fs.writeFileSync(file, `---\nslug: ${slug}\n---\n# ${slug}\n\nFixture specification for ${slug}.\n\n## Implementation Plan\n\n## Acceptance Criteria\n\n${acs.join('\n')}\n\n${extraText}\n`, 'utf8');
+  return file;
+}
+
+function writeConfig(root, config) {
+  const dir = path.join(root, '.sdw');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(config, null, 2), 'utf8');
+}
+
+function writeRunnerState(root, runId, extra = {}) {
+  const stateDir = path.join(root, '.sdw', 'state');
+  fs.mkdirSync(stateDir, { recursive: true });
+  fs.writeFileSync(path.join(stateDir, `${runId}.state.json`), JSON.stringify({
+    runId,
+    status: 'completed',
+    specSlug: 'fixture',
+    deliveryCommit: 'abc123',
+    branch: 'develop',
+    ...extra
+  }, null, 2), 'utf8');
+}
+
+function setupRoot() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-turbo-'));
+}
+
+// 00171: the durable surfaces (manifest policy and per-item modeDecision) carry
+// the resolved limits. Accept either the shared-resolver field names or the
+// config key names so the storage shape stays an implementation choice; the
+// exact resolved values are asserted by every caller.
+function recordedLimitsOf(record) {
+  const source = record || {};
+  return {
+    acLimit: source.acLimit !== undefined ? source.acLimit : source.turboGuardrailMaxAcs,
+    targetFileLimit: source.targetFileLimit !== undefined ? source.targetFileLimit : source.turboGuardrailMaxTargetFiles
+  };
+}
+
+function stripPolicyLimits(manifest) {
+  for (const key of ['acLimit', 'targetFileLimit', 'turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']) {
+    delete manifest.policy[key];
+  }
+  return manifest;
+}
+
+test('AC14-AC17: resolveBatchTurboDecision applies CLI over snapshot over absent default with spec-text counts', () => {
+  const root = setupRoot();
+  try {
+    fs.writeFileSync(path.join(root, 'target-a.cjs'), '// a\n');
+    fs.writeFileSync(path.join(root, 'target-b.md'), '# b\n');
+    // 00176 AC4: targets must be declared, so the fixture names them as Exact
+    // files rather than in a free-text `Targets:` line. The count and mode
+    // assertions below stay unchanged.
+    const small = writeSpec(root, '00001-small.md', '00001-small', 3, 'Exact files and symbols: `target-a.cjs`, `target-b.md`.');
+    const big = writeSpec(root, '00002-big.md', '00002-big', 16);
+    const config = { root };
+
+    const decide = (policy, spec) => queue.resolveBatchTurboDecision({
+      config,
+      manifest: { policy },
+      item: { spec: path.relative(root, spec) }
+    });
+
+    assert.equal(queue.countSpecAcceptanceCriteria(fs.readFileSync(small, 'utf8')), 3);
+    assert.equal(queue.countNamedExistingTargetFiles(fs.readFileSync(small, 'utf8'), root), 2);
+
+    const autoSmall = decide({ turboBatch: 'auto', turboBatchPresent: true }, small);
+    assert.deepEqual(
+      { mode: autoSmall.mode, basis: autoSmall.basis, forced: autoSmall.forced, acCount: autoSmall.acCount },
+      { mode: 'turbo', basis: 'config-auto', forced: false, acCount: 3 }
+    );
+    const autoBig = decide({ turboBatch: 'auto', turboBatchPresent: true }, big);
+    assert.equal(autoBig.mode, 'full');
+    assert.equal(autoBig.basis, 'config-auto');
+    assert.equal(autoBig.acCount, 16);
+
+    const onBig = decide({ turboBatch: 'on', turboBatchPresent: true }, big);
+    assert.equal(onBig.mode, 'turbo');
+    assert.equal(onBig.basis, 'config-on');
+    assert.equal(onBig.forced, true);
+
+    const cliWins = decide({ turboBatch: 'off', turboBatchPresent: true, turboCli: true }, big);
+    assert.equal(cliWins.mode, 'turbo');
+    assert.equal(cliWins.basis, 'cli-forced');
+
+    const off = decide({ turboBatch: 'off', turboBatchPresent: true }, small);
+    assert.equal(off.mode, 'full');
+    assert.equal(off.basis, 'config-off');
+
+    const absent = decide({}, small);
+    assert.equal(absent.mode, 'full');
+    assert.equal(absent.basis, 'config-absent');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC14/AC17: runBatch with turboBatch auto delegates small items turbo and large items full, recording modeDecision', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto' });
+    const small = writeSpec(root, '00001-small.md', '00001-small', 2);
+    const big = writeSpec(root, '00002-big.md', '00002-big', 16);
+    const calls = [];
+    const code = queue.runBatch([small, big], {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        calls.push({ runId, decision: turboDecision });
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].decision.mode, 'turbo');
+    assert.equal(calls[0].decision.basis, 'config-auto');
+    assert.equal(calls[1].decision.mode, 'full');
+    assert.equal(calls[1].decision.basis, 'config-auto');
+
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.policy.turboBatch, 'auto', 'config snapshotted into the manifest');
+    assert.equal(manifest.queue[0].modeDecision.mode, 'turbo');
+    assert.equal(manifest.queue[1].modeDecision.mode, 'full');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC15/AC16: batch --turbo overrides an off config and forces every item', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'off' });
+    const big = writeSpec(root, '00002-big.md', '00002-big', 20);
+    const calls = [];
+    const code = queue.runBatch([big], {
+      root,
+      noSync: true,
+      turbo: true,
+      _invoke: ({ runId, turboDecision }) => {
+        calls.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    assert.equal(calls[0].mode, 'turbo');
+    assert.equal(calls[0].basis, 'cli-forced');
+    assert.equal(calls[0].forced, true);
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.policy.turboCli, true);
+    assert.equal(manifest.policy.turboBatch, 'off', 'snapshot keeps the configured value alongside the CLI override');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC14: an auto item whose run records a Step 3 fallback finalizes modeDecision to auto-fallback', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto' });
+    const small = writeSpec(root, '00001-small.md', '00001-small', 2);
+    const code = queue.runBatch([small], {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        assert.equal(turboDecision.mode, 'turbo');
+        writeRunnerState(root, runId, {
+          mode: 'full',
+          turboFallback: { acCount: 2, targetFileCount: 9, basis: 'auto-fallback' }
+        });
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.queue[0].modeDecision.mode, 'full');
+    assert.equal(manifest.queue[0].modeDecision.basis, 'auto-fallback');
+    assert.equal(manifest.queue[0].modeDecision.targetFileCount, 9);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AC16/AC17: resume uses the creation snapshot, ignoring mid-batch config edits', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'off' });
+    const first = writeSpec(root, '00001-first.md', '00001-first', 2);
+    const second = writeSpec(root, '00002-second.md', '00002-second', 2);
+    let delegated = 0;
+    const firstRun = queue.runBatch([first, second], {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => {
+        delegated += 1;
+        writeRunnerState(root, runId, { status: 'paused' });
+        return 4;
+      }
+    });
+    assert.equal(firstRun, 4, 'queue pauses on the dispatched item');
+
+    writeConfig(root, { turboBatch: 'on' });
+    const decisions = [];
+    const resumed = queue.resumeBatch(null, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        decisions.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(resumed, 0);
+    assert.ok(decisions.length >= 1, 'pending item delegated after resume');
+    for (const decision of decisions) {
+      assert.equal(decision.basis, 'config-off', 'snapshot decision survives the mid-batch config edit');
+      assert.equal(decision.mode, 'full');
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('invalid turboBatch value fails batch start naming the key and allowed values', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'turbo' });
+    const spec = writeSpec(root, '00001-small.md', '00001-small', 2);
+    let invoked = false;
+    assert.throws(
+      () => queue.runBatch([spec], {
+        root,
+        noSync: true,
+        _invoke: () => { invoked = true; return 0; }
+      }),
+      /invalid turboBatch "turbo".*auto, on, off/
+    );
+    assert.equal(invoked, false, 'nothing delegated on invalid config');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00170-turbo-guardrail-resolution-split-00159-a (AC1-AC4). TDD-red: the batch
+// config reader still uses the hardcoded 15/6 constants and never validates the
+// new keys, so the configured-limit and invalid-limit cases below fail today.
+// ---------------------------------------------------------------------------
+
+test('00170 AC1: absent guardrail keys keep the 15/6 auto boundary', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto' });
+    const atLimit = writeSpec(root, '00001-at-limit.md', '00001-at-limit', 15);
+    const pastLimit = writeSpec(root, '00002-past-limit.md', '00002-past-limit', 16);
+    const decide = (spec) => queue.resolveBatchTurboDecision({
+      config: queue.loadConfig(root),
+      manifest: { policy: { turboBatch: 'auto', turboBatchPresent: true } },
+      item: { spec: path.relative(root, spec) }
+    });
+    assert.equal(decide(atLimit).mode, 'turbo', '15 ACs still fit the absent-key default');
+    assert.equal(decide(pastLimit).mode, 'full', '16 ACs still exceed the absent-key default');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00170 AC2: configured guardrail limits drive batch auto selection (16 ACs turbo, 21 ACs full)', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const within = writeSpec(root, '00001-within.md', '00001-within', 16);
+    const beyond = writeSpec(root, '00002-beyond.md', '00002-beyond', 21);
+    const calls = [];
+    const code = queue.runBatch([within, beyond], {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        calls.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].mode, 'turbo', '16 ACs fit the configured 20 AC limit');
+    assert.equal(calls[0].basis, 'config-auto');
+    assert.equal(calls[1].mode, 'full', '21 ACs exceed the configured 20 AC limit');
+    assert.equal(calls[1].basis, 'config-auto');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00170 AC3: forced batch paths bypass the configured guardrail and stay forced', () => {
+  for (const scenario of [
+    { name: 'turboBatch on', config: { turboBatch: 'on', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 }, cli: false, basis: 'config-on' },
+    { name: 'batch --turbo', config: { turboBatch: 'off', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 }, cli: true, basis: 'cli-forced' }
+  ]) {
+    const root = setupRoot();
+    try {
+      writeConfig(root, scenario.config);
+      const big = writeSpec(root, '00001-big.md', '00001-big', 21);
+      const calls = [];
+      const code = queue.runBatch([big], {
+        root,
+        noSync: true,
+        turbo: scenario.cli,
+        _invoke: ({ runId, turboDecision }) => {
+          calls.push(turboDecision);
+          writeRunnerState(root, runId);
+          return 0;
+        }
+      });
+      assert.equal(code, 0, `${scenario.name} still delegates`);
+      assert.equal(calls[0].mode, 'turbo', `${scenario.name} bypasses the configured guardrail`);
+      assert.equal(calls[0].basis, scenario.basis);
+      assert.equal(calls[0].forced, true);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('CR-002: batch loadConfig exposes canonical flat limits only, not a nested turboGuardrailLimits alias', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const config = queue.loadConfig(root);
+    assert.equal(config.turboGuardrailMaxAcs, 20);
+    assert.equal(config.turboGuardrailMaxTargetFiles, 4);
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(config, 'turboGuardrailLimits'),
+      false,
+      'loadConfig does not re-export a nested resolved-limits alias'
+    );
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailLimits: { acLimit: 1, targetFileLimit: 1 } });
+    const nestedOnly = queue.loadConfig(root);
+    assert.equal(nestedOnly.turboGuardrailMaxAcs, 15, 'nested alias is ignored; default 15 applies');
+    assert.equal(nestedOnly.turboGuardrailMaxTargetFiles, 6, 'nested alias is ignored; default 6 applies');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00170 AC4: an invalid guardrail limit fails batch start naming the key and delegates nothing', () => {
+  const cases = [
+    ['turboGuardrailMaxAcs', -1],
+    ['turboGuardrailMaxAcs', 1.5],
+    ['turboGuardrailMaxAcs', '15'],
+    ['turboGuardrailMaxTargetFiles', -1],
+    ['turboGuardrailMaxTargetFiles', 1.5],
+    ['turboGuardrailMaxTargetFiles', '15']
+  ];
+  for (const [key, value] of cases) {
+    const root = setupRoot();
+    try {
+      writeConfig(root, { turboBatch: 'auto', [key]: value });
+      const spec = writeSpec(root, '00001-small.md', '00001-small', 2);
+      let delegated = false;
+      assert.throws(
+        () => queue.runBatch([spec], {
+          root,
+          noSync: true,
+          _invoke: () => { delegated = true; return 0; }
+        }),
+        new RegExp(key),
+        `batch start rejects ${key}=${JSON.stringify(value)} naming the key`
+      );
+      assert.equal(delegated, false, 'nothing is delegated on invalid config');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('00170 AC4 negative: an invalid limit plus batch --turbo still fails closed naming the key', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxTargetFiles: -1 });
+    const spec = writeSpec(root, '00001-small.md', '00001-small', 2);
+    let delegated = false;
+    assert.throws(
+      () => queue.runBatch([spec], {
+        root,
+        noSync: true,
+        turbo: true,
+        _invoke: () => { delegated = true; return 0; }
+      }),
+      /turboGuardrailMaxTargetFiles/,
+      'the forced switch does not bypass config validation'
+    );
+    assert.equal(delegated, false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00170 zero limit: 0 AC limit excludes positive-AC items from batch auto turbo and falls back to full', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 0, turboGuardrailMaxTargetFiles: 6 });
+    const spec = writeSpec(root, '00001-one-ac.md', '00001-one-ac', 1);
+    const calls = [];
+    const code = queue.runBatch([spec], {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        calls.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].mode, 'full', 'a 1-AC item cannot fit a 0 AC auto limit');
+    assert.equal(calls[0].basis, 'config-auto');
+    assert.equal(calls[0].acCount, 1);
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(manifest.queue[0].modeDecision.mode, 'full');
+    assert.equal(manifest.queue[0].modeDecision.basis, 'config-auto');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00171-turbo-guardrail-snapshot-docs-split-00159-b (AC1-AC2). TDD-red: the
+// manifest policy and modeDecision do not yet carry the resolved limits, and
+// resolveBatchTurboDecision still reads live config instead of the snapshot.
+// ---------------------------------------------------------------------------
+
+test('00171 AC1: the manifest policy snapshots the resolved guardrail limits at creation', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const spec = writeSpec(root, '00001-spec.md', '00001-spec', 2);
+    const code = queue.runBatch([spec], {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeRunnerState(root, runId); return 0; }
+    });
+    assert.equal(code, 0);
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.deepEqual(
+      recordedLimitsOf(manifest.policy),
+      { acLimit: 20, targetFileLimit: 4 },
+      'creation snapshots the configured limits, not the absent-key defaults'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC2: each item modeDecision carries the applied limits before delegation', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const small = writeSpec(root, '00001-small.md', '00001-small', 2);
+    const medium = writeSpec(root, '00002-medium.md', '00002-medium', 16);
+    const decisions = [];
+    const code = queue.runBatch([small, medium], {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        decisions.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    assert.equal(decisions.length, 2);
+    for (const decision of decisions) {
+      assert.deepEqual(
+        recordedLimitsOf(decision),
+        { acLimit: 20, targetFileLimit: 4 },
+        'the decision handed to sdw-run records the applied limits'
+      );
+    }
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    for (const item of manifest.queue) {
+      assert.deepEqual(
+        recordedLimitsOf(item.modeDecision),
+        { acLimit: 20, targetFileLimit: 4 },
+        'the persisted modeDecision records the applied limits'
+      );
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC1: a mid-batch config edit leaves later items on the 20/4 snapshot', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const first = writeSpec(root, '00001-first.md', '00001-first', 2);
+    const second = writeSpec(root, '00002-second.md', '00002-second', 16);
+    const firstRun = queue.runBatch([first, second], {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeRunnerState(root, runId, { status: 'paused' }); return 4; }
+    });
+    assert.equal(firstRun, 4, 'first item pauses the queue');
+
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const decisions = [];
+    const resumed = queue.resumeBatch(null, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        decisions.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(resumed, 0);
+    const sixteenAcs = decisions.find(decision => decision.acCount === 16);
+    assert.ok(sixteenAcs, 'the 16-AC item was delegated after resume');
+    assert.equal(
+      sixteenAcs.mode,
+      'turbo',
+      '16 ACs still fit the snapshotted 20; the edited 5 must not apply mid-batch'
+    );
+    assert.deepEqual(
+      recordedLimitsOf(sixteenAcs),
+      { acLimit: 20, targetFileLimit: 4 },
+      'the resumed item records the snapshot, not the edited config'
+    );
+    for (const decision of decisions) {
+      assert.deepEqual(recordedLimitsOf(decision), { acLimit: 20, targetFileLimit: 4 });
+    }
+    const manifest = queue.loadManifest(queue.loadConfig(root));
+    assert.deepEqual(
+      recordedLimitsOf(manifest.policy),
+      { acLimit: 20, targetFileLimit: 4 },
+      'the snapshot itself is unchanged by the mid-batch edit'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC1/AC4: a legacy manifest without limit fields resumes on exactly 15/6 despite an edited config', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto' });
+    const first = writeSpec(root, '00001-first.md', '00001-first', 2);
+    const fitsDefault = writeSpec(root, '00002-fits.md', '00002-fits', 10);
+    const exceedsDefault = writeSpec(root, '00003-exceeds.md', '00003-exceeds', 16);
+    const created = queue.runBatch([first, fitsDefault, exceedsDefault], {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => { writeRunnerState(root, runId, { status: 'paused' }); return 4; }
+    });
+    assert.equal(created, 4);
+
+    const config = queue.loadConfig(root);
+    const manifest = queue.loadManifest(config);
+    const legacy = stripPolicyLimits(manifest);
+    fs.writeFileSync(queue.manifestFilePath(config, legacy.batchId), JSON.stringify(legacy, null, 2) + '\n', 'utf8');
+
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const decisions = [];
+    const resumed = queue.resumeBatch(null, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        decisions.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(resumed, 0);
+
+    const fits = decisions.find(decision => decision.acCount === 10);
+    const exceeds = decisions.find(decision => decision.acCount === 16);
+    assert.ok(fits && exceeds, 'both remaining legacy items were delegated');
+    assert.equal(fits.mode, 'turbo', '10 ACs fit the exact 15/6 legacy fallback, not the edited 5/1');
+    assert.deepEqual(
+      recordedLimitsOf(fits),
+      { acLimit: 15, targetFileLimit: 6 },
+      'legacy fallback pins the exact default limits'
+    );
+    assert.equal(exceeds.mode, 'full', '16 ACs exceed the exact 15 AC legacy fallback');
+    assert.deepEqual(recordedLimitsOf(exceeds), { acLimit: 15, targetFileLimit: 6 });
+    for (const decision of decisions) {
+      assert.deepEqual(recordedLimitsOf(decision), { acLimit: 15, targetFileLimit: 6 });
+    }
+    const after = queue.loadManifest(queue.loadConfig(root));
+    assert.equal(
+      ['acLimit', 'targetFileLimit', 'turboGuardrailMaxAcs', 'turboGuardrailMaxTargetFiles']
+        .some(key => Object.prototype.hasOwnProperty.call(after.policy, key)),
+      false,
+      'the legacy manifest policy is never rewritten with limit fields'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC2: auto-fallback finalization retains the applied limits beside post-run counts', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const small = writeSpec(root, '00001-small.md', '00001-small', 2);
+    const code = queue.runBatch([small], {
+      root,
+      noSync: true,
+      _invoke: ({ runId }) => {
+        writeRunnerState(root, runId, {
+          mode: 'full',
+          turboFallback: { acCount: 2, targetFileCount: 9, basis: 'auto-fallback', acLimit: 20, targetFileLimit: 4 },
+          steps: { 3: { output: { acCount: 2, targetFileCount: 9, acLimit: 20, targetFileLimit: 4 } } }
+        });
+        return 0;
+      }
+    });
+    assert.equal(code, 0);
+    const decision = queue.loadManifest(queue.loadConfig(root)).queue[0].modeDecision;
+    assert.equal(decision.mode, 'full');
+    assert.equal(decision.basis, 'auto-fallback');
+    assert.equal(decision.targetFileCount, 9, 'post-run counts still update the finalized decision');
+    assert.deepEqual(
+      recordedLimitsOf(decision),
+      { acLimit: 20, targetFileLimit: 4 },
+      'finalization keeps the applied limits from the creation snapshot'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC1/AC2 sequence: repeated failing attempts keep the snapshot and recorded limits, then succeed', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const spec = writeSpec(root, '00001-spec.md', '00001-spec', 10);
+    const first = queue.runBatch([spec], {
+      root,
+      noSync: true,
+      _invoke: () => { throw new Error('attempt-one-failed'); }
+    });
+    assert.equal(first, 1);
+    let item = queue.loadManifest(queue.loadConfig(root)).queue[0];
+    assert.equal(item.error, 'attempt-one-failed', 'first distinct error is recorded');
+    assert.deepEqual(recordedLimitsOf(item.modeDecision), { acLimit: 20, targetFileLimit: 4 });
+
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const second = queue.resumeBatch(null, {
+      root,
+      noSync: true,
+      _invoke: () => { throw new Error('attempt-two-failed'); }
+    });
+    assert.equal(second, 1);
+    item = queue.loadManifest(queue.loadConfig(root)).queue[0];
+    assert.equal(item.error, 'attempt-two-failed', 'a different error replaces the first on a new attempt');
+    assert.deepEqual(recordedLimitsOf(item.modeDecision), { acLimit: 20, targetFileLimit: 4 });
+
+    const decisions = [];
+    const third = queue.resumeBatch(null, {
+      root,
+      noSync: true,
+      _invoke: ({ runId, turboDecision }) => {
+        decisions.push(turboDecision);
+        writeRunnerState(root, runId);
+        return 0;
+      }
+    });
+    assert.equal(third, 0, 'a later successful attempt completes the queue');
+    assert.equal(decisions.length, 1);
+    assert.equal(decisions[0].mode, 'turbo', '10 ACs still fit 20 after two failures and a config edit');
+    assert.deepEqual(recordedLimitsOf(decisions[0]), { acLimit: 20, targetFileLimit: 4 });
+    item = queue.loadManifest(queue.loadConfig(root)).queue[0];
+    assert.equal(item.status, 'completed');
+    assert.deepEqual(recordedLimitsOf(item.modeDecision), { acLimit: 20, targetFileLimit: 4 });
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 AC1/AC4: dry-run projects configured limits without writing a manifest (read-only input)', () => {
+  const root = setupRoot();
+  try {
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const spec = writeSpec(root, '00001-spec.md', '00001-spec', 16);
+    const logs = [];
+    const orig = console.log;
+    console.log = (...args) => logs.push(args.join(' '));
+    let code;
+    try {
+      code = queue.runBatch([spec], { root, noSync: true, dryRun: true });
+    } finally {
+      console.log = orig;
+    }
+    assert.equal(code, 0);
+    assert.match(logs.join('\n'), /turbo \(config-auto, ACs 16/, '16 ACs fit the configured 20 in the dry-run projection');
+    const stateDir = path.join(root, '.sdw', 'state');
+    const manifests = fs.existsSync(stateDir)
+      ? fs.readdirSync(stateDir).filter(name => name.startsWith('batch-') && name.endsWith('.json'))
+      : [];
+    assert.deepEqual(manifests, [], 'the dry-run policy is a projection only and writes no manifest');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 CR-001 end-to-end: an edited config mid-batch cannot break the delegated Step 3 verdict against the snapshot', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeGitRepoSpec(root, 16);
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 20, turboGuardrailMaxTargetFiles: 4 });
+    const configBefore = queue.loadConfig(root);
+    const manifest = queue.createManifest({ specs: [spec], options: { noSync: true }, config: configBefore });
+
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const configAfter = queue.loadConfig(root);
+    const code = queue.executeQueue(manifest, configAfter, { root, noSync: true });
+    assert.equal(code, 4, 'the delegated auto item passes Step 3 on the 20/4 snapshot and pauses at dispatch');
+
+    const item = queue.loadManifest(queue.loadConfig(root)).queue[0];
+    assert.equal(item.modeDecision.mode, 'turbo');
+    assert.deepEqual(recordedLimitsOf(item.modeDecision), { acLimit: 20, targetFileLimit: 4 });
+    const state = stateManager.loadRunState(root, item.runId);
+    assert.equal(state.mode, 'turbo');
+    assert.equal(state.steps[3].status, 'skipped');
+    assert.equal(state.steps[3].output.guardrail, 'pass');
+    assert.equal(state.steps[3].output.acCount, 16);
+    assert.equal(state.steps[3].output.acLimit, 20, 'the delegated run enforced the snapshot AC limit, not the live 5');
+    assert.equal(state.steps[3].output.targetFileLimit, 4, 'the delegated run enforced the snapshot target-file limit, not the live 1');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00171 CR-001 end-to-end: a legacy manifest without limit fields delegates the 15/6 defaults, not live edits', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeGitRepoSpec(root, 10);
+    writeConfig(root, { turboBatch: 'auto' });
+    const configBefore = queue.loadConfig(root);
+    const created = queue.createManifest({ specs: [spec], options: { noSync: true }, config: configBefore });
+    const legacy = stripPolicyLimits(created);
+    queue.saveManifest(configBefore, legacy);
+
+    writeConfig(root, { turboBatch: 'auto', turboGuardrailMaxAcs: 5, turboGuardrailMaxTargetFiles: 1 });
+    const configAfter = queue.loadConfig(root);
+    const code = queue.executeQueue(legacy, configAfter, { root, noSync: true });
+    assert.equal(code, 4, 'the 10-AC legacy item passes Step 3 on the 15/6 defaults and pauses at dispatch');
+
+    const item = queue.loadManifest(queue.loadConfig(root)).queue[0];
+    assert.equal(item.modeDecision.mode, 'turbo');
+    assert.deepEqual(recordedLimitsOf(item.modeDecision), { acLimit: 15, targetFileLimit: 6 });
+    const state = stateManager.loadRunState(root, item.runId);
+    assert.equal(state.steps[3].output.guardrail, 'pass');
+    assert.equal(state.steps[3].output.acLimit, 15, 'the delegated run enforced the legacy 15 default, not the live 5');
+    assert.equal(state.steps[3].output.targetFileLimit, 6, 'the delegated run enforced the legacy 6 default, not the live 1');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00176 AC4: the turbo auto target-file count includes only declared files
+// (acceptance-criterion targets, ordered-step deliverables, declared new files,
+// and exact-file declarations). Validation-command arguments, regeneration
+// scripts and the specification file itself do not count unless declared.
+// ---------------------------------------------------------------------------
+
+const DECLARED_TARGET_PATHS = [
+  'skills/widget/scripts/widget.cjs',
+  'tests/widget.test.cjs',
+  'docs/index.html',
+  'scripts/build-site.cjs',
+  'skills/sdw-rules/scripts/sdw_rules.cjs',
+  'tests/sdw_site.test.cjs',
+  'tests/sdw_site_interactions.test.cjs',
+  'skills/sdw-spec/scripts/validate_spec.cjs'
+];
+
+function writeDeclaredTargetSpec(root, options = {}) {
+  const slug = options.slug || '00175-shape';
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  for (const file of DECLARED_TARGET_PATHS) {
+    const absolute = path.join(root, file);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, `// fixture ${file}\n`, 'utf8');
+  }
+  const acs = options.acs || [
+    '- AC1: The system shall add `fetchWidget` in `skills/widget/scripts/widget.cjs`.',
+    '- AC2: The system shall add exact-text tests in `tests/widget.test.cjs`.',
+    '- AC3: The system shall keep the explicit-body path unchanged.',
+    '- AC4: The system shall preserve the turbo disclosure.',
+    '- AC5: The system shall bound the delivery summary.',
+    '- AC6: The system shall preserve a caller-supplied body.'
+  ];
+  const orderedSteps = options.orderedSteps === undefined ? [
+    '5. **Document the contract.** Update `docs/index.html` to describe the widget contract,',
+    '   regenerate the skills-data island with `node scripts/build-site.cjs`, and run the site tests.',
+    '   Done when: `node scripts/build-site.cjs` succeeds and',
+    '   `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs` passes.'
+  ] : options.orderedSteps;
+  const exactLine = options.exactLine === undefined
+    ? 'Exact files and symbols: `skills/widget/scripts/widget.cjs`, `tests/widget.test.cjs`.'
+    : options.exactLine;
+  const newFileLine = options.newFile === undefined
+    ? '- `skills/widget/references/widget.md`'
+    : options.newFile;
+  const lines = [
+    '---',
+    `slug: ${slug}`,
+    'title: "declared target count fixture"',
+    '---',
+    '# declared target count fixture',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Ordered steps',
+    '',
+    ...orderedSteps,
+    '',
+    '### Acceptance Criteria',
+    ...acs,
+    '',
+    exactLine,
+    '',
+    '## New files',
+    '',
+    newFileLine,
+    '',
+    '### Validation commands',
+    '',
+    '- `node scripts/build-site.cjs`',
+    '- `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`',
+    '- `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs`',
+    `- \`node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/${slug}.md\``,
+    ''
+  ];
+  const spec = path.join(specsDir, `${slug}.md`);
+  fs.writeFileSync(spec, lines.join('\n'), 'utf8');
+  return spec;
+}
+
+function autoDecision(root, spec, policy = { turboBatch: 'auto', turboBatchPresent: true }) {
+  return queue.resolveBatchTurboDecision({
+    config: { root },
+    manifest: { policy },
+    item: { spec: path.relative(root, spec) }
+  });
+}
+
+test('00176 AC4: declared targets count as four and a spec-00175 shape stays turbo under the default 6', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeDeclaredTargetSpec(root);
+    const content = fs.readFileSync(spec, 'utf8');
+    const decision = autoDecision(root, spec);
+
+    assert.equal(decision.acCount, 6);
+    assert.equal(
+      decision.targetFileCount,
+      4,
+      'exactly the two AC/exact files, the ordered-step doc, and the declared new file count'
+    );
+    assert.equal(decision.mode, 'turbo', 'validation commands and scripts do not inflate the count past 6');
+    assert.equal(decision.basis, 'config-auto');
+    assert.equal(content.includes('`node scripts/build-site.cjs`'), true, 'fixture still names the regeneration script');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC4 negative: command, script and spec paths with no declarations count as exactly zero', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeDeclaredTargetSpec(root, {
+      slug: 'validation-only',
+      acs: [
+        '- AC1: The system shall preserve the first behaviour.',
+        '- AC2: The system shall preserve the second behaviour.',
+        '- AC3: The system shall preserve the third behaviour.'
+      ],
+      orderedSteps: [],
+      exactLine: '',
+      newFile: ''
+    });
+    const decision = autoDecision(root, spec);
+
+    assert.equal(decision.acCount, 3);
+    assert.equal(decision.targetFileCount, 0, 'no declared target file exists in this specification');
+    assert.equal(decision.mode, 'turbo');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC4: a declared new file counts before it exists', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeDeclaredTargetSpec(root, {
+      slug: 'declared-new-file',
+      acs: [
+        '- AC1: The system shall preserve the first behaviour.',
+        '- AC2: The system shall preserve the second behaviour.'
+      ],
+      orderedSteps: [],
+      exactLine: ''
+    });
+    const declared = path.join(root, 'skills/widget/references/widget.md');
+    assert.equal(fs.existsSync(declared), false, 'the declared new file is absent on disk');
+    assert.equal(autoDecision(root, spec).targetFileCount, 1, 'the declared new file is counted entirely');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC4: spec 00175 stays turbo-eligible at default limits despite its validation paths', () => {
+  const spec = path.join(
+    path.resolve(__dirname, '..'),
+    '.sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md'
+  );
+  const content = fs.readFileSync(spec, 'utf8');
+  const decision = queue.resolveBatchTurboDecision({
+    config: { root: path.resolve(__dirname, '..') },
+    manifest: { policy: { turboBatch: 'auto', turboBatchPresent: true } },
+    item: { spec: path.relative(path.resolve(__dirname, '..'), spec) }
+  });
+  assert.equal(decision.acCount, 6);
+  assert.ok(decision.targetFileCount <= 6, 'declared targets fit the default target-file guardrail');
+  assert.ok(decision.targetFileCount < 9, 'validation commands, scripts and the spec path are not counted');
+  assert.equal(decision.mode, 'turbo', 'the one-script-plus-one-test-shaped item stays on the turbo path');
+  assert.equal(content.includes('`node scripts/build-site.cjs`'), true, 'the producer still names regeneration in validation');
+});
+
+// ---------------------------------------------------------------------------
+// 00176 AC5 (Task 3): the turbo auto count excludes validation-command
+// arguments, regeneration script paths, and the specification file itself
+// unless a declaration names them. These paths are created on disk and named
+// inside acceptance criteria, so a whole-spec backtick scan would count them;
+// the declared count must be exactly zero (or exactly the declared subset).
+// TDD-red for the task-3-impl-owned extraction behavior.
+// ---------------------------------------------------------------------------
+
+const AC5_COMMAND_PATHS = [
+  'tests/sdw_site.test.cjs',
+  'scripts/build-site.cjs',
+  '.sdw/specs/ac5-command-paths.md'
+];
+
+function writeAcCommandSpec(root, options = {}) {
+  const slug = options.slug || 'ac5-command-paths';
+  const spec = writeDeclaredTargetSpec(root, {
+    slug,
+    acs: [
+      '- AC1: The system shall validate with `node --test tests/sdw_site.test.cjs` and keep behaviour.',
+      '- AC2: The system shall regenerate with `node scripts/build-site.cjs`.',
+      `- AC3: The system shall preserve the source at \`.sdw/specs/${slug}.md\`.`
+    ],
+    orderedSteps: [],
+    exactLine: options.exactLine === undefined ? '' : options.exactLine,
+    newFile: ''
+  });
+  return spec;
+}
+
+test('00176 AC5: command arguments, regeneration scripts and the spec path named in ACs count as exactly zero', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeAcCommandSpec(root);
+    const content = fs.readFileSync(spec, 'utf8');
+    for (const file of AC5_COMMAND_PATHS) {
+      assert.equal(fs.existsSync(path.join(root, file)), true, `${file} exists, so exclusion is not a missing file`);
+      assert.equal(content.includes(file), true, `fixture names ${file}`);
+    }
+    const decision = autoDecision(root, spec);
+    assert.equal(decision.targetFileCount, 0, 'none of the command, script, or spec paths is a declared target');
+    assert.equal(decision.mode, 'turbo', 'the empty declared count stays turbo-eligible');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC5: command/script paths count only when declared, and the spec path stays excluded unless declared', () => {
+  const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
+  const cases = [
+    {
+      slug: 'ac5-declared-scripts',
+      exactLine: 'Exact files and symbols: `scripts/build-site.cjs`, `tests/sdw_site.test.cjs`.',
+      expected: ['scripts/build-site.cjs', 'tests/sdw_site.test.cjs']
+    },
+    {
+      slug: 'ac5-declared-spec',
+      exactLine: 'Exact files and symbols: `.sdw/specs/ac5-declared-spec.md`.',
+      expected: ['.sdw/specs/ac5-declared-spec.md']
+    }
+  ];
+  for (const scenario of cases) {
+    const root = setupRoot();
+    try {
+      const spec = writeAcCommandSpec(root, { slug: scenario.slug, exactLine: scenario.exactLine });
+      const resolved = dagPlanner.resolveDeclaredTargetFiles(fs.readFileSync(spec, 'utf8'), {
+        targetRoot: root,
+        slug: scenario.slug
+      });
+      assert.deepEqual(
+        [...resolved].sort(),
+        [...scenario.expected].sort(),
+        'only the declared subset counts; command and spec paths are otherwise excluded'
+      );
+      const decision = autoDecision(root, spec);
+      assert.equal(decision.targetFileCount, scenario.expected.length, 'the batch count matches the declared subset exactly');
+      assert.equal(decision.mode, 'turbo', 'the declared subset stays under the default 6-file guardrail');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00176 AC7: a multi-subsystem specification whose declared targets exceed
+// turboGuardrailMaxTargetFiles keeps the item on the full path under turbo auto.
+// AC8: the spec-00175 shape (one script plus one test, six ACs, validation
+// commands naming site tests and scripts) stays turbo-eligible at default
+// limits. These fixtures declare targets through exact-file lines so the count
+// is driven by declarations, not by whole-spec backtick scans.
+// ---------------------------------------------------------------------------
+
+function writeMultiSubsystemSpec(root, declaredCount, options = {}) {
+  const slug = options.slug || '00001-multi-subsystem';
+  const specsDir = path.join(root, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  const files = Array.from({ length: declaredCount }, (_, i) => `src/subsystem-${i + 1}.cjs`);
+  for (const file of files) {
+    const absolute = path.join(root, file);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, `// fixture ${file}\n`, 'utf8');
+  }
+  const acs = Array.from(
+    { length: options.acCount || 4 },
+    (_, i) => `- AC${i + 1}: The system shall handle subsystem case ${i + 1}.`
+  );
+  const exactLine = 'Exact files and symbols: ' + files.map((file) => `\`${file}\``).join(', ') + '.';
+  const spec = path.join(specsDir, `${slug}.md`);
+  fs.writeFileSync(spec, [
+    '---',
+    `slug: ${slug}`,
+    '---',
+    `# ${slug}`,
+    '',
+    'Fixture specification for a multi-subsystem change.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Acceptance Criteria',
+    ...acs,
+    '',
+    exactLine,
+    ''
+  ].join('\n'), 'utf8');
+  return spec;
+}
+
+test('00176 AC7: an over-limit multi-subsystem spec stays full under turbo auto', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeMultiSubsystemSpec(root, 7);
+    const decision = autoDecision(root, spec);
+    assert.equal(decision.acCount, 4);
+    assert.equal(decision.acLimit, 15, 'default AC guardrail limit');
+    assert.equal(decision.targetFileCount, 7, 'all seven declared subsystem files count');
+    assert.equal(decision.targetFileLimit, 6, 'default target-file guardrail limit');
+    assert.equal(decision.mode, 'full', 'an over-limit auto item keeps the full path');
+    assert.equal(decision.basis, 'config-auto');
+    assert.equal(decision.forced, false, 'the full decision is not a forced path');
+    assert.equal(decision.auto, true);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC7: the exact 6-file boundary stays turbo while 7 goes full', () => {
+  const root = setupRoot();
+  try {
+    const atLimit = writeMultiSubsystemSpec(root, 6, { slug: '00001-at-limit' });
+    const overLimit = writeMultiSubsystemSpec(root, 7, { slug: '00002-over-limit' });
+    const at = autoDecision(root, atLimit);
+    const over = autoDecision(root, overLimit);
+    assert.equal(at.targetFileCount, 6);
+    assert.equal(at.mode, 'turbo', 'exactly six declared files fit the default guardrail');
+    assert.equal(over.targetFileCount, 7);
+    assert.equal(over.mode, 'full', 'seven declared files exceed it');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC7: a raised target limit admits the over-limit spec under auto while forced paths still turbo', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeMultiSubsystemSpec(root, 7);
+    const raised = queue.resolveBatchTurboDecision({
+      config: { root },
+      manifest: { policy: { turboBatch: 'auto', turboBatchPresent: true, targetFileLimit: 9, acLimit: 15 } },
+      item: { spec: path.relative(root, spec) }
+    });
+    assert.equal(raised.targetFileCount, 7);
+    assert.equal(raised.targetFileLimit, 9);
+    assert.equal(raised.mode, 'turbo', 'a raised declared target limit admits the same spec under auto');
+    const forced = queue.resolveBatchTurboDecision({
+      config: { root },
+      manifest: { policy: { turboBatch: 'on', turboBatchPresent: true } },
+      item: { spec: path.relative(root, spec) }
+    });
+    assert.equal(forced.mode, 'turbo', 'a forced path bypasses the guardrail');
+    assert.equal(forced.forced, true);
+    assert.equal(forced.basis, 'config-on');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation commands stays turbo', () => {
+  const root = setupRoot();
+  try {
+    const spec = writeDeclaredTargetSpec(root, {
+      slug: '00175-one-script-one-test',
+      orderedSteps: [],
+      exactLine: 'Exact files and symbols: `skills/widget/scripts/widget.cjs`, `tests/widget.test.cjs`.',
+      newFile: ''
+    });
+    const content = fs.readFileSync(spec, 'utf8');
+    assert.equal(queue.countSpecAcceptanceCriteria(content), 6, 'the pinned shape has six criteria');
+    for (const named of [
+      'tests/sdw_site.test.cjs',
+      'tests/sdw_site_interactions.test.cjs',
+      'scripts/build-site.cjs'
+    ]) {
+      assert.equal(content.includes(named), true, `validation commands name ${named}`);
+    }
+    const decision = autoDecision(root, spec);
+    assert.equal(decision.acCount, 6);
+    assert.equal(decision.targetFileCount, 2, 'only the one script and one test are declared targets');
+    assert.equal(decision.mode, 'turbo', 'the spec-00175 shape stays under the default guardrail');
+    assert.equal(decision.basis, 'config-auto');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+}

@@ -25,17 +25,17 @@ const RETIRE_GROUPS = [
   { prefix: 'sdw_00161_', equivalent: 'tests/sdw_dag_workflows.test.cjs, tests/sdw_run_dispatch.test.cjs, and tests/sdw_worktrees_all_modes.test.cjs' },
   { prefix: 'sdw_00162_', equivalent: 'tests/sdw_dag_workflows.test.cjs and tests/sdw_run.test.cjs' },
   { prefix: 'sdw_00166_', equivalent: 'tests/sdw_project_constitution_core.test.cjs and tests/sdw_project_constitution_workflows.test.cjs' },
-  { prefix: 'sdw_00168_', equivalent: 'tests/sdw_batch.test.cjs and tests/sdw_batch_resume_reconcile.test.cjs' },
-  { prefix: 'sdw_00169_', equivalent: 'tests/sdw_dag_target_files.test.cjs and tests/sdw_dag_exact_files_coverage.test.cjs' },
+  { prefix: 'sdw_00168_', equivalent: 'tests/sdw_batch.test.cjs (batch resume sections consolidated under spec 00448)' },
+  { prefix: 'sdw_00169_', equivalent: 'tests/sdw_dag_workflows.test.cjs (dag target-file sections consolidated under spec 00448)' },
   { prefix: 'sdw_00177_', equivalent: 'tests/sdw_fresh_context_judge.test.cjs and tests/sdw_run_scoring.test.cjs' },
   { prefix: 'sdw_00195_', equivalent: 'tests/sdw_spec.test.cjs' },
   { prefix: 'sdw_00197_', equivalent: 'tests/sdw_ship_pr.test.cjs' },
   { prefix: 'sdw_00203_', equivalent: 'the durable area suites retained under keep decisions in this classification' },
   { prefix: 'sdw_00216_', equivalent: 'tests/sdw_run.test.cjs' },
   { prefix: 'sdw_00224_', equivalent: 'tests/sdw_packaging.test.cjs and tests/sdw_ship_pr.test.cjs' },
-  { prefix: 'sdw_00377_', equivalent: 'tests/sdw_fault_injection_step4.test.cjs' },
+  { prefix: 'sdw_00377_', equivalent: 'tests/sdw_fault_injection.test.cjs (Step 4 fault-injection section consolidated under spec 00448)' },
   { prefix: 'sdw_00420_', equivalent: 'tests/sdw_run_evidence_schema.test.cjs' },
-  { prefix: 'sdw_315_', equivalent: 'tests/sdw_dag_target_files.test.cjs' },
+  { prefix: 'sdw_315_', equivalent: 'tests/sdw_dag_workflows.test.cjs (dag target-file sections consolidated under spec 00448)' },
 ];
 
 // Explicit-spec-reference files that are per-spec fix rounds, not durable
@@ -778,7 +778,9 @@ function runCli(argv) {
 }
 
 if (require.main === module) {
-  process.exit(runCli(process.argv.slice(2)));
+  // exitCode (not process.exit) so large audit reports flush fully to pipes;
+  // process.exit truncates async pipe writes.
+  process.exitCode = runCli(process.argv.slice(2));
 }
 
 module.exports = {

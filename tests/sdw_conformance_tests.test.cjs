@@ -585,10 +585,40 @@ test('00449 AC3/NS4: repository corpus audit stays within the Node runner ceilin
     report.summary.testCallCount <= 3235,
     `corpus audit must not exceed the Node runner count of 3235, got ${report.summary.testCallCount}`
   );
+  // Spec 00448 AC4/NS4: the live repository corpus itself must meet both
+  // ceilings and carry no retire-classified file; a corpus over a ceiling
+  // must fail here even though fixture-scoped audits above still pass.
+  assert.ok(
+    report.summary.fileCount <= report.ceilings.files,
+    `live corpus files ${report.summary.fileCount} must not exceed ceiling ${report.ceilings.files}`
+  );
+  assert.ok(
+    report.summary.testCallCount <= report.ceilings.testCalls,
+    `live corpus test calls ${report.summary.testCallCount} must not exceed ceiling ${report.ceilings.testCalls}`
+  );
+  assert.deepStrictEqual(report.summary.exceedsCeiling, { files: false, testCalls: false });
+  assert.strictEqual(report.summary.decisionCounts.retire, 0, 'no retire-classified file may remain under tests/');
   const phantom = report.files.flatMap((f) => f.tests
     .filter((t) => /^test#\d+$/.test(t.name))
     .map((t) => `${f.file} ${t.name}`));
   assert.deepStrictEqual(phantom, [], 'corpus audit must contain no phantom test#N cases');
+});
+
+test('00448 AC1/AC4/NS1/NS2: audit --check exits 0 on the live repository corpus within both ceilings', () => {
+  // The live audit report exceeds spawnSync's default stdout buffer, so
+  // this spawn raises maxBuffer instead of using the fixture-sized runCli.
+  const res = spawnSync(process.execPath, [MODULE_PATH, 'audit', '--check'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    env: cleanEnv(),
+    maxBuffer: 32 * 1024 * 1024
+  });
+  assertCliExists(res);
+  assert.strictEqual(res.status, 0, `audit --check must exit 0 on the live corpus, got ${res.status}: ${String(res.stderr).split('\n')[0]}`);
+  const report = JSON.parse(res.stdout);
+  assert.deepStrictEqual(report.summary.exceedsCeiling, { files: false, testCalls: false });
+  assert.deepStrictEqual(report.summary.unexplainedCandidates, []);
+  assert.strictEqual(report.summary.decisionCounts.retire, 0, 'no retire-classified file may remain under tests/');
 });
 
 test('00434 AC1/AC8: audit covers every file and test case deterministically with classified decisions', () => {
