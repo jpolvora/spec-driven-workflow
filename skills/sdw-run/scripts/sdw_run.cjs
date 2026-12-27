@@ -3281,6 +3281,9 @@ function cmdRun(options) {
 
   // Step 4: Implementation execution (Spec 028 subagent dispatch / Spec 015 command mode)
   if (startStep <= 4 && state.steps[4].status !== 'completed') {
+    // 00445 AC1: persist Step 4 in_progress with startedAt before the
+    // first dispatch; updateStepState preserves an existing earliest start.
+    state = stateManager.updateStepState(targetRoot, state.runId, 4, 'in_progress');
     state.steps[4].tasks = state.steps[4].tasks || {};
     state.steps[4].gates = state.steps[4].gates || {};
 
@@ -6386,6 +6389,9 @@ function dispatchNextTask(context) {
     availableModels: (options && options.availableModels) || config.availableModels
   };
   const dispatchedAt = new Date().toISOString();
+  // 00445 AC1: direct dispatchNextTask callers (task next) also stamp the
+  // Step 4 start before the task is recorded as dispatched.
+  if (!step4.startedAt) step4.startedAt = dispatchedAt;
   const dispatchBaseline = rejoinCandidate && dispatch.baseline
     ? dispatch.baseline
     : implementationRunner.captureDispatchBaseline(targetRoot);

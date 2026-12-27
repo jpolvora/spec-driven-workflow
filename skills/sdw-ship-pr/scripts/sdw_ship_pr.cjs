@@ -686,6 +686,57 @@ function datasheetStepSkipReason(step) {
   return null;
 }
 
+// 00445 AC3: derive a missing step start from persisted run-state
+// evidence in priority order: Step 4 task dispatchedAt (then gate
+// durationMs anchored at completion, then task completedAt), the
+// preceding step's completedAt, then the latest state-file or artifact
+// timestamp at or before this step's completion. Returns null when no
+// usable evidence exists, so the row renders `-`/`n/a` (AC4).
+function datasheetDerivedStepStartMs({ runState, stepNumber, step, completedMs, createdMs, updatedMs, stateFileMtimeMs, projectRoot }) {
+  const atOrBeforeCompletion = (ms) => ms !== null && (completedMs === null || ms <= completedMs);
+  if (stepNumber === 4 && step && typeof step === 'object') {
+    const taskValues = step.tasks && typeof step.tasks === 'object' && !Array.isArray(step.tasks)
+      ? Object.values(step.tasks).filter((task) => task && typeof task === 'object')
+      : [];
+    const dispatched = taskValues
+      .map((task) => datasheetTime(task.dispatchedAt))
+      .filter(atOrBeforeCompletion);
+    if (dispatched.length > 0) return Math.min(...dispatched);
+    if (completedMs !== null) {
+      const gateDurations = step.gates && typeof step.gates === 'object' && !Array.isArray(step.gates)
+        ? Object.values(step.gates)
+          .map((gate) => (gate && typeof gate.durationMs === 'number' && Number.isFinite(gate.durationMs) && gate.durationMs >= 0 ? gate.durationMs : null))
+          .filter((ms) => ms !== null)
+        : [];
+      if (gateDurations.length > 0) {
+        const gateDerivedStart = completedMs - Math.max(...gateDurations);
+        if (Number.isFinite(gateDerivedStart) && gateDerivedStart >= 0) return gateDerivedStart;
+      }
+      const taskCompleted = taskValues
+        .map((task) => datasheetTime(task.completedAt))
+        .filter(atOrBeforeCompletion);
+      if (taskCompleted.length > 0) return Math.min(...taskCompleted);
+    }
+  }
+  if (stepNumber > 1) {
+    const preceding = datasheetStep(runState, stepNumber - 1);
+    const precedingMs = datasheetTime(preceding && (preceding.completedAt || preceding.timestamp));
+    if (atOrBeforeCompletion(precedingMs)) return precedingMs;
+  }
+  if (completedMs === null) return createdMs;
+  const candidates = [createdMs, updatedMs, stateFileMtimeMs]
+    .filter((ms) => ms !== null && ms <= completedMs);
+  if (projectRoot && step && typeof step.artifact === 'string' && step.artifact.trim()) {
+    try {
+      const stat = fs.statSync(path.resolve(projectRoot, step.artifact));
+      for (const ms of [stat.mtimeMs, stat.birthtimeMs]) {
+        if (Number.isFinite(ms) && ms > 0 && ms <= completedMs) candidates.push(ms);
+      }
+    } catch (e) {}
+  }
+  return candidates.length > 0 ? Math.max(...candidates) : null;
+}
+
 function findDatasheetBatchOrigin(projectRoot, config, runId) {
   if (!projectRoot || !runId) return null;
   try {
@@ -741,10 +792,14 @@ function resolveDatasheetRole(config, role) {
 function buildRunDatasheetLines({ projectRoot, specSlug, runId, config, turbo, state: injectedState } = {}) {
   const cfg = config && typeof config === 'object' ? config : {};
   let runState = injectedState && typeof injectedState === 'object' ? injectedState : null;
+  let loadedStateFile = null;
   if (!runState && runId && projectRoot) {
     try {
       const stateFile = locateStateFile(projectRoot, runId, specSlug, cfg);
-      if (stateFile) runState = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+      if (stateFile) {
+        loadedStateFile = stateFile;
+        runState = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+      }
     } catch (e) { runState = null; }
   }
   const effectiveRunId = datasheetToken(runId) || datasheetToken(runState && runState.runId);
@@ -759,6 +814,17 @@ function buildRunDatasheetLines({ projectRoot, specSlug, runId, config, turbo, s
 
   const createdMs = datasheetTime(runState && runState.createdAt);
   const updatedMs = datasheetTime(runState && runState.updatedAt);
+  // 00445 AC3 tier 3: state-file mtime is fallback evidence only; it is
+  // used when an injected state has no loaded file but the file exists.
+  let stateFileMtimeMs = null;
+  try {
+    const stateFileForMtime = loadedStateFile
+      || (projectRoot && (runId || effectiveRunId) ? locateStateFile(projectRoot, runId || effectiveRunId, effectiveSpecSlug, cfg) : null);
+    if (stateFileForMtime) {
+      const mtimeMs = fs.statSync(stateFileForMtime).mtimeMs;
+      if (Number.isFinite(mtimeMs)) stateFileMtimeMs = mtimeMs;
+    }
+  } catch (e) { stateFileMtimeMs = null; }
   // Spec 00436 AC1: total duration ends at the latest known timestamp
   // (`updatedAt`, step end timestamps, or step starts), so it is never
   // shorter than the longest reported step span, and stays `n/a` when no
@@ -849,11 +915,20 @@ function buildRunDatasheetLines({ projectRoot, specSlug, runId, config, turbo, s
     const step = datasheetStep(runState, n);
     const name = datasheetToken(step && step.name) || DATASHEET_STEP_NAMES[n];
     const status = datasheetText(step && step.status, 40) || 'n/a';
-    const startedMs = datasheetTime(step && step.startedAt);
+    let startedMs = datasheetTime(step && step.startedAt);
     const completedMs = datasheetTime(step && (step.completedAt || step.timestamp));
+    let derivedStartMs = null;
+    if (startedMs === null && (status === 'completed' || status === 'skipped')) {
+      derivedStartMs = datasheetDerivedStepStartMs({
+        runState, stepNumber: n, step, completedMs, createdMs, updatedMs, stateFileMtimeMs, projectRoot
+      });
+      if (derivedStartMs !== null) startedMs = derivedStartMs;
+    }
     const duration = (startedMs !== null && completedMs !== null && completedMs >= startedMs)
       ? formatDatasheetDuration(completedMs - startedMs) : 'n/a';
-    const started = startedMs !== null ? datasheetText(step.startedAt, 40) : '-';
+    const started = startedMs !== null
+      ? (derivedStartMs !== null ? new Date(derivedStartMs).toISOString() : datasheetText(step.startedAt, 40))
+      : '-';
     const completed = completedMs !== null ? datasheetText(step.completedAt || step.timestamp, 40) : '-';
     const skipReason = datasheetStepSkipReason(step) || '-';
     lines.push(`| ${n} | \`${cell(name)}\` | \`${cell(status)}\` | ${cell(duration)} | ${cell(started)} | ${cell(completed)} | ${cell(skipReason)} |`);

@@ -708,4 +708,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00434 | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests |
 | 00436 | Keep Run datasheet Step 8 status and total duration accurate across retries and PR reuse |
 | 00437 | Normalize Run datasheet duration rounding to avoid 1m 60s |
+| 00445 | Fix Run datasheet dispatch and step durations from persisted state timestamps |
 <!-- /sdw-constitution:managed -->
