@@ -715,4 +715,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00468 | Add multi-agent dispatch watchdog, stale-process detection, and recovery policy to sdw-runner |
 | 00470 | Bring full npm test under 00448 runtime ceiling and sync documented timing |
 | 00473 | Reject scalar JSON artifacts in sdw_runner completed_unterminated harvest |
+| 00474 | Propagate evidence artifact paths through sdw_run multi-agent dispatch callers |
 <!-- /sdw-constitution:managed -->
