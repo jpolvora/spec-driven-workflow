@@ -7,10 +7,9 @@ sourceIssue: 415
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/415
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Remove stale orch role examples from sdw-config reference docs
 
 **Goal:** Remove the remaining `"orch"` role entries from JSON examples and tables in `skills/sdw-config/references/config_spec.md` and `skills/sdw-config/references/llm_config_migration.md` so consumer copy-paste configs pass `sdw-config check` after spec `00410` removed `orch`.
