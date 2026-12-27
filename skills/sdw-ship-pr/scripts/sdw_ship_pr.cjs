@@ -753,17 +753,30 @@ function buildRunDatasheetLines({ projectRoot, specSlug, runId, config, turbo, s
 
   const createdMs = datasheetTime(runState && runState.createdAt);
   const updatedMs = datasheetTime(runState && runState.updatedAt);
-  let totalMs = (createdMs !== null && updatedMs !== null && updatedMs >= createdMs) ? updatedMs - createdMs : null;
-  if (totalMs === null && runState) {
-    const stamps = [];
+  // Spec 00436 AC1: total duration ends at the latest known timestamp
+  // (`updatedAt`, step end timestamps, or step starts), so it is never
+  // shorter than the longest reported step span, and stays `n/a` when no
+  // usable timestamps exist.
+  const endCandidates = [];
+  if (updatedMs !== null) endCandidates.push(updatedMs);
+  const stamps = [];
+  if (runState) {
     for (let n = 1; n <= 8; n++) {
       const step = datasheetStep(runState, n);
-      for (const value of [step && step.startedAt, step && step.completedAt]) {
-        const parsed = datasheetTime(value);
-        if (parsed !== null) stamps.push(parsed);
+      const startedMs = datasheetTime(step && step.startedAt);
+      const completedMs = datasheetTime(step && (step.completedAt || step.timestamp));
+      for (const parsed of [startedMs, completedMs]) {
+        if (parsed !== null) { stamps.push(parsed); endCandidates.push(parsed); }
       }
     }
-    if (stamps.length >= 2) totalMs = Math.max(...stamps) - Math.min(...stamps);
+  }
+  let totalMs = null;
+  if (createdMs !== null && endCandidates.length > 0) {
+    const endMs = Math.max(...endCandidates);
+    if (endMs >= createdMs) totalMs = endMs - createdMs;
+  }
+  if (totalMs === null && stamps.length >= 2) {
+    totalMs = Math.max(...stamps) - Math.min(...stamps);
   }
 
   const step3 = datasheetStep(runState, 3);
@@ -2542,6 +2555,10 @@ async function runShipPr(options = {}, customExecutor = null) {
             }
           };
 
+          // Spec 00436 AC2: persisting the final Step 8 state advances
+          // `updatedAt` to the persisted completion time, so downstream
+          // readers never observe the stale failed-attempt timestamp.
+          stateData.updatedAt = nowIso;
           stateData.pullRequest = report.pullRequest;
           stateData.shipStatus = report.shipStatus;
           // Mirror steps[8].output.merge at top level (same `|| null` shape):
@@ -2602,6 +2619,72 @@ async function runShipPr(options = {}, customExecutor = null) {
           warn(`[sdw-ship-pr] Warning: Could not update state file: ${saveErr.message}`);
         }
       }
+    }
+  };
+
+  // Spec 00436 AC3: the body assembled at ship start can carry a superseded
+  // failed Step 8 datasheet (buildPrBody renders before persistShipState
+  // writes the final completion). After final persistence, replace the
+  // datasheet section in the existing PR body with the final-state one, so
+  // a retry renders completed Step 8 exactly once. Fail-open: a refresh
+  // failure warns and never changes the delivery result.
+  // Spec 00436 AC3: track the last body this run published (creation body,
+  // or the reuse update when it replaced rather than appended), so the
+  // refresh below can fall back to it when a body read-back returns a
+  // stale pre-ship body without the generated sections.
+  let lastPublishedBody = null;
+  let lastPublishedComplete = false;
+  const refreshRunDatasheetAfterPersist = async () => {
+    try {
+      if (!options.runId || dryRun || options.body) return;
+      if (scmProviderName === 'none' || !scmContract) return;
+      const prNumber = report.pullRequest && report.pullRequest.number;
+      if (prNumber === null || prNumber === undefined || String(prNumber).trim() === '') return;
+      const stateFilePath = locateStateFile(projectRoot, options.runId, specSlug, config);
+      if (!stateFilePath || !fs.existsSync(stateFilePath)) return;
+      const finalState = JSON.parse(fs.readFileSync(stateFilePath, 'utf8'));
+      const turboFlag = readRunTurboFlag(projectRoot, options.runId, specSlug, config);
+      const datasheetLines = buildRunDatasheetLines({
+        projectRoot, specSlug, runId: options.runId, config, turbo: turboFlag, state: finalState
+      });
+      if (datasheetLines.length === 0) return;
+      const provider = scmContract.createScmProvider(scmProviderName, { executor });
+      if (!provider || typeof provider.updatePullRequest !== 'function') return;
+      const datasheetText = datasheetLines.join('\n').trim();
+      const existingBody = readPullRequestBody(scmProviderName, prNumber, executor);
+      // A read-back without the generated sections is stale (this run's
+      // reuse update already merged the foreign content into the body it
+      // published); refresh from that published body instead of losing
+      // the generated sections.
+      let baseBody = existingBody;
+      if (lastPublishedComplete && lastPublishedBody && lastPublishedBody.includes('## Commits')
+        && (existingBody === null || !existingBody.includes('## Commits'))) {
+        baseBody = lastPublishedBody;
+      }
+      let refreshedBody;
+      if (baseBody !== null) {
+        const cleaned = stripClosingKeywordLines(stripRunDatasheetSections(baseBody));
+        const commitsHeading = cleaned.match(/\n## Commits\b/);
+        if (commitsHeading && typeof commitsHeading.index === 'number') {
+          refreshedBody = `${cleaned.slice(0, commitsHeading.index).trimEnd()}\n\n${datasheetText}\n\n${cleaned.slice(commitsHeading.index + 1)}`;
+        } else {
+          refreshedBody = cleaned ? `${cleaned}\n\n${datasheetText}` : datasheetText;
+        }
+        const closingKeyword = issueLink.present ? issueLink.keyword : null;
+        refreshedBody = appendClosingKeyword(refreshedBody, closingKeyword);
+      } else {
+        refreshedBody = buildPrBody({
+          projectRoot, specSlug, specTitle, head, base,
+          commits: branchCommits, files: branchFiles, config, issueLink,
+          runId: options.runId, turbo: turboFlag, runState: finalState
+        });
+      }
+      refreshedBody = redactSensitiveText(refreshedBody);
+      if (baseBody !== null && refreshedBody === baseBody) return;
+      await provider.updatePullRequest({ prNumber, body: refreshedBody, appendBody: false, dryRun });
+      log(`[sdw-ship-pr] Refreshed run datasheet on PR #${prNumber} with final Step 8 state.`);
+    } catch (refreshErr) {
+      warn(`[sdw-ship-pr] Warning: Could not refresh run datasheet on pull request: ${refreshErr.message}`);
     }
   };
 
@@ -3323,6 +3406,8 @@ async function runShipPr(options = {}, customExecutor = null) {
       };
 
       log(`[sdw-ship-pr] Pull request ${prResult.reused ? 'reused' : 'created'}: ${prResult.url || '(dry-run simulated)'}`);
+      lastPublishedBody = body;
+      lastPublishedComplete = !prResult.reused;
 
       // When an active PR is reused, rebuild the body from the current head so
       // later pushes are reflected instead of leaving the creation-time prose
@@ -3382,6 +3467,8 @@ async function runShipPr(options = {}, customExecutor = null) {
               appendBody,
               dryRun
             });
+            lastPublishedBody = newBodyContent;
+            lastPublishedComplete = !appendBody;
             log(`[sdw-ship-pr] Successfully updated PR description for PR #${prResult.number}.`);
           } catch (editErr) {
             warn(`[sdw-ship-pr] Warning: Could not update description for active PR #${prResult.number}: ${editErr.message}`);
@@ -4456,6 +4543,9 @@ async function runShipPr(options = {}, customExecutor = null) {
 
     // Step 5: State Persistence (never in dry-run: AC13 forbids writing run state).
     persistShipState();
+    // Spec 00436 AC3: refresh the PR datasheet from the final persisted
+    // state so a reused PR never keeps a superseded failed Step 8 row.
+    await refreshRunDatasheetAfterPersist();
 
     return report;
   } catch (err) {

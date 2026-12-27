@@ -159,7 +159,7 @@ When `sdw-ship-pr` generates a pull-request body for a run (a `--run-id` is supp
 Fields, in render order:
 
 - **Spec file / spec slug:** the specification file name (basename of the run state's spec path, otherwise `<slug>.md`) and slug.
-- **Run id** and **total duration** (run-state `createdAt` to `updatedAt`, falling back to the step timestamp span, otherwise `n/a`).
+- **Run id** and **total duration** (run-state `createdAt` to the latest of `updatedAt` and recorded step timestamps, so total duration is at least as long as the longest reported step span, otherwise `n/a`).
 - **Mode:** `full` or `turbo`, with `forced`/`auto`/`fallback` and step-3 guardrail details when recorded.
 - **Origin:** `batch-<id> item <n>/<total>` when a `batch-*.json` manifest in the configured `stateDir` has a queue item whose `runId` matches (1-based position); `second-pass` for refine-mode runs; `sandbox` when the run state records a sandbox; otherwise `standalone sdw-run`. Multiple recorded origins render together.
 - **Execution:** `sequential` or `parallel/worktree` (with a worktree count, never worktree paths), plus the worktree skip reason when recorded.
@@ -170,7 +170,7 @@ Fields, in render order:
 
 Allowlist (privacy): `activeProfile`, `enableTestingFeatures`, `enableMultiAgent`, `scoreMin`, `automation.autoShip`, `automation.autoMerge`, `pushDelivery`, `securityChecksEnabled`, `useWorktrees`, `enableParallelDAG`, `parallelDagMinAcs`, `turboBatch`, `turboGuardrailMaxAcs`, `turboGuardrailMaxTargetFiles`, `strictMode`, `autoResolveGaps`, `prePrDiscovery`, `runAllTests`, `requiredBuild`, `implementation.mode`, `verification.testScope`, `dag.maxUnits`, `dag.maxAcsPerUnit`, `dag.maxFilesPerUnit`, `scmProvider`, `scmCodeReviewEnabled`, `constitution.enabled`, `changelogEnabled`, `harness.adapter`, plus the resolved per-role agent/model/effort. Secrets, credentials, API endpoints, custom command text (`judgeCommand`, `codeReview.command`, `implementation.command`, `prePrCommand`, `prePrInstructions`, `reviewFixCommand`), emails, and absolute home paths are never read for the datasheet, unsafe scalar values render as `n/a`, and `redactSensitiveText` runs over the complete assembled body as defense in depth.
 
-Idempotency: repeated generation is deterministic, and the PR reuse/update path strips any pre-existing `## Run datasheet` section from preserved foreign content before combining it with the freshly generated body, so a reused or updated pull-request body carries exactly one datasheet without losing existing content.
+Idempotency: repeated generation is deterministic, and the PR reuse/update path strips any pre-existing `## Run datasheet` section from preserved foreign content before combining it with the freshly generated body, so a reused or updated pull-request body carries exactly one datasheet without losing existing content. After final state persistence (`persistShipState` records the completed Step 8 and refreshes `updatedAt`), shipping refreshes the pull-request body's datasheet from the final persisted state, replacing a superseded failed Step 8 row rather than appending a second section; the refresh is fail-open and never changes gates, verdicts, or the delivery result.
 
 ---
 
