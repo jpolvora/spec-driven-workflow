@@ -257,7 +257,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00434 | 00434-us-434-reduce-overall-test-suite-size-t | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests | completed | medium | github | 2026-12-27 | PASS | - |
 | 00436 | 00436-us-436-keep-run-datasheet-step-8-status | Keep Run datasheet Step 8 status and total duration accurate across retries and PR reuse | completed | medium | github | 2026-12-27 | PASS | - |
 | 00437 | 00437-us-437-normalize-run-datasheet-duration | Normalize Run datasheet duration rounding to avoid 1m 60s | completed | medium | github | 2026-12-27 | PASS | - |
-| 00439 | 00439-us-439-prevent-loop-validation-or-commi | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume | pending | medium | github | 2026-12-27 | PASS | - |
+| 00439 | 00439-us-439-prevent-loop-validation-or-commi | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume | completed | medium | github | 2026-12-27 | PASS | - |
 | 00440 | 00440-us-440-scope-sdw-batch-loop-import-comm | Scope sdw-batch --loop import commits to the imported spec and index only | pending | medium | github | 2026-12-27 | PASS | - |
 | 00445 | 00445-us-445-fix-run-datasheet-dispatch-and-s | Fix Run datasheet dispatch and step durations from persisted state timestamps | completed | medium | github | 2026-12-27 | PASS | - |
 | 00446 | 00446-us-446-retire-58-legacy-test-files-flag | Retire 58 legacy test files flagged by conformance_tests audit (follow-up to #434) | completed | medium | github | 2026-12-27 | PASS | - |
