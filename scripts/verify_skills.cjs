@@ -155,6 +155,11 @@ function verifySkills(options = {}) {
       errors.push({ skill: skillName, message: 'Tier 1 violation: SKILL.md exceeds 120 lines (' + lines.length + ' lines)' });
     }
 
+    const localDupPath = path.join(root, '.agents', 'skills', skillName, 'SKILL.md');
+    if (fs.existsSync(localDupPath)) {
+      errors.push({ skill: skillName, message: 'Duplicate local skill: remove .agents/skills/' + skillName + '/SKILL.md; skills/' + skillName + ' is the canonical source' });
+    }
+
     const refsDir = path.join(skillDir, 'references');
     if (!fs.existsSync(refsDir) || !fs.statSync(refsDir).isDirectory()) {
       errors.push({ skill: skillName, message: 'Tier 2 violation: missing references/ directory in ' + skillRel });

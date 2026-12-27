@@ -1,7 +1,7 @@
 # Area — sdw-spec
 <!-- sdw-constitution:managed area:sdw-spec -->
 <!-- sdw-constitution:agent-state area:sdw-spec -->
-<!-- synthesized-through: 181 -->
+<!-- synthesized-through: 239 -->
 ## Current state
 
 `sdw-spec` owns the specification lifecycle: authoring, validation, registry

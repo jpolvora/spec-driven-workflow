@@ -130,6 +130,22 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 120 lin
     } finally {
       fs.rmSync(tmpMissingRules, { recursive: true, force: true });
     }
+
+    const tmpDup = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-ns1-dup-'));
+    try {
+      const skillDir = copyWatchFixture(tmpDup);
+      const dupDir = path.join(tmpDup, '.agents', 'skills', 'sdw-watch-verify');
+      fs.mkdirSync(dupDir, { recursive: true });
+      fs.copyFileSync(path.join(skillDir, 'SKILL.md'), path.join(dupDir, 'SKILL.md'));
+      const res = verifySkills({ root: tmpDup });
+      assert.equal(res.ok, false, 'leftover .agents/skills/sdw-watch-verify duplicate must fail verify_skills');
+      assert.ok(
+        res.errors.some(e => e.skill === 'sdw-watch-verify' && /Duplicate local skill/i.test(e.message)),
+        `expected Duplicate local skill error, got: ${JSON.stringify(res.errors)}`
+      );
+    } finally {
+      fs.rmSync(tmpDup, { recursive: true, force: true });
+    }
   });
 });
 
