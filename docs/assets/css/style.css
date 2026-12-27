@@ -783,9 +783,21 @@ main {
   margin-bottom: 10px;
 }
 
-.feature-card p {
+.feature-card p,
+.feature-card ul {
   color: var(--text-muted);
   font-size: 0.95rem;
+}
+
+.feature-card ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 8px;
+}
+
+.feature-card li strong {
+  color: var(--text-heading);
 }
 
 .power-features-list {

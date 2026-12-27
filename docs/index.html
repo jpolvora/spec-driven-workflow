@@ -189,7 +189,12 @@
       <article class="feature-card">
         <span class="feature-glyph" aria-hidden="true">FC</span>
         <h3>Fail-closed gates</h3>
-        <p>Build/test verification, a per-criterion conformance score, a secrets leak scan, and review-thread convergence must pass before delivery. During-run gates select the affected tests for the changed delta (workers run focused checks only, `--full-tests` forces the full suite). Step 4 records its test-gate result in a tree-hash gate record, so the Step 8 local gate in <code>sdw-run</code> and <code>sdw-ship-pr</code> skips the rerun only on a passing record for the identical tree and reruns fail-closed on any change, missing, corrupt, or non-passing record; CI still runs the full product suite as the independent final gate. Tests keep two suites: durable tests that would still be valid after rewriting the implementation without changing the external contract live in the top-level product validation suite, while change-scoped spec conformance tests live under <code>tests/conformance/{specSlug}/</code> during a run (Step 4 and ship gates only, never <code>npm test</code> or CI) and are promoted into the product suite or retired at delivery, so not every spec test enters the permanent suite. A missing or malformed verdict stops the pipeline instead of approving weak work. Labeled negative-scenario and invariant bullets must map to an acceptance criterion or be waived, and mapped risks need per-risk verdicts at scoring and review, so an unhandled edge case cannot pass on AC coverage alone.</p>
+        <ul>
+          <li><strong>Required before delivery:</strong> build/test verification, conformance score, secrets scan, and review-thread convergence.</li>
+          <li><strong>Affected-test gating:</strong> during-run gates test the changed delta (<code>--full-tests</code> forces the full suite); Step 4 saves a tree-hash record so Step 8 skips reruns only on an identical passing tree, while CI runs the full suite.</li>
+          <li><strong>Two test suites:</strong> durable tests live in <code>tests/</code>; change-scoped tests live in <code>tests/conformance/{specSlug}/</code> during a run and are promoted or retired at delivery.</li>
+          <li><strong>Strict verdicts &amp; risks:</strong> missing or malformed verdicts stop the pipeline, and mapped negative scenarios/invariants require per-risk verdicts at scoring and review.</li>
+        </ul>
       </article>
       <article class="feature-card">
         <span class="feature-glyph" aria-hidden="true">EV</span>
