@@ -724,4 +724,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00439 | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume |
 | 00471 | Persist sdw-verify plan, execution history, and report under a configurable verifyDir |
 | 00464 | Restore durable context-compaction guardrail tests and remove stale references |
+| 00461 | Fix 00216 feasibility study authoring validation failure |
 <!-- /sdw-constitution:managed -->
