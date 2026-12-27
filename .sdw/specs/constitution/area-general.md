@@ -1,7 +1,7 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 219 -->
+<!-- synthesized-through: 231 -->
 ## Current state
 
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
