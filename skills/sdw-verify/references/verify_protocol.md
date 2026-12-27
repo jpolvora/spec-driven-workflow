@@ -122,6 +122,12 @@ local specification authored through `sdw-spec`.
   configured SCM workflow after the explicit choice.
 - When the user chooses a local specification option, author it through
   `sdw-spec` only after the explicit choice.
+- Set the optional follow-up `priority` (`low`, `mid`, `high`, or `urgent`)
+  only when the user provides one: emit `**Priority:** <level>` in an SCM
+  issue body, or persist frontmatter `priority: <level>` on a local
+  specification authored through `sdw-spec` (for example
+  `sdw-spec new --priority <level>`). Omitting `priority` remains valid;
+  never invent a marker or frontmatter value when none is set.
 - If the user selects no findings or chooses to create nothing, create no SCM
   issue, no local specification, no commit, no push, and no pull request.
 - Never create SCM issues, local specifications, commits, pushes, or pull
