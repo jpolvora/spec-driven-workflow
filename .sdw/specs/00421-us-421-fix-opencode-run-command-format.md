@@ -7,10 +7,9 @@ sourceIssue: 421
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/421
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Fix opencode run command format in sdw_runner.cjs and harness_adapters.cjs (use -m model#variant instead of --variant)
 
 **Goal:** Update `skills/sdw-run/scripts/sdw_runner.cjs` and `skills/sdw-run/scripts/harness_adapters.cjs` so OpenCode invocations pass the effort variant inline via `-m provider/model#variant` (and `--auto` for non-interactive runner execution) instead of the invalid `--variant` flag.

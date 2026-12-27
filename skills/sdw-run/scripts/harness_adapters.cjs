@@ -404,9 +404,11 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
     }
 
     case 'opencode': {
+      const opencodeModel = modelFlagValue && effortFlagValue && effortFlagValue !== 'default' && !modelFlagValue.includes('#')
+        ? `${modelFlagValue}#${effortFlagValue}`
+        : modelFlagValue;
       const command = 'opencode run'
-        + (modelFlagValue ? ` -m ${modelFlagValue}` : '')
-        + (effortFlagValue ? ` --variant ${effortFlagValue}` : '')
+        + (opencodeModel ? ` -m ${opencodeModel}` : '')
         + ` "${escapedPromptText}"`;
       return {
         harness: 'opencode',

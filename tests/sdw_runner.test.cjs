@@ -71,10 +71,26 @@ test('AC1: dispatchEnvelope spawns fake opencode with cwd, model/effort, sanitiz
   assert.equal(result.ok, true, result.stderr);
   assert.equal(result.exitCode, 0);
   assert.match(result.stdout, /run --auto -m opencode-go\/fake-model#high/);
+  assert.doesNotMatch(result.stdout, /--variant/);
   assert.match(result.stdout, new RegExp(`cwd=${worktree.replace(/\//g, '\\/')}`));
   assert.match(result.stdout, /NODE_TEST_CONTEXT=absent/);
   assert.match(result.stdout, /SDW_SECRET_X=absent/);
   assert.match(result.stdout, /Read .*task\.prompt\.md and execute it exactly as written/);
+});
+
+test('00421 AC1/AC3: buildDispatchArgv for opencode passes --auto and -m model#effort, preserves existing variant, and omits #default', () => {
+  assert.deepEqual(
+    runner.buildDispatchArgv({ agent: 'opencode', role: 'implement', model: 'opencode-go/muse-ember-1.1', effort: 'max', promptText: 'P' }).argv,
+    ['run', '--auto', '-m', 'opencode-go/muse-ember-1.1#max', 'P']
+  );
+  assert.deepEqual(
+    runner.buildDispatchArgv({ agent: 'opencode', role: 'implement', model: 'opencode-go/muse-ember-1.1#high', effort: 'max', promptText: 'P' }).argv,
+    ['run', '--auto', '-m', 'opencode-go/muse-ember-1.1#high', 'P']
+  );
+  assert.deepEqual(
+    runner.buildDispatchArgv({ agent: 'opencode', role: 'implement', model: 'opencode-go/muse-ember-1.1', effort: 'default', promptText: 'P' }).argv,
+    ['run', '--auto', '-m', 'opencode-go/muse-ember-1.1', 'P']
+  );
 });
 
 test('AC1: dispatchEnvelope maps test role to fake agy with accept-edits mode', (t) => {
