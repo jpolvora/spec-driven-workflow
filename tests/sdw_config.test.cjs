@@ -325,6 +325,177 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     assert.match(skill, /Persist Verification History/, 'SKILL.md has the persist step');
     assert.match(protocol, /Persisting verification history/, 'protocol has the persistence section');
   });
+
+  // Spec 00500: consumer-local Quickstart install verification (AC1-AC3, NS1-NS2).
+  // Kept as subtests of this existing block to stay within the spec 00434 corpus ceiling.
+  const { spawnSync: spawnSync00500 } = require('node:child_process');
+  const { EXPECTED_SKILLS: EXPECTED_SKILLS_00500 } = require('../skills/sdw-doctor/scripts/sdw_doctor.cjs');
+  const repoRoot00500 = path.resolve(__dirname, '..');
+  const cleanEnv00500 = (homeDir) => {
+    const env = { ...process.env, HOME: homeDir };
+    delete env.NODE_TEST_CONTEXT;
+    delete env.SDW_SKILLS_ROOT;
+    return env;
+  };
+  const copyConsumerSkills00500 = (targetRoot, includeRepoAgentsSkills) => {
+    const dest = path.join(targetRoot, '.agents', 'skills');
+    fs.mkdirSync(dest, { recursive: true });
+    for (const entry of fs.readdirSync(path.join(repoRoot00500, 'skills'), { withFileTypes: true })) {
+      if (entry.isDirectory() && entry.name.startsWith('sdw-')) {
+        fs.cpSync(path.join(repoRoot00500, 'skills', entry.name), path.join(dest, entry.name), { recursive: true });
+      }
+    }
+    if (includeRepoAgentsSkills) {
+      const repoAgents = path.join(repoRoot00500, '.agents', 'skills');
+      if (fs.existsSync(repoAgents)) {
+        for (const entry of fs.readdirSync(repoAgents, { withFileTypes: true })) {
+          const src = path.join(repoAgents, entry.name);
+          if (entry.isDirectory() && fs.existsSync(path.join(src, 'SKILL.md'))) {
+            fs.cpSync(src, path.join(dest, entry.name), { recursive: true });
+          }
+        }
+      }
+    }
+    return dest;
+  };
+  const listDiscoverableSkills00500 = (dir) => {
+    if (!fs.existsSync(dir)) return [];
+    return fs.readdirSync(dir, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && fs.existsSync(path.join(dir, e.name, 'SKILL.md')))
+      .map((e) => e.name)
+      .sort();
+  };
+
+  await t.test('00500 AC1/NS1: cmdInit writes detected skillsRoot and creates index.specs.md without overwriting existing config', () => {
+    const consumerRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00500-ac1-'));
+    const canonicalRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00500-ac1-canon-'));
+    const emptyHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00500-home-'));
+    try {
+      const dest = copyConsumerSkills00500(consumerRoot, false);
+      const cfgScript = path.join(dest, 'sdw-config', 'scripts', 'sdw_config.cjs');
+      const env = cleanEnv00500(emptyHome);
+
+      const initRes = spawnSync00500(process.execPath, [cfgScript, 'init', '--json'], {
+        cwd: consumerRoot,
+        encoding: 'utf8',
+        env
+      });
+      assert.equal(initRes.status, 0, `consumer-local init exits 0; stderr=${initRes.stderr}`);
+      const initJson = JSON.parse(initRes.stdout);
+      assert.equal(initJson.skillsMode, 'local', 'init detects consumer-local mode');
+
+      const configPath = path.join(consumerRoot, '.sdw', 'config.json');
+      const indexPath = path.join(consumerRoot, '.sdw', 'specs', 'index.specs.md');
+      const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+      assert.equal(cfg.skillsRoot, '{projectRoot}/.agents/skills', 'NS1: consumer-local init must write {projectRoot}/.agents/skills, never {projectRoot}/skills');
+      assert.equal(fs.existsSync(indexPath), true, 'AC1: consumer-local init must create .sdw/specs/index.specs.md');
+      const indexText = fs.readFileSync(indexPath, 'utf8');
+      assert.match(indexText, /^# Specification Index/m, 'specs index has standard title header');
+      assert.match(indexText, /^## Specifications/m, 'specs index has Specifications section header');
+      assert.match(indexText, /\|\s*Prefix\s*\|\s*Slug\s*\|\s*Title\s*\|\s*Status\s*\|/, 'specs index has standard table header');
+
+      // NS1: re-running init without --force must preserve existing config.json and index.specs.md.
+      const customCfg = { ...cfg, scoreMin: 7, skillsRoot: '{projectRoot}/.agents/skills' };
+      fs.writeFileSync(configPath, JSON.stringify(customCfg, null, 2) + '\n', 'utf8');
+      const marker = '<!-- preserve-marker-00500 -->\n';
+      fs.writeFileSync(indexPath, indexText + marker, 'utf8');
+
+      const rerunRes = spawnSync00500(process.execPath, [cfgScript, 'init', '--json'], {
+        cwd: consumerRoot,
+        encoding: 'utf8',
+        env
+      });
+      assert.equal(rerunRes.status, 0, 'idempotent init re-run exits 0');
+      assert.equal(JSON.parse(fs.readFileSync(configPath, 'utf8')).scoreMin, 7, 'NS1: init without --force preserves existing config.json');
+      assert.ok(fs.readFileSync(indexPath, 'utf8').includes(marker), 'init without --force preserves existing index.specs.md');
+
+      // --force explicitly overwrites config.json with detected consumer-local skillsRoot.
+      const forceRes = spawnSync00500(process.execPath, [cfgScript, 'init', '--force', '--json'], {
+        cwd: consumerRoot,
+        encoding: 'utf8',
+        env
+      });
+      assert.equal(forceRes.status, 0, 'init --force exits 0');
+      const forcedCfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+      assert.equal(forcedCfg.scoreMin, 9, 'init --force resets scoreMin to default');
+      assert.equal(forcedCfg.skillsRoot, '{projectRoot}/.agents/skills', 'init --force writes detected consumer-local skillsRoot');
+
+      // Canonical upstream layout keeps {projectRoot}/skills and creates index.specs.md.
+      const canonSkill = path.join(canonicalRoot, 'skills', 'sdw-config');
+      fs.mkdirSync(canonSkill, { recursive: true });
+      fs.writeFileSync(path.join(canonSkill, 'SKILL.md'), '---\nname: sdw-config\n---\n', 'utf8');
+      const canonRes = spawnSync00500(process.execPath, [path.join(repoRoot00500, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'init', '--root', canonicalRoot, '--json'], {
+        cwd: canonicalRoot,
+        encoding: 'utf8',
+        env
+      });
+      assert.equal(canonRes.status, 0, 'canonical init exits 0');
+      assert.equal(JSON.parse(fs.readFileSync(path.join(canonicalRoot, '.sdw', 'config.json'), 'utf8')).skillsRoot, '{projectRoot}/skills', 'canonical init preserves {projectRoot}/skills');
+      assert.equal(fs.existsSync(path.join(canonicalRoot, '.sdw', 'specs', 'index.specs.md')), true, 'canonical init creates index.specs.md');
+    } finally {
+      fs.rmSync(consumerRoot, { recursive: true, force: true });
+      fs.rmSync(canonicalRoot, { recursive: true, force: true });
+      fs.rmSync(emptyHome, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00500 AC2: fresh consumer-local Quickstart passes sdw-config check and sdw-doctor check without manual edits', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00500-ac2-'));
+    const emptyHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00500-ac2-home-'));
+    try {
+      // Mirror npx skills add --all discovery from canonical repo (skills/sdw-* + .agents/skills/*).
+      const dest = copyConsumerSkills00500(tmpDir, true);
+      const cfgScript = path.join(dest, 'sdw-config', 'scripts', 'sdw_config.cjs');
+      const docScript = path.join(dest, 'sdw-doctor', 'scripts', 'sdw_doctor.cjs');
+      const env = cleanEnv00500(emptyHome);
+
+      for (const attempt of [1, 2]) {
+        const initRes = spawnSync00500(process.execPath, [cfgScript, 'init', '--json'], { cwd: tmpDir, encoding: 'utf8', env });
+        assert.equal(initRes.status, 0, `attempt ${attempt}: sdw-config init exits 0; stderr=${initRes.stderr}`);
+
+        const cfgRes = spawnSync00500(process.execPath, [cfgScript, 'check', '--json'], { cwd: tmpDir, encoding: 'utf8', env });
+        assert.equal(cfgRes.status, 0, `attempt ${attempt}: sdw-config check exits 0; stdout=${cfgRes.stdout} stderr=${cfgRes.stderr}`);
+        const cfgJson = JSON.parse(cfgRes.stdout);
+        assert.equal(cfgJson.valid, true, `attempt ${attempt}: sdw-config check valid=true`);
+        assert.deepEqual(cfgJson.errors, [], `attempt ${attempt}: sdw-config check reports zero errors`);
+
+        const docRes = spawnSync00500(process.execPath, [docScript, 'check', '--json'], { cwd: tmpDir, encoding: 'utf8', env });
+        assert.equal(docRes.status, 0, `attempt ${attempt}: sdw-doctor check exits 0; stdout=${docRes.stdout} stderr=${docRes.stderr}`);
+        const docJson = JSON.parse(docRes.stdout);
+        assert.equal(docJson.ok, true, `attempt ${attempt}: sdw-doctor check ok=true`);
+        assert.equal(docJson.mode, 'consumer-local', `attempt ${attempt}: sdw-doctor mode is consumer-local`);
+        assert.equal(docJson.errors, 0, `attempt ${attempt}: sdw-doctor check reports zero errors`);
+      }
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      fs.rmSync(emptyHome, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00500 AC3/NS2: consumer skill discovery exposes only the 19 shipped sdw-* skills plus ws-memo and excludes sdw-release', () => {
+    const canonicalSkills = listDiscoverableSkills00500(path.join(repoRoot00500, 'skills'));
+    const repoAgentsSkills = listDiscoverableSkills00500(path.join(repoRoot00500, '.agents', 'skills'));
+    const expectedSorted = [...EXPECTED_SKILLS_00500].sort();
+
+    assert.equal(expectedSorted.length, 19, 'expected shipped sdw-* count is 19');
+    assert.deepEqual(canonicalSkills, expectedSorted, 'skills/ contains exactly the 19 shipped sdw-* skills');
+    assert.ok(repoAgentsSkills.includes('ws-memo'), '.agents/skills/ exposes ws-memo');
+    assert.equal(repoAgentsSkills.includes('sdw-release'), false, 'NS2: .agents/skills/ must not expose repository-local sdw-release');
+
+    const discoveredAll = [...new Set([...canonicalSkills, ...repoAgentsSkills])].sort();
+    const discoveredSdw = discoveredAll.filter((name) => name.startsWith('sdw-'));
+    assert.equal(discoveredSdw.length, 19, 'NS2: discoverable sdw-* count must be 19, never 20');
+    assert.deepEqual(discoveredSdw, expectedSorted, 'discoverable sdw-* set matches EXPECTED_SKILLS exactly');
+    assert.deepEqual(discoveredAll, [...expectedSorted, 'ws-memo'].sort(), 'AC3: discoverable consumer skills are exactly the 19 sdw-* skills plus ws-memo');
+
+    const agentsMd = fs.readFileSync(path.join(repoRoot00500, 'AGENTS.md'), 'utf8');
+    assert.equal(/\.agents\/skills\/sdw-release\/SKILL\.md/.test(agentsMd), false, 'AGENTS.md must not point /sdw-release at .agents/skills/sdw-release/SKILL.md');
+    const releaseRefs = [...agentsMd.matchAll(/`?@?([^`\s()]+sdw-release\/SKILL\.md)`?/g)].map((m) => m[1]);
+    assert.ok(releaseRefs.length > 0, 'AGENTS.md still references the relocated sdw-release/SKILL.md');
+    for (const relRef of releaseRefs) {
+      assert.equal(fs.existsSync(path.join(repoRoot00500, relRef)), true, `relocated sdw-release reference exists: ${relRef}`);
+    }
+  });
 });
 
 test('00136 CR-003 regression: memory.backends constitution/history registered in schema copies, defaults, and validator', () => {
