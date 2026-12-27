@@ -6,7 +6,7 @@ source: local
 type: feature
 status: implemented
 specDate: 2026-12-11
-priority: medium
+priority: mid
 ---
 # Specification — SDW Run Sandbox Promote: Apply a Successful Sandboxed Run to the Real Workspace
 

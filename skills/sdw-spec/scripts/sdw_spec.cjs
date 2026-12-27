@@ -36,6 +36,7 @@ function parseArgs(args) {
     title: null,
     slug: null,
     type: null,
+    priority: null,
     force: false,
     json: false,
     dryRun: false,
@@ -59,6 +60,8 @@ function parseArgs(args) {
     else if (arg.startsWith('--order=')) result.order = arg.slice(8);
     else if (arg === '--type') result.type = args[++i];
     else if (arg.startsWith('--type=')) result.type = arg.slice(7);
+    else if (arg === '--priority') result.priority = args[++i];
+    else if (arg.startsWith('--priority=')) result.priority = arg.slice('--priority='.length);
     else if (arg === '--root') result.root = args[++i];
     else if (arg.startsWith('--root=')) result.root = arg.slice(7);
     else if (arg === '--status') result.status = args[++i];
@@ -115,7 +118,7 @@ Spec statuses:
 Options:
   --root <path>            Target project workspace root directory
   --status <status>        Filter specifications by status (pending, completed, archived)
-  --order=priority         Order rows by priority rank (high, medium, low), archived last
+  --order=priority         Order rows by priority rank (urgent, high, mid, low), archived last
   --provider <name>        SCM provider for import (github, azure-devops)
   --id <id>                Work item or issue ID for remote import
   --candidate <path>       Retro candidate JSON whose invariantsTouched/knownConsumers hints import lifts
@@ -153,9 +156,9 @@ async function cmdInit(options) {
   }
 }
 
-const PRIORITY_SORT = { high: 0, medium: 1, low: 2 };
+const PRIORITY_SORT = { urgent: 0, high: 1, mid: 2, low: 3 };
 
-// AC6, AC7, AC10: high -> medium -> low, numeric-prefix tie-break, and
+// AC6, AC7, AC10: urgent -> high -> mid -> low, numeric-prefix tie-break, and
 // archived rows last regardless of their priority.
 function orderByPriority(entries) {
   return [...entries].sort((a, b) => {
@@ -177,6 +180,7 @@ function cmdList(options) {
     if (options.json) {
       const payload = (ordered ? list.map((item, index) => ({ rank: index + 1, ...item })) : list).map(item => ({
         ...item,
+        priority: normalizePriority(item.priority),
         type: item.type || 'feature'
       }));
       console.log(JSON.stringify(payload, null, 2));
@@ -345,6 +349,7 @@ async function cmdIssue(options) {
       scmProvider: options.scmProvider || input.scmProvider,
       title: options.title || input.title,
       type: options.type || input.type,
+      ...(options.priority !== null && options.priority !== undefined ? { priority: options.priority } : {}),
     });
     if (options.json) {
       console.log(JSON.stringify({ status: 'ok', ...created }, null, 2));
