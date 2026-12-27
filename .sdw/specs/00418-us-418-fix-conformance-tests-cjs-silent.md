@@ -7,10 +7,9 @@ sourceIssue: 418
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/418
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2
 
 **Goal:** Update `discoverConformanceTests` in `skills/sdw-run/scripts/conformance_tests.cjs` so a symlink inside `tests/conformance/{specSlug}/` (especially one traversing outside the project root or `tests/conformance/`) fails closed with exit code `2` instead of silently returning `status: "skipped"` with exit code `0`.
