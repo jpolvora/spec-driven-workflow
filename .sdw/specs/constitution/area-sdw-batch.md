@@ -1,7 +1,7 @@
 # Area — sdw-batch
 <!-- sdw-constitution:managed area:sdw-batch -->
 <!-- sdw-constitution:agent-state area:sdw-batch -->
-<!-- synthesized-through: 232 -->
+<!-- synthesized-through: 238 -->
 ## Current state
 
 `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run`
@@ -44,6 +44,17 @@ outcomes.
 - When a completed item changes harness files, the batch records a harness-change
   notice and reload record before delegating the next item, so the next run starts
   from the reloaded harness.
+- In `--loop` mode, after discovery imports new issues at an iteration boundary,
+  only the pending queue tail is stably reordered by specification `priority`
+  (`urgent` > `high` > `mid` > `low`, absent as `mid`, ties keep prior order);
+  completed, in-progress, failed, and other non-pending items stay in place,
+  item indexes and `manifest.currentIndex` are reset to the reordered pending
+  tail, and the manifest is checkpointed before the next delegation. The
+  orchestrator may override a pending item's judged priority through the loop
+  dependency seam, so urgent/high issues filed by the companion
+  `sdw-watch-verify` feed move ahead of pending `mid`/`low` items; a failed
+  discovery, import, validation, or commit pauses with `loopError` and leaves
+  the queue order unchanged.
 
 ## Requirements
 

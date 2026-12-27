@@ -3092,6 +3092,150 @@ test('AC4/NS4: authoring validation failure halts the loop and never delegates t
       fs.rmSync(r, { recursive: true, force: true });
     }
   });
+
+  // Spec 00458: priority-aware pending-tail reordering at loop boundaries.
+  const relSpec458 = (r, file) => path.relative(r, file).replace(/\\/g, '/');
+  const queueItem458 = (r, file, slug, status) => ({
+    index: 0, spec: relSpec458(r, file), slug, status,
+    skipReason: null, runId: null, deliveryCommit: null, branch: null,
+    durationMs: null, startedAt: null, endedAt: null, error: null
+  });
+  const manifest458 = (batchId, items, currentIndex) => {
+    items.forEach((item, index) => { item.index = index; });
+    return {
+      batchId, status: 'in_progress', policy: { loop: true },
+      total: items.length, currentIndex, queue: items
+    };
+  };
+
+  await t.test('00458 AC1/AC2/NS1/NS2: urgent/high new issues move ahead of pending mid/low, low stays behind mid, non-pending fixed, indexes/currentIndex consistent', () => {
+    const { root: r } = makeRoot();
+    try {
+      const doneFile = writeSpec(r, '00010-done458.md', '00010-done458');
+      const activeFile = writeSpec(r, '00011-active458.md', '00011-active458');
+      const midFile = writeSpec(r, '00012-mid458.md', '00012-mid458', 'priority: mid\n');
+      const lowFile = writeSpec(r, '00013-low458.md', '00013-low458', 'priority: low\n');
+      const absentFile = writeSpec(r, '00014-absent458.md', '00014-absent458');
+      const manifest = manifest458('batch-458test1', [
+        queueItem458(r, doneFile, '00010-done458', 'completed'),
+        queueItem458(r, activeFile, '00011-active458', 'in_progress'),
+        queueItem458(r, midFile, '00012-mid458', 'pending'),
+        queueItem458(r, lowFile, '00013-low458', 'pending'),
+        queueItem458(r, absentFile, '00014-absent458', 'pending')
+      ], 1);
+      queue.saveManifest(queue.loadConfig(r), manifest);
+      const priorities458 = { '3001': 'low', '3002': 'urgent', '3003': 'high' };
+      const deps458 = {
+        listOpenIssues: () => [
+          { number: 3003, title: 'high new', url: 'https://example.test/issues/3003' },
+          { number: 3001, title: 'low new', url: 'https://example.test/issues/3001' },
+          { number: 3002, title: 'urgent new', url: 'https://example.test/issues/3002' }
+        ],
+        importIssue: ({ issue }) => {
+          const slug = `030${issue.id}-new${issue.id}`;
+          const filePath = writeSpec(r, `${slug}.md`, slug, `id: "${issue.id}"\nsource: github\nsourceIssue: ${issue.id}\npriority: ${priorities458[issue.id]}\n`);
+          return { filePath, slug };
+        },
+        validateSpec: () => ({ ok: true }),
+        syncIndex: () => true,
+        commitImportedSpecs: () => ({ committed: true })
+      };
+      const found = queue.discoverAndEnqueueOpenIssues({ config: queue.loadConfig(r), manifest, options: { _loopDeps: deps458 } });
+      assert.equal(found.enqueued, 3);
+      assert.deepEqual(manifest.queue.map(item => item.slug), [
+        '00010-done458', '00011-active458', '0303002-new3002', '0303003-new3003',
+        '00012-mid458', '00014-absent458', '00013-low458', '0303001-new3001'
+      ]);
+      assert.equal(manifest.queue[0].status, 'completed');
+      assert.equal(manifest.queue[0].index, 0);
+      assert.equal(manifest.queue[1].status, 'in_progress');
+      assert.equal(manifest.queue[1].index, 1);
+      manifest.queue.forEach((item, index) => assert.equal(item.index, index));
+      assert.equal(manifest.currentIndex, 2);
+      const persisted = loadManifest(r, 'batch-458test1');
+      assert.deepEqual(persisted.queue.map(item => item.slug), manifest.queue.map(item => item.slug));
+      assert.equal(persisted.currentIndex, 2);
+      const again = queue.discoverAndEnqueueOpenIssues({ config: queue.loadConfig(r), manifest, options: { _loopDeps: deps458 } });
+      assert.equal(again.enqueued, 0);
+      assert.deepEqual(manifest.queue.map(item => item.slug), [
+        '00010-done458', '00011-active458', '0303002-new3002', '0303003-new3003',
+        '00012-mid458', '00014-absent458', '00013-low458', '0303001-new3001'
+      ], 'repeating boundary discovery with unchanged priorities is idempotent');
+    } finally {
+      fs.rmSync(r, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00458 AC3/NS3: judgePriority override moves a pending item ahead of high; frontmatter unchanged without override', () => {
+    const { root: r } = makeRoot();
+    try {
+      const doneFile = writeSpec(r, '00020-done458.md', '00020-done458');
+      const highFile = writeSpec(r, '00021-high458.md', '00021-high458', 'priority: high\n');
+      const midFile = writeSpec(r, '00022-mid458.md', '00022-mid458', 'priority: mid\n');
+      const lowFile = writeSpec(r, '00023-low458.md', '00023-low458', 'priority: low\n');
+      const manifest = manifest458('batch-458test2', [
+        queueItem458(r, doneFile, '00020-done458', 'completed'),
+        queueItem458(r, highFile, '00021-high458', 'pending'),
+        queueItem458(r, midFile, '00022-mid458', 'pending'),
+        queueItem458(r, lowFile, '00023-low458', 'pending')
+      ], 1);
+      queue.saveManifest(queue.loadConfig(r), manifest);
+      queue.discoverAndEnqueueOpenIssues({ config: queue.loadConfig(r), manifest, options: { _loopDeps: { listOpenIssues: () => [] } } });
+      assert.deepEqual(manifest.queue.map(item => item.slug), ['00020-done458', '00021-high458', '00022-mid458', '00023-low458'], 'absent override leaves frontmatter priority order unchanged');
+      queue.discoverAndEnqueueOpenIssues({
+        config: queue.loadConfig(r), manifest,
+        options: { _loopDeps: { listOpenIssues: () => [], judgePriority: ({ item }) => (item.slug === '00022-mid458' ? 'urgent' : undefined) } }
+      });
+      assert.deepEqual(manifest.queue.map(item => item.slug), ['00020-done458', '00022-mid458', '00021-high458', '00023-low458'], 'override marking the mid item urgent moves it ahead of the high item');
+      assert.equal(manifest.currentIndex, 1);
+      manifest.queue.forEach((item, index) => assert.equal(item.index, index));
+      queue.discoverAndEnqueueOpenIssues({
+        config: queue.loadConfig(r), manifest,
+        options: { _loopDeps: { listOpenIssues: () => [], priorityForItem: item => (item.slug === '00023-low458' ? 'urgent' : undefined) } }
+      });
+      assert.deepEqual(manifest.queue.map(item => item.slug), ['00020-done458', '00023-low458', '00021-high458', '00022-mid458'], 'priorityForItem override also drives the pending tail');
+    } finally {
+      fs.rmSync(r, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00458 AC4/NS4: failed validation at loop boundary leaves queue order byte-identical', () => {
+    const { root: r } = makeRoot();
+    try {
+      const doneFile = writeSpec(r, '00030-done458.md', '00030-done458');
+      const midFile = writeSpec(r, '00031-mid458.md', '00031-mid458', 'priority: mid\n');
+      const lowFile = writeSpec(r, '00032-low458.md', '00032-low458', 'priority: low\n');
+      const manifest = manifest458('batch-458test3', [
+        queueItem458(r, doneFile, '00030-done458', 'completed'),
+        queueItem458(r, midFile, '00031-mid458', 'pending'),
+        queueItem458(r, lowFile, '00032-low458', 'pending')
+      ], 1);
+      queue.saveManifest(queue.loadConfig(r), manifest);
+      const before = JSON.stringify(manifest.queue);
+      const persistedBefore = JSON.stringify(loadManifest(r, 'batch-458test3').queue);
+      const badSlug = '03999-bad3999';
+      assert.throws(() => queue.discoverAndEnqueueOpenIssues({
+        config: queue.loadConfig(r), manifest,
+        options: {
+          _loopDeps: {
+            listOpenIssues: () => [{ number: 3999, title: 'bad urgent', url: 'https://example.test/issues/3999' }],
+            importIssue: ({ issue }) => {
+              const filePath = writeSpec(r, `${badSlug}.md`, badSlug, `id: "${issue.id}"\nsource: github\nsourceIssue: ${issue.id}\npriority: urgent\n`);
+              return { filePath, slug: badSlug };
+            },
+            validateSpec: () => ({ ok: false, error: 'invalid priority spec' }),
+            syncIndex: () => { throw new Error('must not sync an invalid spec'); },
+            commitImportedSpecs: () => { throw new Error('must not commit an invalid spec'); }
+          }
+        }
+      }), /failed authoring validation/);
+      assert.equal(JSON.stringify(manifest.queue), before, 'no reorder or index change on failed validation');
+      assert.equal(JSON.stringify(loadManifest(r, 'batch-458test3').queue), persistedBefore);
+      assert.equal(fs.existsSync(path.join(r, '.sdw', 'specs', `${badSlug}.md`)), false);
+    } finally {
+      fs.rmSync(r, { recursive: true, force: true });
+    }
+  });
 });
 }
 

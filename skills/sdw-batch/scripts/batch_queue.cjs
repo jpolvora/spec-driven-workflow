@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const contextCompaction = require('../../sdw-run/scripts/context_compaction.cjs');
+const { normalizePriority } = require('../../sdw-spec/scripts/validate_spec.cjs');
 
 let emitMonitorErrorEvent = () => false;
 try {
@@ -796,6 +797,119 @@ function rollbackLoopImport(config, snapshot, importedFilePath) {
   } catch (e) {}
 }
 
+// Spec 00458: at a --loop iteration boundary, stably reorder only the
+// pending queue tail by specification priority (urgent > high > mid > low,
+// absent as mid via the shared normalizePriority). Non-pending entries keep
+// their array positions; pending entries are redistributed over the pending
+// slots in rank order, ties keep prior relative order, every index is reset
+// to its array position, currentIndex points at the first pending item, and
+// the manifest is checkpointed before the next delegation. An optional
+// _loopDeps judge (judgePriority or priorityForItem) may override the
+// frontmatter priority per item; it runs only after every import in the
+// discovery has succeeded, so a failed import/validation never reorders.
+const LOOP_PRIORITY_RANK = { urgent: 0, high: 1, mid: 2, low: 3 };
+
+function recognizedLoopPriority(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    value = value.priority;
+  }
+  if (typeof value !== 'string') return null;
+  const normalized = normalizePriority(value);
+  return LOOP_PRIORITY_RANK[normalized] !== undefined && value.trim() !== '' ? normalized : null;
+}
+
+function loopPriorityOverride(loopDeps, context) {
+  if (!loopDeps || typeof loopDeps !== 'object') return null;
+  for (const name of ['judgePriority', 'priorityForItem']) {
+    const judge = loopDeps[name];
+    if (typeof judge === 'function') {
+      let judged = null;
+      try {
+        judged = recognizedLoopPriority(judge(context));
+      } catch (e) { judged = null; }
+      if (!judged) {
+        try {
+          judged = recognizedLoopPriority(judge(context.item, context));
+        } catch (e) { judged = null; }
+      }
+      if (judged) return judged;
+    } else if (judge && typeof judge === 'object') {
+      const item = context.item || {};
+      for (const key of [item.slug, item.spec, item.sourceIssue, item.id]) {
+        const judged = recognizedLoopPriority(key === undefined || key === null ? null : judge[key]);
+        if (judged) return judged;
+      }
+    }
+  }
+  for (const name of ['priorityOverrides', 'judgePriorities', 'priorities']) {
+    const overrides = loopDeps[name];
+    if (!overrides || typeof overrides !== 'object') continue;
+    const item = context.item || {};
+    for (const key of [item.slug, item.spec, item.sourceIssue, item.id]) {
+      const judged = recognizedLoopPriority(key === undefined || key === null ? null : overrides[key]);
+      if (judged) return judged;
+    }
+  }
+  return null;
+}
+
+function loopItemPriority({ config, manifest, item, loopDeps }) {
+  const context = { config, manifest, item, spec: item && item.spec, slug: item && item.slug };
+  const judged = loopPriorityOverride(loopDeps, context);
+  if (judged) return judged;
+  const frontmatter = readSpecFrontmatterAt(config && config.root, item && item.spec);
+  if (frontmatter && frontmatter.priority !== undefined && frontmatter.priority !== null) {
+    return normalizePriority(frontmatter.priority);
+  }
+  if (item && item.priority !== undefined && item.priority !== null) {
+    return normalizePriority(item.priority);
+  }
+  return normalizePriority(undefined);
+}
+
+function reorderPendingQueueByPriority(args = {}, configArg, depsArg) {
+  let config = null;
+  let manifest = null;
+  let loopDeps = null;
+  if (args && Array.isArray(args.queue)) {
+    manifest = args;
+    config = configArg || null;
+    loopDeps = depsArg || (config && config._loopDeps) || null;
+    if (config && config._loopDeps && !loopDeps) loopDeps = config._loopDeps;
+  } else {
+    config = args.config || null;
+    manifest = args.manifest || null;
+    loopDeps = args.deps || args.loopDeps || (args.options && args.options._loopDeps) || depsArg || null;
+  }
+  if (!manifest || !Array.isArray(manifest.queue)) return manifest;
+  const root = typeof config === 'string' ? config : (config && config.root) || process.cwd();
+  const effectiveConfig = typeof config === 'string'
+    ? { root, stateDir: path.join(root, '.sdw', 'state') }
+    : { ...(config || {}), root, stateDir: (config && config.stateDir) || path.join(root, '.sdw', 'state') };
+  if (typeof loopDeps === 'function') loopDeps = { judgePriority: loopDeps };
+  const pendingSlots = [];
+  manifest.queue.forEach((item, position) => {
+    if (item && item.status === 'pending') pendingSlots.push(position);
+  });
+  if (pendingSlots.length > 0) {
+    const ranked = pendingSlots.map((position, order) => ({
+      item: manifest.queue[position],
+      order,
+      rank: LOOP_PRIORITY_RANK[loopItemPriority({ config: effectiveConfig, manifest, item: manifest.queue[position], loopDeps })]
+    })).sort((a, b) => (a.rank - b.rank) || (a.order - b.order));
+    pendingSlots.forEach((position, slotIndex) => {
+      manifest.queue[position] = ranked[slotIndex].item;
+    });
+  }
+  manifest.queue.forEach((item, position) => {
+    if (item && typeof item === 'object') item.index = position;
+  });
+  manifest.currentIndex = pendingSlots.length > 0 ? pendingSlots[0] : manifest.queue.length;
+  manifest.total = manifest.queue.length;
+  if (config && manifest.batchId) saveManifest(effectiveConfig, manifest);
+  return manifest;
+}
+
 function discoverAndEnqueueOpenIssues({ config, manifest, options, deps } = {}) {
   const loopDeps = deps || (options && options._loopDeps) || {};
   const loopActive = Boolean((manifest && manifest.policy && manifest.policy.loop === true) || (options && options.loop === true));
@@ -902,6 +1016,7 @@ function discoverAndEnqueueOpenIssues({ config, manifest, options, deps } = {}) 
     enqueuedSpecs.push(entry.spec);
     saveManifest(config, manifest);
   }
+  reorderPendingQueueByPriority({ config, manifest, options, deps: loopDeps });
   if (manifest.loopError !== undefined) {
     delete manifest.loopError;
     saveManifest(config, manifest);
@@ -2562,5 +2677,6 @@ module.exports = {
   countSpecAcceptanceCriteria,
   countNamedExistingTargetFiles,
   resolveBatchTurboDecision,
-  discoverAndEnqueueOpenIssues
+  discoverAndEnqueueOpenIssues,
+  reorderPendingQueueByPriority
 };
