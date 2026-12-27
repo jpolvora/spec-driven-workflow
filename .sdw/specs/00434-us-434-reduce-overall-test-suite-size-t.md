@@ -7,10 +7,9 @@ sourceIssue: 434
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/434
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests
 
 **Goal:** Audit the current top-level product validation suite, retain only tests necessary to protect durable product quality and external contracts, and segregate/retire legacy spec-scoped tests that predate today's delivered two-suite conformance feature (spec `00407`, PR #417, merge `01649b008`) so they no longer inflate `npm test`, affected-test selection, pre-PR gates, or CI.

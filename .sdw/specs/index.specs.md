@@ -254,7 +254,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00431 | 00431-us-431-reject-risk-bullets-that-cite-no | Reject risk bullets that cite nonexistent acceptance-criteria ids | completed | medium | github | 2026-12-27 | PASS | - |
 | 00432 | 00432-us-432-add-loop-flag-to-sdw-batch-for-c | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue | completed | medium | github | 2026-12-27 | PASS | - |
 | 00433 | 00433-us-433-remove-stale-opencode-variant-do | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix | completed | medium | github | 2026-12-27 | PASS | - |
-| 00434 | 00434-us-434-reduce-overall-test-suite-size-t | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests | pending | medium | github | 2026-12-27 | PASS | - |
+| 00434 | 00434-us-434-reduce-overall-test-suite-size-t | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests | completed | medium | github | 2026-12-27 | PASS | - |
 | 00436 | 00436-us-436-keep-run-datasheet-step-8-status | Keep Run datasheet Step 8 status and total duration accurate across retries and PR reuse | pending | medium | github | 2026-12-27 | PASS | - |
 | 00437 | 00437-us-437-normalize-run-datasheet-duration | Normalize Run datasheet duration rounding to avoid 1m 60s | pending | medium | github | 2026-12-27 | PASS | - |
 | 00439 | 00439-us-439-prevent-loop-validation-or-commi | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume | pending | medium | github | 2026-12-27 | PASS | - |
