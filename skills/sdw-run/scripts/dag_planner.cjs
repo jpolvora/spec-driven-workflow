@@ -400,6 +400,71 @@ function parseAcceptanceCriteria(specContent) {
   return acs;
 }
 
+// Risk obligations (spec 00420 AC3): mapped bullets under
+// `### Negative scenarios` and testable bullets under
+// `## Invariants & Edge Cases` travel into the tasks covering their cited
+// ACs. Ids are deterministic per spec document order (NS1..., INV1... over
+// testable bullets); the structural topic bullets required by the
+// invariants coverage gate (producers, consumers, ordering keys, legacy
+// data, multi-attempt sequences) are scaffolding, not testable risks.
+// Waived (`waived because <reason>` / `n/a because <reason>`) and unmapped
+// bullets are not obligations: authoring validation owns the fail-closed
+// gate for those.
+const RISK_TOPIC_BULLET_RE = /^(?:producers?(?:\s*(?:&|,|\band\b)\s*consumers?)?|consumers?|ordering\b|legacy\b|multi[-\s]attempt\b)/i;
+
+function riskSectionBullets(specContent, isHeading) {
+  const bullets = [];
+  let inSection = false;
+  const fenceState = createFenceState();
+  for (const line of String(specContent || '').split(/\r?\n/)) {
+    if (trackFenceLine(fenceState, line).inFence) continue;
+    if (isHeading(line)) {
+      inSection = true;
+      continue;
+    }
+    if (inSection && /^#{1,6}\s+/.test(line)) {
+      inSection = false;
+      continue;
+    }
+    if (!inSection) continue;
+    const bullet = line.match(/^\s{0,3}[-*+]\s+(.*\S)\s*$/);
+    if (bullet) bullets.push(bullet[1].trim());
+  }
+  return bullets;
+}
+
+function parseRiskObligations(specContent) {
+  const source = String(specContent || '');
+  const build = (kind, prefix, index, bullet) => {
+    const acIds = [...new Set(bullet.match(/\bAC\d+\b/g) || [])];
+    const waived = /\bwaived because\s+\S/i.test(bullet) || /\bn\/?a because\s+\S/i.test(bullet);
+    if (waived || acIds.length === 0) return null;
+    return {
+      id: `${prefix}${index + 1}`,
+      kind,
+      text: bullet.replace(/^(?:NS|INV)\d+\s*(?:\([^)]*\))?\s*:\s*/, ''),
+      bullet,
+      acIds,
+    };
+  };
+  const negatives = riskSectionBullets(source, (line) =>
+    /^#{2,6}\s+Negative scenarios\s*$/i.test(line.trimEnd()))
+    .map((bullet, index) => build('negative', 'NS', index, bullet))
+    .filter(Boolean);
+  const invariants = riskSectionBullets(source, (line) => line.trimEnd() === '## Invariants & Edge Cases')
+    .filter((bullet) => !RISK_TOPIC_BULLET_RE.test(bullet.replace(/^\*+/, '')))
+    .map((bullet, index) => build('invariant', 'INV', index, bullet))
+    .filter(Boolean);
+  return [...negatives, ...invariants];
+}
+
+function risksForAcs(mappedRisks, acIds) {
+  const covered = new Set(acIds || []);
+  return (mappedRisks || [])
+    .filter((risk) => (risk.acIds || []).some((id) => covered.has(id)))
+    .map((risk) => ({ ...risk, acIds: risk.acIds.slice() }));
+}
+
 // Ordered steps (spec 00176 AC1/AC2): numbered entries under an
 // `### Ordered steps` heading. A step's deliverable text travels whole into
 // the owning task brief; only the clause before `Done when:` names files a
@@ -868,6 +933,7 @@ function generateDagPlan(specContent, options) {
   const acs = parseAcceptanceCriteria(specContent);
   const slugMatch = specContent ? specContent.match(/slug:\s*([^\r\n]+)/) : null;
   const slug = opts.slug || (slugMatch ? slugMatch[1].trim() : 'task');
+  const mappedRiskObligations = parseRiskObligations(specContent || '');
   const orderedStepInfos = parseOrderedSteps(specContent || '')
     .map((step) => extractOrderedStepFiles(step, { slug, targetRoot }));
 
@@ -1124,6 +1190,7 @@ function generateDagPlan(specContent, options) {
   units.forEach((unit, index) => {
     const n = index + 1;
     const unitAcIds = unit.acs.map(a => a.id);
+    const unitRisks = risksForAcs(mappedRiskObligations, unitAcIds);
     if (segregateTests) {
       const testId = `task-${n}-test`;
       const implId = `task-${n}-impl`;
@@ -1144,6 +1211,7 @@ function generateDagPlan(specContent, options) {
         testPatterns,
         architecturalApproach: architecturalApproach || undefined,
         testPlan: testPlan || undefined,
+        ...(unitRisks.length > 0 ? { riskObligations: unitRisks } : {}),
         contextPrompt: withBlueprint(testPrompt)
       });
 
@@ -1164,6 +1232,7 @@ function generateDagPlan(specContent, options) {
         testPatterns,
         architecturalApproach: architecturalApproach || undefined,
         testPlan: testPlan || undefined,
+        ...(unitRisks.length > 0 ? { riskObligations: unitRisks } : {}),
         contextPrompt: withBlueprint(implPrompt)
       });
       previousTaskId = implId;
@@ -1184,6 +1253,7 @@ function generateDagPlan(specContent, options) {
         targetFiles: (complexity.level === 'complex' ? unit.prodFiles : defaultTargetFiles).slice(),
         architecturalApproach: architecturalApproach || undefined,
         testPlan: testPlan || undefined,
+        ...(unitRisks.length > 0 ? { riskObligations: unitRisks } : {}),
         contextPrompt: withBlueprint(prompt)
       });
       previousTaskId = id;
@@ -1529,6 +1599,7 @@ function generateDagPlan(specContent, options) {
     taskFileDisjointness,
     exactFileCoverage,
     orderedStepCoverage,
+    ...(mappedRiskObligations.length > 0 ? { riskObligations: mappedRiskObligations } : {}),
     tasks
   };
 }
@@ -1544,6 +1615,7 @@ module.exports = {
   extractSpecNamedTargetFiles,
   extractSpecReferencedTargetFiles,
   parseAcceptanceCriteria,
+  parseRiskObligations,
   parseOrderedSteps,
   extractOrderedStepFiles,
   isUnassignableOrderedStep,

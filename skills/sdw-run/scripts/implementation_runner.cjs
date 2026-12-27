@@ -121,6 +121,61 @@ function applyCommandModeReportContract(reportContract) {
 }
 
 /**
+ * Risk obligations for a task prompt (spec 00420 AC3). Planner tasks carry
+ * `riskObligations` attached by cited AC; tasks built elsewhere (the turbo
+ * synthetic task, refinement tasks, persisted plans from older runs) fall
+ * back to parsing the specification named by `specPath`, the explicit
+ * `specContent` option, or `{specSlug}.md` under `.sdw/specs/`, filtered to
+ * the ACs the task covers. Entries are normalized to
+ * `{id, kind, text, bullet, acIds}`; anything unusable drops out.
+ */
+function normalizeRiskEntries(entries) {
+  if (!Array.isArray(entries)) return [];
+  const normalized = [];
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object') continue;
+    const text = String(entry.text || entry.bullet || '').trim().replace(/^(?:NS|INV)\d+\s*(?:\([^)]*\))?\s*:\s*/, '');
+    const bullet = String(entry.bullet || entry.text || '').trim();
+    const acIds = [...new Set((Array.isArray(entry.acIds) ? entry.acIds : []).filter((id) => /^AC\d+$/.test(String(id))))];
+    if (!text || acIds.length === 0) continue;
+    normalized.push({
+      id: String(entry.id || '').trim() || `${String(entry.kind || '').toLowerCase() === 'invariant' ? 'INV' : 'NS'}${normalized.length + 1}`,
+      kind: String(entry.kind || (String(entry.id || '').startsWith('INV') ? 'invariant' : 'negative')),
+      text,
+      bullet,
+      acIds
+    });
+  }
+  return normalized;
+}
+
+function resolveTaskRiskObligations(task, options, root, specSlug) {
+  const direct = normalizeRiskEntries(task && (task.riskObligations || task.risks));
+  if (direct.length > 0) return direct;
+  const covered = new Set(Array.isArray(task && task.coveredAcs) ? task.coveredAcs : []);
+  const filterByCovered = (risks) => covered.size === 0
+    ? risks
+    : risks.filter((risk) => risk.acIds.some((id) => covered.has(id)));
+  try {
+    const dagPlanner = require('./dag_planner.cjs');
+    if (typeof dagPlanner.parseRiskObligations !== 'function') return [];
+    let content = typeof (options && options.specContent) === 'string' ? options.specContent : '';
+    if (!content && options && options.specPath) {
+      const specAbs = path.resolve(root, options.specPath);
+      if (fs.existsSync(specAbs)) content = fs.readFileSync(specAbs, 'utf8');
+    }
+    if (!content && specSlug) {
+      const specAbs = path.join(root, '.sdw', 'specs', `${specSlug}.md`);
+      if (fs.existsSync(specAbs)) content = fs.readFileSync(specAbs, 'utf8');
+    }
+    if (!content) return [];
+    return filterByCovered(normalizeRiskEntries(dagPlanner.parseRiskObligations(content)));
+  } catch (e) {
+    return [];
+  }
+}
+
+/**
  * Renders the dispatch prompt for a DAG task (Spec 028).
  *
  * The prompt is a complete brief: assigned criteria verbatim, the criteria it
@@ -261,6 +316,19 @@ function renderTaskPrompt(options) {
     prompt += `## Remaining Acceptance Criteria (do not regress)\n`;
     prompt += `Other tasks own these criteria. Do not claim them and do not break them:\n`;
     prompt += remainingAcs.map(ac => `- ${ac.id}`).join('\n') + `\n\n`;
+  }
+
+  // Spec 00420 AC3: every mapped negative scenario and invariant is an
+  // explicit risk obligation linked to its cited acceptance criteria, in
+  // implementation, test-author, and turbo prompts alike.
+  const riskObligations = resolveTaskRiskObligations(task, options, root, specSlug);
+  if (riskObligations.length > 0) {
+    prompt += `## Risk Obligations\n`;
+    prompt += `Verify each mapped risk below and cover it with at least one test; each obligation is linked to its cited acceptance criteria.\n`;
+    for (const risk of riskObligations) {
+      prompt += `- ${risk.id} (${risk.acIds.join(', ')}): ${risk.text} [cited ACs: ${risk.acIds.join(', ')}]\n`;
+    }
+    prompt += `\n`;
   }
 
   const role = task && task.role;
@@ -1160,6 +1228,7 @@ module.exports = {
   normalizePromptPaths,
   applyCommandModeReportContract,
   renderTaskPrompt,
+  resolveTaskRiskObligations,
   collectModifiedPaths,
   captureDispatchBaseline,
   hashFile,
