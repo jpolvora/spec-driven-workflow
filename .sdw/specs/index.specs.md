@@ -242,6 +242,9 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00407 | 00407-us-407-segregate-change-scoped-spec-con | Segregate change-scoped spec conformance tests from the product validation suite | completed | medium | github | 2026-12-26 | PASS | - |
 | 00410 | 00410-us-410-remove-orch-role-and-add-enablem | Remove orch role and add enableMultiAgent and per-role agent config | completed | medium | github | 2026-12-26 | PASS | - |
 | 00411 | 00411-us-411-add-sdw-runner-cjs-per-role-cli | Add sdw_runner.cjs per-role CLI dispatcher for sdw-run, sdw-batch, and sdw-yolo | completed | medium | github | 2026-12-26 | PASS | - |
+| 00414 | 00414-us-414-fix-pinharness-isconfiglike-misc | Fix pinHarness isConfigLike misclassifying marker-only env objects as config | pending | medium | github | 2026-12-27 | PASS | - |
+| 00415 | 00415-us-415-remove-stale-orch-role-examples | Remove stale orch role examples from sdw-config reference docs | pending | medium | github | 2026-12-27 | PASS | - |
+| 00418 | 00418-us-418-fix-conformance-tests-cjs-silent | Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2 | pending | medium | github | 2026-12-27 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
