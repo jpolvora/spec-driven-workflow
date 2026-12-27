@@ -578,27 +578,59 @@ function addFrontmatterIssueKeys(set, fields) {
   }
 }
 
+// Spec 00439: an issue whose loop import failed before enqueue (the paused
+// manifest still carries that failure in loopError) must not be treated as
+// known merely because its orphan spec file remains in specsDir; the resume
+// retries it instead of silently skipping it.
+function failedLoopIssueKeys(config, manifest) {
+  const failed = new Set();
+  if (!manifest || typeof manifest !== 'object') return failed;
+  const defaultProvider = canonicalLoopProvider(config && config.scmProvider);
+  const add = (providerName, value) => {
+    const provider = canonicalLoopProvider(providerName) || defaultProvider;
+    if (!provider || value === null || value === undefined || !/^\d+$/.test(String(value).trim())) return;
+    failed.add(`${provider}:${Number(String(value).trim())}`);
+  };
+  if (typeof manifest.loopError === 'string') {
+    for (const match of manifest.loopError.matchAll(/#(\d+)\b/g)) add(defaultProvider, match[1]);
+    for (const match of manifest.loopError.matchAll(/\bissue\s+#?(\d+)\b/gi)) add(defaultProvider, match[1]);
+  }
+  if (Array.isArray(manifest.loopFailedIssues)) {
+    for (const entry of manifest.loopFailedIssues) {
+      if (!entry || typeof entry !== 'object') continue;
+      add(entry.provider || entry.sourceProvider || entry.source, entry.id ?? entry.sourceIssue);
+    }
+  }
+  return failed;
+}
+
 function knownLoopIssueKeys(config, manifest) {
-  const known = new Set();
+  const specKeys = new Set();
   try {
     if (config.specsDir && fs.existsSync(config.specsDir)) {
       for (const name of fs.readdirSync(config.specsDir)) {
         if (!name.endsWith('.md') || name === 'index.specs.md') continue;
         try {
-          addFrontmatterIssueKeys(known, parseFrontmatterFields(fs.readFileSync(path.join(config.specsDir, name), 'utf8')));
+          addFrontmatterIssueKeys(specKeys, parseFrontmatterFields(fs.readFileSync(path.join(config.specsDir, name), 'utf8')));
         } catch (e) {}
       }
     }
   } catch (e) {}
+  const queueKeys = new Set();
   for (const item of (manifest && manifest.queue) || []) {
     if (!item) continue;
-    addFrontmatterIssueKeys(known, readSpecFrontmatterAt(config.root, item.spec));
-    addFrontmatterIssueKeys(known, item.origin);
-    addFrontmatterIssueKeys(known, {
+    addFrontmatterIssueKeys(queueKeys, readSpecFrontmatterAt(config.root, item.spec));
+    addFrontmatterIssueKeys(queueKeys, item.origin);
+    addFrontmatterIssueKeys(queueKeys, {
       source: item.sourceProvider || item.provider,
       sourceIssue: item.sourceIssue,
       id: item.sourceIssue ? null : item.id
     });
+  }
+  const known = new Set(queueKeys);
+  const failed = failedLoopIssueKeys(config, manifest);
+  for (const key of specKeys) {
+    if (!failed.has(key)) known.add(key);
   }
   return known;
 }
@@ -685,6 +717,74 @@ function defaultCommitLoopImport({ config, filePath }) {
   return { committed: true };
 }
 
+// Spec 00439 AC2: per-issue loop imports are transactional. Snapshot the
+// specs directory and index before importing one issue so a validation,
+// sync, or commit failure before enqueue can remove the partial spec and
+// restore the index, leaving no orphan that suppresses later discovery.
+function snapshotLoopImportState(config) {
+  const specsDir = config && config.specsDir ? config.specsDir : null;
+  const indexFile = specsDir ? path.join(specsDir, 'index.specs.md') : null;
+  let indexExists = false;
+  let indexContent = null;
+  const specFiles = new Set();
+  try {
+    if (indexFile && fs.existsSync(indexFile)) {
+      indexExists = true;
+      indexContent = fs.readFileSync(indexFile, 'utf8');
+    }
+  } catch (e) {}
+  try {
+    if (specsDir && fs.existsSync(specsDir)) {
+      for (const name of fs.readdirSync(specsDir)) {
+        if (name.endsWith('.md')) specFiles.add(name);
+      }
+    }
+  } catch (e) {}
+  return { specsDir, indexFile, indexExists, indexContent, specFiles };
+}
+
+function rollbackLoopImport(config, snapshot, importedFilePath) {
+  if (!config || !snapshot) return;
+  const removed = [];
+  try {
+    const candidates = new Set();
+    if (importedFilePath) {
+      candidates.add(path.isAbsolute(importedFilePath) ? importedFilePath : path.resolve(config.root, importedFilePath));
+    }
+    try {
+      if (snapshot.specsDir && fs.existsSync(snapshot.specsDir)) {
+        for (const name of fs.readdirSync(snapshot.specsDir)) {
+          if (name.endsWith('.md') && name !== 'index.specs.md' && !snapshot.specFiles.has(name)) {
+            candidates.add(path.join(snapshot.specsDir, name));
+          }
+        }
+      }
+    } catch (e) {}
+    for (const file of candidates) {
+      try {
+        if (fs.existsSync(file) && fs.statSync(file).isFile()) {
+          fs.unlinkSync(file);
+          removed.push(file);
+        }
+      } catch (e) {}
+    }
+    try {
+      if (snapshot.indexFile) {
+        if (snapshot.indexExists) fs.writeFileSync(snapshot.indexFile, snapshot.indexContent, 'utf8');
+        else if (fs.existsSync(snapshot.indexFile)) fs.unlinkSync(snapshot.indexFile);
+      }
+    } catch (e) {}
+    try {
+      if (config.root && runGit(config, ['rev-parse', '--git-dir']).ok) {
+        const rels = [...removed, snapshot.indexFile]
+          .filter(Boolean)
+          .map(file => normalizePath(path.relative(config.root, file)));
+        if (rels.length > 0) runGit(config, ['reset', 'HEAD', '--', ...rels]);
+      }
+    } catch (e) {}
+  } catch (e) {}
+}
+
 function discoverAndEnqueueOpenIssues({ config, manifest, options, deps } = {}) {
   const loopDeps = deps || (options && options._loopDeps) || {};
   const loopActive = Boolean((manifest && manifest.policy && manifest.policy.loop === true) || (options && options.loop === true));
@@ -718,36 +818,47 @@ function discoverAndEnqueueOpenIssues({ config, manifest, options, deps } = {}) 
       skipped += 1;
       continue;
     }
+    const snapshot = snapshotLoopImportState(config);
+    let importedAbsolute = null;
+    const rollbackAndThrow = message => {
+      rollbackLoopImport(config, snapshot, importedAbsolute);
+      throw new Error(message);
+    };
     let imported;
     try {
       imported = importIssue({ config, manifest, provider, issue });
     } catch (err) {
-      throw new Error(`--loop: failed to import open issue #${issue.id} via sdw-spec import: ${err && err.message ? err.message : String(err)}`);
+      rollbackAndThrow(`--loop: failed to import open issue #${issue.id} via sdw-spec import: ${err && err.message ? err.message : String(err)}`);
     }
     const filePath = imported && (imported.filePath || imported.file);
     if (typeof filePath !== 'string' || !filePath.trim()) {
-      throw new Error(`--loop: sdw-spec import for issue #${issue.id} did not return the imported specification path`);
+      rollbackAndThrow(`--loop: sdw-spec import for issue #${issue.id} did not return the imported specification path`);
     }
     const absolute = path.isAbsolute(filePath) ? filePath : path.resolve(config.root, filePath);
+    importedAbsolute = absolute;
     let validation;
     try {
       validation = validateSpec({ config, manifest, provider, issue, imported, filePath: absolute, specPath: normalizePath(path.relative(config.root, absolute)) });
     } catch (err) {
-      throw new Error(`--loop: imported spec for issue #${issue.id} failed authoring validation (validate_spec.cjs --mode=authoring): ${err && err.message ? err.message : String(err)}`);
+      rollbackAndThrow(`--loop: imported spec for issue #${issue.id} failed authoring validation (validate_spec.cjs --mode=authoring): ${err && err.message ? err.message : String(err)}`);
     }
     if (validation === false || (validation && validation.ok === false)) {
       const detail = (validation && validation.error) || 'validate_spec.cjs --mode=authoring rejected the imported spec';
-      throw new Error(`--loop: imported spec for issue #${issue.id} failed authoring validation (validate_spec.cjs --mode=authoring): ${detail}`);
+      rollbackAndThrow(`--loop: imported spec for issue #${issue.id} failed authoring validation (validate_spec.cjs --mode=authoring): ${detail}`);
     }
-    if (typeof loopDeps.syncIndex === 'function') {
-      loopDeps.syncIndex({ config, manifest, provider, issue, imported });
-    } else {
-      triggerSpecSync(config);
+    try {
+      if (typeof loopDeps.syncIndex === 'function') {
+        loopDeps.syncIndex({ config, manifest, provider, issue, imported });
+      } else {
+        triggerSpecSync(config);
+      }
+    } catch (err) {
+      rollbackAndThrow(`--loop: failed to sync specification index for imported spec for issue #${issue.id}: ${err && err.message ? err.message : String(err)}`);
     }
     try {
       commitImportedSpecs({ config, manifest, provider, issue, imported, filePath: absolute, specPath: normalizePath(path.relative(config.root, absolute)) });
     } catch (err) {
-      throw new Error(`--loop: failed to commit imported spec for issue #${issue.id} to the integration branch: ${err && err.message ? err.message : String(err)}`);
+      rollbackAndThrow(`--loop: failed to commit imported spec for issue #${issue.id} to the integration branch: ${err && err.message ? err.message : String(err)}`);
     }
     const nextIndex = manifest.queue.reduce(
       (max, entry) => (Number.isInteger(entry.index) && entry.index > max ? entry.index : max),
@@ -778,6 +889,10 @@ function discoverAndEnqueueOpenIssues({ config, manifest, options, deps } = {}) 
     manifest.total = manifest.queue.length;
     known.add(key);
     enqueuedSpecs.push(entry.spec);
+    saveManifest(config, manifest);
+  }
+  if (manifest.loopError !== undefined) {
+    delete manifest.loopError;
     saveManifest(config, manifest);
   }
   return { enqueued: enqueuedSpecs.length, discovered: issues.length, skipped, specs: enqueuedSpecs };
@@ -1628,6 +1743,10 @@ function executeQueue(manifest, config, options) {
   const runLoopDiscovery = () => {
     try {
       const found = discoverAndEnqueueOpenIssues({ config, manifest, options, deps: options && options._loopDeps });
+      if (manifest.loopError !== undefined) {
+        delete manifest.loopError;
+        saveManifest(config, manifest);
+      }
       if (found.enqueued > 0) {
         say(options, `[sdw-batch] --loop discovered ${found.enqueued} new open issue specification(s); appended to the queue.`);
       }
@@ -2068,6 +2187,7 @@ function executeQueue(manifest, config, options) {
   // derived from the whole queue, not only from failures observed this pass.
   const stillFailed = manifest.queue.some(item => item.status === 'failed');
   manifest.status = (anyFailed || stillFailed) ? 'completed_with_errors' : 'completed';
+  if (manifest.status === 'completed') delete manifest.loopError;
   stampManifestEndedAt(manifest);
   saveManifest(config, manifest);
   printSummary(manifest, options);
@@ -2141,6 +2261,10 @@ function resumeBatch(batchId, options = {}) {
   }
   if (manifest.status === 'completed' || manifest.status === 'completed_with_errors') {
     const ok = manifest.status === 'completed';
+    if (ok && manifest.loopError !== undefined) {
+      delete manifest.loopError;
+      saveManifest(config, manifest);
+    }
     say(options, `[sdw-batch] Batch "${manifest.batchId}" is already finished (${manifest.status}).`);
     printSummary(manifest, options);
     return ok ? 0 : 1;

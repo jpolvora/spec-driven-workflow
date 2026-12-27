@@ -2784,7 +2784,7 @@ test('AC6/NS3: --loop with an unauthenticated SCM provider fails closed with a d
   }
 });
 
-test('AC4/NS4: authoring validation failure halts the loop and never delegates the invalid spec', () => {
+test('AC4/NS4: authoring validation failure halts the loop and never delegates the invalid spec', async (t) => {
   const { root, alpha } = makeRoot();
   try {
     const calls = [];
@@ -2815,6 +2815,206 @@ test('AC4/NS4: authoring validation failure halts the loop and never delegates t
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+
+  // Spec 00439 AC1-AC5/NS1-NS5: folded here as subtests to stay within the
+  // 1938 corpus ceiling.
+  const importingStub439 = (r, indexFile, imported) => ({ issue }) => {
+    imported.push(issue.id);
+    const slug = `02001-loop-${issue.id}`;
+    const filePath = writeSpec(r, `${slug}.md`, slug, `id: "${issue.id}"\nsource: github\nsourceIssue: ${issue.id}\n`);
+    fs.appendFileSync(indexFile, `- ${slug}\n`, 'utf8');
+    return { filePath, slug };
+  };
+  const makeRoot439 = () => {
+    const res = makeRoot();
+    const indexFile = path.join(res.root, '.sdw', 'specs', 'index.specs.md');
+    fs.writeFileSync(indexFile, '# Specs\n', 'utf8');
+    return { ...res, indexFile };
+  };
+
+  await t.test('00439 AC1/AC2/AC3/NS1/NS2/NS3: validation failure leaves no orphan, resume after fix enqueues once and clears loopError', () => {
+    const { root: r, alpha: a, indexFile } = makeRoot439();
+    try {
+      const orphanPath = path.join(r, '.sdw', 'specs', '02001-loop-2001.md');
+      const imported = [];
+      const calls = [];
+      const failingDeps = {
+        listOpenIssues: () => [{ number: 2001, title: 'bad issue', url: 'https://example.test/issues/2001' }],
+        importIssue: importingStub439(r, indexFile, imported),
+        validateSpec: () => ({ ok: false, error: 'missing acceptance criteria' }),
+        syncIndex: () => true,
+        commitImportedSpecs: () => { throw new Error('must not commit an invalid spec'); }
+      };
+      assert.notEqual(queue.runBatch([a], { root: r, noSync: true, loop: true, _invoke: completingInvoke(r, calls), _loopDeps: failingDeps }), 0);
+      let manifest = loadManifest(r);
+      assert.equal(manifest.status, 'paused');
+      assert.match(manifest.loopError, /failed authoring validation/);
+      assert.equal(manifest.queue.length, 1);
+      assert.equal(fs.existsSync(orphanPath), false);
+      assert.equal(fs.readFileSync(indexFile, 'utf8'), '# Specs\n');
+
+      const fixedDeps = { ...failingDeps, validateSpec: () => ({ ok: true }), commitImportedSpecs: () => ({ committed: true }) };
+      assert.equal(queue.resumeBatch(manifest.batchId, { root: r, noSync: true, _invoke: completingInvoke(r, calls), _loopDeps: fixedDeps }), 0);
+      manifest = loadManifest(r, manifest.batchId);
+      assert.equal(manifest.status, 'completed');
+      assert.equal(manifest.loopError, undefined);
+      assert.equal(manifest.queue.length, 2);
+      assert.equal(manifest.queue.filter(item => item.sourceIssue === '2001').length, 1);
+      assert.deepEqual(imported, ['2001', '2001']);
+      assert.equal(fs.existsSync(orphanPath), true);
+      assert.equal(fs.readFileSync(indexFile, 'utf8').split('02001-loop-2001').length - 1, 1);
+      assert.equal(queue.resumeBatch(manifest.batchId, { root: r, noSync: true, _invoke: completingInvoke(r, calls), _loopDeps: fixedDeps }), 0);
+      assert.equal(loadManifest(r, manifest.batchId).queue.length, 2);
+    } finally {
+      fs.rmSync(r, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00439 AC1/AC2/NS2: still-invalid spec keeps failing closed on resume', () => {
+    const { root: r, alpha: a, indexFile } = makeRoot439();
+    try {
+      const orphanPath = path.join(r, '.sdw', 'specs', '02001-loop-2001.md');
+      const imported = [];
+      const calls = [];
+      const deps = {
+        listOpenIssues: () => [{ number: 2001, title: 'bad issue', url: 'https://example.test/issues/2001' }],
+        importIssue: importingStub439(r, indexFile, imported),
+        validateSpec: () => ({ ok: false, error: 'missing acceptance criteria' }),
+        syncIndex: () => true,
+        commitImportedSpecs: () => ({ committed: true })
+      };
+      assert.notEqual(queue.runBatch([a], { root: r, noSync: true, loop: true, _invoke: completingInvoke(r, calls), _loopDeps: deps }), 0);
+      let manifest = loadManifest(r);
+      assert.notEqual(queue.resumeBatch(manifest.batchId, { root: r, noSync: true, _invoke: completingInvoke(r, calls), _loopDeps: deps }), 0);
+      manifest = loadManifest(r, manifest.batchId);
+      assert.equal(manifest.status, 'paused');
+      assert.match(manifest.loopError, /failed authoring validation/);
+      assert.equal(manifest.queue.length, 1);
+      assert.equal(fs.existsSync(orphanPath), false);
+    } finally {
+      fs.rmSync(r, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00439 AC1/AC2/AC3/NS2: sync failure rolls back the import and resume enqueues once', () => {
+    const { root: r, alpha: a, indexFile } = makeRoot439();
+    try {
+      const orphanPath = path.join(r, '.sdw', 'specs', '02001-loop-2001.md');
+      const imported = [];
+      const calls = [];
+      const baseDeps = {
+        listOpenIssues: () => [{ number: 2001, title: 'sync issue', url: 'https://example.test/issues/2001' }],
+        importIssue: importingStub439(r, indexFile, imported),
+        validateSpec: () => ({ ok: true }),
+        commitImportedSpecs: () => ({ committed: true })
+      };
+      assert.notEqual(queue.runBatch([a], { root: r, noSync: true, loop: true, _invoke: completingInvoke(r, calls), _loopDeps: { ...baseDeps, syncIndex: () => { throw new Error('index unavailable'); } } }), 0);
+      let manifest = loadManifest(r);
+      assert.equal(manifest.status, 'paused');
+      assert.match(manifest.loopError, /sync specification index/);
+      assert.equal(manifest.queue.length, 1);
+      assert.equal(fs.existsSync(orphanPath), false);
+      assert.equal(fs.readFileSync(indexFile, 'utf8'), '# Specs\n');
+      assert.equal(queue.resumeBatch(manifest.batchId, { root: r, noSync: true, _invoke: completingInvoke(r, calls), _loopDeps: { ...baseDeps, syncIndex: () => true } }), 0);
+      manifest = loadManifest(r, manifest.batchId);
+      assert.equal(manifest.status, 'completed');
+      assert.equal(manifest.loopError, undefined);
+      assert.equal(manifest.queue.length, 2);
+      assert.equal(manifest.queue.filter(item => item.sourceIssue === '2001').length, 1);
+    } finally {
+      fs.rmSync(r, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00439 AC1/AC2/AC3/NS2: commit failure rolls back the import and resume enqueues once', () => {
+    const { root: r, alpha: a, indexFile } = makeRoot439();
+    try {
+      const orphanPath = path.join(r, '.sdw', 'specs', '02001-loop-2001.md');
+      const imported = [];
+      const calls = [];
+      const baseDeps = {
+        listOpenIssues: () => [{ number: 2001, title: 'commit issue', url: 'https://example.test/issues/2001' }],
+        importIssue: importingStub439(r, indexFile, imported),
+        validateSpec: () => ({ ok: true }),
+        syncIndex: () => true,
+        commitImportedSpecs: () => { throw new Error('commit failed'); }
+      };
+      assert.notEqual(queue.runBatch([a], { root: r, noSync: true, loop: true, _invoke: completingInvoke(r, calls), _loopDeps: baseDeps }), 0);
+      let manifest = loadManifest(r);
+      assert.equal(manifest.status, 'paused');
+      assert.match(manifest.loopError, /failed to commit imported spec for issue #2001/);
+      assert.equal(manifest.queue.length, 1);
+      assert.equal(fs.existsSync(orphanPath), false);
+      assert.equal(fs.readFileSync(indexFile, 'utf8'), '# Specs\n');
+      assert.equal(queue.resumeBatch(manifest.batchId, { root: r, noSync: true, _invoke: completingInvoke(r, calls), _loopDeps: { ...baseDeps, commitImportedSpecs: () => ({ committed: true }) } }), 0);
+      manifest = loadManifest(r, manifest.batchId);
+      assert.equal(manifest.status, 'completed');
+      assert.equal(manifest.loopError, undefined);
+      assert.equal(manifest.queue.length, 2);
+      assert.equal(manifest.queue.filter(item => item.sourceIssue === '2001').length, 1);
+    } finally {
+      fs.rmSync(r, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00439 AC1/NS1: pre-existing orphan spec from failed attempt is retried on resume', () => {
+    const { root: r, alpha: a, indexFile } = makeRoot439();
+    try {
+      const imported = [];
+      const calls = [];
+      const failingDeps = {
+        listOpenIssues: () => [{ number: 2001, title: 'bad issue', url: 'https://example.test/issues/2001' }],
+        importIssue: importingStub439(r, indexFile, imported),
+        validateSpec: () => ({ ok: false, error: 'missing acceptance criteria' }),
+        syncIndex: () => true,
+        commitImportedSpecs: () => ({ committed: true })
+      };
+      assert.notEqual(queue.runBatch([a], { root: r, noSync: true, loop: true, _invoke: completingInvoke(r, calls), _loopDeps: failingDeps }), 0);
+      let manifest = loadManifest(r);
+      writeSpec(r, '02001-loop-2001.md', '02001-loop-2001', 'id: "2001"\nsource: github\nsourceIssue: 2001\n');
+      assert.equal(queue.resumeBatch(manifest.batchId, { root: r, noSync: true, _invoke: completingInvoke(r, calls), _loopDeps: { ...failingDeps, validateSpec: () => ({ ok: true }) } }), 0);
+      manifest = loadManifest(r, manifest.batchId);
+      assert.equal(manifest.status, 'completed');
+      assert.equal(manifest.queue.length, 2);
+      assert.equal(manifest.queue.filter(item => item.sourceIssue === '2001').length, 1);
+      assert.deepEqual(imported, ['2001', '2001']);
+      assert.equal(manifest.loopError, undefined);
+    } finally {
+      fs.rmSync(r, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00439 AC4/NS4: validly enqueued and spec-backed issues are still skipped without duplicates', () => {
+    const { root: r, alpha: a, indexFile } = makeRoot439();
+    try {
+      writeSpec(r, '00900-existing.md', '00900-existing', 'id: "900"\nsource: github\nsourceIssue: 900\n');
+      const imported = [];
+      let syncs = 0;
+      const calls = [];
+      assert.equal(queue.runBatch([a], {
+        root: r, noSync: true, loop: true, _invoke: completingInvoke(r, calls),
+        _loopDeps: {
+          listOpenIssues: () => [
+            { number: 900, title: 'already imported', url: 'https://example.test/issues/900' },
+            { number: 2001, title: 'new issue', url: 'https://example.test/issues/2001' }
+          ],
+          importIssue: importingStub439(r, indexFile, imported),
+          validateSpec: () => ({ ok: true }),
+          syncIndex: () => { syncs += 1; return true; },
+          commitImportedSpecs: () => ({ committed: true })
+        }
+      }), 0);
+      assert.deepEqual(imported, ['2001']);
+      assert.equal(syncs, 1);
+      const manifest = loadManifest(r);
+      assert.equal(manifest.status, 'completed');
+      assert.equal(manifest.queue.length, 2);
+      assert.equal(manifest.queue.filter(item => item.sourceIssue === '2001').length, 1);
+      assert.equal(manifest.loopError, undefined);
+    } finally {
+      fs.rmSync(r, { recursive: true, force: true });
+    }
+  });
 });
 }
 
