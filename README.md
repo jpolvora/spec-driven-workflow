@@ -629,9 +629,13 @@ The suite runs on Node.js 22.20 or later, enforced by `engines` in `package.json
 ```bash
 nvm use          # selects the recommended Node 22 default from .nvmrc
 npm test         # node --test tests/*.test.cjs
+node skills/sdw-run/scripts/conformance_tests.cjs audit          # deterministic corpus classification report
+node skills/sdw-run/scripts/conformance_tests.cjs audit --check  # exit 1 on unexplained candidates or ceiling breach
 ```
 
 `npm test` runs only the product validation suite. SDW keeps two suites: durable regression tests that would still be valid after rewriting the implementation without changing the external contract live in top-level `tests/` forever, while change-scoped spec conformance tests live under `tests/conformance/{specSlug}/` during a spec run (executed by the Step 4 `gates.conformance` gate and the `sdw-ship-pr` pre-PR gates, never by `npm test` or CI). Before Step 8 passes, delivery dispositions every conformance file: promoted into top-level `tests/` or retired, with the promoted and retired files named in the delivery evidence. Not every test authored for a delivered spec enters the permanent product suite.
+
+The top-level corpus currently measures 207 files and 3,909 `test()` calls under the audit count, with 162 legacy candidates (spec-numbered names or explicit spec references predating the two-suite feature) dispositioned as 149 keep and 58 retire; each disposition carries its rationale and owning contract in the audit report, and per-file overrides may be recorded in `tests/test-corpus-classification.json`. The spec 00434 ceiling is at most 100 files and 1,938 `test()` calls (50% of the 206-file / 3,876-call baseline), and `audit --check` fails while the ceiling is exceeded or any candidate lacks an explicit durable-contract keep rationale. The latest measured full `npm test` wall time is 180192 ms (about 180 seconds, Node 22; 3,232 passed, 3 skipped), against a 234212 ms pre-classification ship-gate baseline.
 
 ### Local Agentic Code Review Dry Run
 

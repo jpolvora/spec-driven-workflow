@@ -4327,4 +4327,32 @@ test('00407 AC6: a legacy spec without a conformance directory or disposition re
   }
 });
 
+// ---------------------------------------------------------------------------
+// Spec 00434 AC5/AC7: the ship full-suite gate runs the top-level product
+// suite only. The corpus audit's file list is the deterministic input
+// inventory for that gate: it must match the sorted top-level
+// tests/*.test.cjs listing and never name a conformance file.
+// ---------------------------------------------------------------------------
+
+test('00434 AC5/AC7: ship full-suite gate input matches the audit top-level file list with no conformance files', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const conformance = require('../skills/sdw-run/scripts/conformance_tests.cjs');
+  const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+  assert.strictEqual(pkg.scripts.test, 'node --test tests/*.test.cjs', 'the product test command must stay top-level only');
+  const report = conformance.buildTestCorpusAudit(repoRoot);
+  const topLevel = fs.readdirSync(path.join(repoRoot, 'tests'))
+    .filter((name) => name.endsWith('.test.cjs'))
+    .sort((a, b) => a.localeCompare(b));
+  assert.deepStrictEqual(
+    report.files.map((f) => f.file),
+    topLevel.map((name) => `tests/${name}`),
+    'audit inventory must equal the files the ship full-suite gate executes'
+  );
+  for (const file of report.files) {
+    assert.ok(!conformance.isConformancePath(file.file), `audit must never inventory a conformance file: ${file.file}`);
+    assert.ok(!file.unexplained, `${file.file} must be dispositioned before it enters the ship gate inventory`);
+  }
+  assert.ok(!fs.existsSync(path.join(repoRoot, 'tests', 'conformance')), 'no undisposed conformance files may remain in the repository tree');
+});
+
 

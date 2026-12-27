@@ -2764,3 +2764,42 @@ test('00407 AC2: sdw-config check rejects a number conformanceTestCommand naming
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// Spec 00434 AC1/AC2: the test-corpus classification audit must cover every
+// top-level product test file in this repository with a classified decision,
+// a rationale, and an owning contract, leaving zero unexplained legacy
+// candidates. Dispositions default in conformance_tests.cjs and may be
+// overridden per file by tests/test-corpus-classification.json.
+// ---------------------------------------------------------------------------
+
+test('00434 AC1/AC2: corpus classification audit covers every top-level test file with zero unexplained candidates', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  const conformance = require('../skills/sdw-run/scripts/conformance_tests.cjs');
+  const report = conformance.buildTestCorpusAudit(repoRoot);
+  const topLevel = fs.readdirSync(path.join(repoRoot, 'tests'))
+    .filter((name) => name.endsWith('.test.cjs'))
+    .sort((a, b) => a.localeCompare(b));
+  assert.deepStrictEqual(
+    report.files.map((f) => f.file),
+    topLevel.map((name) => `tests/${name}`),
+    'audit file list must equal the sorted top-level tests/*.test.cjs listing'
+  );
+  assert.ok(report.summary.candidateCount > 0, 'the repository corpus must still report legacy candidates for disposition');
+  assert.deepStrictEqual(
+    report.summary.unexplainedCandidates,
+    [],
+    'every legacy candidate must be dispositioned with a decision, rationale, and owner'
+  );
+  for (const file of report.files) {
+    assert.ok(conformance.CLASSIFICATION_DECISIONS.includes(file.decision), `${file.file} must carry a classification decision`);
+    assert.ok(file.rationale.trim(), `${file.file} must carry a classification rationale`);
+    assert.ok(file.owner.trim(), `${file.file} must carry an owning contract`);
+    assert.strictEqual(file.testCount, file.tests.length, `${file.file} test count must match its classified cases`);
+  }
+  assert.strictEqual(
+    report.summary.testCallCount,
+    report.files.reduce((sum, f) => sum + f.testCount, 0),
+    'summary test-call count must equal the sum of classified cases'
+  );
+});
