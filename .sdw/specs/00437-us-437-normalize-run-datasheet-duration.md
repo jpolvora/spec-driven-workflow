@@ -7,10 +7,9 @@ sourceIssue: 437
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/437
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Normalize Run datasheet duration rounding to avoid 1m 60s
 
 **Goal:** Make `formatDatasheetDuration` in `sdw-ship-pr` carry rounded seconds into minutes so durations near a minute boundary never render an invalid `60s` component such as `1m 60s`.
