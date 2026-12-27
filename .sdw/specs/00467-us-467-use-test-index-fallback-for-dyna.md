@@ -7,10 +7,9 @@ sourceIssue: 467
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/467
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Use test#<index> fallback for dynamic template-literal test names
 
 **Goal:** Make `extractTestCases` fall back to `test#<index>` when a test name is a template literal with runtime interpolation (for example ``test(`dyn-${suffix}`, () => {})``) so reported test names are actual parsed names rather than unexpanded template expressions.

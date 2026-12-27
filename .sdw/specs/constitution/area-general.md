@@ -720,4 +720,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00465 | Sync area-general constitution marker and prose so sdw_project check clears general drift |
 | 00453 | Preserve Step 8 startedAt and final datasheet timing across persistShipState |
 | 00466 | Fix extractTestCases regex-literal and comment-trivia edge cases |
+| 00467 | Use test#<index> fallback for dynamic template-literal test names |
 <!-- /sdw-constitution:managed -->
