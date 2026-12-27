@@ -25,6 +25,14 @@ const RUNNER_DEFAULTS = {
 };
 let dispatchCounter = 0;
 
+const MANDATORY_PIPELINE_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship'];
+const FATAL_NON_RETRYABLE_PATTERN = /(?:\b401\b[^\n]*\bunauthori[sz]ed\b|\bunauthori[sz]ed\b|\binvalid api key\b|\bapi key\b[^\n]*\b(?:invalid|expired|missing)\b|\bauthentication failed\b|\bunauthenticated\b|\bauth(?:entication)? error\b|\binsufficient_quota\b|\bquota exceeded\b|\bquota_exceeded\b|\bexceeded\b[^\n]*\bquota\b|\busage limit (?:exceeded|reached)\b|\bresource_exhausted\b|\b403\b[^\n]*\b(?:forbidden|permission denied)\b)/i;
+
+function isFatalNonRetryableOutput(text) {
+  if (text === undefined || text === null || text === '') return false;
+  return FATAL_NON_RETRYABLE_PATTERN.test(String(text));
+}
+
 // Canonical agent -> CLI binary on PATH (spec 00411 settled decision 2).
 const AGENT_BINARIES = {
   antigravity: 'agy',
@@ -148,7 +156,7 @@ function resolveRunnerConfig(options = {}, config = {}, root = process.cwd()) {
     if (fromOptions[key] !== undefined) return fromOptions[key];
     return fromConfig[key];
   };
-  const maxRetriesRaw = pick('maxRetries');
+  const maxRetriesRaw = pick('maxRetries') !== undefined ? pick('maxRetries') : options['max-retries'];
   const maxRetriesNum = Number(maxRetriesRaw);
   const advisoryRaw = pick('advisorySkipRoles');
   return {
@@ -323,19 +331,34 @@ function classifyDispatchOutcome(outcome = {}, context = {}) {
   if (kind === 'completed_unterminated') {
     return { failureClass: 'completed_unterminated', recoveryAction: 'harvest_and_continue', status: 'completed_recovered', ok: true };
   }
-  const failureClass = (kind && kind !== 'failed') ? kind : (outcome.failureClass || 'unexpected_exit_transient');
+  let failureClass = (kind && kind !== 'failed') ? kind : (outcome.failureClass || 'unexpected_exit_transient');
+  if (failureClass === 'unexpected_exit_transient'
+    && isFatalNonRetryableOutput(`${outcome.stderr || ''}\n${outcome.stdout || ''}\n${outcome.error || ''}`)) {
+    failureClass = 'fatal_non_retryable';
+  }
   const role = context.role || outcome.role || null;
-  const llmRole = taskRoleToLlmRole(role) || role;
+  const llmRoleRaw = taskRoleToLlmRole(role) || role;
+  const llmRole = llmRoleRaw ? String(llmRoleRaw).trim().toLowerCase() : null;
   const maxRetries = Number.isInteger(context.maxRetries) ? context.maxRetries : RUNNER_DEFAULTS.maxRetries;
   const attempt = Number.isInteger(context.attempt) ? context.attempt : 1;
-  const advisory = Array.isArray(context.advisorySkipRoles) ? context.advisorySkipRoles : RUNNER_DEFAULTS.advisorySkipRoles;
+  const advisoryRaw = Array.isArray(context.advisorySkipRoles) ? context.advisorySkipRoles : RUNNER_DEFAULTS.advisorySkipRoles;
+  const advisory = advisoryRaw.map((entry) => {
+    const normalized = String(entry).trim().toLowerCase();
+    return taskRoleToLlmRole(normalized) || normalized;
+  });
   if (failureClass === 'fatal_non_retryable') {
+    return { failureClass, recoveryAction: 'stop', status: 'failed', ok: false };
+  }
+  if (failureClass === 'wall_timeout_partial_progress') {
+    if (attempt <= maxRetries) {
+      return { failureClass, recoveryAction: 'recontinue', status: 'failed', ok: false };
+    }
     return { failureClass, recoveryAction: 'stop', status: 'failed', ok: false };
   }
   if (attempt <= maxRetries) {
     return { failureClass, recoveryAction: 'retry', status: 'failed', ok: false };
   }
-  if (llmRole && advisory.includes(llmRole)) {
+  if (llmRole && !MANDATORY_PIPELINE_ROLES.includes(llmRole) && advisory.includes(llmRole)) {
     return { failureClass, recoveryAction: 'skip', status: 'skipped_stale', ok: true };
   }
   return { failureClass, recoveryAction: 'stop', status: 'failed', ok: false };
@@ -754,9 +777,10 @@ function runSingleDispatchAttempt(ctx) {
         } else if (code === 0) {
           settle({ kind: 'completed', failureClass: null, error: null });
         } else {
+          const fatalClass = isFatalNonRetryableOutput(`${stdout}\n${stderr}`) ? 'fatal_non_retryable' : 'unexpected_exit_transient';
           settle({
-            kind: 'unexpected_exit_transient',
-            failureClass: 'unexpected_exit_transient',
+            kind: fatalClass,
+            failureClass: fatalClass,
             error: signal ? `dispatch terminated by signal ${signal}.` : `dispatch exited with code ${code}.`
           });
         }
@@ -935,17 +959,18 @@ function dispatchEnvelope(options = {}) {
       ? (timedOut ? `dispatch timed out after ${base.timeoutMs}ms.` : result.error.message)
       : null;
     const ok = exitCode === 0 && !error;
+    const spawnSyncFailureClass = ok ? null : (isFatalNonRetryableOutput(`${String((result && result.stdout) || '')}\n${stderr}`) ? 'fatal_non_retryable' : 'unexpected_exit_transient');
     return {
       ...base, model, effort, binary: built.binary, binaryPath, commandArgs: built.argv,
       pid: null, pgid: null,
       ok,
       status: ok ? 'completed' : 'failed',
       exitCode, timedOut,
-      failureClass: ok ? null : 'unexpected_exit_transient',
+      failureClass: spawnSyncFailureClass,
       recoveryAction: ok ? null : 'stop',
       attempt: 1,
       maxRetries: runnerConfig.maxRetries,
-      attempts: [{ attempt: 1, status: ok ? 'completed' : 'failed', failureClass: ok ? null : 'unexpected_exit_transient', recoveryAction: ok ? null : 'stop', ok, pid: null, pgid: null, exitCode, signal: null, startedAt: toIso(startedAt), endedAt: toIso(Date.now()), error }],
+      attempts: [{ attempt: 1, status: ok ? 'completed' : 'failed', failureClass: spawnSyncFailureClass, recoveryAction: ok ? null : 'stop', ok, pid: null, pgid: null, exitCode, signal: null, startedAt: toIso(startedAt), endedAt: toIso(Date.now()), error }],
       partialProgress: { changedPaths: [] },
       liveness: { startedAt: toIso(startedAt), lastHeartbeatAt: null, lastOutputAt: null, lastFsActivityAt: null, pollIntervalMs: runnerConfig.pollIntervalMs, idleTimeoutMs: runnerConfig.idleTimeoutMs, completionGraceMs: runnerConfig.completionGraceMs, killGraceMs: runnerConfig.killGraceMs },
       stdout: String((result && result.stdout) || ''),
@@ -1042,7 +1067,8 @@ function main(argv = process.argv.slice(2), options = {}) {
     pickNum(args.idleTimeoutMs || args['idle-timeout-ms'], 'idleTimeoutMs');
     pickNum(args.completionGraceMs || args['completion-grace-ms'], 'completionGraceMs');
     pickNum(args.killGraceMs || args['kill-grace-ms'], 'killGraceMs');
-    if (args.maxRetries !== undefined && Number.isInteger(Number(args.maxRetries))) runnerOverrides.maxRetries = Number(args.maxRetries);
+    const maxRetriesRaw = args['max-retries'] !== undefined ? args['max-retries'] : args.maxRetries;
+    if (maxRetriesRaw !== undefined && maxRetriesRaw !== true && Number.isInteger(Number(maxRetriesRaw))) runnerOverrides.maxRetries = Number(maxRetriesRaw);
     const finish = (result) => {
       if (args.json) {
         console.log(JSON.stringify(result, null, 2));
