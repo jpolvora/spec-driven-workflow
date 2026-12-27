@@ -7,10 +7,9 @@ sourceIssue: 470
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/470
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Bring full npm test under 00448 runtime ceiling and sync documented timing
 
 **Goal:** Reduce the top-level product test suite wall time so `npm test` completes in at most 140527 ms (at least 40% below the 234212 ms baseline), and update the measured full-suite runtime in `README.md` and `FEATURES.md` to match an actual Node 22 run.
