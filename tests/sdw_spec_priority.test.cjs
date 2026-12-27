@@ -449,17 +449,17 @@ test('AC11, AC12 & AC15: the glossary defines priority and the standard states m
     };
 
     const verifySkill = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
-    const verifyStep7 = sliceSection(verifySkill, '7. **Offer Interactive Follow-Up Routing**', '## References', 'skills/sdw-verify/SKILL.md');
+    const verifyStep8 = sliceSection(verifySkill, '8. **Offer Interactive Follow-Up Routing**', '9. **Persist Verification History**', 'skills/sdw-verify/SKILL.md');
 
     const verifyProtocol = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
-    const verifyProtoSec7 = sliceSection(verifyProtocol, '## 7. Interactive follow-up routing', null, 'skills/sdw-verify/references/verify_protocol.md');
+    const verifyProtoSec8 = sliceSection(verifyProtocol, '## 8. Interactive follow-up routing', null, 'skills/sdw-verify/references/verify_protocol.md');
 
     const watchVerifySkill = fs.readFileSync(path.join(REPO_ROOT, '.agents', 'skills', 'sdw-watch-verify', 'SKILL.md'), 'utf8');
     const watchStep5 = sliceSection(watchVerifySkill, '5. **Report findings and route follow-up issues.**', '6. **Loop until', '.agents/skills/sdw-watch-verify/SKILL.md');
 
     const targets = [
-      { label: 'skills/sdw-verify/SKILL.md step 7', section: verifyStep7, checksLocalSpec: true },
-      { label: 'skills/sdw-verify/references/verify_protocol.md section 7', section: verifyProtoSec7, checksLocalSpec: true },
+      { label: 'skills/sdw-verify/SKILL.md step 8', section: verifyStep8, checksLocalSpec: true },
+      { label: 'skills/sdw-verify/references/verify_protocol.md section 8', section: verifyProtoSec8, checksLocalSpec: true },
       { label: '.agents/skills/sdw-watch-verify/SKILL.md step 5', section: watchStep5, checksLocalSpec: false },
     ];
 
