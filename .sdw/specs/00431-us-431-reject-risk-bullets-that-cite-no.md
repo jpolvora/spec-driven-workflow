@@ -7,10 +7,9 @@ sourceIssue: 431
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/431
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Reject risk bullets that cite nonexistent acceptance-criteria ids
 
 **Goal:** Validate that every `AC<n>` id referenced by a negative scenario or testable invariant bullet exists in the specification's declared acceptance criteria, failing authoring validation with a named error instead of silently detaching the risk obligation from tasks and evidence.
