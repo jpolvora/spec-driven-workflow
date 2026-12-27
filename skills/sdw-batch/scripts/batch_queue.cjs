@@ -710,10 +710,21 @@ function defaultCommitLoopImport({ config, filePath }) {
   if (fs.existsSync(indexFile)) stagedPaths.push(normalizePath(path.relative(config.root, indexFile)));
   const added = runGit(config, ['add', '--', ...stagedPaths]);
   if (!added.ok) throw new Error(added.stderr || added.stdout || 'git add failed for imported spec');
-  const staged = runGit(config, ['diff', '--cached', '--name-only']);
+  const staged = runGit(config, ['diff', '--cached', '--name-only', '--', ...stagedPaths]);
   if (!staged.stdout) return { committed: false, skipped: true };
-  const committed = runGit(config, ['commit', '-m', 'chore: import open SCM issue(s) for sdw-batch --loop']);
+  // Spec 00440: limit the commit to the imported spec and synced index so
+  // unrelated changes already staged by the operator stay in the index.
+  const committed = runGit(config, ['commit', '-m', 'chore: import open SCM issue(s) for sdw-batch --loop', '--only', '--', ...stagedPaths]);
   if (!committed.ok) throw new Error(committed.stderr || committed.stdout || 'git commit failed for imported spec');
+  const committedFiles = runGit(config, ['diff-tree', '--no-commit-id', '--name-only', '-r', '--root', 'HEAD']);
+  if (!committedFiles.ok) throw new Error(committedFiles.stderr || committedFiles.stdout || 'could not verify loop import commit file list');
+  const allowed = new Set(stagedPaths.map(file => normalizePath(file)));
+  const unexpected = committedFiles.stdout
+    ? committedFiles.stdout.split('\n').map(line => normalizePath(line.trim())).filter(Boolean).filter(file => !allowed.has(file))
+    : [];
+  if (unexpected.length > 0) {
+    throw new Error(`loop import commit includes unrelated path(s): ${unexpected.join(', ')}`);
+  }
   return { committed: true };
 }
 

@@ -2537,6 +2537,7 @@ const os = require('os');
 
 const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
 const cli = require('../skills/sdw-batch/scripts/sdw_batch.cjs');
+const { execFileSync } = require('child_process');
 
 function writeSpec(root, name, slug, extraFrontmatter = '') {
   const specsDir = path.join(root, '.sdw', 'specs');
@@ -3011,6 +3012,82 @@ test('AC4/NS4: authoring validation failure halts the loop and never delegates t
       assert.equal(manifest.queue.length, 2);
       assert.equal(manifest.queue.filter(item => item.sourceIssue === '2001').length, 1);
       assert.equal(manifest.loopError, undefined);
+    } finally {
+      fs.rmSync(r, { recursive: true, force: true });
+    }
+  });
+
+  // Spec 00440: the real defaultCommitLoopImport (no commitImportedSpecs stub)
+  // must scope the loop import commit to the imported spec and synced index,
+  // even when unrelated changes are already staged on the integration branch.
+  const git440 = (r, args) => execFileSync('git', args, { cwd: r, encoding: 'utf8' });
+  const makeGitRoot440 = ({ unrelated }) => {
+    const { root: r, alpha: a, indexFile } = makeRoot439();
+    git440(r, ['init', '-q', '-b', 'develop']);
+    git440(r, ['config', 'user.email', 'test@example.com']);
+    git440(r, ['config', 'user.name', 'SDW Test']);
+    git440(r, ['add', '--', '.sdw/config.json', '.sdw/specs/00001-alpha.md', '.sdw/specs/index.specs.md']);
+    git440(r, ['commit', '-q', '-m', 'init']);
+    if (unrelated) {
+      fs.writeFileSync(path.join(r, 'staged-unrelated.txt'), 'operator work\n', 'utf8');
+      git440(r, ['add', '--', 'staged-unrelated.txt']);
+    }
+    return { root: r, alpha: a, indexFile };
+  };
+  const loopDeps440 = (r, indexFile, state) => ({
+    listOpenIssues: () => {
+      state.listCalls += 1;
+      return state.listCalls === 1 ? [{ number: 2002, title: 'loop issue', url: 'https://example.test/issues/2002' }] : [];
+    },
+    importIssue: ({ issue }) => {
+      const slug = `02002-loop-${issue.id}`;
+      const filePath = writeSpec(r, `${slug}.md`, slug, `id: "${issue.id}"\nsource: github\nsourceIssue: ${issue.id}\n`);
+      fs.appendFileSync(indexFile, `- ${slug}\n`, 'utf8');
+      return { filePath, slug };
+    },
+    validateSpec: () => ({ ok: true }),
+    syncIndex: () => true
+    // commitImportedSpecs omitted on purpose: exercises defaultCommitLoopImport.
+  });
+  const headFiles440 = (r) => git440(r, ['diff-tree', '--no-commit-id', '--name-only', '-r', '--root', 'HEAD'])
+    .split('\n').map(line => line.trim()).filter(Boolean).sort();
+  const stagedFiles440 = (r) => git440(r, ['diff', '--cached', '--name-only'])
+    .split('\n').map(line => line.trim()).filter(Boolean).sort();
+
+  await t.test('00440 AC1/AC2/NS1/NS2: loop import commit excludes a pre-staged unrelated file and keeps it staged', () => {
+    const { root: r, alpha: a, indexFile } = makeGitRoot440({ unrelated: true });
+    try {
+      const state = { listCalls: 0 };
+      const calls = [];
+      assert.equal(queue.runBatch([a], {
+        root: r, noSync: true, loop: true, _invoke: completingInvoke(r, calls),
+        _loopDeps: loopDeps440(r, indexFile, state)
+      }), 0);
+      assert.deepEqual(headFiles440(r), ['.sdw/specs/02002-loop-2002.md', '.sdw/specs/index.specs.md']);
+      assert.deepEqual(stagedFiles440(r), ['staged-unrelated.txt']);
+      assert.equal(fs.readFileSync(path.join(r, 'staged-unrelated.txt'), 'utf8'), 'operator work\n');
+      const manifest = loadManifest(r);
+      assert.equal(manifest.status, 'completed');
+      assert.equal(manifest.queue.length, 2);
+    } finally {
+      fs.rmSync(r, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00440 AC3/NS3: loop import without unrelated staged changes still commits the spec and index', () => {
+    const { root: r, alpha: a, indexFile } = makeGitRoot440({ unrelated: false });
+    try {
+      const state = { listCalls: 0 };
+      const calls = [];
+      assert.equal(queue.runBatch([a], {
+        root: r, noSync: true, loop: true, _invoke: completingInvoke(r, calls),
+        _loopDeps: loopDeps440(r, indexFile, state)
+      }), 0);
+      assert.deepEqual(headFiles440(r), ['.sdw/specs/02002-loop-2002.md', '.sdw/specs/index.specs.md']);
+      assert.deepEqual(stagedFiles440(r), []);
+      const manifest = loadManifest(r);
+      assert.equal(manifest.status, 'completed');
+      assert.equal(manifest.queue.length, 2);
     } finally {
       fs.rmSync(r, { recursive: true, force: true });
     }
