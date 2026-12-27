@@ -766,3 +766,32 @@ test('00445 AC4/NS4: step with no timing evidence renders n/a duration and - sta
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('00445 review: gate duration exceeding completedAt epoch falls through instead of emitting a negative ISO timestamp', () => {
+  const { tmpDir, config } = setupWorkspace();
+  try {
+    const completedAt = '2026-01-01T00:00:10.000Z';
+    const oversizedDurationMs = Date.parse(completedAt) + 60_000;
+    const state = runState({
+      runId: 'run-00445-oversized-gate',
+      createdAt: undefined,
+      updatedAt: undefined,
+      steps: {
+        4: {
+          name: 'implementation',
+          status: 'completed',
+          startedAt: null,
+          completedAt,
+          gates: { test: { status: 'passed', durationMs: oversizedDurationMs } },
+          tasks: { 'task-1': { status: 'completed', completedAt: '2026-01-01T00:00:04.000Z' } }
+        }
+      }
+    });
+    const lines = sdwShipPr.buildRunDatasheetLines({ projectRoot: tmpDir, specSlug: SLUG, runId: state.runId, config, state });
+    const row4 = lines.find((line) => line.startsWith('| 4 |'));
+    assert.ok(row4.includes('| 6s | 2026-01-01T00:00:04.000Z |'), `oversized gate duration falls through to task completedAt: ${row4}`);
+    assert.ok(!row4.includes('1969-'), `must not emit pre-epoch ISO timestamp: ${row4}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

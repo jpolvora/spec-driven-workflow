@@ -708,7 +708,10 @@ function datasheetDerivedStepStartMs({ runState, stepNumber, step, completedMs, 
           .map((gate) => (gate && typeof gate.durationMs === 'number' && Number.isFinite(gate.durationMs) && gate.durationMs >= 0 ? gate.durationMs : null))
           .filter((ms) => ms !== null)
         : [];
-      if (gateDurations.length > 0) return completedMs - Math.max(...gateDurations);
+      if (gateDurations.length > 0) {
+        const gateDerivedStart = completedMs - Math.max(...gateDurations);
+        if (Number.isFinite(gateDerivedStart) && gateDerivedStart >= 0) return gateDerivedStart;
+      }
       const taskCompleted = taskValues
         .map((task) => datasheetTime(task.completedAt))
         .filter(atOrBeforeCompletion);
