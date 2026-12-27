@@ -255,6 +255,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00432 | 00432-us-432-add-loop-flag-to-sdw-batch-for-c | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue | completed | medium | github | 2026-12-27 | PASS | - |
 | 00433 | 00433-us-433-remove-stale-opencode-variant-do | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix | pending | medium | github | 2026-12-27 | PASS | - |
 | 00434 | 00434-us-434-reduce-overall-test-suite-size-t | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests | pending | medium | github | 2026-12-27 | PASS | - |
+| 00436 | 00436-us-436-keep-run-datasheet-step-8-status | Keep Run datasheet Step 8 status and total duration accurate across retries and PR reuse | pending | medium | github | 2026-12-27 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
