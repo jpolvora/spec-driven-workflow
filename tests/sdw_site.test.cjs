@@ -2920,7 +2920,7 @@ test('AC1: a website mention outside sections 7/8 does not satisfy the rule (sec
   );
 });
 
-test('AC1: the named producer and site tests exist so the host command is real', () => {
+test('AC1: the named producer and site tests exist so the host command is real', async (t) => {
   assert.ok(fs.existsSync(generatorPath), `${generatorRel} (named producer) must exist`);
   for (const rel of siteTestRels) {
     assert.ok(fs.existsSync(path.join(repoRoot, rel)), `${rel} (named site test) must exist`);
@@ -2930,6 +2930,61 @@ test('AC1: the named producer and site tests exist so the host command is real',
     s7.includes(generatorRel),
     `AC1 section 7: must point at the real generator ${generatorRel}, not an invented path`
   );
+
+  const checkWatchVerifyWorkflow = (skillMd, protocolMd) => {
+    const errors = [];
+    const combined = `${skillMd}\n${protocolMd}`;
+    if (!/read-only/i.test(combined)) errors.push('missing read-only watcher workflow');
+    if (!/sdw-monitor\b/.test(combined) || !/--until\s+run_finished\b/.test(combined)) {
+      errors.push('missing event waiting (sdw-monitor --until run_finished)');
+    }
+    if (!/\/tmp\//.test(combined) || !/git\s+archive\b/.test(combined)) {
+      errors.push('missing isolated /tmp git archive verification');
+    }
+    if (!/trap\s+['"]?rm\s+-rf\b/i.test(skillMd) || !/cleanup|clean up|removed/i.test(combined)) {
+      errors.push('missing cleanup instruction');
+    }
+    if (!/issue\s+create\b/.test(combined) || !/validat/i.test(combined)) {
+      errors.push('missing validated issue filing');
+    }
+    if (!/companion/i.test(skillMd) || !/sdw-batch\s+--loop\b/.test(skillMd)) {
+      errors.push('missing sdw-batch --loop companion relationship');
+    }
+    if (/not a shipped product skill/i.test(skillMd) || /repository-local/i.test(skillMd)) {
+      errors.push('still describes itself as repository-local / not shipped');
+    }
+    return errors;
+  };
+
+  await t.test('00456 AC2: sdw-watch-verify documents the read-only watcher workflow and sdw-batch --loop companion', () => {
+    const watchSkillPath = path.join(skillsDir, 'sdw-watch-verify', 'SKILL.md');
+    const watchProtocolPath = path.join(skillsDir, 'sdw-watch-verify', 'references', 'watch_verify_protocol.md');
+    const skillMd = readRequired(watchSkillPath, 'skills/sdw-watch-verify/SKILL.md (00456 AC2)');
+    const protocolMd = readRequired(watchProtocolPath, 'skills/sdw-watch-verify/references/watch_verify_protocol.md (00456 AC2)');
+    assert.deepEqual(checkWatchVerifyWorkflow(skillMd, protocolMd), [], 'watch-verify workflow contract must be satisfied');
+    assert.match(protocolMd, /sdw-batch\s+--loop\b/, 'watch_verify_protocol.md must state the sdw-batch --loop companion relationship');
+  });
+
+  await t.test('00456 NS2: omitting sdw-batch --loop companion or cleanup instruction fails skill-content validation', () => {
+    const watchSkillPath = path.join(skillsDir, 'sdw-watch-verify', 'SKILL.md');
+    const watchProtocolPath = path.join(skillsDir, 'sdw-watch-verify', 'references', 'watch_verify_protocol.md');
+    const skillMd = readRequired(watchSkillPath, 'skills/sdw-watch-verify/SKILL.md (00456 NS2)');
+    const protocolMd = readRequired(watchProtocolPath, 'skills/sdw-watch-verify/references/watch_verify_protocol.md (00456 NS2)');
+
+    const withoutCompanion = skillMd.replace(/sdw-batch\s+--loop/gi, 'sdw-batch');
+    assert.deepEqual(
+      checkWatchVerifyWorkflow(withoutCompanion, protocolMd),
+      ['missing sdw-batch --loop companion relationship'],
+      'omitting sdw-batch --loop must fail with exact companion error'
+    );
+
+    const withoutCleanup = skillMd.replace(/trap\s+['"]?rm\s+-rf[^\n]*/gi, '# cleanup omitted');
+    assert.deepEqual(
+      checkWatchVerifyWorkflow(withoutCleanup, protocolMd),
+      ['missing cleanup instruction'],
+      'omitting trap rm -rf cleanup must fail with exact cleanup error'
+    );
+  });
 });
 
 test('AC1: section 7 keeps its existing lifecycle sync mandates (no replacement)', () => {

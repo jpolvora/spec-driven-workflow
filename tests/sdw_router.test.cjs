@@ -9,7 +9,7 @@ const { execSync } = require('child_process');
 
 const sdwRouter = require('../skills/sdw-router/scripts/sdw_router.cjs');
 
-test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 120 lines)', () => {
+test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 120 lines)', async (t) => {
   const skillPath = path.resolve(__dirname, '../skills/sdw-router/SKILL.md');
   assert.ok(fs.existsSync(skillPath), 'SKILL.md exists in skills/sdw-router/');
 
@@ -33,6 +33,104 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 120 lin
   const scanned = sdwRouter.scanSkills({ root: path.resolve(__dirname, '..'), homeDir: null });
   const routerSkill = scanned.find(skill => skill.name === 'sdw-router');
   assert.equal(routerSkill.version, pkg.version, 'Canonical skill version must resolve from package.json');
+
+  await t.test('00456 AC1: sdw-watch-verify ships as a canonical three-tier skill with no .agents duplicate', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const watchDir = path.join(repoRoot, 'skills', 'sdw-watch-verify');
+    const watchSkillPath = path.join(watchDir, 'SKILL.md');
+    const watchProtocolPath = path.join(watchDir, 'references', 'watch_verify_protocol.md');
+    const watchScriptsDir = path.join(watchDir, 'scripts');
+    const watchEvalsPath = path.join(watchDir, 'evals', 'evals.json');
+    const legacyDir = path.join(repoRoot, '.agents', 'skills', 'sdw-watch-verify');
+
+    assert.equal(fs.existsSync(watchSkillPath), true, 'skills/sdw-watch-verify/SKILL.md must exist');
+    assert.equal(fs.existsSync(watchProtocolPath), true, 'skills/sdw-watch-verify/references/watch_verify_protocol.md must exist');
+    assert.equal(fs.existsSync(watchScriptsDir) && fs.statSync(watchScriptsDir).isDirectory(), true, 'skills/sdw-watch-verify/scripts/ must exist for three-tier packaging');
+    assert.equal(fs.existsSync(watchEvalsPath), true, 'skills/sdw-watch-verify/evals/evals.json must exist');
+    assert.equal(fs.existsSync(legacyDir), false, '.agents/skills/sdw-watch-verify/ duplicate must be removed');
+    assert.equal(fs.existsSync(path.join(legacyDir, 'SKILL.md')), false, '.agents/skills/sdw-watch-verify/SKILL.md duplicate must be removed');
+
+    const watchContent = fs.readFileSync(watchSkillPath, 'utf8');
+    const watchLines = watchContent.split(/\r?\n/);
+    assert.ok(watchLines.length <= 120, `skills/sdw-watch-verify/SKILL.md must be <= 120 lines (got ${watchLines.length})`);
+
+    const watchMeta = sdwRouter.parseFrontmatter(watchContent);
+    assert.equal(watchMeta.name, 'sdw-watch-verify');
+    assert.equal(watchMeta.version, undefined, 'SKILL.md frontmatter must not hardcode a version');
+    assert.ok(typeof watchMeta.description === 'string' && watchMeta.description.trim().length > 0, 'SKILL.md frontmatter must define description');
+    assert.ok(Array.isArray(watchMeta.invocation_names) && watchMeta.invocation_names.includes('sdw-watch-verify'), 'invocation_names must include sdw-watch-verify');
+
+    assert.ok(watchContent.includes('> When this skill is loaded, output "sdw-watch-verify loaded."'), 'SKILL.md must include load announcement');
+    assert.match(watchContent, /read\s+`version`\s+from\s+`package\.json`/i, 'SKILL.md must include package.json version directive');
+    assert.match(watchContent, /v<version>/, 'SKILL.md must instruct rendering v<version>');
+    assert.match(watchContent, /sdw-rules/i, 'SKILL.md must reference sdw-rules');
+    assert.ok(watchContent.includes('../sdw-rules/SKILL.md'), 'SKILL.md must use product-relative ../sdw-rules/SKILL.md link');
+    assert.doesNotMatch(watchContent, /\.agents\/skills\//, 'shipped SKILL.md must not depend on .agents/skills/');
+    assert.doesNotMatch(watchContent, /\b(AGENTS|README|GLOSSARY|FEATURES)\.md\b/i, 'shipped SKILL.md must not reference root harness docs');
+    assert.match(watchContent, /^\s*\d+[.)]\s+/m, 'SKILL.md must define ordered steps');
+    assert.match(watchContent, /Done when:/i, 'SKILL.md must define Done when: gates');
+    assert.match(watchContent, /node\s+skills\/[\w./-]+\.cjs/, 'SKILL.md must include exact node commands');
+    assert.match(watchContent, /\b(never|must not|do not|forbidden|prohibited)\b/i, 'SKILL.md must include prohibitions');
+    assert.ok(watchContent.includes('references/watch_verify_protocol.md'), 'SKILL.md must link references/watch_verify_protocol.md');
+
+    const { validateEvals } = require('../scripts/validate_evals.cjs');
+    const evalResult = validateEvals({ root: repoRoot });
+    const watchEvalErrors = evalResult.errors.filter(err => err.includes('sdw-watch-verify'));
+    assert.deepEqual(watchEvalErrors, [], `sdw-watch-verify evals must validate cleanly: ${watchEvalErrors.join('; ')}`);
+
+    const { verifySkills } = require('../scripts/verify_skills.cjs');
+    const verifyResult = verifySkills({ root: repoRoot });
+    const watchVerifyErrors = verifyResult.errors.filter(err => err.skill === 'sdw-watch-verify' || String(err.message).includes('sdw-watch-verify'));
+    assert.deepEqual(watchVerifyErrors, [], `verify_skills must pass for sdw-watch-verify: ${JSON.stringify(watchVerifyErrors)}`);
+  });
+
+  await t.test('00456 NS1: missing evals, missing sdw-rules reference, or leftover .agents duplicate fails checks', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const watchDir = path.join(repoRoot, 'skills', 'sdw-watch-verify');
+    const legacySkillPath = path.join(repoRoot, '.agents', 'skills', 'sdw-watch-verify', 'SKILL.md');
+    const { verifySkills } = require('../scripts/verify_skills.cjs');
+    const sdwRules = require('../skills/sdw-rules/scripts/sdw_rules.cjs');
+
+    assert.equal(fs.existsSync(legacySkillPath), false, 'leftover .agents/skills/sdw-watch-verify/SKILL.md duplicate must fail AC1');
+    assert.equal(fs.existsSync(path.join(watchDir, 'SKILL.md')), true, 'skills/sdw-watch-verify/SKILL.md must exist before running negative fixture checks');
+
+    const copyWatchFixture = (destRoot) => {
+      const destSkill = path.join(destRoot, 'skills', 'sdw-watch-verify');
+      fs.cpSync(watchDir, destSkill, { recursive: true });
+      fs.writeFileSync(path.join(destRoot, 'package.json'), JSON.stringify({ name: 'fixture', version: '0.0.0' }), 'utf8');
+      return destSkill;
+    };
+
+    const tmpMissingEvals = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-ns1-evals-'));
+    try {
+      const skillDir = copyWatchFixture(tmpMissingEvals);
+      fs.rmSync(path.join(skillDir, 'evals', 'evals.json'));
+      const res = verifySkills({ root: tmpMissingEvals });
+      assert.equal(res.ok, false, 'missing evals/evals.json must fail verify_skills');
+      assert.ok(
+        res.errors.some(e => e.message === 'skills/sdw-watch-verify/evals/evals.json: file: missing eval file'),
+        `expected exact missing eval file error, got: ${JSON.stringify(res.errors)}`
+      );
+    } finally {
+      fs.rmSync(tmpMissingEvals, { recursive: true, force: true });
+    }
+
+    const tmpMissingRules = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-ns1-rules-'));
+    try {
+      const skillDir = copyWatchFixture(tmpMissingRules);
+      const mdPath = path.join(skillDir, 'SKILL.md');
+      const stripped = fs.readFileSync(mdPath, 'utf8').replace(/sdw-rules/gi, 'shared-policy');
+      fs.writeFileSync(mdPath, stripped, 'utf8');
+      const res = sdwRules.cmdDoctor({ root: tmpMissingRules });
+      assert.equal(res.passed, false, 'missing sdw-rules reference must fail sdw-rules doctor');
+      assert.ok(
+        res.violations.some(v => v.skill === 'sdw-watch-verify' && v.rule === 'missing_rules_reference'),
+        `expected missing_rules_reference violation for sdw-watch-verify, got: ${JSON.stringify(res.violations)}`
+      );
+    } finally {
+      fs.rmSync(tmpMissingRules, { recursive: true, force: true });
+    }
+  });
 });
 
 test('AC3: Route project configuration & environment verification intents to sdw-config', () => {
