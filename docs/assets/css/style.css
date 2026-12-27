@@ -788,6 +788,37 @@ main {
   font-size: 0.95rem;
 }
 
+.power-features-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: power-feature;
+}
+
+.power-features-list li {
+  padding: 22px 26px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.power-features-list strong {
+  color: var(--text-heading);
+  font-family: var(--font-display);
+}
+
+.power-features-more {
+  margin-top: 26px;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  color: var(--accent-cyan);
+}
+
 /* How it works tabs and steps */
 
 .tabs-list {
@@ -1379,6 +1410,7 @@ main {
   }
 
   .features-grid,
+  .power-features-list,
   .skill-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1432,6 +1464,7 @@ main {
 
 @media (max-width: 480px) {
   .features-grid,
+  .power-features-list,
   .skill-grid,
   .metrics-strip {
     grid-template-columns: 1fr;

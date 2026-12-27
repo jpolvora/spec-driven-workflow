@@ -1,7 +1,7 @@
 # Area — sdw-run
 <!-- sdw-constitution:managed area:sdw-run -->
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 155 -->
+<!-- synthesized-through: 207 -->
 ## Current state
 
 `sdw-run` executes exactly one specification through an eight-step, state-backed
@@ -626,6 +626,8 @@ review, and pull-request shipping.
 - Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
 - Zero runtime npm dependencies and portable paths inside the project root.
 
+Mapped risks gate delivery three times: `riskEvidence` requires a resolvable pointer per mapped risk at `task finish` (full and turbo alike, naming uncovered ids), the Step 5 judge verdict carries a per-risk verdict with evidence for every mapped risk, and a passed Step 7 report carries a verified `riskChecks` entry per mapped risk; conformance discovery fails closed on broken or escaping symlinks (exit 2) rather than silently skipping a test file.
+
 ## Vocabulary
 
 - **sdw-run**: product area documented in the Product Constitution.
@@ -684,10 +686,10 @@ review, and pull-request shipping.
 | 00202 | fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets |
 | 00213 | fix(sdw-run): surface git commit stderr in task finish checkpoint failures |
 | 00214 | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence |
-| 00220 | fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports |
-| 00221 | fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback |
 | 00215 | fix(sdw-run): infer dispatch identity provider for slashless model IDs (e.g., Google Gemini on antigravity) |
 | 00216 | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) |
+| 00220 | fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports |
+| 00221 | fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback |
 | 00226 | feat(sdw-run): honor useWorktrees in every run mode with safe per-task worktree isolation |
 | 00377 | sdw-run: wire fault-injection verification as an opt-in Step 4 gate substep |
 | 00386 | fix(sdw-run): fail closed on missing or invalid task worktree in task finish |

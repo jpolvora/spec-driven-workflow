@@ -1,7 +1,7 @@
 # Area — sdw-config
 <!-- sdw-constitution:managed area:sdw-config -->
 <!-- sdw-constitution:agent-state area:sdw-config -->
-<!-- synthesized-through: 127 -->
+<!-- synthesized-through: 209 -->
 ## Current state
 
 Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.
@@ -41,6 +41,8 @@ Reads and writes `.sdw/config.json`, `.sdw/config.schema.json`, and `skills/sdw-
 
 Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
 Writes are atomic and confined to the project root; config schema mirrors stay synchronized.
+
+Config reference validation is a durable product test: every fenced JSON configuration example in the `sdw-config` references is extracted and its role keys validated against the live `LLM_ROLES` list and schema copy, so a retired token such as `orch` in a reference example fails the suite; removing or renaming a role, key, or CLI token additionally requires a repository-wide retired-token sweep across `skills/`, docs, and `tests/`. The `opencode-agy` profile is a custom `profiles` entry routing roles across OpenCode and Antigravity agents under `enableMultiAgent`.
 
 ## Vocabulary
 

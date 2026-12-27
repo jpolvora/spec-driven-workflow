@@ -1,7 +1,7 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 133 -->
+<!-- synthesized-through: 219 -->
 ## Current state
 
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
@@ -622,6 +622,8 @@ dispatch, and model configuration.
 - Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
 - Zero runtime npm dependencies and portable paths inside the project root.
 
+Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformance_tests.cjs`) fails closed on broken or escaping symlinks with exit 2 instead of silently skipping tests; `pinHarness` isolates marker-only test environments deterministically; risk traceability chains mapped `NS<n>`/`INV<n>` bullets through `riskEvidence` gates to per-risk judge and reviewer verdicts; the `opencode-agy` profile mixes OpenCode and Antigravity agents per role under `enableMultiAgent`.
+
 ## Vocabulary
 
 - **general**: product area documented in the Product Constitution.
@@ -670,6 +672,8 @@ dispatch, and model configuration.
 | 00135 | feat: experimental reverse-specs generated only from constitution |
 | 00137 | fix: PR-check wait job must terminate on empty/malformed check rollup, not loop unbounded |
 | 00140 | chore: verify and remove stale memo traps already fixed (batch, DAG, spec-index, gh, delivery) |
+| 00144 | docs(website): SDW text tutorial guide covering all features and workflows (video-ready) |
+| 00147 | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) |
 | 00152 | affected-file test selection foundation: config, selector module, and during-run gates (split 00151-a of issue 235) |
 | 00153 | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) |
 | 00155 | harness autoload refusals doctor warning snippet single-source and install docs (split 00145-b of issue 215) |
@@ -678,28 +682,27 @@ dispatch, and model configuration.
 | 00166 | Spec template: full title on top, human prose, and one Implementation Plan area; remove legacy format compatibility and make the constitution format-independent |
 | 00170 | configurable turbo guardrail limits: resolution, validation, and enforcement (split 00159-a of issue 232) |
 | 00171 | configurable turbo guardrail limits: manifest snapshot, run-state recording, docs and tests (split 00159-b of issue 232) |
-| 00144 | docs(website): SDW text tutorial guide covering all features and workflows (video-ready) |
 | 00198 | Website: add a left menu with topics to the constitution page |
 | 00199 | Evaluate Gemini Helium and Hydrogen models for SDW compatibility, improve agy CLI harness and auto-detection, and suggest low-cost high-benefit llmConfig profiles |
 | 00200 | Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json |
-| 00203 | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow |
 | 00201 | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) |
-| 00147 | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) |
-| 00207 | enhance(docs): sticky constitution left menu and floating go-to-top button |
+| 00203 | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow |
 | 00205 | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks |
+| 00207 | enhance(docs): sticky constitution left menu and floating go-to-top button |
+| 00208 | chore(repo): track .sdw/state run artifacts in git and stop ignoring them |
 | 00222 | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings |
 | 00224 | feat(repo): add repository-local sdw-release skill for automated version releases |
 | 00378 | feat(sdw-verify): ad-hoc skill to adversarially verify a spec against the current branch and propose follow-up work |
-| 00406 | Add 2-tier harness testing split with a central pinHarness helper |
-| 00410 | Remove orch role and add enableMultiAgent and per-role agent config |
-| 00407 | Segregate change-scoped spec conformance tests from the product validation suite |
 | 00399 | chore(skills): audit and simplify all skills for weaker-model adherence, source-of-truth reuse, and sdw-verify fidelity |
-| 00418 | Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2 |
+| 00406 | Add 2-tier harness testing split with a central pinHarness helper |
+| 00407 | Segregate change-scoped spec conformance tests from the product validation suite |
+| 00410 | Remove orch role and add enableMultiAgent and per-role agent config |
 | 00414 | Fix pinHarness isConfigLike misclassifying marker-only env objects as config |
+| 00418 | Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2 |
 | 00420 | Enforce spec invariants, negative scenarios, and reference sweeps in authoring and run gates |
 | 00421 | Fix opencode run command format in sdw_runner.cjs and harness_adapters.cjs (use -m model#variant instead of --variant) |
-| 00427 | Add a technical run datasheet section to generated pull-request bodies |
 | 00423 | Reject symlinked conformance root and spec directories that escape the project |
+| 00427 | Add a technical run datasheet section to generated pull-request bodies |
 | 00431 | Reject risk bullets that cite nonexistent acceptance-criteria ids |
 | 00433 | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix |
 | 00434 | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests |
