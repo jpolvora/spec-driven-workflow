@@ -700,7 +700,7 @@ function findDatasheetBatchOrigin(projectRoot, config, runId) {
       const position = Number.isInteger(item.index) ? item.index + 1 : foundIndex + 1;
       const total = queue.length || (Number.isInteger(manifest.total) ? manifest.total : position);
       const batchId = datasheetToken(manifest.batchId) || datasheetToken(name.replace(/\.json$/, ''));
-      if (!batchId) return null;
+      if (!batchId) continue;
       return `${batchId} item ${position}/${total}`;
     }
   } catch (e) {}

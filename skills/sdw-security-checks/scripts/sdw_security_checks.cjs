@@ -94,7 +94,7 @@ const MACHINE_PATTERNS = [
 
 const PII_PATTERNS = [
   { name: 'Email address', regex: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, severity: 'medium' },
-  { name: 'Phone number', regex: /\+?\d{1,3}[\s.-]?\(?\d{2,3}\)?[\s.-]?\d{4,5}[\s.-]?\d{4}\b/, severity: 'medium', validate: (m) => !/^1\d{12}$/.test(m) },
+  { name: 'Phone number', regex: /(?<!\d)(?!1\d{12}\b)\+?\d{1,3}[\s.-]?\(?\d{2,3}\)?[\s.-]?\d{4,5}[\s.-]?\d{4}\b/, severity: 'medium' },
   { name: 'CPF (Brazilian Taxpayer ID)', regex: /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/, severity: 'medium' },
   { name: 'CNPJ (Brazilian Company ID)', regex: /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/, severity: 'medium' },
   { name: 'Credit card number', regex: /\b\d{4}[- ]?\d{4}[- ]?\d{4}[- ]?\d{4}\b/, severity: 'high', validate: luhnValid }
