@@ -496,6 +496,109 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       assert.equal(fs.existsSync(path.join(repoRoot00500, relRef)), true, `relocated sdw-release reference exists: ${relRef}`);
     }
   });
+
+  await t.test('00500 AC4/NS3: sdw-doctor check tolerates broken links in extra non-expected skills and fails on broken links or missing skills in EXPECTED_SKILLS', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00500-ac4-'));
+    const emptyHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00500-ac4-home-'));
+    try {
+      const dest = copyConsumerSkills00500(tmpDir, false);
+      const cfgScript = path.join(dest, 'sdw-config', 'scripts', 'sdw_config.cjs');
+      const docScript = path.join(dest, 'sdw-doctor', 'scripts', 'sdw_doctor.cjs');
+      const env = cleanEnv00500(emptyHome);
+
+      const initRes = spawnSync00500(process.execPath, [cfgScript, 'init', '--json'], { cwd: tmpDir, encoding: 'utf8', env });
+      assert.equal(initRes.status, 0, `sdw-config init exits 0; stderr=${initRes.stderr}`);
+
+      // Extra non-expected sdw-* skill with the exact broken upstream-only link pattern.
+      const extraSdwDir = path.join(dest, 'sdw-extra');
+      fs.mkdirSync(extraSdwDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(extraSdwDir, 'SKILL.md'),
+        [
+          '---',
+          'name: sdw-extra',
+          'description: Extra non-expected skill fixture with broken upstream link',
+          'invocation_names:',
+          '  - sdw-extra',
+          '---',
+          '# sdw-extra',
+          '',
+          '> When this skill is loaded, output "sdw-extra loaded."',
+          '',
+          'See [rules](../../../skills/sdw-rules/SKILL.md).',
+          ''
+        ].join('\n'),
+        'utf8'
+      );
+
+      const runDoctorJson = () => {
+        const res = spawnSync00500(process.execPath, [docScript, 'check', '--json'], { cwd: tmpDir, encoding: 'utf8', env });
+        return { res, json: JSON.parse(res.stdout) };
+      };
+
+      const withExtraSdw = runDoctorJson();
+      assert.equal(withExtraSdw.res.status, 0, `AC4: extra non-expected sdw-* skill with broken link must not fail sdw-doctor check; stdout=${withExtraSdw.res.stdout} stderr=${withExtraSdw.res.stderr}`);
+      assert.equal(withExtraSdw.json.ok, true, 'AC4: ok=true with broken link in extra non-expected sdw-* skill');
+      assert.equal(withExtraSdw.json.errors, 0, 'AC4: zero errors with broken link in extra non-expected sdw-* skill');
+      assert.equal(
+        withExtraSdw.json.findings.some((f) => f.subject === 'sdw-extra' && f.level === 'error'),
+        false,
+        'AC4: sdw-extra must not emit any error-level finding'
+      );
+
+      // Extra non-sdw-* skill with a broken relative link must also pass.
+      const extraOtherDir = path.join(dest, 'custom-extra');
+      fs.mkdirSync(extraOtherDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(extraOtherDir, 'SKILL.md'),
+        '---\nname: custom-extra\ndescription: Custom extra\n---\n[broken](../../../skills/sdw-rules/SKILL.md)\n',
+        'utf8'
+      );
+      const withExtraOther = runDoctorJson();
+      assert.equal(withExtraOther.res.status, 0, 'AC4: extra non-sdw-* skill with broken link must not fail sdw-doctor check');
+      assert.equal(withExtraOther.json.ok, true, 'AC4: ok=true with broken link in extra non-sdw-* skill');
+      assert.equal(withExtraOther.json.errors, 0, 'AC4: zero errors with broken link in extra non-sdw-* skill');
+
+      // NS3: broken ../../../skills/sdw-rules/SKILL.md link inside an EXPECTED_SKILLS entry must still fail.
+      const configSkillPath = path.join(dest, 'sdw-config', 'SKILL.md');
+      const origConfigSkill = fs.readFileSync(configSkillPath, 'utf8');
+      fs.writeFileSync(configSkillPath, `${origConfigSkill}\nSee [broken rules](../../../skills/sdw-rules/SKILL.md).\n`, 'utf8');
+      const withBrokenExpected = runDoctorJson();
+      assert.equal(withBrokenExpected.res.status, 1, 'NS3: broken link in expected skill sdw-config must fail sdw-doctor check with exit 1');
+      assert.equal(withBrokenExpected.json.ok, false, 'NS3: ok=false when an expected skill has a broken relative link');
+      assert.equal(
+        withBrokenExpected.json.findings.some(
+          (f) => f.level === 'error' && f.code === 'skill-link-missing' && f.subject === 'sdw-config' && f.message.includes('../../../skills/sdw-rules/SKILL.md')
+        ),
+        true,
+        'NS3: sdw-doctor check reports skill-link-missing error naming sdw-config and ../../../skills/sdw-rules/SKILL.md'
+      );
+
+      // Restore sdw-config and remove an expected skill -> must fail with skill-missing.
+      fs.writeFileSync(configSkillPath, origConfigSkill, 'utf8');
+      const yoloDir = path.join(dest, 'sdw-yolo');
+      const yoloBackup = path.join(tmpDir, '.yolo-backup');
+      fs.renameSync(yoloDir, yoloBackup);
+      const withMissingExpected = runDoctorJson();
+      assert.equal(withMissingExpected.res.status, 1, 'AC4: missing expected skill sdw-yolo must fail sdw-doctor check with exit 1');
+      assert.equal(withMissingExpected.json.ok, false, 'AC4: ok=false when an expected skill is missing');
+      assert.equal(
+        withMissingExpected.json.findings.some((f) => f.level === 'error' && f.code === 'skill-missing' && f.subject === 'sdw-yolo'),
+        true,
+        'AC4: sdw-doctor check reports skill-missing error naming sdw-yolo'
+      );
+
+      // Recovery: restoring sdw-yolo returns to PASS while sdw-extra remains present.
+      fs.renameSync(yoloBackup, yoloDir);
+      const recovered = runDoctorJson();
+      assert.equal(recovered.res.status, 0, 'AC4: restoring missing expected skill returns sdw-doctor check to exit 0');
+      assert.equal(recovered.json.ok, true, 'AC4: ok=true after recovery');
+      assert.equal(recovered.json.errors, 0, 'AC4: zero errors after recovery');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      fs.rmSync(emptyHome, { recursive: true, force: true });
+    }
+  });
 });
 
 test('00136 CR-003 regression: memory.backends constitution/history registered in schema copies, defaults, and validator', () => {
