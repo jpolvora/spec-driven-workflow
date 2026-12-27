@@ -135,9 +135,17 @@ function discoverConformanceTests(root, specSlug, testPatterns) {
         try {
           realChild = fs.realpathSync(childAbs);
         } catch (e) {
+          if (entry.isSymbolicLink()) {
+            throw new Error(`broken conformance symlink: ${relDir}/${childRelSub}: ${e.message}`);
+          }
           continue;
         }
-        if (!isPathInsideDir(realChild, realDir)) continue;
+        if (!isPathInsideDir(realChild, realDir)) {
+          if (entry.isSymbolicLink()) {
+            throw new Error(`conformance symlink escapes ${relDir}/: ${relDir}/${childRelSub} -> ${realChild}`);
+          }
+          continue;
+        }
         const rel = `${relDir}/${childRelSub}`.split(path.sep).join('/');
         if (matchesTestPatterns(rel, testPatterns)) out.push(rel);
       }

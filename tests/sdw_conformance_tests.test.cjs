@@ -388,3 +388,78 @@ test('00407 AC9: inventory lists the repository\'s existing spec-numbered tests 
     // read-only: nothing to clean up
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00418 AC1/AC2: symlinks fail closed with exit 2 instead of silently skipping
+// ---------------------------------------------------------------------------
+
+test('00418 AC1: escaping file symlink fails closed with exit 2 and executes zero files', () => {
+  const root = makeConformanceFixture();
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-conf-outside-'));
+  try {
+    const marker = path.join(outside, 'evil-ran.marker');
+    writeFixtureFile(outside, 'evil.test.cjs',
+      "'use strict';\nconst test = require('node:test');\nconst fs = require('fs');\n" +
+      `test('evil escaping symlink target', () => { fs.writeFileSync(${JSON.stringify(marker)}, 'ran'); });\n`);
+    writeFixtureFile(root, 'tests/conformance/spec-sym/ok.test.cjs',
+      "'use strict';\nconst test = require('node:test');\ntest('ok inside spec', () => {});\n");
+    fs.symlinkSync(
+      path.join(outside, 'evil.test.cjs'),
+      path.join(root, 'tests', 'conformance', 'spec-sym', 'link.test.cjs')
+    );
+    const res = runCli(root, ['run', '--spec', 'spec-sym']);
+    assertCliExists(res);
+    assert.strictEqual(res.status, 2, `escaping file symlink must exit 2, got ${res.status}; stdout: ${res.stdout} stderr: ${res.stderr}`);
+    assert.match(res.stderr, /symlink/);
+    assert.ok(!fs.existsSync(marker), 'the escaping symlink target must never execute');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('00418 AC1: escaping directory symlink fails closed with exit 2 and executes zero files', () => {
+  const root = makeConformanceFixture();
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-conf-outside-dir-'));
+  try {
+    const marker = path.join(outside, 'evil-dir-ran.marker');
+    writeFixtureFile(outside, 'evil.test.cjs',
+      "'use strict';\nconst test = require('node:test');\nconst fs = require('fs');\n" +
+      `test('evil escaping directory target', () => { fs.writeFileSync(${JSON.stringify(marker)}, 'ran'); });\n`);
+    writeFixtureFile(root, 'tests/conformance/spec-sym/ok.test.cjs',
+      "'use strict';\nconst test = require('node:test');\ntest('ok inside spec', () => {});\n");
+    fs.symlinkSync(
+      outside,
+      path.join(root, 'tests', 'conformance', 'spec-sym', 'sub')
+    );
+    const res = runCli(root, ['run', '--spec', 'spec-sym']);
+    assertCliExists(res);
+    assert.strictEqual(res.status, 2, `escaping directory symlink must exit 2, got ${res.status}; stdout: ${res.stdout} stderr: ${res.stderr}`);
+    assert.match(res.stderr, /symlink/);
+    assert.ok(!fs.existsSync(marker), 'files reachable through the escaping directory symlink must never execute');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('00418 AC2: broken symlink fails closed with exit 2 instead of no-conformance-tests', () => {
+  const root = makeConformanceFixture();
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-conf-broken-'));
+  try {
+    writeFixtureFile(root, 'tests/conformance/spec-sym/ok.test.cjs',
+      "'use strict';\nconst test = require('node:test');\ntest('ok inside spec', () => {});\n");
+    fs.symlinkSync(
+      path.join(outside, 'missing.test.cjs'),
+      path.join(root, 'tests', 'conformance', 'spec-sym', 'link.test.cjs')
+    );
+    const res = runCli(root, ['run', '--spec', 'spec-sym']);
+    assertCliExists(res);
+    assert.strictEqual(res.status, 2, `broken symlink must exit 2, got ${res.status}; stdout: ${res.stdout} stderr: ${res.stderr}`);
+    assert.match(res.stderr, /symlink/);
+    assert.ok(!String(res.stdout).includes('no-conformance-tests'), 'broken symlink must not be silently skipped as no-conformance-tests');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
