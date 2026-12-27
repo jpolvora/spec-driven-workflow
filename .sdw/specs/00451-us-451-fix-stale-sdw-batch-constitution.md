@@ -7,10 +7,9 @@ sourceIssue: 451
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/451
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Fix stale sdw-batch constitution marker so sdw_project check passes
 
 **Goal:** Raise the `synthesized-through` marker in `.sdw/specs/constitution/area-sdw-batch.md` to the highest ledger order folded into `sdw-batch` (220 for spec `00424`), regenerate `docs/constitution.html`, and make `node skills/sdw-project/scripts/sdw_project.cjs check --root .` exit `0` with no drift or stale-area findings.
