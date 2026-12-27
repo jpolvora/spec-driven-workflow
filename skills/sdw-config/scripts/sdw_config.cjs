@@ -538,6 +538,7 @@ const DEFAULT_CONFIG = {
   stateDir: '{projectRoot}/.sdw/state',
   includeStateArtifacts: false,
   sandboxDir: '{projectRoot}/.sdw/sandbox',
+  verifyDir: '{projectRoot}/.sdw/verify',
   skillsRoot: '{projectRoot}/skills',
   autoResolveGaps: true,
   strictMode: false,
@@ -869,6 +870,11 @@ const DEFAULT_SCHEMA = {
       "type": "string",
       "description": "Path to the directory that holds sandbox clones created by sdw-run --sandbox. Defaults to {projectRoot}/.sdw/sandbox; any other value must resolve outside the project root. Supports tokens {projectRoot}, {skillsRoot}, and {temp}.",
       "default": "{projectRoot}/.sdw/sandbox"
+    },
+    "verifyDir": {
+      "type": "string",
+      "description": "Path to the directory storing sdw-verify history entries. Supports tokens {projectRoot} and {skillsRoot}. Absent resolves to {projectRoot}/.sdw/verify (.sdw/verify); non-string or empty values fail sdw_config check.",
+      "default": "{projectRoot}/.sdw/verify"
     },
     "skillsRoot": {
       "type": "string",
@@ -1933,6 +1939,13 @@ function validateConfigSchema(config, projectRoot) {
   if ('sandboxDir' in config) {
     if (typeof config.sandboxDir !== 'string' || config.sandboxDir.trim().length === 0) {
       errors.push('Property "sandboxDir" must be a string.');
+    }
+  }
+
+  // verifyDir (spec 00471)
+  if ('verifyDir' in config) {
+    if (typeof config.verifyDir !== 'string' || config.verifyDir.trim().length === 0) {
+      errors.push('Property "verifyDir" must be a non-empty string.');
     }
   }
 

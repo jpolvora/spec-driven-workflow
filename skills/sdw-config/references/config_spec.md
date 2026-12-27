@@ -11,7 +11,8 @@ Consumer projects following the Spec-Driven Workflow (SDW) standard store projec
     ├── config.schema.json       # JSON Schema definition for config.json validation
     ├── directory-structure.md   # Structural guidelines and layout rules
     ├── specs/                   # Target directory for canonical specifications
-    └── state/                   # Ephemeral execution run state files (*.state.json)
+    ├── state/                   # Ephemeral execution run state files (*.state.json)
+    └── verify/                  # sdw-verify history entries, one .ndjson file per specification slug
 ```
 
 ### 1.1 Components
@@ -21,6 +22,7 @@ Consumer projects following the Spec-Driven Workflow (SDW) standard store projec
 - **`.sdw/directory-structure.md`**: Textual specification and inventory of the directory hierarchy.
 - **`.sdw/specs/`**: Default repository for feature specifications formatted with YAML frontmatter, EARS acceptance criteria, and Definition of Ready.
 - **`.sdw/state/`**: Isolated session state files (`run-*.state.json`) recording execution progress, conformance scores, and DAG tasks.
+- **`.sdw/verify/`** (`verifyDir`, default `.sdw/verify`): Append-only `sdw-verify` history; each completed run appends one entry (plan, probe results, findings, follow-up references or explicit none, final report) to `<verifyDir>/<specSlug>.ndjson`. Saving history here is the only write `sdw-verify` performs.
 
 ---
 
@@ -152,6 +154,11 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "type": "string",
       "description": "Path to the directory that holds sandbox clones created by sdw-run --sandbox. Defaults to {projectRoot}/.sdw/sandbox; any other value must resolve outside the project root. Supports tokens {projectRoot}, {skillsRoot}, and {temp}.",
       "default": "{projectRoot}/.sdw/sandbox"
+    },
+    "verifyDir": {
+      "type": "string",
+      "description": "Path to the directory storing sdw-verify history entries. Supports tokens {projectRoot} and {skillsRoot}. Absent resolves to {projectRoot}/.sdw/verify (.sdw/verify); non-string or empty values fail sdw_config check.",
+      "default": "{projectRoot}/.sdw/verify"
     },
     "skillsRoot": {
       "type": "string",
@@ -433,6 +440,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `stateDir` | `string` | `"{projectRoot}/.sdw/state"` | Path to isolated execution run state directory (supports `{projectRoot}` and `{skillsRoot}`) |
 | `includeStateArtifacts` | `boolean` | `false` | When `true`, `sdw-ship-pr` reads the key from config itself (no orchestrator flag) and, after pull request creation/reuse and before review convergence, saves the active delivery's state artifacts under the resolved `stateDir` in a dedicated complement commit on the delivery pull request (or a local-only commit on the feature branch when there is no pull request), force-adding gitignored files without editing `.gitignore`; the commit is a snapshot at complement time, failures record `artifactCommit.ok: false` without changing the delivery result, and SDW-owned code-review, judge, and fixer diffs plus the generated pull request body mark the resolved `stateDir` out of review scope in both modes (consumer CI must point its exclude pattern at the configured `stateDir`, default `.sdw/state/**`); intermediate implementation commits stay state-free in both modes, and sandbox (`.sdw/sandbox/**`) and worktree (`.sdw/worktrees/**`) paths stay always excluded. When `false` or absent (default), state artifacts are excluded from delivery commits, ship dirty commits, and pull request branches, even when listed in an approved dirty-file list or run files, and are reported as excluded. A non-boolean value is rejected naming `includeStateArtifacts` |
 | `sandboxDir` | `string` | `"{projectRoot}/.sdw/sandbox"` | Root directory for `sdw-run --sandbox` clones; each run creates `{sandboxDir}/{runId}/repo`. Supports `{projectRoot}`, `{skillsRoot}`, and `{temp}` (OS temp directory). A custom value must resolve **outside** the project root; only the default may live inside it |
+| `verifyDir` | `string` | `"{projectRoot}/.sdw/verify"` | Directory holding append-only `sdw-verify` history entries (`<verifyDir>/<specSlug>.ndjson`). Supports `{projectRoot}` and `{skillsRoot}`; absent resolves to `.sdw/verify`. A non-string or empty value fails `sdw_config check` |
 | `skillsRoot` | `string` | — | Path to the active skills directory (supports `{projectRoot}` and `{skillsRoot}`) |
 | `availableModels` | `string[]` | `[]` | Canonical model IDs used as the catalog for `sdw-config check` when `--models` is absent. Entries match `llmConfig` roles, the active profile, and the ID-valued legacy keys exactly; `harness.subagent.defaultModel` stays a shape-only tier alias |
 | `activeProfile` | `string` | `"default"` | Name of the active LLM profile under `profiles`. Must be a non-empty string present in `profiles`; changing it switches all 8 roles on the next dispatch |
@@ -515,6 +523,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
   "stateDir": "{projectRoot}/.sdw/state",
   "includeStateArtifacts": false,
   "sandboxDir": "{projectRoot}/.sdw/sandbox",
+  "verifyDir": "{projectRoot}/.sdw/verify",
   "autoResolveGaps": true,
   "strictMode": false,
   "contextCompaction": {
