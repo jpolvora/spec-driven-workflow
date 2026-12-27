@@ -693,4 +693,5 @@ dispatch, and model configuration.
 | 00410 | Remove orch role and add enableMultiAgent and per-role agent config |
 | 00407 | Segregate change-scoped spec conformance tests from the product validation suite |
 | 00399 | chore(skills): audit and simplify all skills for weaker-model adherence, source-of-truth reuse, and sdw-verify fidelity |
+| 00418 | Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2 |
 <!-- /sdw-constitution:managed -->
