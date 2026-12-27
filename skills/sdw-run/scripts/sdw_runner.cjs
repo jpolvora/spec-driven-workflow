@@ -224,9 +224,13 @@ function buildDispatchArgv(opts = {}) {
       return { binary, argv };
     }
     case 'opencode': {
-      const argv = ['run'];
-      if (model) argv.push('-m', model);
-      if (effort && effort !== 'default') argv.push('--variant', effort);
+      const argv = ['run', '--auto'];
+      if (model) {
+        const encodedModel = effort && effort !== 'default' && !model.includes('#')
+          ? `${model}#${effort}`
+          : model;
+        argv.push('-m', encodedModel);
+      }
       argv.push(promptText);
       return { binary, argv };
     }

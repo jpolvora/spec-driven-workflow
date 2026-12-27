@@ -70,7 +70,7 @@ test('AC1: dispatchEnvelope spawns fake opencode with cwd, model/effort, sanitiz
   });
   assert.equal(result.ok, true, result.stderr);
   assert.equal(result.exitCode, 0);
-  assert.match(result.stdout, /run -m opencode-go\/fake-model --variant high/);
+  assert.match(result.stdout, /run --auto -m opencode-go\/fake-model#high/);
   assert.match(result.stdout, new RegExp(`cwd=${worktree.replace(/\//g, '\\/')}`));
   assert.match(result.stdout, /NODE_TEST_CONTEXT=absent/);
   assert.match(result.stdout, /SDW_SECRET_X=absent/);

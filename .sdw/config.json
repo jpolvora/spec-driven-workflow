@@ -107,7 +107,7 @@
   "prePrDiscovery": "block",
   "reviewFixCommand": "",
   "maxPreemptions": 10,
-  "activeProfile": "opencode",
+  "activeProfile": "opencode-agy",
   "profiles": {
     "default": {
       "implement": "current",
@@ -159,6 +159,48 @@
         "model": "opencode-go/deepseek-v4.1-flash",
         "effort": "max",
         "agent": "opencode"
+      }
+    },
+    "opencode-agy": {
+      "implement": {
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "max",
+        "agent": "opencode"
+      },
+      "test": {
+        "model": "opencode-go/glm-5.3-flash",
+        "effort": "high",
+        "agent": "opencode"
+      },
+      "judge": {
+        "model": "gemini-helium-medium",
+        "effort": "medium",
+        "agent": "antigravity"
+      },
+      "reviewer": {
+        "model": "gemini-helium-medium",
+        "effort": "medium",
+        "agent": "antigravity"
+      },
+      "fixer": {
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "max",
+        "agent": "opencode"
+      },
+      "ship": {
+        "model": "opencode-go/hy4-flash",
+        "effort": "high",
+        "agent": "opencode"
+      },
+      "retro": {
+        "model": "gemini-helium-medium",
+        "effort": "medium",
+        "agent": "antigravity"
+      },
+      "refine": {
+        "model": "gemini-helium-medium",
+        "effort": "medium",
+        "agent": "antigravity"
       }
     },
     "opencode-cheaper": {
