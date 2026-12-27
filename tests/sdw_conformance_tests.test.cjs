@@ -622,6 +622,21 @@ test('00449 AC2/NS3: real single, double, and template declarations extract once
     mod.extractTestCases("const r = value / other; test('after ident division', () => {});"),
     [{ name: 'after ident division', index: 1 }]
   );
+  // Spec 00467 AC1/NS1: interpolated template-literal name falls back to test#1.
+  assert.deepStrictEqual(
+    mod.extractTestCases('test(`dyn-${s}`, () => {});'),
+    [{ name: 'test#1', index: 1 }]
+  );
+  // Spec 00467 AC2/NS2: static template-literal name keeps its parsed name.
+  assert.deepStrictEqual(
+    mod.extractTestCases('test(`static`, () => {});'),
+    [{ name: 'static', index: 1 }]
+  );
+  // Spec 00467 AC3/NS3: escaped interpolation marker keeps parsed literal name.
+  assert.deepStrictEqual(
+    mod.extractTestCases('test(`a-\\${b}`, () => {});'),
+    [{ name: 'a-${b}', index: 1 }]
+  );
 });
 
 test('00449 AC3/NS4: repository corpus audit stays within the Node runner ceiling with no phantom fallback cases', () => {
@@ -647,7 +662,13 @@ test('00449 AC3/NS4: repository corpus audit stays within the Node runner ceilin
   const phantom = report.files.flatMap((f) => f.tests
     .filter((t) => /^test#\d+$/.test(t.name))
     .map((t) => `${f.file} ${t.name}`));
-  assert.deepStrictEqual(phantom, [], 'corpus audit must contain no phantom test#N cases');
+  // Spec 00467: genuine interpolated template-literal declarations in loops
+  // fall back to test#<index>; pin exactly those two so any other phantom
+  // fallback still fails.
+  assert.deepStrictEqual(phantom, [
+    'tests/sdw_auto_cleanup_gating_protection.test.cjs test#1',
+    'tests/sdw_batch.test.cjs test#99'
+  ], 'corpus audit must contain no phantom test#N cases beyond the genuine 00467 dynamic template fallbacks');
 });
 
 test('00448 AC1/AC4/NS1/NS2: audit --check exits 0 on the live repository corpus within both ceilings', () => {

@@ -458,6 +458,9 @@ function extractTestCases(content) {
     while (k < n) {
       const ch = text[k];
       if (ch === '\\') { raw += text.slice(k, k + 2); k += 2; continue; }
+      // Spec 00467: unescaped `${` in a template literal is runtime
+      // interpolation, so the name is dynamic and falls back to test#<index>.
+      if (quote === '`' && ch === '$' && text[k + 1] === '{') return null;
       if (ch === quote) break;
       if (ch === '\n' && quote !== '`') return null;
       raw += ch;
