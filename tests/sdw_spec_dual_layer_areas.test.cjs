@@ -406,6 +406,189 @@ test('00172 AC1 remediation: complete structured input renders an authoring-vali
   assert.equal(validateSpec.validate(direct, { mode: 'authoring' }).ok, true, 'synthesizeCanonicalSpec structured output must pass authoring validation');
 });
 
+// ---------------------------------------------------------------------------
+// 00420 AC1/AC2: risk traceability in authoring validation. Every non-waived
+// bullet under `### Negative scenarios` and every testable bullet under
+// `## Invariants & Edge Cases` must reference an `AC<n>` id or carry a
+// `waived because <reason>` marker, failing closed with `negative-unmapped` /
+// `invariant-unmapped` naming the bullet. The negative-scenario fixture text is
+// the 00407 symlink-escaping scenario named by the specification.
+// ---------------------------------------------------------------------------
+
+const RISK_SYMLINK_SCENARIO = 'A conformance file symlink escaping the project root must fail closed with exit code 2 and no file execution.';
+const RISK_INVARIANT_TEXT = 'Repeated validation of the same document returns identical risk ids deterministically.';
+
+function riskTraceabilityFixture({ status = 'draft', negativeBullet, invariantSection }) {
+  return [
+    '---',
+    'id: "420"',
+    'slug: 00420-risk-traceability-fixture',
+    'title: "Risk traceability fixture"',
+    'source: github',
+    `status: ${status}`,
+    'specDate: 2026-12-27',
+    '---',
+    '# Risk traceability fixture',
+    '',
+    'Goal: pin risk traceability in authoring validation.',
+    'Why: unmapped risks must fail closed before delivery.',
+    'User-visible change: unmapped risk bullets are rejected at authoring validation.',
+    'Scope: authoring validation for canonical specs.',
+    'Out of scope: legacy single-layer specs.',
+    'Human-owned decisions: the waiver marker wording.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Prior Work Sweep',
+    '',
+    '- Inspected `skills/sdw-spec/scripts/validate_spec.cjs`: no risk-to-AC mapping exists today.',
+    '',
+    '### Ordered steps',
+    '',
+    '1. **Add risk traceability.** Update `skills/sdw-spec/scripts/validate_spec.cjs` so unmapped risk bullets fail authoring validation.',
+    '   Done when: validation rejects an unmapped negative scenario and an unmapped invariant.',
+    '2. **Keep scenarios mapped.** The ordered steps keep negative scenarios and invariants linked to acceptance criteria.',
+    '   Done when: mapped bullets validate without new findings.',
+    '',
+    'Exact files and symbols: `skills/sdw-spec/scripts/validate_spec.cjs` `validate()`.',
+    '',
+    '### Acceptance Criteria',
+    '',
+    '- AC1: When a canonical specification carries an unmapped negative scenario bullet, the system shall reject it at authoring validation.',
+    '- AC2: When a canonical specification carries an unmapped testable invariant bullet, the system shall reject it at authoring validation.',
+    '',
+    invariantSection,
+    '',
+    '### Negative scenarios',
+    '',
+    negativeBullet,
+    '',
+    '### Validation commands',
+    '',
+    '- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`',
+    '',
+    '## Memory Reconciliation',
+    '',
+    '- Consulted: no prior specification covers risk traceability.',
+    '- Fixed by this spec: n/a (new enhancement).',
+    '- Not fixed: n/a.',
+    ''
+  ].join('\n');
+}
+
+function mappedInvariantSection() {
+  return [
+    '## Invariants & Edge Cases',
+    '',
+    '- Producers: `validate_spec.cjs` produces the risk findings; spec authors consume them.',
+    '- Ordering keys: risk ids follow document order.',
+    '- Legacy data: pre-change specifications stay valid.',
+    '- Multi-attempt and failure-after-success sequences: repeated validation reports the same findings.',
+    `- INV1 (AC2): ${RISK_INVARIANT_TEXT}`
+  ].join('\n');
+}
+
+test('00420 AC1: an unmapped negative scenario bullet fails authoring validation with negative-unmapped naming the bullet', () => {
+  const body = riskTraceabilityFixture({
+    negativeBullet: `- ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: mappedInvariantSection()
+  });
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, false, 'an unmapped negative scenario must fail closed (exact fallback false)');
+  assert.ok(
+    res.errors.some((e) => e.code === 'negative-unmapped' && e.message.includes('escaping the project root')),
+    `expected negative-unmapped naming the bullet, got: ${JSON.stringify(res.errors)}`
+  );
+  assert.ok(
+    !res.errors.some((e) => e.code === 'invariant-unmapped'),
+    `the mapped invariant must not be flagged, got: ${JSON.stringify(res.errors)}`
+  );
+});
+
+test('00420 AC1: an AC-mapped negative scenario bullet validates without negative-unmapped', () => {
+  const body = riskTraceabilityFixture({
+    negativeBullet: `- NS1 (AC1): ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: mappedInvariantSection()
+  });
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, true, `an AC-mapped negative scenario must pass authoring validation: ${JSON.stringify(res.errors)}`);
+  assert.ok(!res.errors.some((e) => e.code === 'negative-unmapped'), 'no negative-unmapped for an AC-mapped bullet');
+});
+
+test('00420 AC1: a waived-because negative scenario bullet validates without negative-unmapped', () => {
+  const body = riskTraceabilityFixture({
+    negativeBullet: `- ${RISK_SYMLINK_SCENARIO} Waived because the scenario is covered by the manual audit cycle.`,
+    invariantSection: mappedInvariantSection()
+  });
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, true, `a waived negative scenario must pass authoring validation: ${JSON.stringify(res.errors)}`);
+  assert.ok(!res.errors.some((e) => e.code === 'negative-unmapped'), 'no negative-unmapped for a waived bullet');
+});
+
+test('00420 AC2: an unmapped testable invariant bullet fails authoring validation with invariant-unmapped naming the bullet', () => {
+  const body = riskTraceabilityFixture({
+    negativeBullet: `- NS1 (AC1): ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: mappedInvariantSection().replace(
+      `- INV1 (AC2): ${RISK_INVARIANT_TEXT}`,
+      `- ${RISK_INVARIANT_TEXT}`
+    )
+  });
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, false, 'an unmapped testable invariant must fail closed (exact fallback false)');
+  assert.ok(
+    res.errors.some((e) => e.code === 'invariant-unmapped' && e.message.includes('identical risk ids')),
+    `expected invariant-unmapped naming the bullet, got: ${JSON.stringify(res.errors)}`
+  );
+  assert.ok(
+    !res.errors.some((e) => e.code === 'negative-unmapped'),
+    `the mapped negative scenario must not be flagged, got: ${JSON.stringify(res.errors)}`
+  );
+});
+
+test('00420 AC2: AC-mapped, waived-because, and n/a-because invariant sections validate without invariant-unmapped', () => {
+  const mapped = riskTraceabilityFixture({
+    negativeBullet: `- NS1 (AC1): ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: mappedInvariantSection()
+  });
+  const mappedRes = validate(mapped, { mode: 'authoring' });
+  assert.equal(mappedRes.ok, true, `AC-mapped invariants must pass: ${JSON.stringify(mappedRes.errors)}`);
+  assert.ok(!mappedRes.errors.some((e) => e.code === 'invariant-unmapped'), 'no invariant-unmapped for an AC-mapped bullet');
+
+  const waived = riskTraceabilityFixture({
+    negativeBullet: `- NS1 (AC1): ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: mappedInvariantSection().replace(
+      `- INV1 (AC2): ${RISK_INVARIANT_TEXT}`,
+      `- ${RISK_INVARIANT_TEXT} Waived because the determinism detail is descriptive prose this cycle.`
+    )
+  });
+  const waivedRes = validate(waived, { mode: 'authoring' });
+  assert.equal(waivedRes.ok, true, `waived invariants must pass: ${JSON.stringify(waivedRes.errors)}`);
+  assert.ok(!waivedRes.errors.some((e) => e.code === 'invariant-unmapped'), 'no invariant-unmapped for a waived bullet');
+
+  const notApplicable = riskTraceabilityFixture({
+    negativeBullet: `- NS1 (AC1): ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: '## Invariants & Edge Cases\n\nn/a because this fixture carries no edge cases.'
+  });
+  const naRes = validate(notApplicable, { mode: 'authoring' });
+  assert.equal(naRes.ok, true, `an n/a because section must stay valid: ${JSON.stringify(naRes.errors)}`);
+  assert.ok(!naRes.errors.some((e) => e.code === 'invariant-unmapped'), 'no invariant-unmapped for an n/a because section');
+});
+
+test('00420 legacy: a frozen ready-to-implement spec with unmapped risk bullets stays valid', () => {
+  const body = riskTraceabilityFixture({
+    status: 'ready-to-implement',
+    negativeBullet: `- ${RISK_SYMLINK_SCENARIO}`,
+    invariantSection: mappedInvariantSection().replace(
+      `- INV1 (AC2): ${RISK_INVARIANT_TEXT}`,
+      `- ${RISK_INVARIANT_TEXT}`
+    )
+  });
+  const res = validate(body, { mode: 'authoring' });
+  assert.equal(res.ok, true, `frozen ready-to-implement specs stay outside the hard gate: ${JSON.stringify(res.errors)}`);
+  assert.ok(!res.errors.some((e) => e.code === 'negative-unmapped'), 'no negative-unmapped for frozen specs');
+  assert.ok(!res.errors.some((e) => e.code === 'invariant-unmapped'), 'no invariant-unmapped for frozen specs');
+});
+
 test('00172 AC1: no new issue/spec template is introduced for SCM issues', () => {
   const refsDir = path.join(__dirname, '..', 'skills', 'sdw-spec', 'references');
   const files = fs.readdirSync(refsDir);

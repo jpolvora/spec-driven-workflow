@@ -15,6 +15,7 @@ const os = require('os');
 const { execSync } = require('child_process');
 
 const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
+const implementationRunnerForRiskPrompts = require('../skills/sdw-run/scripts/implementation_runner.cjs');
 const specGrilling = require('../skills/sdw-run/scripts/spec_grilling.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
@@ -667,5 +668,131 @@ test('00176 AC8: the six-criterion spec 00175 shape maps every ordered documenta
     'docs/index.html'
   ]) {
     assert.ok(step5Task.targetFiles.includes(file), `the ordered documentation step owns ${file}`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00420 AC3: mapped negative scenarios and invariants travel into task
+// prompts. The fixture's negative scenario is the 00407 symlink-escaping
+// conformance scenario named by the specification: prompt tests for a spec
+// carrying that scenario must show the risk obligation in implementation,
+// test-author, and turbo task prompts, linked to its cited acceptance
+// criterion.
+// ---------------------------------------------------------------------------
+
+const RISK_SYMLINK_SCENARIO = 'A conformance file symlink escaping the project root must fail closed with exit code 2 and no file execution.';
+const RISK_INVARIANT_TEXT = 'Repeated planning of the same specification returns identical risk ids deterministically.';
+
+function riskObligationSpec(slug) {
+  const title = `Risk obligation widget ${slug}`;
+  return [
+    '---',
+    'id: "998"',
+    `slug: ${slug}`,
+    `title: "${title}"`,
+    'type: feature',
+    'status: ready-to-implement',
+    'specDate: 2026-12-27',
+    '---',
+    `# ${title}`,
+    '',
+    'Goal: Exercise mapped risk obligations in Step 4 task prompts.',
+    'Why: Risks must reach the workers that verify them.',
+    'User-visible change: Mapped negative scenarios and invariants appear in task prompts.',
+    'Scope: This fixture.',
+    'Out of scope: Legacy prompt shapes.',
+    'Human-owned decisions: None.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Ordered steps',
+    '',
+    '1. **Wire the helper.** Extend `src/widget.cjs` with `fetchWidget`.',
+    '   Done when: the helper is callable.',
+    '',
+    '### Acceptance Criteria',
+    '',
+    '- AC1: The system shall add `fetchWidget` in `src/widget.cjs`.',
+    '- AC2: The system shall keep the widget counter stable.',
+    '',
+    '## Invariants & Edge Cases',
+    '',
+    '- Producers: this fixture.',
+    '- Consumers: the Step 4 task prompts.',
+    `- INV1 (AC1): ${RISK_INVARIANT_TEXT}`,
+    '',
+    '### Negative scenarios',
+    '',
+    `- NS1 (AC2): ${RISK_SYMLINK_SCENARIO}`,
+    '',
+    '### Validation commands',
+    '',
+    '- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`',
+    ''
+  ].join('\n');
+}
+
+function riskPlan(slug) {
+  return planFor(riskObligationSpec(slug), {
+    slug,
+    blueprint: { targetFiles: ['src/widget.cjs'] }
+  });
+}
+
+function renderRiskPrompt(task, overrides = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-risk-prompt-'));
+  try {
+    const rendered = dagPlanner && implementationRunnerForRiskPrompts.renderTaskPrompt({
+      targetRoot: dir,
+      specSlug: '00999-risk-obligations',
+      runId: 'run-00999-risk',
+      task: { ...task, ...overrides },
+      specAcs: [
+        { id: 'AC1', text: 'The system shall add `fetchWidget` in `src/widget.cjs`.' },
+        { id: 'AC2', text: 'The system shall keep the widget counter stable.' }
+      ]
+    });
+    return fs.readFileSync(rendered.promptFileAbs, 'utf8');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function riskSectionOf(prompt) {
+  const start = prompt.indexOf('## Risk Obligations');
+  return start === -1 ? '' : prompt.slice(start);
+}
+
+test('00420 AC3: the Step 3 plan attaches mapped negative scenarios and invariants to the tasks covering their cited ACs', () => {
+  const plan = riskPlan('00999-risk-obligations');
+  assert.notEqual(plan.refused, true, 'plan is not refused');
+  const notice = serialized(plan);
+  assert.match(notice, /escaping the project root/, 'the plan carries the mapped negative scenario');
+  assert.match(notice, /identical risk ids/, 'the plan carries the mapped invariant');
+  const riskTask = plan.tasks.find((task) => serialized(task).includes('escaping the project root'));
+  assert.ok(riskTask, 'a task covering the scenario-cited AC carries the negative scenario obligation');
+  assert.ok((riskTask.coveredAcs || []).includes('AC2'), 'the carrying task covers the scenario-cited AC');
+});
+
+test('00420 AC3: implementation, test-author, and turbo task prompts include mapped risk obligations linked to their cited ACs', () => {
+  const plan = riskPlan('00999-risk-obligations');
+  assert.notEqual(plan.refused, true, 'plan is not refused');
+  const riskTask = plan.tasks.find((task) => serialized(task).includes('escaping the project root'))
+    || taskOwning(plan, ['src/widget.cjs']);
+  assert.ok(riskTask, 'a planner task carries the risk obligations into prompt rendering');
+
+  const variants = [
+    ['implementation', { role: 'implementation' }],
+    ['test-author', { role: 'test_author' }],
+    ['turbo', { role: 'implementation', turbo: true }]
+  ];
+  for (const [label, overrides] of variants) {
+    const prompt = renderRiskPrompt(riskTask, overrides);
+    const section = riskSectionOf(prompt);
+    assert.notEqual(section, '', `the ${label} prompt carries a ## Risk Obligations section`);
+    assert.match(section, /escaping the project root/, `the ${label} prompt names the mapped negative scenario`);
+    assert.match(section, /AC2/, `the ${label} prompt links the scenario to its cited acceptance criterion`);
+    assert.match(section, /identical risk ids/, `the ${label} prompt names the mapped invariant`);
+    assert.match(section, /AC1/, `the ${label} prompt links the invariant to its cited acceptance criterion`);
   }
 });
