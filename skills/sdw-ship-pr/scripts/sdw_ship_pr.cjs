@@ -200,7 +200,7 @@ function runShipSecurityGate({ projectRoot, config = {}, options = {}, executor,
   const canRange = Boolean(base && head && gitRefResolvable(projectRoot, base) && gitRefResolvable(projectRoot, head));
   const scanOptions = canRange
     ? { root: projectRoot, base, head, metadata: true, branchName, prTitle: prTitle || null, prBody: prBody || null, visibility }
-    : { root: projectRoot, staged: false, metadata: true, branchName, prTitle: prTitle || null, prBody: prBody || null, visibility };
+    : { root: projectRoot, staged: false, metadata: true, branchName, prTitle: prTitle || null, prBody: prBody || null, visibility, excludeStateDir: true };
   const result = scanner.scan(scanOptions);
   return { ...result, visibility: result.visibility || visibility, mode: canRange ? 'range' : 'worktree' };
 }
@@ -3924,7 +3924,7 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (!securityScanner || typeof securityScanner.scan !== 'function') {
             throw new Error('Security checks enabled but the sdw-security-checks scanner is unavailable.');
           }
-          const scanResult = securityScanner.scan({ root: projectRoot, staged: false });
+          const scanResult = securityScanner.scan({ root: projectRoot, staged: false, excludeStateDir: true });
           if (scanResult.exitCode !== 0) {
             throw new Error(`Security checks failed on review fix: ${scanResult.message || 'blocking findings detected'}`);
           }

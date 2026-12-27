@@ -1125,7 +1125,11 @@ function runSecurityGate(targetRoot, options = {}) {
     const scriptPath = resolveSkillScript(targetRoot, 'sdw-security-checks', path.join('scripts', 'sdw_security_checks.cjs'), options);
     const secScanner = scriptPath ? require(scriptPath) : require('../../sdw-security-checks/scripts/sdw_security_checks.cjs');
     if (secScanner && typeof secScanner.scan === 'function') {
-      return secScanner.scan({ root: targetRoot, staged: options.staged !== false });
+      return secScanner.scan({
+        root: targetRoot,
+        staged: options.staged !== false,
+        excludeStateDir: options.staged === false
+      });
     }
   } catch (e) {
     return {

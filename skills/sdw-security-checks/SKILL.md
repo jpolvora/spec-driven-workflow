@@ -34,6 +34,9 @@ node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan
 # Scan staged changes only (added lines of git diff --cached)
 node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan --staged
 
+# Exclude tracked files under stateDir from a worktree scan (opt-in pipeline gate)
+node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan --exclude-state-dir
+
 # Scan a branch range (added lines across its commits, incl. added-then-deleted paths)
 node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan --range develop..HEAD --metadata
 

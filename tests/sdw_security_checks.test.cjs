@@ -469,6 +469,15 @@ test('00385 gate fix: worktree scan skips untracked state artifacts, still repor
     const scopedBad = secChecks.scan({ root: tmpDir, files: ['bad.js'] });
     assert.strictEqual(scopedBad.exitCode, 1, 'leak inside a listed file must still block');
     assert.ok(scopedBad.findings.some(f => f.file === 'bad.js' && f.type === 'AWS Access Key'));
+
+    // 00500 opt-in excludeStateDir: worktree scan skips tracked state artifacts
+    // only when requested, while real leaks outside stateDir still block.
+    const excluded = secChecks.scan({ root: tmpDir, excludeStateDir: true });
+    assert.ok(!excluded.findings.some(f => f.file.startsWith('.sdw/state/')),
+      'opt-in excludeStateDir must skip tracked and untracked state artifacts');
+    assert.ok(excluded.findings.some(f => f.file === 'bad.js' && f.type === 'AWS Access Key'),
+      'opt-in excludeStateDir must still block real leaks outside stateDir');
+    assert.strictEqual(excluded.exitCode, 1);
   } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
 });
 
