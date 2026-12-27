@@ -480,6 +480,12 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `memory.backends.files` | `boolean` | `true` | Search local MEMORY.md and memory/*.md files (read-only) |
 | `memory.backends.constitution` | `boolean` | `true` | Use the Product Constitution current-state bundle as a read-only sdw-memory backend (also requires constitution.enabled) |
 | `memory.backends.history` | `boolean` | `true` | Use .sdw/state execution-history artifacts as a read-only sdw-memory backend |
+| `runner.pollIntervalMs` | `integer` | `5000` | Watchdog poll interval in milliseconds for multi-agent dispatch live records; must be a positive integer |
+| `runner.idleTimeoutMs` | `integer` | `300000` | Idle timeout in milliseconds before a silent dispatch is classified `stale_no_activity`; must be a positive integer |
+| `runner.completionGraceMs` | `integer` | `15000` | Grace in milliseconds a valid completion artifact must stay unchanged before harvest; must be a positive integer |
+| `runner.killGraceMs` | `integer` | `5000` | Grace in milliseconds between `SIGTERM` and `SIGKILL` for a dispatch process group; must be a positive integer |
+| `runner.maxRetries` | `integer` | `1` | Maximum bounded retries for transient or stale dispatch failures; must be a non-negative integer |
+| `runner.advisorySkipRoles` | `array` | `["retro"]` | Roles allowed to resolve to `skip` after retries are exhausted; entries must be recognized pipeline roles, and mandatory roles fail closed |
 
 ### 2.2 Supported Path Tokens
 

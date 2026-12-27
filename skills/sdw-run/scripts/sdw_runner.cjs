@@ -364,6 +364,139 @@ function classifyDispatchOutcome(outcome = {}, context = {}) {
   return { failureClass, recoveryAction: 'stop', status: 'failed', ok: false };
 }
 
+function isPidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err.code !== 'ESRCH';
+  }
+}
+
+function isActiveRunnerRecord(record) {
+  return Boolean(record && (record.status === 'running' || record.status === 'terminating'));
+}
+
+function runnerRecordDeadlineExceeded(record, nowMs = Date.now()) {
+  if (!record) return false;
+  const startedMs = Date.parse(record.startedAt || '');
+  const timeoutMs = Number(record.timeoutMs);
+  return Number.isFinite(startedMs) && Number.isFinite(timeoutMs) && timeoutMs > 0 && nowMs - startedMs >= timeoutMs;
+}
+
+function runnerRecordStale(record, nowMs = Date.now()) {
+  if (!isActiveRunnerRecord(record)) return false;
+  const pid = Number.isInteger(record.pid) ? record.pid : null;
+  const dead = pid !== null && pid > 0 && !isPidAlive(pid);
+  return dead || runnerRecordDeadlineExceeded(record, nowMs);
+}
+
+function normalizeRunnerLookup(input, maybeOptions = {}) {
+  let opts = {};
+  if (typeof input === 'string') {
+    opts = { stateDir: input, ...(maybeOptions && typeof maybeOptions === 'object' ? maybeOptions : {}) };
+  } else if (input && typeof input === 'object') {
+    opts = { ...input, ...(maybeOptions && typeof maybeOptions === 'object' && !Array.isArray(maybeOptions) ? maybeOptions : {}) };
+  } else if (maybeOptions && typeof maybeOptions === 'object') {
+    opts = { ...maybeOptions };
+  }
+  const root = opts.root ? path.resolve(String(opts.root)) : process.cwd();
+  const config = opts.config && typeof opts.config === 'object' && !Array.isArray(opts.config)
+    ? opts.config
+    : loadConfigAtRoot(root);
+  const stateDir = resolveStateDir(opts, config, root);
+  const runnerConfig = resolveRunnerConfig(opts, config, root);
+  return { root, config, stateDir, runnerConfig, opts };
+}
+
+function listRunnerRecords(stateDir) {
+  const runnerDir = path.join(stateDir, 'runner');
+  const entries = [];
+  const warnings = [];
+  let names = [];
+  try {
+    names = fs.readdirSync(runnerDir).filter((name) => name.endsWith('.json')).sort();
+  } catch (_) {
+    return { runnerDir, entries, warnings };
+  }
+  for (const name of names) {
+    const recordPath = path.join(runnerDir, name);
+    try {
+      const parsed = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('runner record must be a JSON object');
+      entries.push({ fileName: name, recordPath, record: parsed });
+    } catch (err) {
+      warnings.push({ file: name, message: `Unable to parse runner record ${name}: ${err.message}` });
+    }
+  }
+  return { runnerDir, entries, warnings };
+}
+
+function writeRunnerRecordFile(recordPath, record) {
+  fs.mkdirSync(path.dirname(recordPath), { recursive: true });
+  const tmpPath = `${recordPath}.tmp-${process.pid}`;
+  try {
+    fs.writeFileSync(tmpPath, `${JSON.stringify(record, null, 2)}\n`, 'utf8');
+    fs.renameSync(tmpPath, recordPath);
+  } catch (_) {
+    try { fs.unlinkSync(tmpPath); } catch (_) {}
+    fs.writeFileSync(recordPath, `${JSON.stringify(record, null, 2)}\n`, 'utf8');
+  }
+}
+
+async function reconcileRunnerRecords(input, maybeOptions = {}) {
+  const { root, stateDir, runnerConfig } = normalizeRunnerLookup(input, maybeOptions);
+  const { entries, warnings } = listRunnerRecords(stateDir);
+  const reconciled = [];
+  const nowMs = Date.now();
+  for (const entry of entries) {
+    const record = entry.record;
+    if (!isActiveRunnerRecord(record)) continue;
+    const pid = Number.isInteger(record.pid) ? record.pid : null;
+    const pgid = Number.isInteger(record.pgid) ? record.pgid : pid;
+    const dead = pid !== null && pid > 0 && !isPidAlive(pid);
+    const expired = runnerRecordDeadlineExceeded(record, nowMs);
+    if (!dead && !expired) continue;
+    if (!dead && expired && (pgid || pid) && pid !== process.pid) {
+      try {
+        await reapProcessGroup(pgid, runnerConfig.killGraceMs);
+      } catch (_) {}
+    }
+    let harvest = false;
+    if (record.evidenceFile) {
+      const artifactPath = path.isAbsolute(String(record.evidenceFile))
+        ? String(record.evidenceFile)
+        : path.resolve(root, String(record.evidenceFile));
+      harvest = Boolean(readArtifactState(artifactPath).valid);
+    }
+    const endedAt = toIso(nowMs);
+    const updated = {
+      ...record,
+      status: 'reconciled_orphan',
+      failureClass: 'orphaned_stale_record',
+      recoveryAction: harvest ? 'harvest_and_continue' : 'reconcile',
+      endedAt: record.endedAt || endedAt,
+      reconciledAt: endedAt
+    };
+    try {
+      writeRunnerRecordFile(entry.recordPath, updated);
+    } catch (_) {
+      continue;
+    }
+    reconciled.push(updated);
+  }
+  return { ok: true, reconciled, warnings };
+}
+
+function getRunnerStatus(input, maybeOptions = {}) {
+  const { stateDir } = normalizeRunnerLookup(input, maybeOptions);
+  const { entries, warnings } = listRunnerRecords(stateDir);
+  const nowMs = Date.now();
+  const records = entries.map((entry) => ({ ...entry.record, stale: runnerRecordStale(entry.record, nowMs) }));
+  return { ok: true, records, warnings };
+}
+
 function makeDispatchId(role) {
   dispatchCounter += 1;
   const suffix = crypto.randomBytes(4).toString('hex');
@@ -1005,7 +1138,12 @@ function dispatchEnvelope(options = {}) {
     baselineSnapshot,
     spawnFn: typeof options.spawn === 'function' ? options.spawn : spawn
   };
-  return runWatchdogDispatch(ctx);
+  return (async () => {
+    try {
+      await reconcileRunnerRecords({ root, stateDir, config: effectiveConfig, runner: runnerConfig });
+    } catch (_) {}
+    return runWatchdogDispatch(ctx);
+  })();
 }
 
 const runCli = dispatchEnvelope;
@@ -1039,7 +1177,9 @@ function main(argv = process.argv.slice(2), options = {}) {
     console.log([
       'Usage:',
       '  node sdw_runner.cjs preflight [--roles <csv>] [--root <dir>] [--json]',
-      '  node sdw_runner.cjs dispatch --role <role> --agent <agent> [--model <m>] [--effort <e>] --prompt <file> --cwd <dir> [--timeout <ms>] [--json]'
+      '  node sdw_runner.cjs dispatch --role <role> --agent <agent> [--model <m>] [--effort <e>] --prompt <file> --cwd <dir> [--timeout <ms>] [--json]',
+      '  node sdw_runner.cjs status [--root <dir>] [--state-dir <dir>] [--json]',
+      '  node sdw_runner.cjs reconcile [--root <dir>] [--state-dir <dir>] [--json]'
     ].join('\n'));
     return subcommand ? 0 : 1;
   }
@@ -1057,6 +1197,43 @@ function main(argv = process.argv.slice(2), options = {}) {
       return 1;
     }
     return 0;
+  }
+  if (subcommand === 'status' || subcommand === 'reconcile') {
+    const runnerOverrides = {};
+    const pickNum = (value, key) => { if (value !== undefined && Number(value) > 0) runnerOverrides[key] = Number(value); };
+    pickNum(args.pollIntervalMs || args['poll-interval-ms'], 'pollIntervalMs');
+    pickNum(args.idleTimeoutMs || args['idle-timeout-ms'], 'idleTimeoutMs');
+    pickNum(args.completionGraceMs || args['completion-grace-ms'], 'completionGraceMs');
+    pickNum(args.killGraceMs || args['kill-grace-ms'], 'killGraceMs');
+    const maxRetriesRaw = args['max-retries'] !== undefined ? args['max-retries'] : args.maxRetries;
+    if (maxRetriesRaw !== undefined && maxRetriesRaw !== true && Number.isInteger(Number(maxRetriesRaw))) runnerOverrides.maxRetries = Number(maxRetriesRaw);
+    const lookup = {
+      root,
+      stateDir: args.stateDir || args['state-dir'],
+      config: options.config,
+      runner: runnerOverrides
+    };
+    return (async () => {
+      let swept = { ok: true, reconciled: [], warnings: [] };
+      try {
+        swept = await reconcileRunnerRecords(lookup);
+      } catch (_) {}
+      const result = subcommand === 'status' ? getRunnerStatus(lookup) : swept;
+      if (args.json) {
+        console.log(JSON.stringify(result, null, 2));
+      } else if (subcommand === 'status') {
+        for (const record of result.records) {
+          console.log(`${record.dispatchId}: ${record.status}${record.stale ? ' (stale)' : ''}`);
+        }
+        if (result.records.length === 0) console.log('No runner records.');
+      } else {
+        for (const record of result.reconciled) {
+          console.log(`${record.dispatchId}: ${record.status} (${record.recoveryAction})`);
+        }
+        if (result.reconciled.length === 0) console.log('No runner records reconciled.');
+      }
+      return 0;
+    })();
   }
   if (subcommand === 'dispatch') {
     const timeoutRaw = args.timeoutMs || args.timeout || args['timeout-ms'];
@@ -1095,7 +1272,7 @@ function main(argv = process.argv.slice(2), options = {}) {
     }
     return finish(maybePromise);
   }
-  console.error(`Error: unknown subcommand "${subcommand}". Expected preflight or dispatch.`);
+  console.error(`Error: unknown subcommand "${subcommand}". Expected preflight, dispatch, status, or reconcile.`);
   return 1;
 }
 
@@ -1129,5 +1306,7 @@ module.exports = {
   reapProcessGroup,
   classifyDispatchOutcome,
   resolveRunnerConfig,
-  isValidContractOutput
+  isValidContractOutput,
+  reconcileRunnerRecords,
+  getRunnerStatus
 };

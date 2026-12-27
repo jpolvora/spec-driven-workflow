@@ -286,13 +286,22 @@ function renderTaskPrompt(options) {
       const resolvedRole = llmMod && typeof llmMod.resolveRoleConfig === 'function'
         ? llmMod.resolveRoleConfig(options.config, llmRole, { env: options.env || process.env }) : null;
       const taskCwd = useWorktrees && taskWorktreeRel ? path.resolve(root, taskWorktreeRel) : root;
+      const runnerConfig = typeof runner.resolveRunnerConfig === 'function'
+        ? runner.resolveRunnerConfig({}, options.config, root) : {};
       const command = runner.buildDispatchCommand({
         role: llmRole,
         agent: runner.normalizeAgent((resolvedRole && resolvedRole.agent) || options.harness || null),
         model: options.model || (resolvedRole && resolvedRole.model),
         effort: options.effort || options.effectiveEffort || (resolvedRole && resolvedRole.effort),
         promptFile: promptFileAbs, cwd: taskCwd,
-        timeoutMs: options.config.implementation && options.config.implementation.timeoutMs
+        timeoutMs: options.config.implementation && options.config.implementation.timeoutMs,
+        stateDir: absStateDir,
+        evidenceFile: evidenceFileAbs,
+        pollIntervalMs: runnerConfig.pollIntervalMs,
+        idleTimeoutMs: runnerConfig.idleTimeoutMs,
+        completionGraceMs: runnerConfig.completionGraceMs,
+        killGraceMs: runnerConfig.killGraceMs,
+        maxRetries: runnerConfig.maxRetries
       });
       prompt += `## Multi-Agent Dispatch\n`;
       prompt += `- **Runner command:** ${command}\n\n`;

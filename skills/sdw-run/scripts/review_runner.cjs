@@ -92,6 +92,14 @@ function buildReviewerRunnerCommand(options = {}) {
     const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
     const resolvedRole = llmMod && typeof llmMod.resolveRoleConfig === 'function'
       ? llmMod.resolveRoleConfig(config, 'reviewer', { env: options.env || process.env }) : null;
+    const root = options.projectRoot ? path.resolve(options.projectRoot) : process.cwd();
+    const resolveProjectPath = (raw) => {
+      if (!raw) return null;
+      const expanded = String(raw).replace(/\{projectRoot\}/g, root);
+      return path.isAbsolute(expanded) ? expanded : path.resolve(root, expanded);
+    };
+    const runnerConfig = typeof runner.resolveRunnerConfig === 'function'
+      ? runner.resolveRunnerConfig(options.runner && typeof options.runner === 'object' ? { runner: options.runner } : {}, config, root) : {};
     return runner.buildDispatchCommand({
       role: 'reviewer',
       agent: runner.normalizeAgent(options.agent || (resolvedRole && resolvedRole.agent) || null),
@@ -99,7 +107,14 @@ function buildReviewerRunnerCommand(options = {}) {
       effort: options.effort || (resolvedRole && resolvedRole.effort),
       promptFile: options.promptFile,
       cwd: options.cwd || options.projectRoot || process.cwd(),
-      timeoutMs: options.timeoutMs || (config.implementation && config.implementation.timeoutMs)
+      timeoutMs: options.timeoutMs || (config.implementation && config.implementation.timeoutMs),
+      stateDir: resolveProjectPath(options.stateDir || config.stateDir),
+      evidenceFile: resolveProjectPath(options.evidenceFile || options.evidence || options.artifactFile || options.artifact),
+      pollIntervalMs: runnerConfig.pollIntervalMs,
+      idleTimeoutMs: runnerConfig.idleTimeoutMs,
+      completionGraceMs: runnerConfig.completionGraceMs,
+      killGraceMs: runnerConfig.killGraceMs,
+      maxRetries: runnerConfig.maxRetries
     });
   } catch (e) {
     return null;
