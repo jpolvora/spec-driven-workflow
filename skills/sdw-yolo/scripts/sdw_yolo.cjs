@@ -141,6 +141,13 @@ function printUsage() {
     '  --agent <name>       Resolved implement agent CLI for --multi-agent',
     '  --model <model>      Resolved implement model for --multi-agent',
     '  --effort <effort>    Resolved implement effort for --multi-agent',
+    '  --state-dir <dir>    Resolved state directory for --multi-agent',
+    '  --evidence <path>    Resolved evidence artifact path for --multi-agent',
+    '  --poll-interval-ms <n>   Positive integer runner watchdog override',
+    '  --idle-timeout-ms <n>    Positive integer runner watchdog override',
+    '  --completion-grace-ms <n> Positive integer runner watchdog override',
+    '  --kill-grace-ms <n>      Positive integer runner watchdog override',
+    '  --max-retries <n>        Positive integer runner watchdog override',
     '  --json               Emit plan output as JSON',
     '  --help, -h           Show this help message'
   ].join('\n'));
@@ -153,20 +160,32 @@ function parsePlanArgs(argv) {
   let json = false;
   let multiAgent = null;
 
-  const valueFlags = { '--agent': 'agent', '--model': 'model', '--effort': 'effort', '--prompt-file': 'promptFile', '--cwd': 'cwd' };
+  const valueFlags = { '--agent': 'agent', '--model': 'model', '--effort': 'effort', '--prompt-file': 'promptFile', '--cwd': 'cwd', '--state-dir': 'stateDir', '--evidence': 'evidenceFile' };
+  const watchdogFlags = { '--poll-interval-ms': 'pollIntervalMs', '--idle-timeout-ms': 'idleTimeoutMs', '--completion-grace-ms': 'completionGraceMs', '--kill-grace-ms': 'killGraceMs', '--max-retries': 'maxRetries' };
+  const supportedFlags = '--step, --recommend, --json, --multi-agent, --agent, --model, --effort, --prompt-file, --cwd, --state-dir, --evidence, --poll-interval-ms, --idle-timeout-ms, --completion-grace-ms, --kill-grace-ms, --max-retries';
+  const setWatchdog = (flag, val) => {
+    const n = Number(val);
+    if (!String(val).trim() || !Number.isInteger(n) || n <= 0) {
+      throw new Error(`flag ${flag} requires a positive integer value.`);
+    }
+    multiAgent = multiAgent || {};
+    multiAgent.runner = multiAgent.runner || {};
+    multiAgent.runner[watchdogFlags[flag]] = n;
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--json') {
       json = true;
     } else if (arg === '--multi-agent') {
       multiAgent = multiAgent || {};
-    } else if (arg === '--step' || arg === '--recommend' || Object.prototype.hasOwnProperty.call(valueFlags, arg)) {
+    } else if (arg === '--step' || arg === '--recommend' || Object.prototype.hasOwnProperty.call(valueFlags, arg) || Object.prototype.hasOwnProperty.call(watchdogFlags, arg)) {
       const next = argv[i + 1];
       if (next === undefined || next.startsWith('--') || !String(next).trim()) {
         throw new Error(`flag ${arg} requires a non-empty value.`);
       }
       if (arg === '--step') steps.push(next);
       else if (arg === '--recommend') recommendations.push(next);
+      else if (Object.prototype.hasOwnProperty.call(watchdogFlags, arg)) setWatchdog(arg, next);
       else { multiAgent = multiAgent || {}; multiAgent[valueFlags[arg]] = next; }
       i += 1;
     } else if (arg.startsWith('--step=')) {
@@ -179,14 +198,17 @@ function parsePlanArgs(argv) {
       recommendations.push(val);
     } else if (arg.startsWith('--') && arg.includes('=')) {
       const [flag, val] = [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)];
-      if (!Object.prototype.hasOwnProperty.call(valueFlags, flag)) {
-        throw new Error(`unknown flag "${arg}". Supported flags: --step, --recommend, --json, --multi-agent, --agent, --model, --effort, --prompt-file, --cwd.`);
+      if (!Object.prototype.hasOwnProperty.call(valueFlags, flag) && !Object.prototype.hasOwnProperty.call(watchdogFlags, flag)) {
+        throw new Error(`unknown flag "${arg}". Supported flags: ${supportedFlags}.`);
       }
       if (!val.trim()) throw new Error(`flag ${flag} requires a non-empty value.`);
-      multiAgent = multiAgent || {};
-      multiAgent[valueFlags[flag]] = val;
+      if (Object.prototype.hasOwnProperty.call(watchdogFlags, flag)) setWatchdog(flag, val);
+      else {
+        multiAgent = multiAgent || {};
+        multiAgent[valueFlags[flag]] = val;
+      }
     } else if (arg.startsWith('-')) {
-      throw new Error(`unknown flag "${arg}". Supported flags: --step, --recommend, --json, --multi-agent, --agent, --model, --effort, --prompt-file, --cwd.`);
+      throw new Error(`unknown flag "${arg}". Supported flags: ${supportedFlags}.`);
     } else {
       positionals.push(arg);
     }
@@ -260,5 +282,6 @@ module.exports = {
   summarizePrompt,
   buildPlan,
   buildMultiAgentDisclosure,
-  renderPlanMarkdown
+  renderPlanMarkdown,
+  parsePlanArgs
 };
