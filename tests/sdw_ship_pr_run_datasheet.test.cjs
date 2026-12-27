@@ -538,3 +538,119 @@ test('00427 AC9: ship_protocol.md documents the datasheet fields, allowlist, pla
   assert.match(protocol, /informative only/, 'protocol states the datasheet never changes gates');
   assert.match(protocol, /exactly one datasheet/, 'protocol states idempotent reuse');
 });
+
+test('00437 AC1/NS1: durations rounding to 60 seconds carry into minutes and never render 60s', () => {
+  const { tmpDir, config } = setupWorkspace();
+  try {
+    const base = Date.parse('2026-01-01T00:00:00.000Z');
+    const stepRowFor = (ms, runId) => {
+      const state = runState({
+        runId,
+        steps: {
+          ...completedSteps(),
+          4: {
+            name: 'implementation', status: 'completed',
+            startedAt: new Date(base).toISOString(),
+            completedAt: new Date(base + ms).toISOString(),
+            output: {}
+          }
+        }
+      });
+      const lines = sdwShipPr.buildRunDatasheetLines({
+        projectRoot: tmpDir, specSlug: SLUG, runId, config, state
+      });
+      const row = lines.find((line) => line.startsWith('| 4 |'));
+      assert.ok(row, `step 4 row renders for ${ms}ms`);
+      return { row, section: lines.join('\n') };
+    };
+
+    for (const [ms, expected] of [
+      [119499, '1m 59s'],
+      [119500, '2m 0s'],
+      [119999, '2m 0s'],
+      [3599999, '60m 0s'],
+      [59999, '1m 0s']
+    ]) {
+      const { row, section } = stepRowFor(ms, `run-00437-ac1-${ms}`);
+      assert.ok(row.includes(`| ${expected} |`), `${ms}ms renders ${expected}: ${row}`);
+      assert.ok(!row.includes('60s'), `${ms}ms must not render 60s: ${row}`);
+      assert.doesNotMatch(section, /60s/, `${ms}ms datasheet must not contain 60s`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00437 AC2/NS2: sub-minute, exact-minute, and normal minute-plus-second formatting is preserved', () => {
+  const { tmpDir, config } = setupWorkspace();
+  try {
+    const base = Date.parse('2026-01-01T00:00:00.000Z');
+    const stepRowFor = (ms, runId) => {
+      const state = runState({
+        runId,
+        steps: {
+          ...completedSteps(),
+          4: {
+            name: 'implementation', status: 'completed',
+            startedAt: new Date(base).toISOString(),
+            completedAt: new Date(base + ms).toISOString(),
+            output: {}
+          }
+        }
+      });
+      const lines = sdwShipPr.buildRunDatasheetLines({
+        projectRoot: tmpDir, specSlug: SLUG, runId, config, state
+      });
+      const row = lines.find((line) => line.startsWith('| 4 |'));
+      assert.ok(row, `step 4 row renders for ${ms}ms`);
+      return row;
+    };
+
+    for (const [ms, expected] of [
+      [500, '500ms'],
+      [5000, '5s'],
+      [59500, '59.5s'],
+      [60000, '1m 0s'],
+      [61000, '1m 1s'],
+      [90000, '1m 30s']
+    ]) {
+      const row = stepRowFor(ms, `run-00437-ac2-${ms}`);
+      assert.ok(row.includes(`| ${expected} |`), `${ms}ms renders ${expected}: ${row}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00437 AC3/NS3: missing or negative step durations render n/a', () => {
+  const { tmpDir, config } = setupWorkspace();
+  try {
+    const base = Date.parse('2026-01-01T00:00:00.000Z');
+    const negative = runState({
+      runId: 'run-00437-negative',
+      steps: {
+        ...completedSteps(),
+        4: {
+          name: 'implementation', status: 'completed',
+          startedAt: new Date(base + 1000).toISOString(),
+          completedAt: new Date(base).toISOString(),
+          output: {}
+        }
+      }
+    });
+    const negativeLines = sdwShipPr.buildRunDatasheetLines({
+      projectRoot: tmpDir, specSlug: SLUG, runId: negative.runId, config, state: negative
+    });
+    const negativeRow = negativeLines.find((line) => line.startsWith('| 4 |'));
+    assert.ok(negativeRow && negativeRow.includes('| n/a |'), `negative duration renders n/a: ${negativeRow}`);
+
+    const missing = runState({ runId: 'run-00437-missing', steps: {} });
+    const missingLines = sdwShipPr.buildRunDatasheetLines({
+      projectRoot: tmpDir, specSlug: SLUG, runId: missing.runId, config, state: missing
+    });
+    const missingRow = missingLines.find((line) => line.startsWith('| 4 |'));
+    assert.ok(missingRow && missingRow.includes('| n/a |'), `missing duration renders n/a: ${missingRow}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

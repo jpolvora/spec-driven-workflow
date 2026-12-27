@@ -656,8 +656,14 @@ function datasheetTime(value) {
 function formatDatasheetDuration(ms) {
   if (!Number.isFinite(ms) || ms < 0) return 'n/a';
   if (ms < 1000) return `${Math.round(ms)}ms`;
-  if (ms < 60000) return `${(ms / 1000).toFixed(1).replace(/\.0$/, '')}s`;
-  return `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`;
+  if (ms < 60000) {
+    const seconds = (ms / 1000).toFixed(1).replace(/\.0$/, '');
+    return seconds === '60' ? '1m 0s' : `${seconds}s`;
+  }
+  let minutes = Math.floor(ms / 60000);
+  let seconds = Math.round((ms % 60000) / 1000);
+  if (seconds === 60) { minutes += 1; seconds = 0; }
+  return `${minutes}m ${seconds}s`;
 }
 
 function datasheetStep(state, step) {
