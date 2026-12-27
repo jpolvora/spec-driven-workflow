@@ -77,14 +77,14 @@ function gitExecutor() {
   };
 }
 
-async function dryRunBody(tmpDir, config, specSlug, explicitBody) {
+async function dryRunBody(tmpDir, config, specSlug, explicitBody, runId) {
   const lines = [];
   const originalLog = console.log;
   console.log = (...args) => { lines.push(args.map(String).join(' ')); };
   try {
     await sdwShipPr.runShipPr({
       projectRoot: tmpDir, config, head: HEAD, base: BASE,
-      specSlug, body: explicitBody, dryRun: true
+      specSlug, body: explicitBody, dryRun: true, runId
     }, gitExecutor());
   } finally {
     console.log = originalLog;
@@ -303,6 +303,55 @@ test('00175 AC6: the GitHub create path sends the explicit body byte for byte', 
       projectRoot: tmpDir, config, head: HEAD, base: BASE, specSlug: slug, body: explicit
     }, executor);
     assert.strictEqual(createdBody(), explicit, 'the created PR keeps the explicit body verbatim');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00427 AC7: repeated run dry-runs render exactly one datasheet and keep the delivery section', async () => {
+  const { tmpDir, config } = setupWorkspace();
+  const slug = '01004-datasheet-repeat';
+  writeSpec(tmpDir, slug, [
+    '## Part 1 — For humans',
+    '',
+    '### Goal',
+    '',
+    SINGLE_SENTENCE_GOAL,
+    '',
+    '### Why',
+    '',
+    'The generated body currently shows only mechanics.',
+    ''
+  ]);
+  const runId = 'run-datasheet-repeat-1';
+  const step = (name) => ({
+    name, status: 'completed',
+    startedAt: '2026-01-01T00:00:00.000Z', completedAt: '2026-01-01T00:00:10.000Z', output: {}
+  });
+  fs.writeFileSync(path.join(tmpDir, '.sdw', 'state', `${runId}.state.json`), JSON.stringify({
+    runId,
+    specSlug: slug,
+    specPath: `.sdw/specs/${slug}.md`,
+    mode: 'full',
+    score: 9,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:01:00.000Z',
+    steps: { 4: step('implementation'), 6: step('delivery_commit'), 7: step('code_review') }
+  }, null, 2), 'utf8');
+  try {
+    const first = await dryRunBody(tmpDir, config, slug, undefined, runId);
+    const second = await dryRunBody(tmpDir, config, slug, undefined, runId);
+    assert.strictEqual(second, first, 'repeated run ships render a byte-identical body');
+    assert.strictEqual((first.match(/^## Run datasheet$/gm) || []).length, 1, 'exactly one datasheet renders');
+    const delivery = first.indexOf('## Delivery summary');
+    const datasheet = first.indexOf('## Run datasheet');
+    const commits = first.indexOf('## Commits');
+    assert.ok(delivery >= 0 && datasheet > delivery && commits > datasheet,
+      'datasheet sits between delivery summary and commits');
+    assert.match(first, new RegExp(`Run id: ${runId}`), 'datasheet names the run');
+    assert.match(first, /- `a1b2c3d` feat\(summary\): ship delivery prose/, 'commit list is untouched');
+    const explicit = await dryRunBody(tmpDir, config, slug, 'Hand-written notes.', runId);
+    assert.strictEqual(explicit, 'Hand-written notes.', 'explicit run body stays verbatim with no datasheet');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

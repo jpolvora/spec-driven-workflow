@@ -697,4 +697,5 @@ dispatch, and model configuration.
 | 00414 | Fix pinHarness isConfigLike misclassifying marker-only env objects as config |
 | 00420 | Enforce spec invariants, negative scenarios, and reference sweeps in authoring and run gates |
 | 00421 | Fix opencode run command format in sdw_runner.cjs and harness_adapters.cjs (use -m model#variant instead of --variant) |
+| 00427 | Add a technical run datasheet section to generated pull-request bodies |
 <!-- /sdw-constitution:managed -->

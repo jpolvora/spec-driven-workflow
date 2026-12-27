@@ -97,13 +97,13 @@ function gitExecutor() {
   };
 }
 
-async function generatedBody(tmpDir, config, specSlug, executor = gitExecutor()) {
+async function generatedBody(tmpDir, config, specSlug, executor = gitExecutor(), runId) {
   const lines = [];
   const originalLog = console.log;
   console.log = (...args) => { lines.push(args.map(String).join(' ')); };
   try {
     await sdwShipPr.runShipPr({
-      projectRoot: tmpDir, config, head: 'feature/delivery-summary', base: 'master', specSlug, dryRun: true
+      projectRoot: tmpDir, config, head: 'feature/delivery-summary', base: 'master', specSlug, dryRun: true, runId
     }, executor);
   } finally {
     console.log = originalLog;
@@ -247,6 +247,48 @@ test('00175 AC1: the GitHub pull-request creation path sends the spec-derived su
     assert.match(createdBody, /self describing/i, 'the created PR body carries the spec-derived goal prose');
     assert.ok(createdBody.indexOf('self describing') < createdBody.indexOf('## Commits'),
       'the summary appears before the commit list in the created PR body');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00427 AC1: a run body places the datasheet between the delivery summary and commits, leaving the summary unchanged', async () => {
+  const { tmpDir, config } = setupWorkspace();
+  const slug = '00990-delivery-summary-basic';
+  writeSpec(tmpDir, slug, {
+    title: 'Basic delivery summary',
+    bullets: BULLETS.slice(0, 3),
+    acLines: AC_LINES.slice(0, 3)
+  });
+  const runId = 'run-delivery-datasheet-1';
+  const step = (name, status) => ({
+    name, status, startedAt: '2026-01-01T00:00:00.000Z', completedAt: '2026-01-01T00:00:10.000Z', output: {}
+  });
+  fs.writeFileSync(path.join(tmpDir, '.sdw', 'state', `${runId}.state.json`), JSON.stringify({
+    runId,
+    specSlug: slug,
+    specPath: `.sdw/specs/${slug}.md`,
+    mode: 'full',
+    score: 9,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:01:00.000Z',
+    steps: {
+      4: step('implementation', 'completed'),
+      6: step('delivery_commit', 'completed'),
+      7: step('code_review', 'completed')
+    }
+  }, null, 2), 'utf8');
+  try {
+    const withoutRun = summarySection(await generatedBody(tmpDir, config, slug));
+    const body = await generatedBody(tmpDir, config, slug, gitExecutor(), runId);
+    const delivery = body.indexOf('## Delivery summary');
+    const datasheet = body.indexOf('## Run datasheet');
+    const commits = body.indexOf('## Commits');
+    assert.ok(delivery >= 0 && datasheet > delivery && commits > datasheet,
+      'datasheet sits between delivery summary and commits');
+    assert.match(body.slice(datasheet, commits), new RegExp(`Run id: ${runId}`), 'datasheet names the run');
+    assert.ok(body.includes(withoutRun), 'the delivery summary renders byte-identically alongside the datasheet');
+    assert.match(withoutRun, /self describing/i, 'baseline summary still carries the goal prose');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
