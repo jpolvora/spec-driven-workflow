@@ -343,6 +343,15 @@
 - **Isolated Probes and Evidence-Backed Report:** Leaves the inspected branch, specification, registry, and git history unchanged, runs any mutating probe only in an isolated temporary copy or worktree, and reports confirmed findings, unverified items, quality or adversarial observations, and suggested follow-up fixes or specifications while separating evidence from uncertainty.
 - **Interactive Follow-Up Routing:** After reporting completes, asks per finding whether to create an SCM issue or a local specification through `sdw-spec`; selecting no findings or choosing to create nothing creates no SCM issue, local specification, commit, push, or pull request.
 
+### 23. 👁️ `sdw-watch-verify` — Parallel Watcher, Isolated Probes & `sdw-batch --loop` Feed
+
+*A read-only companion session that verifies each merged PR while the batch keeps running, and feeds confirmed defects back into the loop.*
+
+- **Read-Only Parallel Watching:** Runs in a second agent session beside an active `sdw-batch`/`sdw-run` session, waits on `sdw-monitor` lifecycle events (`--until run_finished`, `--until batch_advanced`, `--until batch_finished`), and never touches the active checkout or `.git/worktrees`.
+- **Isolated `/tmp` Verification:** Extracts each merged commit with `git archive` into a temporary `/tmp` directory, runs adversarial `sdw-verify` probes there, and removes the directory unconditionally on exit.
+- **Validated Issue Filing:** Manual mode (default) presents numbered findings and files nothing without explicit per-finding approval; `--auto` mode files one validated issue per confirmed defect. Unverified and advisory-only observations are never filed.
+- **Companion to `sdw-batch --loop`:** Filed issues are picked up by a parallel `sdw-batch --loop` session at its next iteration boundary, so defects found on merged PRs re-enter the queue while the batch is still running.
+
 ---
 
 ## 🗺️ Product Roadmap & Upcoming Horizons

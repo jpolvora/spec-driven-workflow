@@ -1626,7 +1626,11 @@ function applyActiveScmAuthoringDefault(route, prompt, options, root) {
 
 function isMonitorSessionPrompt(lower) {
   if (/^\s*[/@]sdw-(?!monitor\b)[a-z0-9_-]+/i.test(lower)) return false;
-  return /\b(?:monitor|watch|observe)\b[^.]{0,60}\b(?:sdw-run|sdw-batch)\b/i.test(lower);
+  if (/\b(?:monitor|watch|observe)\b[^.]{0,60}\b(?:sdw-run|sdw-batch)\b/i.test(lower)) return true;
+  // Bare "batch"/"run" as the direct object of monitor/observe ("monitor
+  // active batch") names the observed session without the sdw- prefix; keep
+  // "watch" on the sdw-* form only so watch-and-verify prompts are not hijacked.
+  return /\b(?:monitor|observe)\s+(?:the\s+|a\s+|an\s+)?(?:(?:active|running|current)\s+)?(?:batch|run|sessions?|queues?)\b/i.test(lower);
 }
 
 const MANUAL_VERIFICATION_PATTERNS = [
