@@ -7,10 +7,9 @@ sourceIssue: 500
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/500
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # bug(consumer-install): Quickstart install fails verification — skillsRoot default, missing specs index, sdw-release broken link, skills.sh audit block
 
 **Goal:** Make the README Quickstart, copied verbatim into a fresh consumer project, finish with `sdw-config check` PASS and `sdw-doctor check` PASS without manual config edits, skill removals, or undocumented flags.

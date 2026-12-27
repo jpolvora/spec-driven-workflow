@@ -853,7 +853,7 @@ await parent.test('00500 AC5/NS4: README Quickstart and docs/index.html document
   assert.match(html, /<strong[^>]*\bid=["']visible-skills-count["'][^>]*>19<\/strong>/, 'docs/index.html visible-skills-count must read 19');
 
   // NS4: committed skills-data island matches skills/*/SKILL.md verbatim and matches fresh build-site.cjs output.
-  const island = parseSkillsDataIsland(html, 'docs/index.html (00500 AC5/NS4)');
+  const island = parseSkillsData(html, 'docs/index.html (00500 AC5/NS4)');
   const onDisk = skillsOnDisk();
   assert.equal(onDisk.length, 19, 'skills/ must contain exactly 19 skills');
   assert.deepEqual(Object.keys(island).sort(), onDisk, 'skills-data island keys must match the 19 skills on disk');
