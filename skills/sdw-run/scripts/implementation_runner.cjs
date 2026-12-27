@@ -149,6 +149,22 @@ function normalizeRiskEntries(entries) {
   return normalized;
 }
 
+// Spec 00420 AC9: a specification that removes or renames a config role,
+// key, or CLI token must trigger the retired-token sweep in implementation
+// prompts. Detection scans the assigned AC text, risk obligations, and the
+// task title/description for a removal verb together with a token noun;
+// prompts without a token removal render byte-identically (golden hashes).
+function mentionsRemovedToken(values) {
+  const corpus = (Array.isArray(values) ? values : [])
+    .map((value) => String(value || ''))
+    .join('\n')
+    .toLowerCase();
+  if (!corpus) return false;
+  const removalVerb = /\b(remove|removes|removed|removing|rename|renames|renamed|renaming|retire|retires|retired|retiring|deprecate|deprecates|deprecated|deprecating)\b/;
+  const tokenNoun = /\b(config|configuration|role|key|token|cli|command|flag)\b/;
+  return removalVerb.test(corpus) && tokenNoun.test(corpus);
+}
+
 function resolveTaskRiskObligations(task, options, root, specSlug) {
   const direct = normalizeRiskEntries(task && (task.riskObligations || task.risks));
   if (direct.length > 0) return direct;
@@ -429,7 +445,15 @@ function renderTaskPrompt(options) {
   }
 
   if (role === 'implementation') {
-    prompt += `${renderTemplate('invariant-sweep')}\n\n`;
+    const retiredTokenSweep = mentionsRemovedToken([
+      ...assignedAcs.map(ac => `${ac.id}: ${ac.text || ''}`),
+      ...riskObligations.map(risk => `${risk.id}: ${risk.text || ''}`),
+      task.title || '',
+      task.description || ''
+    ])
+      ? '\nWhen this specification removes or renames a config role, key, or CLI token, run a repository-wide retired-token search across `skills/`, `docs/`, and `tests/` for every removed or renamed token and report the sweep result in your evidence `summary`.'
+      : '';
+    prompt += `${renderTemplate('invariant-sweep', { RETIRED_TOKEN_SWEEP: retiredTokenSweep })}\n\n`;
   }
 
   prompt += `${renderTemplate('implementation-rules')}\n\n`;

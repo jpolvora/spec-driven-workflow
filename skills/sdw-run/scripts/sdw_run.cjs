@@ -8343,7 +8343,19 @@ function cmdReviewSubmit(options) {
     return 1;
   }
 
-  const validation = reviewEvaluator.validateReviewReport(rawReport);
+  // Spec 00420 AC7: a passed report must verify every mapped risk with
+  // riskChecks evidence; risks come from the specification slated for
+  // this run, mirroring the Step 5 judge submit wiring. Unreadable
+  // specifications keep the legacy no-risk contract.
+  let reviewRisks = [];
+  if (state.specPath) {
+    try {
+      reviewRisks = mappedSpecRisks(fs.readFileSync(path.resolve(targetRoot, state.specPath), 'utf8'));
+    } catch (e) {
+      reviewRisks = [];
+    }
+  }
+  const validation = reviewEvaluator.validateReviewReport(rawReport, { risks: reviewRisks });
   if (!validation.valid) {
     console.error('Error: Review report rejected:');
     validation.errors.forEach(e => console.error(`  - ${e}`));

@@ -7,10 +7,9 @@ sourceIssue: 420
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/420
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Enforce spec invariants, negative scenarios, and reference sweeps in authoring and run gates
 
 **Goal:** Turn every specification's `## Invariants & Edge Cases` and `### Negative scenarios` into executable verification obligations across spec authoring validation, task dispatch, evidence validation, Step 5 judge scoring, Step 7 review, and config reference-document tests so post-merge `sdw-watch-verify` findings like #414, #415, and #418 are caught before delivery.

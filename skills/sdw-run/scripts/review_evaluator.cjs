@@ -87,6 +87,21 @@ function normalizeRiskEntries(risks) {
   return normalized;
 }
 
+// Spec 00420 AC9: a specification that removes or renames a config role,
+// key, or CLI token must trigger the retired-token sweep in the reviewer
+// brief. Detection scans the rendered AC and risk text for a removal verb
+// together with a token noun; riskless, removal-free briefs are unchanged.
+function mentionsRemovedToken(values) {
+  const corpus = (Array.isArray(values) ? values : [])
+    .map((value) => String(value || ''))
+    .join('\n')
+    .toLowerCase();
+  if (!corpus) return false;
+  const removalVerb = /\b(remove|removes|removed|removing|rename|renames|renamed|renaming|retire|retires|retired|retiring|deprecate|deprecates|deprecated|deprecating)\b/;
+  const tokenNoun = /\b(config|configuration|role|key|token|cli|command|flag)\b/;
+  return removalVerb.test(corpus) && tokenNoun.test(corpus);
+}
+
 function pushTraps(lines, traps, heading) {
   if (Array.isArray(traps) && traps.length > 0) {
     lines.push(heading);
@@ -339,6 +354,17 @@ function buildReviewerPrompt(options = {}) {
     risks.forEach(risk => lines.push(risk.text ? `- ${risk.id}: ${risk.text}` : `- ${risk.id}`));
     lines.push('');
     lines.push('Inspect each mapped risk above against the implementation and the tests, and report any mismatch between a risk and the implementation or tests as a finding.');
+    lines.push('Report one `riskChecks` entry per mapped risk in your report JSON, with the risk id, an outcome of "verified" or "mismatch", and its evidence (for example `{"id": "NS1", "outcome": "verified", "evidence": "..."}`). A passed report without a verified `riskChecks` entry for every mapped risk fails validation, so an unhandled risk cannot be recorded as a clean review.');
+    lines.push('');
+  }
+
+  // Spec 00420 AC9: token-removal specifications require the reviewer to
+  // run and report the repository-wide retired-token sweep.
+  if (mentionsRemovedToken([
+    ...(Array.isArray(acs) ? acs.map(ac => `${ac.id || ''}: ${ac.text || ''}`) : []),
+    ...risks.map(risk => `${risk.id}: ${risk.text || ''}`)
+  ])) {
+    lines.push('This specification removes or renames a config role, key, or CLI token: run a repository-wide retired-token search for every removed or renamed token across `skills/`, `docs/`, and `tests/`, and report the sweep result in your review evidence (name the sweep and its result in the report summary or findings evidence).');
     lines.push('');
   }
 
@@ -381,8 +407,15 @@ function buildReviewerPrompt(options = {}) {
 
 /**
  * Validates the reviewer report JSON (Spec 00076 AC6, AC7).
+ * Spec 00420 AC7: when mapped risks are supplied, a passed report must
+ * carry a verified `riskChecks` entry (with evidence) for every mapped
+ * risk; an omitted or mismatched risk fails closed naming the risk id
+ * instead of recording a clean review. Reports without mapped risks (or
+ * failing reports, whose mismatches drive the fixer loop) keep the
+ * pre-00420 contract unchanged.
  */
-function validateReviewReport(raw) {
+function validateReviewReport(raw, options = {}) {
+  const risks = normalizeRiskEntries(Array.isArray(options) ? options : (options && options.risks));
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { valid: false, errors: ['Review report must be a non-null object.'], data: null };
   }
@@ -441,26 +474,72 @@ function validateReviewReport(raw) {
     });
   }
 
+  // Spec 00420 AC7: per-risk review evidence. Entries are normalized to
+  // {id, outcome, evidence}; shape errors fail the report outright.
+  const riskChecks = [];
+  if (raw.riskChecks !== undefined && raw.riskChecks !== null) {
+    if (!Array.isArray(raw.riskChecks)) {
+      errors.push('Report "riskChecks" must be an array.');
+    } else {
+      raw.riskChecks.forEach((entry, idx) => {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+          errors.push(`riskChecks[${idx}] must be an object.`);
+          return;
+        }
+        const id = typeof entry.id === 'string' ? entry.id.trim() : '';
+        const outcome = typeof entry.outcome === 'string' ? entry.outcome.trim().toLowerCase() : '';
+        const evidence = typeof entry.evidence === 'string' ? entry.evidence.trim() : '';
+        if (!id) {
+          errors.push(`riskChecks[${idx}] must contain a non-empty string "id".`);
+        }
+        if (!['verified', 'mismatch'].includes(outcome)) {
+          errors.push(`riskChecks[${idx}] outcome must be one of: verified, mismatch.`);
+        }
+        if (!evidence) {
+          errors.push(`riskChecks[${idx}] must contain a non-empty string "evidence".`);
+        }
+        if (id && ['verified', 'mismatch'].includes(outcome)) {
+          riskChecks.push({ id, outcome, evidence });
+        }
+      });
+    }
+  }
+
+  if (risks.length > 0 && raw.passed === true) {
+    const verifiedIds = new Set(riskChecks.filter(entry => entry.outcome === 'verified').map(entry => entry.id));
+    const mismatchedIds = new Set(riskChecks.filter(entry => entry.outcome === 'mismatch').map(entry => entry.id));
+    for (const risk of risks) {
+      if (mismatchedIds.has(risk.id)) {
+        errors.push(`Mapped risk ${risk.id} reported as mismatch; a passed review cannot clear an unverified risk.`);
+      } else if (!verifiedIds.has(risk.id)) {
+        errors.push(`Missing risk check for mapped risk ${risk.id}.`);
+      }
+    }
+  }
+
   const valid = errors.length === 0;
-  return {
-    valid,
-    errors,
-    data: valid ? {
-      passed: raw.passed,
-      blockingCount,
-      findings: raw.findings.map(f => ({
-        id: String(f.id).trim(),
-        defectClass: String(f.defectClass).trim(),
-        file: normalizePath(String(f.file).trim()),
-        line: Number(f.line),
-        evidence: String(f.evidence).trim(),
-        suggestedFix: f.suggestedFix ? String(f.suggestedFix) : null,
-        otherLocations: (f.otherLocations || []).map(loc => normalizePath(String(loc).trim())),
-        severity: normalizeSeverity(f.severity)
-      })),
-      summary: raw.summary ? String(raw.summary).trim() : null
-    } : null
+  if (!valid) {
+    return { valid, errors, data: null };
+  }
+  const data = {
+    passed: raw.passed,
+    blockingCount,
+    findings: raw.findings.map(f => ({
+      id: String(f.id).trim(),
+      defectClass: String(f.defectClass).trim(),
+      file: normalizePath(String(f.file).trim()),
+      line: Number(f.line),
+      evidence: String(f.evidence).trim(),
+      suggestedFix: f.suggestedFix ? String(f.suggestedFix) : null,
+      otherLocations: (f.otherLocations || []).map(loc => normalizePath(String(loc).trim())),
+      severity: normalizeSeverity(f.severity)
+    })),
+    summary: raw.summary ? String(raw.summary).trim() : null
   };
+  if (Array.isArray(raw.riskChecks)) {
+    data.riskChecks = riskChecks;
+  }
+  return { valid, errors, data };
 }
 
 /**
