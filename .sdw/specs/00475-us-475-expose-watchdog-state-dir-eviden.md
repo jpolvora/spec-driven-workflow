@@ -7,10 +7,9 @@ sourceIssue: 475
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/475
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Expose watchdog state-dir, evidence, and runner flags in the sdw-yolo plan CLI
 
 **Goal:** Let the `sdw-yolo` plan CLI pass a configured state directory, evidence artifact path, and custom `runner.*` watchdog values into the disclosed multi-agent dispatch command, instead of always disclosing built-in defaults with no `--state-dir` and no `--evidence`.
