@@ -6233,7 +6233,7 @@ function dispatchNextTask(context) {
     };
     const dispatchRole = llmRoleByTaskRole[readyRole]
       || (harnessAdapters.taskRoleToLlmRole ? harnessAdapters.taskRoleToLlmRole(readyRole) : null)
-      || (['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'].includes(readyRole) ? readyRole : null);
+      || (['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'].includes(readyRole) ? readyRole : null);
     if (dispatchRole) {
       const taskMismatches = profileHarnessMismatches(config, { ...(options || {}), roles: [dispatchRole] });
       if (taskMismatches.length > 0) {

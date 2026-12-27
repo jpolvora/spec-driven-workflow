@@ -175,7 +175,6 @@ function prependRoleBrief(promptBody, options = {}) {
 
 // Prompt role ids map onto the llmConfig role keys used by sdw-config.
 const ROLE_LLM_ROLES = Object.freeze({
-  planner: 'orch',
   test_author: 'test',
   implementation: 'implement',
   conformance_judge: 'judge',
