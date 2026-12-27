@@ -215,4 +215,5 @@ outcomes.
 | 00424 | Docs-only launch polish: highlight delivered batch features and add a top-10 home-page power list |
 | 00451 | Fix stale sdw-batch constitution marker so sdw_project check passes |
 | 00440 | Scope sdw-batch --loop import commits to the imported spec and index only |
+| 00458 | Reorder pending sdw-batch --loop queue items by verification priority |
 <!-- /sdw-constitution:managed -->
