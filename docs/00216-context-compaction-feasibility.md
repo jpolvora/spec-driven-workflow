@@ -68,7 +68,7 @@ Every sdw-run step advance and sdw-batch item boundary, mapped to its file/funct
 
 ## 4. One-Harness Spike (opencode on Development Host)
 
-Mechanism context: OpenCode documents both a session context-usage API and a session compaction API (see matrix). Because the SDW CLI is a separate process from the host agent session, the spike keeps the production gate disabled by default and drives the documented response contract with an OpenCode host self-report presented through `--context-answer`.
+Mechanism context: OpenCode documents both a session context-usage API and a session compaction API (see matrix). Those documented endpoints are capability evidence only. Because the SDW CLI is a separate process from the host agent session, the spike keeps the production gate disabled by default and drives the documented response contract with an OpenCode host self-report presented through `--context-answer`. No OpenCode documented-API probe path is implemented in the shipped spike: `skills/sdw-run/scripts/context_compaction.cjs` is contract-only (no harness detection, no OpenCode reference, no probe path), and implementing such a probe is deferred proposed future work, not shipped behavior.
 
 - **Harness:** `opencode` (development host harness).
 - **Threshold:** `contextCompaction.thresholdPercent = 50`; host reported `contextPercent: 72`.
@@ -81,7 +81,7 @@ Mechanism context: OpenCode documents both a session context-usage API and a ses
 
 ## 5. Go/No-Go Decision Package
 
-The draft go/no-go feature specification is at `docs/00216-context-compaction-go-no-go-draft.md`. It records the per-harness mechanism (documented-API probe vs response contract vs unsupported), the proposed config surface (`contextCompaction.enabled`, `thresholdPercent` default `50`, `mode`), and the fail-open rule. No production enablement is proposed until maintainer approval.
+The draft go/no-go feature specification is at `docs/00216-context-compaction-go-no-go-draft.md`. It records the per-harness mechanism as shipped versus proposed: the shipped spike is contract-only for every harness (including opencode, via `--context-answer`); a documented-API probe for opencode is deferred proposed future work only and is not claimed as shipped; explicit-unknown paths stay unsupported with no automated probe proposed. It also records the proposed config surface (`contextCompaction.enabled`, `thresholdPercent` default `50`, `mode`), and the fail-open rule. No production enablement is proposed until maintainer approval.
 
 ## Implementation Plan
 
