@@ -3922,4 +3922,70 @@ test('watchdog AC8/NS6: enableMultiAgent true propagates watchdog flags and arti
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('00475 AC1-AC3: sdw_yolo plan CLI discloses state-dir, evidence, and watchdog flags, defaults otherwise, and rejects invalid values', () => {
+  const { spawnSync } = require('node:child_process');
+  const yoloScript = path.resolve(__dirname, '..', 'skills', 'sdw-yolo', 'scripts', 'sdw_yolo.cjs');
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const runPlan = (args) => spawnSync(process.execPath, [yoloScript, 'plan', 'do work', ...args], { encoding: 'utf8', env });
+
+  // AC1/NS1: supplied state-dir, evidence, and watchdog values appear verbatim.
+  const stateDir = '/tmp/sdw-475-state';
+  const evidenceFile = '/tmp/sdw-475-state/task.evidence.json';
+  const custom = runPlan([
+    '--json', '--multi-agent', '--agent', 'opencode', '--model', 'opencode-go/test', '--effort', 'high',
+    '--state-dir', stateDir, '--evidence', evidenceFile,
+    '--poll-interval-ms', '1234', '--idle-timeout-ms', '23456', '--completion-grace-ms', '3456',
+    '--kill-grace-ms', '4567', '--max-retries', '2'
+  ]);
+  assert.equal(custom.status, 0, `AC1: plan must exit 0: ${custom.stderr}`);
+  const customPlan = JSON.parse(custom.stdout);
+  assert.ok(customPlan.runnerCommand.includes(`--state-dir "${stateDir}"`), `AC1/NS1: missing --state-dir in ${customPlan.runnerCommand}`);
+  assert.ok(customPlan.runnerCommand.includes(`--evidence "${evidenceFile}"`), `AC1/NS1: missing --evidence in ${customPlan.runnerCommand}`);
+  assert.ok(customPlan.runnerCommand.includes('--poll-interval-ms 1234'), `AC1: missing poll interval in ${customPlan.runnerCommand}`);
+  assert.ok(customPlan.runnerCommand.includes('--idle-timeout-ms 23456'), `AC1: missing idle timeout in ${customPlan.runnerCommand}`);
+  assert.ok(customPlan.runnerCommand.includes('--completion-grace-ms 3456'), `AC1: missing completion grace in ${customPlan.runnerCommand}`);
+  assert.ok(customPlan.runnerCommand.includes('--kill-grace-ms 4567'), `AC1: missing kill grace in ${customPlan.runnerCommand}`);
+  assert.ok(customPlan.runnerCommand.includes('--max-retries 2'), `AC1: missing max retries in ${customPlan.runnerCommand}`);
+
+  // AC1 (= forms): equals-separated values disclose the same flags.
+  const equals = runPlan([
+    '--json', '--multi-agent', '--agent=opencode', `--state-dir=${stateDir}`, `--evidence=${evidenceFile}`,
+    '--poll-interval-ms=1234', '--max-retries=2'
+  ]);
+  assert.equal(equals.status, 0, `AC1 (= forms): plan must exit 0: ${equals.stderr}`);
+  const equalsPlan = JSON.parse(equals.stdout);
+  assert.ok(equalsPlan.runnerCommand.includes(`--state-dir "${stateDir}"`), `AC1 (= forms): missing --state-dir in ${equalsPlan.runnerCommand}`);
+  assert.ok(equalsPlan.runnerCommand.includes(`--evidence "${evidenceFile}"`), `AC1 (= forms): missing --evidence in ${equalsPlan.runnerCommand}`);
+  assert.ok(equalsPlan.runnerCommand.includes('--poll-interval-ms 1234'), `AC1 (= forms): missing poll interval in ${equalsPlan.runnerCommand}`);
+  assert.ok(equalsPlan.runnerCommand.includes('--max-retries 2'), `AC1 (= forms): missing max retries in ${equalsPlan.runnerCommand}`);
+
+  // AC2: no state-dir/evidence/runner flags keeps built-in defaults and omits both paths.
+  const defaults = runPlan(['--json', '--multi-agent', '--agent', 'opencode', '--model', 'opencode-go/test', '--effort', 'high']);
+  assert.equal(defaults.status, 0, `AC2: plan must exit 0: ${defaults.stderr}`);
+  const defaultsPlan = JSON.parse(defaults.stdout);
+  assert.ok(!defaultsPlan.runnerCommand.includes('--state-dir'), `AC2: must omit --state-dir: ${defaultsPlan.runnerCommand}`);
+  assert.ok(!defaultsPlan.runnerCommand.includes('--evidence'), `AC2: must omit --evidence: ${defaultsPlan.runnerCommand}`);
+  assert.ok(defaultsPlan.runnerCommand.includes('--poll-interval-ms 5000'), `AC2: default poll interval missing: ${defaultsPlan.runnerCommand}`);
+  assert.ok(defaultsPlan.runnerCommand.includes('--idle-timeout-ms 300000'), `AC2: default idle timeout missing: ${defaultsPlan.runnerCommand}`);
+  assert.ok(defaultsPlan.runnerCommand.includes('--completion-grace-ms 15000'), `AC2: default completion grace missing: ${defaultsPlan.runnerCommand}`);
+  assert.ok(defaultsPlan.runnerCommand.includes('--kill-grace-ms 5000'), `AC2: default kill grace missing: ${defaultsPlan.runnerCommand}`);
+  assert.ok(defaultsPlan.runnerCommand.includes('--max-retries 1'), `AC2: default max retries missing: ${defaultsPlan.runnerCommand}`);
+
+  // AC3/NS2: unknown flag and non-positive/non-integer watchdog values exit 1 with no runner command disclosed.
+  const invalidCases = [
+    ['--json', '--multi-agent', '--agent', 'opencode', '--bogus', 'x'],
+    ['--json', '--multi-agent', '--agent', 'opencode', '--max-retries', '-1'],
+    ['--json', '--multi-agent', '--agent', 'opencode', '--poll-interval-ms', '0'],
+    ['--json', '--multi-agent', '--agent', 'opencode', '--idle-timeout-ms', '1.5'],
+    ['--json', '--multi-agent', '--agent', 'opencode', '--kill-grace-ms=abc']
+  ];
+  for (const args of invalidCases) {
+    const run = runPlan(args);
+    assert.equal(run.status, 1, `AC3/NS2: ${args.join(' ')} must exit 1 (stdout: ${run.stdout}, stderr: ${run.stderr})`);
+    assert.ok(!run.stdout.includes('runnerCommand'), `AC3/NS2: no runner command may be disclosed for ${args.join(' ')}: ${run.stdout}`);
+    assert.ok(run.stderr.trim().length > 0, `AC3/NS2: a clear error is required for ${args.join(' ')}`);
+  }
+});
 }

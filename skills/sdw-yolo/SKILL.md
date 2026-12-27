@@ -28,7 +28,7 @@ Opt-in fast path for small, ad-hoc requests when a developer intentionally choos
    Apply only the confirmed steps directly, keeping unowned working-tree edits intact and never printing or committing secrets.
    - Done when: The approved plan is complete and the developer is informed of what changed.
 
-When `.sdw/config.json` sets `enableMultiAgent: true`, resolve the `implement` role's `agent`/`model`/`effort`, pass `--multi-agent --agent <agent> [--model <model>] [--effort <effort>]` to the plan step so the confirmation prompt discloses them, and execute only after confirmation via the disclosed `sdw_runner.cjs dispatch` command (role `implement`). When `enableMultiAgent` is false, no runner is invoked. The plan step itself stays zero-write and spawns no CLI.
+When `.sdw/config.json` sets `enableMultiAgent: true`, resolve the `implement` role's `agent`/`model`/`effort`, the `stateDir`, the evidence artifact path, and `runner.*` watchdog values from config, pass `--multi-agent --agent <agent> [--model <model>] [--effort <effort>] [--state-dir <dir>] [--evidence <path>] [--poll-interval-ms <n>] [--idle-timeout-ms <n>] [--completion-grace-ms <n>] [--kill-grace-ms <n>] [--max-retries <n>]` to the plan step so the confirmation prompt discloses them in the `sdw_runner.cjs dispatch` command (role `implement`), and execute only after confirmation via that disclosed command. When `enableMultiAgent` is false, no runner is invoked. The plan step itself stays zero-write and spawns no CLI.
 
 ## References
 
