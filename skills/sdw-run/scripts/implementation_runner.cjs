@@ -121,6 +121,77 @@ function applyCommandModeReportContract(reportContract) {
 }
 
 /**
+ * Risk obligations for a task prompt (spec 00420 AC3). Planner tasks carry
+ * `riskObligations` attached by cited AC; tasks built elsewhere (the turbo
+ * synthetic task, refinement tasks, persisted plans from older runs) fall
+ * back to parsing the specification named by `specPath`, the explicit
+ * `specContent` option, or `{specSlug}.md` under `.sdw/specs/`, filtered to
+ * the ACs the task covers. Entries are normalized to
+ * `{id, kind, text, bullet, acIds}`; anything unusable drops out.
+ */
+function normalizeRiskEntries(entries) {
+  if (!Array.isArray(entries)) return [];
+  const normalized = [];
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object') continue;
+    const text = String(entry.text || entry.bullet || '').trim().replace(/^(?:NS|INV)\d+\s*(?:\([^)]*\))?\s*:\s*/, '');
+    const bullet = String(entry.bullet || entry.text || '').trim();
+    const acIds = [...new Set((Array.isArray(entry.acIds) ? entry.acIds : []).filter((id) => /^AC\d+$/.test(String(id))))];
+    if (!text || acIds.length === 0) continue;
+    normalized.push({
+      id: String(entry.id || '').trim() || `${String(entry.kind || '').toLowerCase() === 'invariant' ? 'INV' : 'NS'}${normalized.length + 1}`,
+      kind: String(entry.kind || (String(entry.id || '').startsWith('INV') ? 'invariant' : 'negative')),
+      text,
+      bullet,
+      acIds
+    });
+  }
+  return normalized;
+}
+
+// Spec 00420 AC9: a specification that removes or renames a config role,
+// key, or CLI token must trigger the retired-token sweep in implementation
+// prompts. Detection scans the assigned AC text, risk obligations, and the
+// task title/description for a removal verb together with a token noun;
+// prompts without a token removal render byte-identically (golden hashes).
+function mentionsRemovedToken(values) {
+  const corpus = (Array.isArray(values) ? values : [])
+    .map((value) => String(value || ''))
+    .join('\n')
+    .toLowerCase();
+  if (!corpus) return false;
+  const removalVerb = /\b(remove|removes|removed|removing|rename|renames|renamed|renaming|retire|retires|retired|retiring|deprecate|deprecates|deprecated|deprecating)\b/;
+  const tokenNoun = /\b(config|configuration|role|key|token|cli|command|flag)\b/;
+  return removalVerb.test(corpus) && tokenNoun.test(corpus);
+}
+
+function resolveTaskRiskObligations(task, options, root, specSlug) {
+  const direct = normalizeRiskEntries(task && (task.riskObligations || task.risks));
+  if (direct.length > 0) return direct;
+  const covered = new Set(Array.isArray(task && task.coveredAcs) ? task.coveredAcs : []);
+  const filterByCovered = (risks) => covered.size === 0
+    ? risks
+    : risks.filter((risk) => risk.acIds.some((id) => covered.has(id)));
+  try {
+    const dagPlanner = require('./dag_planner.cjs');
+    if (typeof dagPlanner.parseRiskObligations !== 'function') return [];
+    let content = typeof (options && options.specContent) === 'string' ? options.specContent : '';
+    if (!content && options && options.specPath) {
+      const specAbs = path.resolve(root, options.specPath);
+      if (fs.existsSync(specAbs)) content = fs.readFileSync(specAbs, 'utf8');
+    }
+    if (!content && specSlug) {
+      const specAbs = path.join(root, '.sdw', 'specs', `${specSlug}.md`);
+      if (fs.existsSync(specAbs)) content = fs.readFileSync(specAbs, 'utf8');
+    }
+    if (!content) return [];
+    return filterByCovered(normalizeRiskEntries(dagPlanner.parseRiskObligations(content)));
+  } catch (e) {
+    return [];
+  }
+}
+
+/**
  * Renders the dispatch prompt for a DAG task (Spec 028).
  *
  * The prompt is a complete brief: assigned criteria verbatim, the criteria it
@@ -263,6 +334,19 @@ function renderTaskPrompt(options) {
     prompt += remainingAcs.map(ac => `- ${ac.id}`).join('\n') + `\n\n`;
   }
 
+  // Spec 00420 AC3: every mapped negative scenario and invariant is an
+  // explicit risk obligation linked to its cited acceptance criteria, in
+  // implementation, test-author, and turbo prompts alike.
+  const riskObligations = resolveTaskRiskObligations(task, options, root, specSlug);
+  if (riskObligations.length > 0) {
+    prompt += `## Risk Obligations\n`;
+    prompt += `Verify each mapped risk below and cover it with at least one test; each obligation is linked to its cited acceptance criteria.\n`;
+    for (const risk of riskObligations) {
+      prompt += `- ${risk.id} (${risk.acIds.join(', ')}): ${risk.text} [cited ACs: ${risk.acIds.join(', ')}]\n`;
+    }
+    prompt += `\n`;
+  }
+
   const role = task && task.role;
 
   prompt += `## Target Files\n`;
@@ -361,7 +445,15 @@ function renderTaskPrompt(options) {
   }
 
   if (role === 'implementation') {
-    prompt += `${renderTemplate('invariant-sweep')}\n\n`;
+    const retiredTokenSweep = mentionsRemovedToken([
+      ...assignedAcs.map(ac => `${ac.id}: ${ac.text || ''}`),
+      ...riskObligations.map(risk => `${risk.id}: ${risk.text || ''}`),
+      task.title || '',
+      task.description || ''
+    ])
+      ? '\nWhen this specification removes or renames a config role, key, or CLI token, run a repository-wide retired-token search across `skills/`, `docs/`, and `tests/` for every removed or renamed token and report the sweep result in your evidence `summary`.'
+      : '';
+    prompt += `${renderTemplate('invariant-sweep', { RETIRED_TOKEN_SWEEP: retiredTokenSweep })}\n\n`;
   }
 
   prompt += `${renderTemplate('implementation-rules')}\n\n`;
@@ -1160,6 +1252,7 @@ module.exports = {
   normalizePromptPaths,
   applyCommandModeReportContract,
   renderTaskPrompt,
+  resolveTaskRiskObligations,
   collectModifiedPaths,
   captureDispatchBaseline,
   hashFile,

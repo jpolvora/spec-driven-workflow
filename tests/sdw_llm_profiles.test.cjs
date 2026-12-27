@@ -2005,3 +2005,172 @@ test('00410 AC5: with enableMultiAgent false, resolveLlmConfig keeps legacy shap
   });
   assert.equal(validation.valid, true, 'agent must not be required in single-harness mode');
 });
+
+// ---------------------------------------------------------------------------
+// Spec 00420 AC8 / NS5: every fenced JSON configuration example in
+// skills/sdw-config/references/config_spec.md and
+// skills/sdw-config/references/llm_config_migration.md must validate against
+// the active role list (sdwConfig.LLM_ROLES) and the config schema, so stale
+// role keys such as the retired `orch` (issue #415) fail the product test
+// suite. The NS5 injection tests prove the fail-closed path by validating an
+// in-memory copy of the markdown with `"orch"` injected; the repository docs
+// themselves are never modified.
+// ---------------------------------------------------------------------------
+
+const SPEC_00420_REFERENCE_DOCS = [
+  'skills/sdw-config/references/config_spec.md',
+  'skills/sdw-config/references/llm_config_migration.md'
+];
+const SPEC_00420_ROLE_PLACEHOLDER_KEYS = ['...'];
+const SPEC_00420_SCHEMA_NODE_KEYS = ['type', 'properties', 'description', 'additionalProperties', '$ref', 'definitions', '$defs'];
+const SPEC_00420_ROLE_CONTEXT_KEYS = ['llmConfig', 'profiles'];
+
+function isPlainObject00420(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isSchemaNode00420(node) {
+  return SPEC_00420_SCHEMA_NODE_KEYS.some((key) => Object.prototype.hasOwnProperty.call(node, key));
+}
+
+function checkRoleMapKeys00420(keys, where, errors) {
+  for (const key of keys) {
+    if (!sdwConfig.LLM_ROLES.includes(key) && !SPEC_00420_ROLE_PLACEHOLDER_KEYS.includes(key)) {
+      errors.push(`${where}: role key "${key}" is not in the active role list (${sdwConfig.LLM_ROLES.join(', ')})`);
+    }
+  }
+}
+
+function visitRoleMap00420(node, where, errors) {
+  if (!isPlainObject00420(node)) return;
+  if (isSchemaNode00420(node)) {
+    if (isPlainObject00420(node.properties)) {
+      checkRoleMapKeys00420(Object.keys(node.properties), `${where}.properties`, errors);
+    }
+    if (isPlainObject00420(node.additionalProperties) && isPlainObject00420(node.additionalProperties.properties)) {
+      checkRoleMapKeys00420(
+        Object.keys(node.additionalProperties.properties),
+        `${where}.additionalProperties.properties`,
+        errors
+      );
+    }
+    return;
+  }
+  checkRoleMapKeys00420(Object.keys(node), where, errors);
+}
+
+function walkRoleMaps00420(node, where, roleKey, errors) {
+  if (!isPlainObject00420(node)) return;
+  if (roleKey === 'profiles') {
+    // Config shape: values are role maps. Schema shape: named profile schemas
+    // are profile names (an open set), so only the generic role-map shape
+    // (additionalProperties.properties) carries role keys.
+    if (isSchemaNode00420(node)) {
+      if (isPlainObject00420(node.additionalProperties) && isPlainObject00420(node.additionalProperties.properties)) {
+        checkRoleMapKeys00420(
+          Object.keys(node.additionalProperties.properties),
+          `${where}.additionalProperties.properties`,
+          errors
+        );
+      }
+      return;
+    }
+    for (const [name, value] of Object.entries(node)) visitRoleMap00420(value, `${where}.${name}`, errors);
+    return;
+  }
+  if (roleKey === 'llmConfig') {
+    visitRoleMap00420(node, where, errors);
+    return;
+  }
+  for (const [key, value] of Object.entries(node)) {
+    walkRoleMaps00420(value, `${where}.${key}`, SPEC_00420_ROLE_CONTEXT_KEYS.includes(key) ? key : null, errors);
+  }
+}
+
+function extractFencedJsonExamples00420(markdown) {
+  const examples = [];
+  const parseErrors = [];
+  const fence = /```json\n([\s\S]*?)```/g;
+  let match;
+  let index = 0;
+  while ((match = fence.exec(markdown))) {
+    index += 1;
+    try {
+      examples.push({ index, json: JSON.parse(match[1]) });
+    } catch (error) {
+      parseErrors.push(`fenced json block ${index}: invalid JSON (${error.message})`);
+    }
+  }
+  return { examples, parseErrors };
+}
+
+function validateReferenceDocExamples00420(markdown, label) {
+  const errors = [];
+  const { examples, parseErrors } = extractFencedJsonExamples00420(markdown);
+  errors.push(...parseErrors.map((error) => `${label} ${error}`));
+  for (const example of examples) {
+    walkRoleMaps00420(example.json, `${label} fenced json block ${example.index}`, null, errors);
+    if (example.json.specsDir) {
+      const schemaValidation = sdwConfig.validateConfigSchema(example.json);
+      if (!schemaValidation.valid) {
+        errors.push(...schemaValidation.errors.map((error) => `${label} fenced json block ${example.index}: ${error}`));
+      }
+    }
+  }
+  return errors;
+}
+
+function injectStaleOrchRole00420(markdown) {
+  // Mirrors issue #415: a retired `orch` role entry re-appearing inside a
+  // role map of a fenced JSON example. Targets the first role map found.
+  const injections = [
+    ['"default": {\n      "implement": "current",', '"default": {\n      "orch": "current",\n      "implement": "current",'],
+    ['"profiles": {', '"profiles": { "legacy-orch": { "orch": "current" },']
+  ];
+  for (const [needle, replacement] of injections) {
+    if (markdown.includes(needle)) return markdown.replace(needle, replacement);
+  }
+  return null;
+}
+
+test('00420 AC8: every fenced JSON example in both sdw-config reference docs parses as JSON', () => {
+  for (const rel of SPEC_00420_REFERENCE_DOCS) {
+    const markdown = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+    const { examples, parseErrors } = extractFencedJsonExamples00420(markdown);
+    assert.ok(examples.length > 0, `${rel} contains fenced JSON config examples`);
+    assert.deepEqual(parseErrors, [], `${rel} fenced JSON examples parse cleanly`);
+  }
+});
+
+test('00420 AC8: every llmConfig and profiles role key matches the active LLM_ROLES list and schema', () => {
+  for (const rel of SPEC_00420_REFERENCE_DOCS) {
+    const markdown = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+    const errors = validateReferenceDocExamples00420(markdown, rel);
+    assert.deepEqual(errors, [], `${rel} examples validate against the active role list and schema`);
+    assert.doesNotMatch(markdown, /["']orch["']\s*:/, `${rel} carries no stale "orch" role key`);
+  }
+});
+
+test('00420 AC8/NS5: injecting the retired "orch" role into config_spec.md fails validation naming the stale key', () => {
+  const rel = 'skills/sdw-config/references/config_spec.md';
+  const mutated = injectStaleOrchRole00420(fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8'));
+  assert.notEqual(mutated, null, 'config_spec.md contains an injectable role map');
+  const errors = validateReferenceDocExamples00420(mutated, rel);
+  assert.ok(errors.length > 0, 'the mutated doc must fail validation (NS5)');
+  assert.ok(
+    errors.some((error) => error.includes('"orch"') && error.includes('active role list')),
+    `the failure names the stale role key "orch"; errors=${errors.slice(0, 3).join(' | ')}`
+  );
+});
+
+test('00420 AC8/NS5: injecting the retired "orch" role into llm_config_migration.md fails validation naming the stale key', () => {
+  const rel = 'skills/sdw-config/references/llm_config_migration.md';
+  const mutated = injectStaleOrchRole00420(fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8'));
+  assert.notEqual(mutated, null, 'llm_config_migration.md contains an injectable role map');
+  const errors = validateReferenceDocExamples00420(mutated, rel);
+  assert.ok(errors.length > 0, 'the mutated doc must fail validation (NS5)');
+  assert.ok(
+    errors.some((error) => error.includes('"orch"') && error.includes('active role list')),
+    `the failure names the stale role key "orch"; errors=${errors.slice(0, 3).join(' | ')}`
+  );
+});

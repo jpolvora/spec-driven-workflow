@@ -535,6 +535,90 @@ function invariantsFindings(text) {
   return errors;
 }
 
+// Spec 00420 AC1/AC2: risk traceability. Bullets under
+// `### Negative scenarios` and testable bullets under
+// `## Invariants & Edge Cases` must reference an `AC<n>` id or carry a
+// `waived because <reason>` marker. The structural topic bullets the
+// invariants coverage gate requires (producers, consumers, ordering keys,
+// legacy data, multi-attempt/failure-after-success sequences) are section
+// scaffolding, not testable risk bullets, so they stay exempt.
+const RISK_WAIVED_RE = /\bwaived because\s+\S/i;
+const RISK_NA_RE = /\bn\/?a because\s+\S/i;
+const INVARIANT_TOPIC_BULLET_RE = /^(?:producers?(?:\s*(?:&|,|\band\b)\s*consumers?)?|consumers?|ordering\b|legacy\b|multi[-\s]attempt\b)/i;
+
+function riskSectionBullets(text, isHeading) {
+  const bullets = [];
+  let inSection = false;
+  let fence = null;
+  for (const line of String(text || '').split('\n')) {
+    const marker = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+    if (marker) {
+      if (!fence) fence = { char: marker[1][0], length: marker[1].length };
+      else if (marker[1][0] === fence.char && marker[1].length >= fence.length) fence = null;
+      continue;
+    }
+    if (fence) continue;
+    if (isHeading(line)) {
+      inSection = true;
+      continue;
+    }
+    if (inSection && /^#{1,6}\s+/.test(line)) {
+      inSection = false;
+      continue;
+    }
+    if (!inSection) continue;
+    const bullet = line.match(/^\s{0,3}[-*+]\s+(.*\S)\s*$/);
+    if (bullet) bullets.push(bullet[1].trim());
+  }
+  return bullets;
+}
+
+function parseRiskBullets(text) {
+  const source = String(text || '');
+  const record = (kind, prefix, index, bullet) => ({
+    id: `${prefix}${index + 1}`,
+    kind,
+    text: bullet,
+    bullet,
+    acIds: [...new Set(bullet.match(/\bAC\d+\b/g) || [])],
+    waived: RISK_WAIVED_RE.test(bullet) || RISK_NA_RE.test(bullet),
+  });
+  const negatives = riskSectionBullets(source, (line) =>
+    /^#{2,6}\s+Negative scenarios\s*$/i.test(line.trimEnd()))
+    .filter((bullet) => !isPlaceholder(bullet))
+    .map((bullet, index) => record('negative', 'NS', index, bullet));
+  const invariants = riskSectionBullets(source, (line) => line.trimEnd() === INVARIANTS_HEADING)
+    .filter((bullet) => !isPlaceholder(bullet))
+    .filter((bullet) => !INVARIANT_TOPIC_BULLET_RE.test(bullet.replace(/^\*+/, '')))
+    .map((bullet, index) => record('invariant', 'INV', index, bullet));
+  return [...negatives, ...invariants];
+}
+
+// Applicability mirrors the existing authoring gates: tracker specs still
+// being authored (draft/awaiting-approval). The gate engages once a spec
+// adopts the NS<n>/INV<n> labeling scheme in either risk section; specs
+// that never label risks (including scaffold-generated bodies, whose
+// creator asserts authoring-clean output) stay valid, while a spec that
+// labels one risk must map every testable bullet.
+function riskTraceabilityApplicable(fm, risks) {
+  if (!fm || !['github', 'azure-devops'].includes(fm.source)) return false;
+  if (!['draft', 'awaiting-approval'].includes(fm.status)) return false;
+  return risks.some((risk) => /\b(?:NS|INV)\d+\b/.test(risk.bullet));
+}
+
+function riskTraceabilityFindings(text) {
+  return parseRiskBullets(text)
+    .filter((risk) => !risk.waived && risk.acIds.length === 0)
+    .map((risk) => {
+      const code = risk.kind === 'negative' ? 'negative-unmapped' : 'invariant-unmapped';
+      const heading = risk.kind === 'negative' ? '### Negative scenarios' : INVARIANTS_HEADING;
+      return {
+        code,
+        message: `${code}: ${risk.id} bullet "${risk.bullet}" under ${heading} must reference at least one AC<n> id or carry a waived because <reason> marker.`,
+      };
+    });
+}
+
 function closureFindings(text) {
   const errors = [];
   const warnings = [];
@@ -773,6 +857,14 @@ function validate(text, options) {
       errors.push(...invariantsFindings(planText));
       warnings.push(...invariantsWarnings(planText));
     }
+    // Spec 00420 AC1/AC2: risk traceability for tracker drafts that adopt
+    // NS<n>/INV<n> labeling; frozen and unlabeled legacy specs stay valid.
+    if (mode === 'authoring') {
+      const riskBullets = parseRiskBullets(normalizedText);
+      if (riskTraceabilityApplicable(fm, riskBullets)) {
+        errors.push(...riskTraceabilityFindings(normalizedText));
+      }
+    }
     // Spec 00080 AC11: the optional tracker coordinates are validated only when
     // present; absent keys stay valid for same-repository and local specs.
     if (fm.sourceIssue !== undefined && fm.sourceIssue !== '' && !/^[1-9][0-9]*$/.test(fm.sourceIssue)) {
@@ -922,6 +1014,8 @@ module.exports = {
   parseSpecFilename,
   isSpecFilename,
   earsViolation,
+  parseRiskBullets,
+  riskTraceabilityFindings,
   validate,
   validateFile,
   parseArgs,

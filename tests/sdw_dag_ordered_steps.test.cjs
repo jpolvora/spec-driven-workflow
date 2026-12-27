@@ -15,6 +15,7 @@ const os = require('os');
 const { execSync } = require('child_process');
 
 const dagPlanner = require('../skills/sdw-run/scripts/dag_planner.cjs');
+const implementationRunnerForRiskPrompts = require('../skills/sdw-run/scripts/implementation_runner.cjs');
 const specGrilling = require('../skills/sdw-run/scripts/spec_grilling.cjs');
 const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
@@ -668,4 +669,208 @@ test('00176 AC8: the six-criterion spec 00175 shape maps every ordered documenta
   ]) {
     assert.ok(step5Task.targetFiles.includes(file), `the ordered documentation step owns ${file}`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// 00420 AC3: mapped negative scenarios and invariants travel into task
+// prompts. The fixture's negative scenario is the 00407 symlink-escaping
+// conformance scenario named by the specification: prompt tests for a spec
+// carrying that scenario must show the risk obligation in implementation,
+// test-author, and turbo task prompts, linked to its cited acceptance
+// criterion.
+// ---------------------------------------------------------------------------
+
+const RISK_SYMLINK_SCENARIO = 'A conformance file symlink escaping the project root must fail closed with exit code 2 and no file execution.';
+const RISK_INVARIANT_TEXT = 'Repeated planning of the same specification returns identical risk ids deterministically.';
+
+function riskObligationSpec(slug) {
+  const title = `Risk obligation widget ${slug}`;
+  return [
+    '---',
+    'id: "998"',
+    `slug: ${slug}`,
+    `title: "${title}"`,
+    'type: feature',
+    'status: ready-to-implement',
+    'specDate: 2026-12-27',
+    '---',
+    `# ${title}`,
+    '',
+    'Goal: Exercise mapped risk obligations in Step 4 task prompts.',
+    'Why: Risks must reach the workers that verify them.',
+    'User-visible change: Mapped negative scenarios and invariants appear in task prompts.',
+    'Scope: This fixture.',
+    'Out of scope: Legacy prompt shapes.',
+    'Human-owned decisions: None.',
+    '',
+    '## Implementation Plan',
+    '',
+    '### Ordered steps',
+    '',
+    '1. **Wire the helper.** Extend `src/widget.cjs` with `fetchWidget`.',
+    '   Done when: the helper is callable.',
+    '',
+    '### Acceptance Criteria',
+    '',
+    '- AC1: The system shall add `fetchWidget` in `src/widget.cjs`.',
+    '- AC2: The system shall keep the widget counter stable.',
+    '',
+    '## Invariants & Edge Cases',
+    '',
+    '- Producers: this fixture.',
+    '- Consumers: the Step 4 task prompts.',
+    `- INV1 (AC1): ${RISK_INVARIANT_TEXT}`,
+    '',
+    '### Negative scenarios',
+    '',
+    `- NS1 (AC2): ${RISK_SYMLINK_SCENARIO}`,
+    '',
+    '### Validation commands',
+    '',
+    '- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`',
+    ''
+  ].join('\n');
+}
+
+function riskPlan(slug) {
+  return planFor(riskObligationSpec(slug), {
+    slug,
+    blueprint: { targetFiles: ['src/widget.cjs'] }
+  });
+}
+
+function renderRiskPrompt(task, overrides = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-risk-prompt-'));
+  try {
+    const rendered = dagPlanner && implementationRunnerForRiskPrompts.renderTaskPrompt({
+      targetRoot: dir,
+      specSlug: '00999-risk-obligations',
+      runId: 'run-00999-risk',
+      task: { ...task, ...overrides },
+      specAcs: [
+        { id: 'AC1', text: 'The system shall add `fetchWidget` in `src/widget.cjs`.' },
+        { id: 'AC2', text: 'The system shall keep the widget counter stable.' }
+      ]
+    });
+    return fs.readFileSync(rendered.promptFileAbs, 'utf8');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function riskSectionOf(prompt) {
+  const start = prompt.indexOf('## Risk Obligations');
+  return start === -1 ? '' : prompt.slice(start);
+}
+
+test('00420 AC3: the Step 3 plan attaches mapped negative scenarios and invariants to the tasks covering their cited ACs', () => {
+  const plan = riskPlan('00999-risk-obligations');
+  assert.notEqual(plan.refused, true, 'plan is not refused');
+  const notice = serialized(plan);
+  assert.match(notice, /escaping the project root/, 'the plan carries the mapped negative scenario');
+  assert.match(notice, /identical risk ids/, 'the plan carries the mapped invariant');
+  const riskTask = plan.tasks.find((task) => serialized(task).includes('escaping the project root'));
+  assert.ok(riskTask, 'a task covering the scenario-cited AC carries the negative scenario obligation');
+  assert.ok((riskTask.coveredAcs || []).includes('AC2'), 'the carrying task covers the scenario-cited AC');
+});
+
+test('00420 AC3: implementation, test-author, and turbo task prompts include mapped risk obligations linked to their cited ACs', () => {
+  const plan = riskPlan('00999-risk-obligations');
+  assert.notEqual(plan.refused, true, 'plan is not refused');
+  const riskTask = plan.tasks.find((task) => serialized(task).includes('escaping the project root'))
+    || taskOwning(plan, ['src/widget.cjs']);
+  assert.ok(riskTask, 'a planner task carries the risk obligations into prompt rendering');
+
+  const variants = [
+    ['implementation', { role: 'implementation' }],
+    ['test-author', { role: 'test_author' }],
+    ['turbo', { role: 'implementation', turbo: true }]
+  ];
+  for (const [label, overrides] of variants) {
+    const prompt = renderRiskPrompt(riskTask, overrides);
+    const section = riskSectionOf(prompt);
+    assert.notEqual(section, '', `the ${label} prompt carries a ## Risk Obligations section`);
+    assert.match(section, /escaping the project root/, `the ${label} prompt names the mapped negative scenario`);
+    assert.match(section, /AC2/, `the ${label} prompt links the scenario to its cited acceptance criterion`);
+    assert.match(section, /identical risk ids/, `the ${label} prompt names the mapped invariant`);
+    assert.match(section, /AC1/, `the ${label} prompt links the invariant to its cited acceptance criterion`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00420 AC9: when rendering implementation instructions for a specification
+// that removes or renames a config role, key, or CLI token, the rendered task
+// prompt must require a repository-wide retired-token search across skills/,
+// docs, and tests/, and must require the worker to report the sweep result in
+// its evidence (issue #415: eight stale "orch" entries survived in two
+// sdw-config reference docs because no gate required the sweep).
+// Failing-first tests; no production code is modified here.
+// ---------------------------------------------------------------------------
+
+const RETIRED_TOKEN_SPEC = [
+  '---',
+  'id: "997"',
+  'slug: 00998-retired-token-sweep',
+  'title: "Retired token sweep widget"',
+  'type: feature',
+  'status: ready-to-implement',
+  'specDate: 2026-12-27',
+  '---',
+  '# Retired Token Sweep Widget',
+  '',
+  'Goal: Exercise the retired-token sweep obligation in Step 4 task prompts.',
+  'Why: Removed or renamed tokens must not survive anywhere in the repository.',
+  'User-visible change: Task prompts require a repository-wide retired-token search.',
+  'Scope: This fixture.',
+  'Out of scope: Legacy prompt shapes.',
+  'Human-owned decisions: None.',
+  '',
+  '## Implementation Plan',
+  '',
+  '### Ordered steps',
+  '',
+  '1. **Remove the retired role.** Remove the `orch` config role from `.sdw/config.json`, the schema, and all runtime consumers.',
+  '   Done when: no `orch` reference survives.',
+  '',
+  '### Acceptance Criteria',
+  '',
+  '- AC1: The system shall remove the retired `orch` config role from runtime, schema, and `.sdw/config.json`.',
+  '',
+  '## Invariants & Edge Cases',
+  '',
+  '- Producers: this fixture.',
+  '- Consumers: the Step 4 task prompts.',
+  '',
+  '### Negative scenarios',
+  '',
+  '- NS1 (AC1): A surviving `orch` reference anywhere in the repository must fail the delivery gates.',
+  '',
+  '### Validation commands',
+  '',
+  '- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`',
+  ''
+].join('\n');
+
+test('00420 AC9: the implementation prompt for a spec removing a config role requires the repository-wide retired-token sweep reported in evidence', () => {
+  const plan = planFor(RETIRED_TOKEN_SPEC, {
+    slug: '00998-retired-token-sweep',
+    blueprint: { targetFiles: ['.sdw/config.json'] }
+  });
+  assert.notEqual(plan.refused, true, 'the removal spec plans without refusal');
+  const removalTask = plan.tasks.find((task) => (task.coveredAcs || []).includes('AC1'))
+    || taskOwning(plan, ['.sdw/config.json']);
+  assert.ok(removalTask, 'a planner task covers the removal criterion');
+
+  const prompt = renderRiskPrompt(removalTask, { role: 'implementation' });
+
+  assert.match(prompt, /retired[- ]token/i, 'the prompt requires a retired-token sweep');
+  assert.match(prompt, /repository[- ]wide/i, 'the sweep is a repository-wide search');
+  assert.match(prompt, /skills\//, 'the sweep covers the skills/ tree');
+  assert.match(prompt, /\bdocs?\b|documentation/i, 'the sweep covers documentation');
+  assert.match(prompt, /tests?\//, 'the sweep covers the tests/ tree');
+  assert.match(
+    prompt,
+    /report[\s\S]{0,300}evidence|evidence[\s\S]{0,300}report/i,
+    'the prompt requires the sweep result to be reported in worker evidence'
+  );
 });
