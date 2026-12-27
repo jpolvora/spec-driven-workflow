@@ -701,4 +701,5 @@ dispatch, and model configuration.
 | 00427 | Add a technical run datasheet section to generated pull-request bodies |
 | 00423 | Reject symlinked conformance root and spec directories that escape the project |
 | 00431 | Reject risk bullets that cite nonexistent acceptance-criteria ids |
+| 00433 | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix |
 <!-- /sdw-constitution:managed -->
