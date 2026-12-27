@@ -2587,6 +2587,12 @@ function setupRecoveryFixture(runnerConfig, behavior) {
     '  });',
     "  fs.writeFileSync(cfg.evidenceFile, JSON.stringify(cfg.payload, null, 2), 'utf8');",
     '  setInterval(() => {}, 1000);',
+    "} else if (cfg.mode === 'always_succeed') {",
+    '  const n = readCount();',
+    '  recordAttempt(n);',
+    '  writeMeta({ attempt: n });',
+    "  fs.writeFileSync(cfg.evidenceFile, JSON.stringify(cfg.payload, null, 2), 'utf8');",
+    '  process.exit(0);',
     '} else {',
     '  process.exit(2);',
     '}'
