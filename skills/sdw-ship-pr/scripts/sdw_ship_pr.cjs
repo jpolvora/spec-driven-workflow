@@ -2618,6 +2618,10 @@ async function runShipPr(options = {}, customExecutor = null) {
             step: 8,
             name: 'pr_preparation',
             status: isStepCompleted ? 'completed' : 'failed',
+            // Spec 00453 AC1: preserve the Step 8 start recorded by sdw-run
+            // (in_progress) instead of dropping it so the datasheet row can
+            // render a real started time and duration after completion.
+            startedAt: existingStep8.startedAt !== undefined ? existingStep8.startedAt : null,
             timestamp: nowIso,
             completedAt: isStepCompleted ? nowIso : (existingStep8.completedAt || null),
             artifact: existingStep8.artifact !== undefined ? existingStep8.artifact : null,

@@ -947,6 +947,46 @@ function recordBlockedGate(targetRoot, state, gate, detail) {
   return state;
 }
 
+// Spec 00453 AC3: persist state without advancing `updatedAt`. Used only
+// after sdw-ship-pr already persisted the completed Step 8 and refreshed the
+// PR datasheet from it, so later sdw-run finalization writes (status,
+// retroCommand, retro outcome) must not move the total the body renders.
+function saveRunStatePreservingUpdatedAt(targetRoot, state) {
+  const stateFilePath = stateManager.getStateFilePath(targetRoot, state.runId);
+  fs.writeFileSync(stateFilePath, JSON.stringify(stateManager.sanitizeForPersist(state, targetRoot), null, 2) + '\n', 'utf8');
+  return state;
+}
+
+// Spec 00453 AC3: when sdw-ship-pr already persisted a completed Step 8 (and
+// refreshed the PR datasheet from that persisted state), adopt it as the
+// final Step 8: merge the orchestrator prPayload into its output and mirror
+// the top-level delivery facts without rewriting `startedAt`, `completedAt`,
+// or `updatedAt`. Returns null when no completed Step 8 was persisted, so
+// callers keep the legacy updateStepState(..., 8, 'completed') path.
+function adoptShipPersistedStep8(targetRoot, state, prPayload) {
+  let persisted = null;
+  try {
+    persisted = stateManager.loadRunState(targetRoot, state.runId);
+  } catch (e) {
+    return null;
+  }
+  const step8 = persisted && persisted.steps ? persisted.steps[8] : null;
+  if (!step8 || step8.status !== 'completed') return null;
+  const output = { ...(step8.output && typeof step8.output === 'object' ? step8.output : {}) };
+  for (const [key, value] of Object.entries(prPayload || {})) {
+    if (value !== undefined) output[key] = value;
+  }
+  step8.output = output;
+  if (prPayload && prPayload.pullRequest) persisted.pullRequest = prPayload.pullRequest;
+  if (prPayload && prPayload.merge) persisted.merge = prPayload.merge;
+  if (prPayload && prPayload.reviewConvergence) persisted.reviewConvergence = prPayload.reviewConvergence;
+  if (prPayload && prPayload.branchingSync) persisted.branchingSync = prPayload.branchingSync;
+  if (prPayload && prPayload.shipStatus !== undefined) persisted.shipStatus = prPayload.shipStatus;
+  if (persisted.blockedGate !== undefined) delete persisted.blockedGate;
+  stateManager.reconcileCompletedState(persisted, targetRoot);
+  return saveRunStatePreservingUpdatedAt(targetRoot, persisted);
+}
+
 // Spec 00071 AC4: blockedGate describes the CURRENT run state, not its history.
 // A run that was blocked and later delivered must not keep reporting a blocking
 // gate, so the marker is cleared on the success path.
@@ -4877,6 +4917,10 @@ function cmdRun(options) {
   const shipPrScript = resolvedShipPrScript || path.resolve(__dirname, '../../sdw-ship-pr/scripts/sdw_ship_pr.cjs');
   const hasShipPr = fs.existsSync(shipPrScript);
 
+  // Spec 00453 AC3: true when Step 8 finalization adopted the completed
+  // state sdw-ship-pr persisted (datasheet already refreshed from it), so
+  // the final status/retro writes below preserve its timestamps.
+  let shipStep8FinalPersisted = false;
   const refineSkipShip = refineMode && state.deliveryCommitCreated === false;
   // Spec 00120 (issue #171): resume on a completed review_pending /
   // awaiting_merge (or requested-but-unobserved merge) run re-drives Step 8
@@ -5243,18 +5287,27 @@ function cmdRun(options) {
       }
     }
 
-    state = stateManager.updateStepState(targetRoot, state.runId, 8, 'completed', prPayload);
-    // Spec 00095 AC6: updateStepState reloads run state from disk, discarding
-    // the in-memory Step 8 assignments above; re-apply the recorded facts at
-    // top level so they persist alongside steps[8].output.
-    if (prPayload.pullRequest) state.pullRequest = prPayload.pullRequest;
-    if (prPayload.merge) state.merge = prPayload.merge;
-    if (prPayload.reviewConvergence) state.reviewConvergence = prPayload.reviewConvergence;
-    if (prPayload.branchingSync) state.branchingSync = prPayload.branchingSync;
-    if (prPayload.shipStatus !== undefined) state.shipStatus = prPayload.shipStatus;
-    state = stateManager.saveRunState(targetRoot, state);
-    // Spec 00071 AC4: a delivered run must not keep a stale blockedGate marker.
-    state = clearBlockedGate(targetRoot, state);
+    // Spec 00453 AC3: sdw-ship-pr already persisted the completed Step 8 and
+    // refreshed the PR datasheet from it; adopting that persisted state keeps
+    // its startedAt/completedAt/updatedAt so the refreshed body stays final.
+    const adoptedStep8 = adoptShipPersistedStep8(targetRoot, state, prPayload);
+    if (adoptedStep8) {
+      state = adoptedStep8;
+      shipStep8FinalPersisted = true;
+    } else {
+      state = stateManager.updateStepState(targetRoot, state.runId, 8, 'completed', prPayload);
+      // Spec 00095 AC6: updateStepState reloads run state from disk, discarding
+      // the in-memory Step 8 assignments above; re-apply the recorded facts at
+      // top level so they persist alongside steps[8].output.
+      if (prPayload.pullRequest) state.pullRequest = prPayload.pullRequest;
+      if (prPayload.merge) state.merge = prPayload.merge;
+      if (prPayload.reviewConvergence) state.reviewConvergence = prPayload.reviewConvergence;
+      if (prPayload.branchingSync) state.branchingSync = prPayload.branchingSync;
+      if (prPayload.shipStatus !== undefined) state.shipStatus = prPayload.shipStatus;
+      state = stateManager.saveRunState(targetRoot, state);
+      // Spec 00071 AC4: a delivered run must not keep a stale blockedGate marker.
+      state = clearBlockedGate(targetRoot, state);
+    }
 
     // Mark spec as completed in index.specs.md after successful delivery (AC24)
     if (specIndex) {
@@ -5301,7 +5354,11 @@ function cmdRun(options) {
   state.status = 'completed';
   state.currentStep = 8;
   state.retroCommand = retroCommandFor(targetRoot, state.runId);
-  state = stateManager.saveRunState(targetRoot, state);
+  // Spec 00453 AC3: when the adopted ship-persisted Step 8 is final, this
+  // write must not advance updatedAt past the value the PR datasheet used.
+  state = shipStep8FinalPersisted
+    ? saveRunStatePreservingUpdatedAt(targetRoot, state)
+    : stateManager.saveRunState(targetRoot, state);
   console.log(`\n[sdw-run] Workflow completed successfully for run "${state.runId}".`);
   if (turboMode) {
     console.log('[sdw-run] Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit choice; review is delegated to CI.');
@@ -5312,7 +5369,9 @@ function cmdRun(options) {
   // when it fails. Otherwise keep the advisory print unchanged.
   if (config && config.retro && config.retro.enabled === true) {
     state.retro = runRetroForCompletedRun(targetRoot, state);
-    state = stateManager.saveRunState(targetRoot, state);
+    state = shipStep8FinalPersisted
+      ? saveRunStatePreservingUpdatedAt(targetRoot, state)
+      : stateManager.saveRunState(targetRoot, state);
     if (state.retro.status === 'passed') {
       console.log(`[sdw-retro] Retrospective report: ${state.retro.reportMd}`);
       console.log(`[sdw-retro] Retrospective data: ${state.retro.reportJson}`);
@@ -9325,6 +9384,8 @@ module.exports = {
   failedDeliveryGates,
   recordBlockedGate,
   clearBlockedGate,
+  adoptShipPersistedStep8,
+  saveRunStatePreservingUpdatedAt,
   cleanupNoChangeTaskWorktree,
   resolveWorktreePolicy,
   resolveParallelWorktreeDecision,
