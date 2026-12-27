@@ -118,7 +118,7 @@ test('AC3 (updated for 00091 AC10): Antigravity dispatch emits agy -p CLI comman
     `Command must carry the shared prompt-file instruction: ${dispatch.command}`);
 });
 
-test('AC4 (extended for 00091 AC10): OpenCode dispatch emits opencode CLI command with designated model flags and --variant effort', () => {
+test('AC4 (extended for 00091 AC10, updated for 00421): OpenCode dispatch emits opencode CLI command with effort encoded in -m model#effort', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   const taskContext = {
@@ -136,12 +136,47 @@ test('AC4 (extended for 00091 AC10): OpenCode dispatch emits opencode CLI comman
   assert.equal(dispatch.mode, 'cli');
   assert.ok(dispatch.command, 'Must provide CLI command');
   assert.ok(dispatch.command.includes('opencode run'), `Command should invoke opencode run: ${dispatch.command}`);
-  assert.ok(dispatch.command.includes('-m opencode/deepseek-v4.1-flash-free') || dispatch.command.includes('--model opencode/deepseek-v4.1-flash-free'),
-    `Command should specify model: ${dispatch.command}`);
-  assert.ok(dispatch.command.includes('--variant medium'),
-    `Command should carry the resolved effort as --variant: ${dispatch.command}`);
+  assert.ok(dispatch.command.includes('-m opencode/deepseek-v4.1-flash-free#medium'),
+    `Command should carry the resolved effort inline in -m model#effort: ${dispatch.command}`);
+  assert.ok(!dispatch.command.includes('--variant'),
+    `Command must not use the invalid --variant flag: ${dispatch.command}`);
   assert.equal(dispatch.model, 'opencode/deepseek-v4.1-flash-free', 'Envelope must record the resolved model');
   assert.equal(dispatch.effort, 'medium', 'Envelope must record the resolved effort');
+});
+
+test('00421 AC2/AC3: opencode dispatch encodes effort in -m model#effort, preserves existing variant, and omits #default', () => {
+  const withEffort = harnessAdapters.formatDispatch('opencode', {
+    role: 'implementation',
+    promptContent: 'Run the marker task and report.',
+    model: 'opencode-go/muse-ember-1.1',
+    effort: 'max'
+  }, {});
+  assert.ok(withEffort.command.includes('-m opencode-go/muse-ember-1.1#max'),
+    `Command should encode effort inline: ${withEffort.command}`);
+  assert.ok(!withEffort.command.includes('--variant'),
+    `Command must not use --variant: ${withEffort.command}`);
+
+  const preserved = harnessAdapters.formatDispatch('opencode', {
+    role: 'implementation',
+    promptContent: 'Run the marker task and report.',
+    model: 'opencode-go/muse-ember-1.1#high',
+    effort: 'max'
+  }, {});
+  assert.ok(preserved.command.includes('-m opencode-go/muse-ember-1.1#high'),
+    `Existing variant must be preserved: ${preserved.command}`);
+  assert.ok(!preserved.command.includes('#high#max') && !preserved.command.includes('--variant'),
+    `Existing variant must not gain a duplicate suffix or --variant: ${preserved.command}`);
+
+  const defaultEffort = harnessAdapters.formatDispatch('opencode', {
+    role: 'implementation',
+    promptContent: 'Run the marker task and report.',
+    model: 'opencode-go/muse-ember-1.1',
+    effort: 'default'
+  }, {});
+  assert.ok(defaultEffort.command.includes('-m opencode-go/muse-ember-1.1'),
+    `Default effort must keep the plain model: ${defaultEffort.command}`);
+  assert.ok(!defaultEffort.command.includes('#default') && !defaultEffort.command.includes('--variant'),
+    `Default effort must not append #default or --variant: ${defaultEffort.command}`);
 });
 
 test('AC5 (updated for 00091 AC11): Claude Code dispatch emits claude -p CLI command with model flag', () => {
@@ -683,8 +718,8 @@ test('00091 AC9: FEATURES.md enumerates dsh with its marker and the refreshed di
     'FEATURES.md must name the DSH_USER_AGENT_SUFFIX detection marker');
   assert.ok(features.includes('dsh headless'),
     'FEATURES.md must name the dsh headless dispatch shape');
-  assert.ok(features.includes('opencode run --variant'),
-    'FEATURES.md must name the refreshed opencode dispatch shape');
+  assert.ok(features.includes('opencode run'),
+    'FEATURES.md must name the opencode run dispatch shape');
   assert.ok(features.includes('claude -p'),
     'FEATURES.md must name the refreshed claude-code dispatch shape');
   assert.ok(features.includes('agent -p --trust --force'),
@@ -693,10 +728,10 @@ test('00091 AC9: FEATURES.md enumerates dsh with its marker and the refreshed di
     'FEATURES.md must name the refreshed antigravity dispatch shape');
 });
 
-test('00091 AC10: opencode --variant and antigravity agy -p --effort refresh, with current/absent model omission', () => {
+test('00091 AC10 (updated for 00421): opencode -m model#effort and antigravity agy -p --effort refresh, with current/absent model omission', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
-  // opencode: model "current" omits -m, resolved valid effort rides --variant
+  // opencode: model "current" omits -m, so there is no model reference to suffix and no --variant
   const ocCurrent = harnessAdapters.formatDispatch('opencode', {
     taskId: 'task-2-test',
     role: 'implementation',
@@ -709,8 +744,8 @@ test('00091 AC10: opencode --variant and antigravity agy -p --effort refresh, wi
   assert.ok(ocCurrent.command.includes('opencode run'), `Command must invoke opencode run: ${ocCurrent.command}`);
   assert.ok(!/\s-m\s/.test(ocCurrent.command), `Model "current" must omit the -m flag: ${ocCurrent.command}`);
   assert.ok(!ocCurrent.command.includes('current'), `Sentinel "current" must not leak into the command: ${ocCurrent.command}`);
-  assert.ok(ocCurrent.command.includes('--variant medium'),
-    `Resolved valid effort must ride --variant: ${ocCurrent.command}`);
+  assert.ok(!ocCurrent.command.includes('--variant'),
+    `Command must not use --variant: ${ocCurrent.command}`);
 
   // opencode: absent model resolves to current and likewise omits -m
   const ocAbsent = harnessAdapters.formatDispatch('opencode', {
@@ -721,10 +756,10 @@ test('00091 AC10: opencode --variant and antigravity agy -p --effort refresh, wi
   }, { config: {} });
   assert.equal(ocAbsent.mode, 'cli');
   assert.ok(!/\s-m\s/.test(ocAbsent.command), `Absent model must omit the -m flag: ${ocAbsent.command}`);
-  assert.ok(ocAbsent.command.includes('--variant high'),
-    `Resolved valid effort must ride --variant: ${ocAbsent.command}`);
+  assert.ok(!ocAbsent.command.includes('--variant'),
+    `Command must not use --variant: ${ocAbsent.command}`);
 
-  // opencode: an invalid effort is omitted instead of riding --variant
+  // opencode: an invalid effort is omitted instead of being suffixed to -m
   const ocInvalidEffort = harnessAdapters.formatDispatch('opencode', {
     taskId: 'task-2-test',
     role: 'implementation',
@@ -734,7 +769,7 @@ test('00091 AC10: opencode --variant and antigravity agy -p --effort refresh, wi
   }, {});
   assert.ok(ocInvalidEffort.command.includes('-m opencode/deepseek-v4.1-flash-free'),
     `Concrete model must ride -m: ${ocInvalidEffort.command}`);
-  assert.ok(!ocInvalidEffort.command.includes('--variant'),
+  assert.ok(!ocInvalidEffort.command.includes('#ultra') && !ocInvalidEffort.command.includes('--variant'),
     `Invalid effort must be omitted from the command: ${ocInvalidEffort.command}`);
 
   // antigravity: cli-mode agy -p, model "current" omits --model, valid effort rides --effort
@@ -1971,7 +2006,7 @@ test('00199 CR-001: empty-string effort/requestedEffort falls through to llmConf
       [field]: ''
     }, { config: configHigh });
     assert.equal(opencode.effort, 'high', `opencode must fall through for empty ${field}`);
-    assert.ok(opencode.command.includes('--variant high'), `opencode command missing --variant high for empty ${field}: ${opencode.command}`);
+    assert.ok(opencode.command.includes('-m m#high') && !opencode.command.includes('--variant'), `opencode command missing -m m#high for empty ${field}: ${opencode.command}`);
 
     const muse = harnessAdapters.formatDispatch('muse', {
       role: 'implement',
