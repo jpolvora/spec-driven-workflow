@@ -510,3 +510,130 @@ test('00418 AC2: broken symlink fails closed with exit 2 instead of no-conforman
     fs.rmSync(outside, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00434 AC1/AC8: deterministic test-corpus classification audit
+// ---------------------------------------------------------------------------
+
+function makeAuditFixture() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-conf-audit-'));
+  writeFixtureFile(root, 'tests/zeta.test.cjs',
+    "'use strict';\nconst test = require('node:test');\ntest('zeta second', () => {});\ntest('zeta first', () => {});\n");
+  writeFixtureFile(root, 'tests/sdw_00099_legacy.test.cjs',
+    "'use strict';\nconst test = require('node:test');\ntest('legacy fragment', () => {});\n");
+  writeFixtureFile(root, 'tests/alpha.test.cjs',
+    "'use strict';\nconst test = require('node:test');\ntest(someName, () => {});\n");
+  return root;
+}
+
+test('00434 AC1: extractTestCases names quoted cases and falls back to test#index', () => {
+  const mod = requireModule();
+  const cases = mod.extractTestCases(
+    "test('one', () => {});\ntest(dynamicName, () => {});\nconst x = \"test('in string')\";\n"
+  );
+  assert.deepStrictEqual(cases.map((c) => c.name), ['one', 'test#2', 'in string']);
+  assert.deepStrictEqual(cases.map((c) => c.index), [1, 2, 3]);
+});
+
+test('00434 AC1/AC8: audit covers every file and test case deterministically with classified decisions', () => {
+  const mod = requireModule();
+  const root = makeAuditFixture();
+  try {
+    const first = mod.buildTestCorpusAudit(root);
+    const second = mod.buildTestCorpusAudit(root);
+    assert.deepStrictEqual(second, first, 'audit rerun must be idempotent with identical ordering');
+    assert.deepStrictEqual(
+      first.files.map((f) => f.file),
+      ['tests/alpha.test.cjs', 'tests/sdw_00099_legacy.test.cjs', 'tests/zeta.test.cjs'],
+      'files must be ordered by path'
+    );
+    assert.strictEqual(first.summary.fileCount, 3);
+    assert.strictEqual(first.summary.testCallCount, 4);
+    assert.strictEqual(first.summary.candidateCount, 1);
+    assert.deepStrictEqual(first.summary.unexplainedCandidates, [], 'every candidate must carry a disposition');
+    const legacy = first.files.find((f) => f.file === 'tests/sdw_00099_legacy.test.cjs');
+    assert.strictEqual(legacy.candidateReason, 'spec-numbered-name');
+    assert.strictEqual(legacy.decision, 'retire', 'pre-00407 spec-numbered fragments disposition as retire');
+    for (const file of first.files) {
+      assert.ok(mod.CLASSIFICATION_DECISIONS.includes(file.decision), `${file.file} decision must be classified`);
+      assert.ok(file.rationale.trim(), `${file.file} must carry a rationale`);
+      assert.ok(file.owner.trim(), `${file.file} must carry an owning contract`);
+      assert.strictEqual(file.testCount, file.tests.length);
+      for (const t of file.tests) {
+        assert.ok(mod.CLASSIFICATION_DECISIONS.includes(t.decision), `${file.file} test "${t.name}" must be classified`);
+        assert.ok(t.rationale.trim() && t.owner.trim(), `${file.file} test "${t.name}" must carry rationale and owner`);
+      }
+    }
+    const zeta = first.files.find((f) => f.file === 'tests/zeta.test.cjs');
+    assert.deepStrictEqual(zeta.tests.map((t) => t.name), ['zeta first', 'zeta second'], 'tests must be ordered by name');
+    assert.deepStrictEqual(first.baseline, { files: 206, testCalls: 3876, wallMs: 234212 });
+    assert.deepStrictEqual(first.ceilings, { files: 100, testCalls: 1938 });
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00434 AC2/NS1: a legacy candidate kept without rationale is unexplained and audit --check exits 1', () => {
+  const root = makeAuditFixture();
+  try {
+    writeFixtureFile(root, 'tests/test-corpus-classification.json', JSON.stringify({
+      files: {
+        'tests/sdw_00099_legacy.test.cjs': { decision: 'keep', owner: 'legacy product contract' }
+      }
+    }));
+    const bad = runCli(root, ['audit', '--check']);
+    assertCliExists(bad);
+    assert.strictEqual(bad.status, 1, `unexplained legacy candidate must fail --check, got ${bad.status}`);
+    const badReport = JSON.parse(bad.stdout);
+    assert.deepStrictEqual(
+      badReport.summary.unexplainedCandidates,
+      ['tests/sdw_00099_legacy.test.cjs'],
+      'the unexplained legacy candidate must be named'
+    );
+
+    writeFixtureFile(root, 'tests/test-corpus-classification.json', JSON.stringify({
+      files: {
+        'tests/sdw_00099_legacy.test.cjs': {
+          decision: 'keep',
+          owner: 'legacy product contract',
+          rationale: 'Durable contract: still valid after an implementation rewrite under the same external contract.'
+        }
+      }
+    }));
+    const good = runCli(root, ['audit', '--check']);
+    assert.strictEqual(good.status, 0, `a candidate with an explicit keep rationale must pass, got ${good.status}`);
+    assert.deepStrictEqual(JSON.parse(good.stdout).summary.unexplainedCandidates, []);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00434 AC3/NS2: audit --check exits 1 when file or test-call counts exceed the ceiling', () => {
+  const root = makeAuditFixture();
+  try {
+    writeFixtureFile(root, 'tests/test-corpus-classification.json', JSON.stringify({
+      ceilings: { files: 1, testCalls: 1 }
+    }));
+    const res = runCli(root, ['audit', '--check']);
+    assertCliExists(res);
+    assert.strictEqual(res.status, 1, `exceeding the ceiling must fail --check, got ${res.status}`);
+    const report = JSON.parse(res.stdout);
+    assert.deepStrictEqual(report.summary.exceedsCeiling, { files: true, testCalls: true });
+    assert.deepStrictEqual(report.summary.unexplainedCandidates, [], 'ceiling failure must be independent of disposition');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('00434 AC1: malformed classification manifest fails closed with exit 2', () => {
+  const root = makeAuditFixture();
+  try {
+    writeFixtureFile(root, 'tests/test-corpus-classification.json', '{not json');
+    const res = runCli(root, ['audit']);
+    assertCliExists(res);
+    assert.strictEqual(res.status, 2, `malformed manifest must exit 2, got ${res.status}`);
+    assert.match(res.stderr, /classification manifest/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

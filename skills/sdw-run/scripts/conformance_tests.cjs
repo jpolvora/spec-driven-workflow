@@ -9,6 +9,51 @@ const DEFAULT_CONFORMANCE_TEST_COMMAND = 'node --test {files}';
 const DEFAULT_TEST_PATTERNS = ['tests/**', '**/*.test.*', '**/*.spec.*'];
 const SLUG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
+// Spec 00434: deterministic test-corpus classification audit. Baseline and
+// ceilings are the spec 00434 AC3 targets measured against the pre-00407
+// corpus (206 top-level files, ~3,876 test() calls, 234212 ms ship gate).
+const CLASSIFICATION_DECISIONS = ['keep', 'consolidate', 'replace-with-durable-contract-test', 'retire'];
+const CORPUS_BASELINE = { files: 206, testCalls: 3876, wallMs: 234212 };
+const CORPUS_CEILINGS = { files: 100, testCalls: 1938 };
+const CLASSIFICATION_MANIFEST_REL = 'tests/test-corpus-classification.json';
+
+// Pre-00407 spec-numbered fragments: disposition retire, with the durable
+// area suite(s) that must hold any unique assertion before removal (AC4).
+const RETIRE_GROUPS = [
+  { prefix: 'sdw_00152_', equivalent: 'tests/sdw_run.test.cjs and tests/sdw_ship_pr.test.cjs' },
+  { prefix: 'sdw_00153_', equivalent: 'tests/sdw_run.test.cjs and tests/sdw_ship_pr.test.cjs' },
+  { prefix: 'sdw_00161_', equivalent: 'tests/sdw_dag_workflows.test.cjs, tests/sdw_run_dispatch.test.cjs, and tests/sdw_worktrees_all_modes.test.cjs' },
+  { prefix: 'sdw_00162_', equivalent: 'tests/sdw_dag_workflows.test.cjs and tests/sdw_run.test.cjs' },
+  { prefix: 'sdw_00166_', equivalent: 'tests/sdw_project_constitution_core.test.cjs and tests/sdw_project_constitution_workflows.test.cjs' },
+  { prefix: 'sdw_00168_', equivalent: 'tests/sdw_batch.test.cjs and tests/sdw_batch_resume_reconcile.test.cjs' },
+  { prefix: 'sdw_00169_', equivalent: 'tests/sdw_dag_target_files.test.cjs and tests/sdw_dag_exact_files_coverage.test.cjs' },
+  { prefix: 'sdw_00177_', equivalent: 'tests/sdw_fresh_context_judge.test.cjs and tests/sdw_run_scoring.test.cjs' },
+  { prefix: 'sdw_00195_', equivalent: 'tests/sdw_spec.test.cjs' },
+  { prefix: 'sdw_00197_', equivalent: 'tests/sdw_ship_pr.test.cjs' },
+  { prefix: 'sdw_00203_', equivalent: 'the durable area suites retained under keep decisions in this classification' },
+  { prefix: 'sdw_00216_', equivalent: 'tests/sdw_run.test.cjs' },
+  { prefix: 'sdw_00224_', equivalent: 'tests/sdw_packaging.test.cjs and tests/sdw_ship_pr.test.cjs' },
+  { prefix: 'sdw_00377_', equivalent: 'tests/sdw_fault_injection_step4.test.cjs' },
+  { prefix: 'sdw_00420_', equivalent: 'tests/sdw_run_evidence_schema.test.cjs' },
+  { prefix: 'sdw_315_', equivalent: 'tests/sdw_dag_target_files.test.cjs' },
+];
+
+// Explicit-spec-reference files that are per-spec fix rounds, not durable
+// area suites: disposition retire (see RETIRE_GROUPS rationale shape).
+const RETIRE_EXPLICIT = {
+  'tests/sdw_dag_review_fix_round1.test.cjs': 'tests/sdw_run.test.cjs',
+  'tests/sdw_dag_review_fix_round2.test.cjs': 'tests/sdw_run.test.cjs',
+  'tests/sdw_dag_review_fix_round3.test.cjs': 'tests/sdw_run.test.cjs',
+  'tests/sdw_dag_review_fix_round4.test.cjs': 'tests/sdw_run.test.cjs',
+  'tests/sdw_dag_review_fix_round5.test.cjs': 'tests/sdw_run.test.cjs',
+  'tests/sdw_dag_review_fix_round6.test.cjs': 'tests/sdw_run.test.cjs',
+  'tests/sdw_dag_review_fix_round7.test.cjs': 'tests/sdw_run.test.cjs',
+  'tests/sdw_dag_review_fix_round8.test.cjs': 'tests/sdw_run.test.cjs',
+  'tests/sdw_dag_review_fix_round9.test.cjs': 'tests/sdw_run.test.cjs',
+  'tests/sdw_fix_round1_cli_wiring.test.cjs': 'tests/sdw_run_dispatch.test.cjs',
+  'tests/sdw_turbo_reentry_217.test.cjs': 'tests/sdw_run_turbo.test.cjs',
+};
+
 function normalizeRel(value) {
   return String(value || '').replace(/\\/g, '/').replace(/^\.\//, '');
 }
@@ -274,6 +319,198 @@ function inventoryConformanceCandidates(root) {
   return candidates.sort((a, b) => a.file.localeCompare(b.file));
 }
 
+function corpusArea(rel) {
+  const base = String(rel || '').split('/').pop().replace(/^sdw_/, '').replace(/\.test\.cjs$/, '');
+  return base.replace(/_/g, ' ').trim() || base;
+}
+
+function extractTestCases(content) {
+  const text = String(content || '');
+  const cases = [];
+  const callRe = /\btest\s*\(/g;
+  let match;
+  let index = 0;
+  while ((match = callRe.exec(text)) !== null) {
+    index += 1;
+    const rest = text.slice(match.index + match[0].length);
+    const nameMatch = rest.match(/^\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/);
+    const name = nameMatch
+      ? nameMatch[2].replace(/\\(.)/g, '$1')
+      : `test#${index}`;
+    cases.push({ name, index });
+  }
+  return cases;
+}
+
+function loadClassificationManifest(root) {
+  const absRoot = path.resolve(String(root || process.cwd()));
+  const manifestPath = path.join(absRoot, ...CLASSIFICATION_MANIFEST_REL.split('/'));
+  if (!fs.existsSync(manifestPath)) return { files: {}, ceilings: null };
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  } catch (e) {
+    throw new Error(`unreadable classification manifest: ${CLASSIFICATION_MANIFEST_REL}: ${e.message}`);
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`invalid classification manifest: ${CLASSIFICATION_MANIFEST_REL}: expected a JSON object`);
+  }
+  const { files, ceilings } = parsed;
+  if (files !== undefined && (files === null || typeof files !== 'object' || Array.isArray(files))) {
+    throw new Error(`invalid classification manifest: ${CLASSIFICATION_MANIFEST_REL}: "files" must be an object`);
+  }
+  if (ceilings !== undefined && ceilings !== null) {
+    if (typeof ceilings !== 'object' || Array.isArray(ceilings)
+      || !Number.isFinite(ceilings.files) || !Number.isFinite(ceilings.testCalls)) {
+      throw new Error(`invalid classification manifest: ${CLASSIFICATION_MANIFEST_REL}: "ceilings" must carry numeric files and testCalls`);
+    }
+  }
+  return { files: files || {}, ceilings: ceilings || null };
+}
+
+function classificationUnexplained(entry) {
+  return !(entry
+    && CLASSIFICATION_DECISIONS.includes(entry.decision)
+    && typeof entry.rationale === 'string' && entry.rationale.trim()
+    && typeof entry.owner === 'string' && entry.owner.trim());
+}
+
+function defaultFileClassification(rel, candidateReason) {
+  const area = corpusArea(rel);
+  if (candidateReason === 'spec-numbered-name') {
+    const base = rel.split('/').pop();
+    const group = RETIRE_GROUPS.find((g) => base.startsWith(g.prefix));
+    const specNumber = group ? group.prefix.replace(/^sdw_/, '').replace(/_$/, '') : 'unknown';
+    const equivalent = group ? group.equivalent : 'the durable area suites retained under keep decisions in this classification';
+    return {
+      decision: 'retire',
+      owner: `spec ${specNumber} (pre-00407 legacy)`,
+      rationale: `Pre-00407 spec-scoped fragment; disposition retire: re-home any unique assertion into ${equivalent} before removal and never delete blindly (spec 00434 AC2/AC4).`,
+    };
+  }
+  if (Object.prototype.hasOwnProperty.call(RETIRE_EXPLICIT, rel)) {
+    return {
+      decision: 'retire',
+      owner: `${area} fix round (pre-00407 legacy)`,
+      rationale: `Pre-00407 per-spec fix-round fragment; disposition retire: re-home any unique assertion into ${RETIRE_EXPLICIT[rel]} before removal and never delete blindly (spec 00434 AC2/AC4).`,
+    };
+  }
+  if (candidateReason === 'explicit-spec-reference') {
+    return {
+      decision: 'keep',
+      owner: `${area} product contract`,
+      rationale: `Durable product contract for ${area}; the explicit spec reference is provenance only and this suite would still be valid after rewriting the implementation without changing the external contract, so it stays in top-level tests/ with this explicit keep rationale (spec 00434 AC2).`,
+    };
+  }
+  return {
+    decision: 'keep',
+    owner: `${area} product contract`,
+    rationale: `Durable product contract for ${area}; no legacy candidate marker (spec 00434 AC1).`,
+  };
+}
+
+function buildTestCorpusAudit(root, manifest) {
+  const absRoot = path.resolve(String(root || process.cwd()));
+  const resolvedManifest = manifest === undefined ? loadClassificationManifest(absRoot) : manifest;
+  const manifestFiles = (resolvedManifest && resolvedManifest.files) || {};
+  const ceilings = (resolvedManifest && resolvedManifest.ceilings) || CORPUS_CEILINGS;
+  const testsDir = path.join(absRoot, 'tests');
+  let entries;
+  try {
+    entries = fs.readdirSync(testsDir, { withFileTypes: true });
+  } catch (e) {
+    throw new Error(`test corpus directory is unreadable: tests`);
+  }
+  const candidateReasons = new Map(
+    inventoryConformanceCandidates(absRoot).map((c) => [c.file, c.reason])
+  );
+  const fileNames = entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.test.cjs'))
+    .map((entry) => entry.name)
+    .sort((a, b) => a.localeCompare(b));
+
+  const files = fileNames.map((name) => {
+    const rel = `tests/${name}`;
+    const candidateReason = candidateReasons.get(rel) || null;
+    const override = manifestFiles[rel] && typeof manifestFiles[rel] === 'object' ? manifestFiles[rel] : null;
+    const fileClass = override
+      ? {
+          decision: CLASSIFICATION_DECISIONS.includes(override.decision) ? override.decision : null,
+          rationale: typeof override.rationale === 'string' ? override.rationale : '',
+          owner: typeof override.owner === 'string' ? override.owner : '',
+        }
+      : defaultFileClassification(rel, candidateReason);
+    let content;
+    try {
+      content = fs.readFileSync(path.join(testsDir, name), 'utf8');
+    } catch (e) {
+      throw new Error(`test corpus file is unreadable: ${rel}: ${e.message}`);
+    }
+    const testOverrides = (override && override.testOverrides && typeof override.testOverrides === 'object')
+      ? override.testOverrides
+      : {};
+    const tests = extractTestCases(content).map((testCase) => {
+      const testOverride = testOverrides[testCase.name] && typeof testOverrides[testCase.name] === 'object'
+        ? testOverrides[testCase.name]
+        : null;
+      const entry = testOverride
+        ? {
+            decision: CLASSIFICATION_DECISIONS.includes(testOverride.decision) ? testOverride.decision : null,
+            rationale: typeof testOverride.rationale === 'string' ? testOverride.rationale : '',
+            owner: typeof testOverride.owner === 'string' ? testOverride.owner : '',
+          }
+        : fileClass;
+      return {
+        name: testCase.name,
+        index: testCase.index,
+        decision: entry.decision,
+        rationale: entry.rationale,
+        owner: entry.owner,
+        unexplained: classificationUnexplained(entry),
+      };
+    });
+    tests.sort((a, b) => a.name.localeCompare(b.name) || a.index - b.index);
+    return {
+      file: rel,
+      candidateReason,
+      decision: fileClass.decision,
+      rationale: fileClass.rationale,
+      owner: fileClass.owner,
+      unexplained: classificationUnexplained(fileClass) || tests.some((t) => t.unexplained),
+      testCount: tests.length,
+      tests,
+    };
+  });
+
+  const decisionCounts = Object.fromEntries(CLASSIFICATION_DECISIONS.map((d) => [d, 0]));
+  const testDecisionCounts = Object.fromEntries(CLASSIFICATION_DECISIONS.map((d) => [d, 0]));
+  let testCallCount = 0;
+  for (const file of files) {
+    if (Object.prototype.hasOwnProperty.call(decisionCounts, file.decision)) decisionCounts[file.decision] += 1;
+    for (const t of file.tests) {
+      if (Object.prototype.hasOwnProperty.call(testDecisionCounts, t.decision)) testDecisionCounts[t.decision] += 1;
+    }
+    testCallCount += file.testCount;
+  }
+  return {
+    baseline: { ...CORPUS_BASELINE },
+    ceilings: { files: ceilings.files, testCalls: ceilings.testCalls },
+    files,
+    summary: {
+      fileCount: files.length,
+      testCallCount,
+      candidateCount: files.filter((f) => f.candidateReason).length,
+      unexplainedCandidates: files.filter((f) => f.unexplained).map((f) => f.file),
+      decisionCounts,
+      testDecisionCounts,
+      exceedsCeiling: {
+        files: files.length > ceilings.files,
+        testCalls: testCallCount > ceilings.testCalls,
+      },
+    },
+  };
+}
+
 function cleanEnv() {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
@@ -281,10 +518,12 @@ function cleanEnv() {
 }
 
 function parseArgs(argv) {
-  const parsed = { command: argv[0] || null, spec: null, root: null };
+  const parsed = { command: argv[0] || null, spec: null, root: null, check: false };
   for (let i = 1; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--spec') {
+    if (arg === '--check') {
+      parsed.check = true;
+    } else if (arg === '--spec') {
       parsed.spec = argv[i + 1] || null;
       i += 1;
     } else if (arg.startsWith('--spec=')) {
@@ -303,8 +542,24 @@ function parseArgs(argv) {
 }
 
 function runCli(argv) {
-  const { command, spec, root: rootArg } = parseArgs(Array.isArray(argv) ? argv : []);
+  const { command, spec, root: rootArg, check } = parseArgs(Array.isArray(argv) ? argv : []);
   const root = path.resolve(String(rootArg || process.cwd()));
+
+  if (command === 'audit') {
+    try {
+      const report = buildTestCorpusAudit(root);
+      process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+      if (check && (report.summary.unexplainedCandidates.length > 0
+        || report.summary.exceedsCeiling.files
+        || report.summary.exceedsCeiling.testCalls)) {
+        return 1;
+      }
+      return 0;
+    } catch (e) {
+      process.stderr.write(`${e.message}\n`);
+      return 2;
+    }
+  }
 
   if (command === 'inventory') {
     try {
@@ -318,7 +573,7 @@ function runCli(argv) {
   }
 
   if (command !== 'run' && command !== 'check') {
-    process.stderr.write('usage: conformance_tests.cjs <run|check|inventory> [--spec <slug>] [--root <dir>]\n');
+    process.stderr.write('usage: conformance_tests.cjs <run|check|inventory|audit> [--spec <slug>] [--root <dir>] [--check]\n');
     return 2;
   }
 
@@ -376,11 +631,18 @@ module.exports = {
   CONFORMANCE_ROOT,
   DEFAULT_CONFORMANCE_TEST_COMMAND,
   DEFAULT_TEST_PATTERNS,
+  CLASSIFICATION_DECISIONS,
+  CORPUS_BASELINE,
+  CORPUS_CEILINGS,
+  CLASSIFICATION_MANIFEST_REL,
   conformanceDir,
   isConformancePath,
   isValidSpecSlug,
   discoverConformanceTests,
   resolveConformanceCommand,
   inventoryConformanceCandidates,
+  extractTestCases,
+  loadClassificationManifest,
+  buildTestCorpusAudit,
   runCli
 };
