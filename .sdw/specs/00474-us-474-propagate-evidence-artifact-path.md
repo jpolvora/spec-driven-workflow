@@ -7,10 +7,9 @@ sourceIssue: 474
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/474
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Propagate evidence artifact paths through sdw_run multi-agent dispatch callers
 
 **Goal:** Make every production multi-agent dispatch command emitted by `skills/sdw-run/scripts/sdw_run.cjs` carry its role artifact path (`--evidence`) so the spec 00468 watchdog harvest (`completed_unterminated`) can fire for task, reviewer, and fixer dispatches, not only for the judge envelope.
