@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-27 · Specs folded: 244 · Areas: 16
+- Updated: 2026-12-27 · Specs folded: 245 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 244 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 245 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -23,7 +23,7 @@ The product is currently delivered by 244 implemented specification(s) across 16
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 8 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 92 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 93 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -280,6 +280,7 @@ The product is currently delivered by 244 implemented specification(s) across 16
 | 242 | 00464 | 00464-us-464-restore-durable-context-compacti | Restore durable context-compaction guardrail tests and remove stale references | general |
 | 243 | 00461 | 00461-us-461-fix-00216-feasibility-study-auth | Fix 00216 feasibility study authoring validation failure | general |
 | 244 | 00462 | 00462-us-462-reconcile-go-no-go-draft-opencod | Reconcile go/no-go draft OpenCode probe path with contract-only validator | general |
+| 245 | 00463 | 00463-us-463-preserve-reproducible-00216-spik | Preserve reproducible 00216 spike contextChecks evidence | general |
 
 ## Delivered features
 
@@ -529,4 +530,5 @@ The product is currently delivered by 244 implemented specification(s) across 16
 | 00464-us-464-restore-durable-context-compacti | 00464 | Restore durable context-compaction guardrail tests and remove stale references |
 | 00461-us-461-fix-00216-feasibility-study-auth | 00461 | Fix 00216 feasibility study authoring validation failure |
 | 00462-us-462-reconcile-go-no-go-draft-opencod | 00462 | Reconcile go/no-go draft OpenCode probe path with contract-only validator |
+| 00463-us-463-preserve-reproducible-00216-spik | 00463 | Preserve reproducible 00216 spike contextChecks evidence |
 <!-- /sdw-constitution:managed -->
