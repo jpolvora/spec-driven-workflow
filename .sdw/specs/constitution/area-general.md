@@ -710,4 +710,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00437 | Normalize Run datasheet duration rounding to avoid 1m 60s |
 | 00445 | Fix Run datasheet dispatch and step durations from persisted state timestamps |
 | 00446 | Retire 58 legacy test files flagged by conformance_tests audit (follow-up to #434) |
+| 00449 | Fix corpus audit test-case extraction counting regex .test() calls and string literals |
 <!-- /sdw-constitution:managed -->

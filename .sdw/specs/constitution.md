@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-27 · Specs folded: 224 · Areas: 16
+- Updated: 2026-12-27 · Specs folded: 225 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 224 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 225 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -23,7 +23,7 @@ The product is currently delivered by 224 implemented specification(s) across 16
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 8 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 76 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 77 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -260,6 +260,7 @@ The product is currently delivered by 224 implemented specification(s) across 16
 | 222 | 00437 | 00437-us-437-normalize-run-datasheet-duration | Normalize Run datasheet duration rounding to avoid 1m 60s | general |
 | 223 | 00445 | 00445-us-445-fix-run-datasheet-dispatch-and-s | Fix Run datasheet dispatch and step durations from persisted state timestamps | general |
 | 224 | 00446 | 00446-us-446-retire-58-legacy-test-files-flag | Retire 58 legacy test files flagged by conformance_tests audit (follow-up to #434) | general |
+| 225 | 00449 | 00449-us-449-fix-corpus-audit-test-case-extra | Fix corpus audit test-case extraction counting regex .test() calls and string literals | general |
 
 ## Delivered features
 
@@ -489,4 +490,5 @@ The product is currently delivered by 224 implemented specification(s) across 16
 | 00437-us-437-normalize-run-datasheet-duration | 00437 | Normalize Run datasheet duration rounding to avoid 1m 60s |
 | 00445-us-445-fix-run-datasheet-dispatch-and-s | 00445 | Fix Run datasheet dispatch and step durations from persisted state timestamps |
 | 00446-us-446-retire-58-legacy-test-files-flag | 00446 | Retire 58 legacy test files flagged by conformance_tests audit (follow-up to #434) |
+| 00449-us-449-fix-corpus-audit-test-case-extra | 00449 | Fix corpus audit test-case extraction counting regex .test() calls and string literals |
 <!-- /sdw-constitution:managed -->

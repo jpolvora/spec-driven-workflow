@@ -324,21 +324,175 @@ function corpusArea(rel) {
   return base.replace(/_/g, ' ').trim() || base;
 }
 
+const REGEX_AFTER_KEYWORDS = new Set([
+  'return', 'typeof', 'case', 'delete', 'void', 'in', 'instanceof',
+  'new', 'throw', 'yield', 'await', 'else', 'do', 'of'
+]);
+
+// Spec 00449: scan code only. String literals, template literals, and
+// comments are skipped, regex literals are skipped when the previous token
+// allows one, and a `test` identifier directly after `.` (a property call
+// such as `/re/.test(value)`) is not a test declaration. Genuine dynamic
+// names keep the `test#<index>` fallback.
 function extractTestCases(content) {
   const text = String(content || '');
   const cases = [];
-  const callRe = /\btest\s*\(/g;
-  let match;
   let index = 0;
-  while ((match = callRe.exec(text)) !== null) {
-    index += 1;
-    const rest = text.slice(match.index + match[0].length);
-    const nameMatch = rest.match(/^\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/);
-    const name = nameMatch
-      ? nameMatch[2].replace(/\\(.)/g, '$1')
-      : `test#${index}`;
-    cases.push({ name, index });
+  let i = 0;
+  const n = text.length;
+  let prevChar = '';
+  let prevWord = '';
+  let prevValue = false;
+
+  const isIdentStart = (ch) => ch !== undefined && /[A-Za-z_$]/.test(ch);
+  const isIdentChar = (ch) => ch !== undefined && /[A-Za-z0-9_$]/.test(ch);
+
+  function skipQuoted(quote) {
+    i += 1;
+    while (i < n) {
+      const ch = text[i];
+      if (ch === '\\') { i += 2; continue; }
+      if (ch === quote) { i += 1; break; }
+      if (ch === '\n' && quote !== '`') break;
+      i += 1;
+    }
+    prevChar = quote;
+    prevValue = true;
+    prevWord = '';
   }
+
+  function skipTemplate() {
+    i += 1;
+    while (i < n) {
+      const ch = text[i];
+      if (ch === '\\') { i += 2; continue; }
+      if (ch === '`') { i += 1; break; }
+      if (ch === '$' && text[i + 1] === '{') {
+        i += 2;
+        scanCode(true);
+        if (text[i] === '}') i += 1;
+        continue;
+      }
+      i += 1;
+    }
+    prevChar = '`';
+    prevValue = true;
+    prevWord = '';
+  }
+
+  function trySkipRegexLiteral() {
+    const allowed = (REGEX_AFTER_KEYWORDS.has(prevWord))
+      || (!prevValue && prevChar !== ')' && prevChar !== ']' && prevChar !== '}');
+    if (!allowed) return false;
+    let j = i + 1;
+    let inClass = false;
+    let closed = false;
+    while (j < n) {
+      const ch = text[j];
+      if (ch === '\\') { j += 2; continue; }
+      if (ch === '\n') break;
+      if (ch === '[') inClass = true;
+      else if (ch === ']') inClass = false;
+      else if (ch === '/' && !inClass) { closed = true; break; }
+      j += 1;
+    }
+    if (!closed) return false;
+    j += 1;
+    while (j < n && isIdentChar(text[j])) j += 1;
+    i = j;
+    prevChar = '/';
+    prevValue = true;
+    prevWord = '';
+    return true;
+  }
+
+  function parseTestName() {
+    let j = i;
+    while (j < n && /\s/.test(text[j])) j += 1;
+    const quote = text[j];
+    if (quote !== "'" && quote !== '"' && quote !== '`') return null;
+    let k = j + 1;
+    let raw = '';
+    while (k < n) {
+      const ch = text[k];
+      if (ch === '\\') { raw += text.slice(k, k + 2); k += 2; continue; }
+      if (ch === quote) break;
+      if (ch === '\n' && quote !== '`') return null;
+      raw += ch;
+      k += 1;
+    }
+    if (k >= n || text[k] !== quote) return null;
+    return raw.replace(/\\(.)/g, '$1');
+  }
+
+  function scanCode(inExpression) {
+    let depth = 0;
+    while (i < n) {
+      const ch = text[i];
+      if (inExpression && ch === '{') {
+        depth += 1;
+        i += 1;
+        prevChar = '{';
+        prevValue = false;
+        prevWord = '';
+        continue;
+      }
+      if (inExpression && ch === '}') {
+        if (depth === 0) return;
+        depth -= 1;
+        i += 1;
+        prevChar = '}';
+        prevValue = true;
+        prevWord = '';
+        continue;
+      }
+      if (ch === '/' && text[i + 1] === '/') {
+        while (i < n && text[i] !== '\n') i += 1;
+        continue;
+      }
+      if (ch === '/' && text[i + 1] === '*') {
+        i += 2;
+        while (i < n && !(text[i] === '*' && text[i + 1] === '/')) i += 1;
+        i += 2;
+        continue;
+      }
+      if (ch === "'" || ch === '"') { skipQuoted(ch); continue; }
+      if (ch === '`') { skipTemplate(); continue; }
+      if (ch === '/' && trySkipRegexLiteral()) continue;
+      if (isIdentStart(ch)) {
+        let j = i + 1;
+        while (j < n && isIdentChar(text[j])) j += 1;
+        const word = text.slice(i, j);
+        if (word === 'test' && prevChar !== '.') {
+          let k = j;
+          while (k < n && /\s/.test(text[k])) k += 1;
+          if (text[k] === '(') {
+            index += 1;
+            i = k + 1;
+            const name = parseTestName();
+            cases.push({ name: name === null ? `test#${index}` : name, index });
+            prevChar = '(';
+            prevValue = false;
+            prevWord = '';
+            continue;
+          }
+        }
+        i = j;
+        prevChar = word[word.length - 1];
+        prevValue = true;
+        prevWord = word;
+        continue;
+      }
+      if (!/\s/.test(ch)) {
+        prevChar = ch;
+        prevWord = '';
+        prevValue = /[0-9)\]}'"`]/.test(ch);
+      }
+      i += 1;
+    }
+  }
+
+  scanCode(false);
   return cases;
 }
 
