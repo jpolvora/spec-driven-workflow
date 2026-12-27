@@ -23,6 +23,7 @@ const { spawnSync } = require('child_process');
 
 const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
 const { importRemoteSpec, createRemoteIssue } = require('../skills/sdw-spec/scripts/spec_creator.cjs');
+const { readIndex } = require('../skills/sdw-spec/scripts/spec_index.cjs');
 const validateSpec = require('../skills/sdw-spec/scripts/validate_spec.cjs');
 const { validate } = validateSpec;
 const { extractAcceptanceCriteria } = require('../skills/sdw-spec/scripts/providers/base.cjs');
@@ -213,6 +214,89 @@ test('00172 AC3: imported issue passes authoring validation on the canonical pat
   assert.equal(res.format, 'canonical', 'the imported spec must read exactly "canonical"');
   assert.equal(res.ok, true, `imported spec must pass authoring validation: ${JSON.stringify(res.errors)}`);
   assert.deepEqual(res.errors, [], 'no authoring error may remain after the import envelope');
+
+  await t.test('00459 AC4: import persists valid **Priority:** marker in frontmatter and omits when absent', async () => {
+    for (const level of ['low', 'mid', 'high', 'urgent']) {
+      const root = makeRepo(t);
+      const markedBody = authoredIssueBody().replace(
+        /^# Round trip issue fixture\n/m,
+        `# Round trip issue fixture\n\n**Priority:** ${level}\n`
+      );
+      const { imported, content: importedContent } = await importBody(t, markedBody, root);
+      const validation = validate(importedContent, { mode: 'authoring' });
+      assert.equal(validation.format, 'canonical');
+      assert.equal(validation.ok, true, `imported spec with priority ${level} must validate: ${JSON.stringify(validation.errors)}`);
+      assert.match(importedContent, new RegExp(`^priority:\\s*${level}\\s*$`, 'm'), `imported frontmatter must persist priority: ${level}`);
+      assert.deepEqual(acLines(importedContent), EXPECTED_ACS, `priority ${level} import must preserve ACs verbatim`);
+      const { entries } = readIndex({ root });
+      const row = entries.find((entry) => entry.slug === imported.slug);
+      assert.ok(row, `registry row must exist for priority ${level}`);
+      assert.equal(row.priority, level, `registry row must project priority ${level}`);
+    }
+
+    const absentRoot = makeRepo(t);
+    const { imported: absentImported, content: absentContent } = await importBody(t, authoredIssueBody(), absentRoot);
+    assert.equal(validate(absentContent, { mode: 'authoring' }).ok, true);
+    assert.doesNotMatch(absentContent, /^priority:/m, 'absent **Priority:** marker must not invent frontmatter priority');
+    const absentRow = readIndex({ root: absentRoot }).entries.find((entry) => entry.slug === absentImported.slug);
+    assert.ok(absentRow);
+    assert.equal(absentRow.priority, 'mid', 'absent imported priority must normalize to mid in registry');
+  });
+
+  await t.test('00459 AC4 & NS5: verification-authored create with urgent round-trips marker and imported frontmatter; omitted stays absent', async () => {
+    const baseIssue = {
+      provider: 'github',
+      description: 'Follow-up defect captured by verification.',
+      goal: 'Propagate optional verification priority from issue create to spec import.',
+      why: 'Verification follow-ups need optional priority persistence without inventing defaults.',
+      userVisibleChange: 'Urgent issues carry **Priority:** urgent and import as priority: urgent.',
+      scope: 'Verification follow-up issue creation and import.',
+      outOfScope: 'Batch loop reordering.',
+      humanOwnedDecisions: 'Levels are low, mid, high, and urgent.',
+      steps: [{ text: 'Create the follow-up issue and import it.', doneWhen: 'frontmatter matches the authored priority.' }],
+      acceptanceCriteria: ['The system shall preserve the verification-assigned priority across issue import.'],
+    };
+
+    const urgentCalls = [];
+    await createRemoteIssue({
+      ...baseIssue,
+      root: makeRepo(t),
+      title: 'Verification urgent follow-up',
+      priority: 'urgent',
+      scmProvider: {
+        async createWorkItem(options) {
+          urgentCalls.push(options);
+          return { id: '501', title: options.title, url: 'https://github.com/org/repo/issues/501', state: 'open' };
+        },
+      },
+    });
+    assert.equal(urgentCalls.length, 1);
+    assert.match(humanArea(urgentCalls[0].body), /^\*\*Priority:\*\*\s*urgent\s*$/m, 'urgent follow-up issue must emit **Priority:** urgent');
+    const urgentRoot = makeRepo(t);
+    const { imported: urgentImported, content: urgentImportedContent } = await importBody(t, urgentCalls[0].body, urgentRoot, 'Verification urgent follow-up');
+    assert.match(urgentImportedContent, /^priority:\s*urgent\s*$/m, 'imported urgent follow-up must persist priority: urgent');
+    assert.equal(readIndex({ root: urgentRoot }).entries.find((e) => e.slug === urgentImported.slug).priority, 'urgent');
+
+    const omittedCalls = [];
+    await createRemoteIssue({
+      ...baseIssue,
+      root: makeRepo(t),
+      title: 'Verification omitted priority follow-up',
+      scmProvider: {
+        async createWorkItem(options) {
+          omittedCalls.push(options);
+          return { id: '502', title: options.title, url: 'https://github.com/org/repo/issues/502', state: 'open' };
+        },
+      },
+    });
+    assert.equal(omittedCalls.length, 1);
+    assert.doesNotMatch(omittedCalls[0].body, /\*\*Priority:\*\*/i, 'follow-up issue without priority must not invent a marker');
+    const omittedRoot = makeRepo(t);
+    const { imported: omittedImported, content: omittedImportedContent } = await importBody(t, omittedCalls[0].body, omittedRoot, 'Verification omitted priority follow-up');
+    assert.equal(validate(omittedImportedContent, { mode: 'authoring' }).ok, true);
+    assert.doesNotMatch(omittedImportedContent, /^priority:/m, 'imported follow-up without marker must leave priority omitted in frontmatter');
+    assert.equal(readIndex({ root: omittedRoot }).entries.find((e) => e.slug === omittedImported.slug).priority, 'mid');
+  });
 });
 
 // Remediation (judge AC3): a body produced through the active structured
@@ -291,6 +375,86 @@ test('00172 AC3 failure-after-success: a refused second import leaves the first 
   assert.equal(files.length, 1, 'the refused retry must add no second specification');
   const after = fs.readFileSync(path.join(pathToFirst, files[0]), 'utf8');
   assert.equal(after, content, 'the failed retry must leave the successful import byte-identical');
+
+  await t.test('00459 AC4 & NS4: importing **Priority:** critical or medium fails closed with no spec or registry write, then valid retry succeeds', async () => {
+    for (const invalid of ['critical', 'medium']) {
+      const invalidRoot = makeRepo(t);
+      const specsDir = path.join(invalidRoot, '.sdw', 'specs');
+      const invalidBody = authoredIssueBody().replace(
+        /^# Round trip issue fixture\n/m,
+        `# Round trip issue fixture\n\n**Priority:** ${invalid}\n`
+      );
+      let caught = null;
+      try {
+        await importRemoteSpec({
+          root: invalidRoot,
+          id: '42',
+          provider: 'github',
+          scmProvider: fakeIssueProvider(invalidBody),
+        });
+      } catch (err) {
+        caught = err;
+      }
+      assert.ok(caught, `import with **Priority:** ${invalid} must fail closed`);
+      assert.match(caught.message, /priority/i, `error for "${invalid}" must mention priority`);
+      for (const allowed of ['low', 'mid', 'high', 'urgent']) {
+        assert.match(caught.message, new RegExp(`\\b${allowed}\\b`), `error for "${invalid}" must name "${allowed}"`);
+      }
+      const specFiles = fs.readdirSync(specsDir).filter((f) => f.endsWith('.md') && f !== 'index.specs.md');
+      assert.deepEqual(specFiles, [], `invalid marker "${invalid}" must write zero specification files`);
+      const indexPath = path.join(specsDir, 'index.specs.md');
+      const rows = fs.existsSync(indexPath) ? readIndex({ root: invalidRoot }).entries : [];
+      assert.deepEqual(rows, [], `invalid marker "${invalid}" must write zero registry rows`);
+
+      // Corrected retry on the same workspace succeeds cleanly.
+      const correctedBody = authoredIssueBody().replace(
+        /^# Round trip issue fixture\n/m,
+        '# Round trip issue fixture\n\n**Priority:** high\n'
+      );
+      const retried = await importBody(t, correctedBody, invalidRoot);
+      assert.match(retried.content, /^priority:\s*high\s*$/m, 'corrected retry must persist priority: high');
+      const retryRow = readIndex({ root: invalidRoot }).entries.find((e) => e.slug === retried.imported.slug);
+      assert.ok(retryRow);
+      assert.equal(retryRow.priority, 'high');
+    }
+  });
+
+  await t.test('00459 AC4 stateful: repeated imports preserve priority deterministically and failed --force re-import preserves prior spec', async () => {
+    const highBody = authoredIssueBody().replace(
+      /^# Round trip issue fixture\n/m,
+      '# Round trip issue fixture\n\n**Priority:** high\n'
+    );
+    const first = await importBody(t, highBody, makeRepo(t));
+    const second = await importBody(t, highBody, makeRepo(t));
+    assert.equal(first.content, second.content, 'repeated imports of the same priority-marked issue must be deterministic');
+    assert.match(first.content, /^priority:\s*high\s*$/m);
+
+    const forceRoot = makeRepo(t);
+    const okImport = await importBody(t, highBody, forceRoot);
+    const badForceBody = authoredIssueBody().replace(
+      /^# Round trip issue fixture\n/m,
+      '# Round trip issue fixture\n\n**Priority:** critical\n'
+    );
+    let caught = null;
+    try {
+      await importRemoteSpec({
+        root: forceRoot,
+        id: '42',
+        provider: 'github',
+        force: true,
+        scmProvider: fakeIssueProvider(badForceBody),
+      });
+    } catch (err) {
+      caught = err;
+    }
+    assert.ok(caught, '--force re-import with invalid priority marker must fail closed');
+    for (const allowed of ['low', 'mid', 'high', 'urgent']) {
+      assert.match(caught.message, new RegExp(`\\b${allowed}\\b`), `--force failure must name "${allowed}"`);
+    }
+    assert.equal(fs.readFileSync(okImport.imported.filePath, 'utf8'), okImport.content, 'failed --force re-import must leave prior spec byte-identical');
+    const row = readIndex({ root: forceRoot }).entries.find((e) => e.slug === okImport.imported.slug);
+    assert.equal(row.priority, 'high', 'failed --force re-import must preserve prior registry priority');
+  });
 });
 
 // Spec 00185: title derivation in the body-file issue-create path. The

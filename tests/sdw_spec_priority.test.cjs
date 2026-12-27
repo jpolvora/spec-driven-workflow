@@ -54,8 +54,8 @@ function specText(slug, priority) {
   });
 }
 
-test('AC1: validator accepts high, medium, and low', async (t) => {
-  for (const priority of ['high', 'medium', 'low']) {
+test('AC1: validator accepts low, mid, high, and urgent', async (t) => {
+  for (const priority of ['low', 'mid', 'high', 'urgent']) {
     const result = validate(specText('00001-priority-fixture', priority));
     assert.equal(result.ok, true, `${priority} must validate: ${JSON.stringify(result.errors)}`);
   }
@@ -70,18 +70,18 @@ test('AC1: validator accepts high, medium, and low', async (t) => {
   });
 });
 
-test('AC2: an absent priority validates and reads as medium', async (t) => {
+test('AC2: an absent priority validates and reads as mid', async (t) => {
   const result = validate(specText('00001-priority-fixture', null));
   assert.equal(result.ok, true, JSON.stringify(result.errors));
-  assert.equal(normalizePriority(undefined), 'medium');
-  assert.equal(normalizePriority(''), 'medium');
+  assert.equal(normalizePriority(undefined), 'mid');
+  assert.equal(normalizePriority(''), 'mid');
 
   const { tmpDir, specsDir } = setupWorkspace();
   try {
     fs.writeFileSync(path.join(specsDir, '00001-priority-fixture.md'), specText('00001-priority-fixture', null));
     initIndex({ root: tmpDir });
     const { entries } = readIndex({ root: tmpDir });
-    assert.equal(entries[0].priority, 'medium');
+    assert.equal(entries[0].priority, 'mid');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -106,7 +106,7 @@ test('AC2: an absent priority validates and reads as medium', async (t) => {
   });
 });
 
-test('AC2: a legacy registry without a Priority column parses every row as medium', async (t) => {
+test('AC2: a legacy registry without a Priority column parses every row as mid', async (t) => {
   const { tmpDir } = setupWorkspace();
   try {
     const legacy = `# Specification Index\n\n## Specifications\n\n` +
@@ -116,7 +116,7 @@ test('AC2: a legacy registry without a Priority column parses every row as mediu
     fs.writeFileSync(path.join(tmpDir, '.sdw', 'specs', 'index.specs.md'), legacy, 'utf8');
     const { entries } = readIndex({ root: tmpDir });
     assert.equal(entries.length, 1);
-    assert.equal(entries[0].priority, 'medium');
+    assert.equal(entries[0].priority, 'mid');
     assert.equal(entries[0].status, 'pending');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -141,13 +141,17 @@ test('AC2: a legacy registry without a Priority column parses every row as mediu
 });
 
 test('AC3: an unknown priority fails validation and names the allowed values', async (t) => {
-  const result = validate(specText('00001-priority-fixture', 'urgent'));
-  assert.equal(result.ok, false);
-  const finding = result.errors.find((error) => error.code === 'priority');
-  assert.ok(finding, 'priority finding present');
-  assert.match(finding.message, /high/);
-  assert.match(finding.message, /medium/);
-  assert.match(finding.message, /low/);
+  for (const unknown of ['critical', 'medium']) {
+    const result = validate(specText('00001-priority-fixture', unknown));
+    assert.equal(result.ok, false, `"${unknown}" must fail validation`);
+    const finding = result.errors.find((error) => error.code === 'priority');
+    assert.ok(finding, `priority finding present for "${unknown}"`);
+    assert.match(finding.message, /\blow\b/);
+    assert.match(finding.message, /\bmid\b/);
+    assert.match(finding.message, /\bhigh\b/);
+    assert.match(finding.message, /\burgent\b/);
+    assert.doesNotMatch(finding.message, /\bmedium\b/);
+  }
 
   await t.test('00459 AC1 & NS1: priority critical and medium fail validation naming low, mid, high, and urgent', () => {
     for (const invalid of ['critical', 'medium']) {
@@ -177,7 +181,7 @@ test('AC4: sync writes a Priority value for every registry row', async (t) => {
     assert.equal(rows.length, 2);
     for (const row of rows) {
       const cells = row.split('|').slice(1, -1).map((cell) => cell.trim());
-      assert.ok(['high', 'medium', 'low'].includes(cells[4]), `row has a priority: ${row}`);
+      assert.ok(['low', 'mid', 'high', 'urgent'].includes(cells[4]), `row has a priority: ${row}`);
     }
     const highCells = rows.find((row) => row.includes('00001-high')).split('|').slice(1, -1).map((cell) => cell.trim());
     assert.equal(highCells[4], 'high');
@@ -245,7 +249,7 @@ test('AC6, AC7 & AC8: --order=priority ranks high first, ties by prefix, and pri
   try {
     writeIndex([
       { prefix: '00003', slug: '00003-low', title: 'Low', status: 'pending', priority: 'low', source: 'local', specDate: '2026-10-29', validation: 'PASS' },
-      { prefix: '00002', slug: '00002-medium', title: 'Medium', status: 'pending', priority: 'medium', source: 'local', specDate: '2026-10-29', validation: 'PASS' },
+      { prefix: '00002', slug: '00002-mid', title: 'Mid', status: 'pending', priority: 'mid', source: 'local', specDate: '2026-10-29', validation: 'PASS' },
       { prefix: '00004', slug: '00004-high-b', title: 'High B', status: 'pending', priority: 'high', source: 'local', specDate: '2026-10-29', validation: 'PASS' },
       { prefix: '00001', slug: '00001-high-a', title: 'High A', status: 'pending', priority: 'high', source: 'local', specDate: '2026-10-29', validation: 'PASS' }
     ], { root: tmpDir });
@@ -254,7 +258,7 @@ test('AC6, AC7 & AC8: --order=priority ranks high first, ties by prefix, and pri
     const ordered = JSON.parse(json);
     assert.deepEqual(ordered.map((item) => item.prefix), ['00001', '00004', '00002', '00003']);
     assert.deepEqual(ordered.map((item) => item.rank), [1, 2, 3, 4]);
-    assert.deepEqual(ordered.map((item) => item.priority), ['high', 'high', 'medium', 'low']);
+    assert.deepEqual(ordered.map((item) => item.priority), ['high', 'high', 'mid', 'low']);
 
     const text = execFileSync(process.execPath, [CLI, 'list', '--order=priority', '--root', tmpDir], { encoding: 'utf8' });
     assert.match(text, /RANK\s+\| PREFIX/);
@@ -434,6 +438,85 @@ test('AC11, AC12 & AC15: the glossary defines priority and the standard states m
     }
     assert.doesNotMatch(priorityRow, /`medium`/, 'GLOSSARY.md Priority row must not name `medium`');
     assert.doesNotMatch(backlogRow, /`medium`/, 'GLOSSARY.md Backlog row must not name `medium`');
+  });
+
+  await t.test('00459 AC5 & NS5: verification skills document optional four-level priority and **Priority:** marker emission', () => {
+    const sliceSection = (text, startMarker, endMarker, label) => {
+      const start = text.indexOf(startMarker);
+      assert.ok(start >= 0, `${label} must contain section heading "${startMarker}"`);
+      const end = endMarker ? text.indexOf(endMarker, start + startMarker.length) : text.length;
+      return end >= 0 ? text.slice(start, end) : text.slice(start);
+    };
+
+    const verifySkill = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
+    const verifyStep7 = sliceSection(verifySkill, '7. **Offer Interactive Follow-Up Routing**', '## References', 'skills/sdw-verify/SKILL.md');
+
+    const verifyProtocol = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
+    const verifyProtoSec7 = sliceSection(verifyProtocol, '## 7. Interactive follow-up routing', null, 'skills/sdw-verify/references/verify_protocol.md');
+
+    const watchVerifySkill = fs.readFileSync(path.join(REPO_ROOT, '.agents', 'skills', 'sdw-watch-verify', 'SKILL.md'), 'utf8');
+    const watchStep5 = sliceSection(watchVerifySkill, '5. **Report findings and route follow-up issues.**', '6. **Loop until', '.agents/skills/sdw-watch-verify/SKILL.md');
+
+    const targets = [
+      { label: 'skills/sdw-verify/SKILL.md step 7', section: verifyStep7, checksLocalSpec: true },
+      { label: 'skills/sdw-verify/references/verify_protocol.md section 7', section: verifyProtoSec7, checksLocalSpec: true },
+      { label: '.agents/skills/sdw-watch-verify/SKILL.md step 5', section: watchStep5, checksLocalSpec: false },
+    ];
+
+    for (const target of targets) {
+      assert.match(target.section, /\bpriority\b/i, `${target.label} must document optional priority`);
+      for (const level of ['low', 'mid', 'high', 'urgent']) {
+        assert.match(target.section, new RegExp(`\\b${level}\\b`), `${target.label} must name level "${level}"`);
+      }
+      assert.doesNotMatch(target.section, /\bmedium\b/i, `${target.label} must not name retired "medium"`);
+      assert.match(target.section, /\*\*Priority:\*\*/, `${target.label} must document emitting the **Priority:** marker on issues`);
+      assert.match(target.section, /\b(optional|omit|omitted|omitting|absent)\b/i, `${target.label} must state that omitting priority remains valid`);
+      if (target.checksLocalSpec) {
+        assert.match(target.section, /local specification/i, `${target.label} must cover local specification follow-up authoring`);
+        assert.match(target.section, /\bsdw-spec\b/, `${target.label} must route local specification priority through sdw-spec`);
+      }
+    }
+  });
+
+  await t.test('00459 AC5 & NS5: sdw-spec new persists optional --priority, omits when absent, and fails closed on invalid values', () => {
+    const ws = setupWorkspace();
+    try {
+      const urgentOut = execFileSync(process.execPath, [CLI, 'new', '--priority', 'urgent', '--root', ws.tmpDir, '--json', 'Follow-up urgent finding'], { encoding: 'utf8' });
+      const urgentCreated = JSON.parse(urgentOut);
+      assert.equal(urgentCreated.status, 'ok');
+      const urgentContent = fs.readFileSync(urgentCreated.filePath, 'utf8');
+      assert.match(urgentContent, /^priority:\s*urgent\s*$/m, 'local spec created with --priority urgent must persist frontmatter priority: urgent');
+      const afterUrgent = readIndex({ root: ws.tmpDir }).entries;
+      assert.equal(afterUrgent.find((e) => e.slug === urgentCreated.slug).priority, 'urgent');
+
+      const omittedOut = execFileSync(process.execPath, [CLI, 'new', '--root', ws.tmpDir, '--json', 'Follow-up omitted priority'], { encoding: 'utf8' });
+      const omittedCreated = JSON.parse(omittedOut);
+      assert.equal(omittedCreated.status, 'ok');
+      const omittedContent = fs.readFileSync(omittedCreated.filePath, 'utf8');
+      assert.doesNotMatch(omittedContent, /^priority:/m, 'local spec created without --priority must not invent a frontmatter priority line');
+      const afterOmitted = readIndex({ root: ws.tmpDir }).entries;
+      assert.equal(afterOmitted.find((e) => e.slug === omittedCreated.slug).priority, 'mid');
+
+      const beforeFiles = fs.readdirSync(ws.specsDir).filter((f) => f.endsWith('.md') && f !== 'index.specs.md').sort();
+      for (const invalid of ['critical', 'medium']) {
+        let threw = null;
+        try {
+          execFileSync(process.execPath, [CLI, 'new', '--priority', invalid, '--root', ws.tmpDir, '--json', `Invalid ${invalid}`], { encoding: 'utf8', stdio: 'pipe' });
+        } catch (err) {
+          threw = err;
+        }
+        assert.ok(threw, `sdw-spec new --priority ${invalid} must fail closed`);
+        assert.notEqual(threw.status, 0);
+        const combined = `${threw.stdout || ''}\n${threw.stderr || ''}`;
+        for (const allowed of ['low', 'mid', 'high', 'urgent']) {
+          assert.match(combined, new RegExp(`\\b${allowed}\\b`), `error for --priority ${invalid} must name "${allowed}"`);
+        }
+      }
+      const afterFiles = fs.readdirSync(ws.specsDir).filter((f) => f.endsWith('.md') && f !== 'index.specs.md').sort();
+      assert.deepEqual(afterFiles, beforeFiles, 'rejected --priority values must not write any spec file');
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
   });
 });
 
