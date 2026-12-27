@@ -261,6 +261,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00440 | 00440-us-440-scope-sdw-batch-loop-import-comm | Scope sdw-batch --loop import commits to the imported spec and index only | pending | medium | github | 2026-12-27 | PASS | - |
 | 00445 | 00445-us-445-fix-run-datasheet-dispatch-and-s | Fix Run datasheet dispatch and step durations from persisted state timestamps | pending | medium | github | 2026-12-27 | PASS | - |
 | 00446 | 00446-us-446-retire-58-legacy-test-files-flag | Retire 58 legacy test files flagged by conformance_tests audit (follow-up to #434) | pending | medium | github | 2026-12-27 | PASS | - |
+| 00448 | 00448-us-448-complete-spec-00434-test-suite-r | Complete spec 00434 test-suite reduction and segregation so audit --check passes | pending | medium | github | 2026-12-27 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
