@@ -185,6 +185,11 @@ const INTENT_RULES = {
     secondaryKeywords: ['monitor', 'running sessions', 'running batch', 'observe run', 'poll state', 'lifecycle events', 'monitor runs'],
     recommendedOption: 'Observe active sdw-run and sdw-batch sessions read-only using sdw-monitor'
   },
+  'sdw-watch-verify': {
+    primaryKeywords: ['sdw-watch-verify', 'watch-verify', 'watch and verify', 'watch merged pr', 'watch merged prs'],
+    secondaryKeywords: ['parallel watcher', 'watcher', 'verify merged pr', 'verify each merged', 'adversarial probes on merged', 'watch active batch', 'companion feeding'],
+    recommendedOption: 'Watch an active batch read-only, probe merged PRs in isolated /tmp, and file validated issues feeding sdw-batch --loop using sdw-watch-verify'
+  },
   'sdw-spec': {
     primaryKeywords: ['spec', 'specification', 'index.specs.md', 'prd index', 'ears', 'authoring', 'grill'],
     secondaryKeywords: ['new spec', 'import spec', 'list specs', 'sync specs', 'validate spec', 'archive spec', 'formatting', 'acceptance criteria', 'format spec', 'grill me', 'refine spec', 'spec status', 'awaiting-approval', 'bugfix spec', 'bugfix specification', 'spec to fix'],
@@ -1834,6 +1839,7 @@ function routePrompt(prompt, options) {
     'sdw-ship-pr',
     'sdw-spec',
     'sdw-verify',
+    'sdw-watch-verify',
     'sdw-yolo'
   ];
   for (const s of knownExplicitSkills) {
