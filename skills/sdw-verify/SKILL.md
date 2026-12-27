@@ -42,6 +42,7 @@ Manually invoked, LLM-driven adversarial verification skill. It relies on LLM re
 
 7. **Offer Interactive Follow-Up Routing**
    After reporting completes, interactively ask the user which findings to convert and require an explicit per-finding choice between an SCM issue and a local specification authored through `sdw-spec`. If the user selects no findings or chooses to create nothing, create no SCM issue, local specification, commit, push, or pull request. Never create SCM issues, local specifications, commits, pushes, or pull requests automatically; create follow-up work only after the explicit choice.
+   - Assign an optional `priority` (`low`, `mid`, `high`, or `urgent`) per follow-up when the user sets one: emit `**Priority:** <level>` in the SCM issue body, and persist frontmatter `priority: <level>` on a local specification through `sdw-spec` (for example `sdw-spec new --priority <level>`). Omitting `priority` is valid; never invent a marker or frontmatter value when none is set.
    - Done when: the user chooses per finding or selects none, with no automatic follow-up artifacts.
 
 ## References

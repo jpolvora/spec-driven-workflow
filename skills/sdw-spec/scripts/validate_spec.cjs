@@ -8,10 +8,10 @@ const PLACEHOLDER = /^(?:tbd|todo|placeholder|\?+|[-–—.]{1,3}|\.{3}|n\/?a)$/
 
 const SPEC_STATUSES = ['draft', 'awaiting-approval', 'ready-to-implement', 'implemented', 'abandoned'];
 
-// Optional frontmatter ranking. Absent values read as `medium` so every
+// Optional frontmatter ranking. Absent values read as `mid` so every
 // specification authored before the field existed stays valid (AC1, AC2).
-const SPEC_PRIORITIES = ['high', 'medium', 'low'];
-const DEFAULT_PRIORITY = 'medium';
+const SPEC_PRIORITIES = ['low', 'mid', 'high', 'urgent'];
+const DEFAULT_PRIORITY = 'mid';
 
 // Optional frontmatter specification type. Absent values default to `feature`
 // (AC1..AC4 of 00077).
@@ -891,7 +891,7 @@ function validate(text, options) {
     if (fm.sourceRepo !== undefined && fm.sourceRepo !== '' && !/^[^\s#/?]+\/[^\s#/?]+$/.test(fm.sourceRepo)) {
       errors.push({ code: 'sourceRepo', message: 'sourceRepo must be the owner/repo form.' });
     }
-    // AC3: an unknown priority is rejected; absent is valid and reads as medium.
+    // AC3: an unknown priority is rejected; absent is valid and reads as mid.
     if (fm.priority !== undefined && fm.priority !== '' && !SPEC_PRIORITIES.includes(fm.priority)) {
       errors.push({ code: 'priority', message: `priority must be one of: ${SPEC_PRIORITIES.join(', ')}.` });
     }

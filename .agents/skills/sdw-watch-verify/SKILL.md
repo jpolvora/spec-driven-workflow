@@ -48,6 +48,7 @@ Repository-local parallel watcher and verifier utility under `.agents/skills/` (
    Emit a structured report per merged PR: Verdict, Probe Results, Confirmed Findings (numbered with file, symbol, severity, evidence, suggested fix), and Unverified Items.
    - **Manual mode (default):** Present the numbered findings list and ask the user which findings to convert into GitHub issues (or skip). Create nothing until the user explicitly approves.
    - **`--auto` mode:** Automatically file one GitHub issue per confirmed defect using `node skills/sdw-spec/scripts/sdw_spec.cjs issue create --body-file <scratch-file-outside-repo> --provider github --json` and report each created issue URL. Never file issues for advisory-only observations or unverified items.
+   - Attach an optional `priority` to each filed issue when one is set: use one of `low`, `mid`, `high`, or `urgent` and emit `**Priority:** <level>` in the issue body (via `sdw-spec issue create` structured priority or the body marker), so a later import persists `priority: <level>`. Omitting `priority` is valid; never invent a marker when none is set.
    - Done when: report is delivered and approved/auto issues are filed (or zero defects confirmed).
 
 6. **Loop until `batch_finished`.**

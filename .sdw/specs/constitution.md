@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-27 · Specs folded: 238 · Areas: 16
+- Updated: 2026-12-27 · Specs folded: 239 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 238 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 239 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -16,7 +16,7 @@ The product is currently delivered by 238 implemented specification(s) across 16
 | Area | Summary | Specs | Details |
 |---|---|---|---|
 | sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 62 | [area-sdw-run.md](constitution/area-sdw-run.md) |
-| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 13 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
+| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 14 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 6 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 2 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
@@ -274,6 +274,7 @@ The product is currently delivered by 238 implemented specification(s) across 16
 | 236 | 00467 | 00467-us-467-use-test-index-fallback-for-dyna | Use test#<index> fallback for dynamic template-literal test names | general |
 | 237 | 00439 | 00439-us-439-prevent-loop-validation-or-commi | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume | general |
 | 238 | 00440 | 00440-us-440-scope-sdw-batch-loop-import-comm | Scope sdw-batch --loop import commits to the imported spec and index only | sdw-batch |
+| 239 | 00459 | 00459-us-459-add-optional-four-level-verifica | Add optional four-level verification priority across sdw-spec, issue import, and verification skills | sdw-spec |
 
 ## Delivered features
 
@@ -517,4 +518,5 @@ The product is currently delivered by 238 implemented specification(s) across 16
 | 00467-us-467-use-test-index-fallback-for-dyna | 00467 | Use test#<index> fallback for dynamic template-literal test names |
 | 00439-us-439-prevent-loop-validation-or-commi | 00439 | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume |
 | 00440-us-440-scope-sdw-batch-loop-import-comm | 00440 | Scope sdw-batch --loop import commits to the imported spec and index only |
+| 00459-us-459-add-optional-four-level-verifica | 00459 | Add optional four-level verification priority across sdw-spec, issue import, and verification skills |
 <!-- /sdw-constitution:managed -->

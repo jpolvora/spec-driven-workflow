@@ -22,7 +22,7 @@ specDate: 2026-10-19      # ISO date (YYYY-MM-DD)
 
 `type` is an optional frontmatter key with allowed values `bugfix`, `feature`, and `task`, defaulting to `feature` when omitted for complete backward compatibility. Unrecognized type values fail validation.
 
-`priority` is an optional key with a closed enum of `high`, `medium`, and `low`; an unknown value fails validation, and an absent key reads as `medium` so existing specifications stay valid. `sdw-spec list --order=priority` renders the resulting rank.
+`priority` is an optional key with a closed enum of `low`, `mid`, `high`, and `urgent`; an unknown value fails validation, and an absent key reads as `mid` so existing specifications stay valid. `sdw-spec list --order=priority` renders the resulting rank (urgent > high > mid > low).
 
 ## 2. Prefix Convention (Local Sequential, SCM Derived)
 

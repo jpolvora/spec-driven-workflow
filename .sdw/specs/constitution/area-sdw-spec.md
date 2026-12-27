@@ -214,4 +214,5 @@ Risk traceability is enforced at authoring time: labeled negative-scenario and i
 | 00195 | fix(sdw-spec generator): generated specs must be right at generation, not fail validation later |
 | 00211 | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically |
 | 00217 | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers |
+| 00459 | Add optional four-level verification priority across sdw-spec, issue import, and verification skills |
 <!-- /sdw-constitution:managed -->
