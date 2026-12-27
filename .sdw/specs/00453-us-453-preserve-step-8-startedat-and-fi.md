@@ -7,10 +7,9 @@ sourceIssue: 453
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/453
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Preserve Step 8 startedAt and final datasheet timing across persistShipState
 
 **Goal:** Preserve the existing Step 8 `startedAt` when `persistShipState` records completed or failed Step 8 state, and ensure the refreshed PR datasheet matches the final persisted run-state timestamps after the run finishes, so Step 8 shows a real started time and duration instead of `-` and `n/a`, and total duration matches the final state.

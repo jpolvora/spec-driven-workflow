@@ -718,4 +718,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00474 | Propagate evidence artifact paths through sdw_run multi-agent dispatch callers |
 | 00475 | Expose watchdog state-dir, evidence, and runner flags in the sdw-yolo plan CLI |
 | 00465 | Sync area-general constitution marker and prose so sdw_project check clears general drift |
+| 00453 | Preserve Step 8 startedAt and final datasheet timing across persistShipState |
 <!-- /sdw-constitution:managed -->
