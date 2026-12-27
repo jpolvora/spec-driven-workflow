@@ -613,6 +613,14 @@ const DEFAULT_CONFIG = {
       defaultEffort: 'low'
     },
     effortVariants: {}
+  },
+  runner: {
+    pollIntervalMs: 5000,
+    idleTimeoutMs: 300000,
+    completionGraceMs: 15000,
+    killGraceMs: 5000,
+    maxRetries: 1,
+    advisorySkipRoles: ['retro']
   }
 };
 
@@ -642,6 +650,52 @@ const DEFAULT_SCHEMA = {
       "type": "boolean",
       "description": "Enable multi-agent dispatch: each role may specify its own agent harness via per-role agent. When false or absent (default), single-harness validation against the host harness applies and no role requires agent.",
       "default": false
+    },
+    "runner": {
+      "type": "object",
+      "description": "Watchdog configuration for multi-agent dispatch (sdw_runner.cjs). Absent keys resolve to built-in defaults; timeouts must be positive integers, maxRetries a non-negative integer, and advisorySkipRoles a subset of pipeline roles.",
+      "properties": {
+        "pollIntervalMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Watchdog poll interval in milliseconds for live dispatch records.",
+          "default": 5000
+        },
+        "idleTimeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Idle timeout in milliseconds before a silent dispatch is classified stale_no_activity.",
+          "default": 300000
+        },
+        "completionGraceMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Grace in milliseconds a valid completion artifact must stay unchanged before harvest.",
+          "default": 15000
+        },
+        "killGraceMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Grace in milliseconds between SIGTERM and SIGKILL for a dispatch process group.",
+          "default": 5000
+        },
+        "maxRetries": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum bounded retries for transient or stale dispatch failures.",
+          "default": 1
+        },
+        "advisorySkipRoles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["implement", "test", "judge", "reviewer", "fixer", "ship", "retro", "refine"]
+          },
+          "description": "Roles allowed to resolve to skip after retries are exhausted; mandatory roles fail closed.",
+          "default": ["retro"]
+        }
+      },
+      "additionalProperties": false
     },
     "automation": {
       "type": "object",
@@ -1713,6 +1767,38 @@ function validateConfigSchema(config, projectRoot) {
     }
   }
 
+  // runner watchdog (spec 00468 AC8/NS6)
+  if ('runner' in config) {
+    if (!config.runner || typeof config.runner !== 'object' || Array.isArray(config.runner)) {
+      errors.push('Property "runner" must be an object.');
+    } else {
+      for (const key of ['pollIntervalMs', 'idleTimeoutMs', 'completionGraceMs', 'killGraceMs']) {
+        if (key in config.runner && (!Number.isInteger(config.runner[key]) || config.runner[key] <= 0)) {
+          errors.push(`Property "runner.${key}" must be a positive integer.`);
+        }
+      }
+      if ('maxRetries' in config.runner && (!Number.isInteger(config.runner.maxRetries) || config.runner.maxRetries < 0)) {
+        errors.push('Property "runner.maxRetries" must be a non-negative integer.');
+      }
+      if ('advisorySkipRoles' in config.runner) {
+        if (!Array.isArray(config.runner.advisorySkipRoles)) {
+          errors.push('Property "runner.advisorySkipRoles" must be an array of roles.');
+        } else {
+          for (const role of config.runner.advisorySkipRoles) {
+            if (typeof role !== 'string' || !LLM_ROLES.includes(role)) {
+              errors.push(`Property "runner.advisorySkipRoles" contains unknown role "${role}". Expected one of: ${LLM_ROLES.join(', ')}.`);
+            }
+          }
+        }
+      }
+      for (const key of Object.keys(config.runner)) {
+        if (!['pollIntervalMs', 'idleTimeoutMs', 'completionGraceMs', 'killGraceMs', 'maxRetries', 'advisorySkipRoles'].includes(key)) {
+          errors.push(`Property "runner.${key}" is not a recognized runner key.`);
+        }
+      }
+    }
+  }
+
   // includeStateArtifacts
   if ('includeStateArtifacts' in config) {
     if (typeof config.includeStateArtifacts !== 'boolean') {
@@ -2372,6 +2458,10 @@ function loadConfig(targetRoot, options = {}) {
     contextCompaction: {
       ...DEFAULT_CONFIG.contextCompaction,
       ...((rawConfig && rawConfig.contextCompaction && typeof rawConfig.contextCompaction === 'object' && !Array.isArray(rawConfig.contextCompaction)) ? rawConfig.contextCompaction : {})
+    },
+    runner: {
+      ...DEFAULT_CONFIG.runner,
+      ...((rawConfig && rawConfig.runner && typeof rawConfig.runner === 'object' && !Array.isArray(rawConfig.runner)) ? rawConfig.runner : {})
     }
   };
   // Spec 00407: an absent or null verification.conformanceTestCommand reads
@@ -3314,7 +3404,13 @@ function cmdCheck(options) {
       checkOptions.callerDir = null;
     }
   }
-  const skillsInfo = resolveSkillsRoot(checkOptions);
+  let skillsInfo = resolveSkillsRoot(checkOptions);
+  if (!skillsInfo && !options.ignoreCaller) {
+    // Last resort: the executing checker's own enclosing skills tree. Runs
+    // only after canonical, consumer, and global resolution all miss, so it
+    // never overrides a project's own skills.
+    skillsInfo = resolveSkillsRoot({ ...checkOptions, callerDir: __dirname });
+  }
 
   // 4. Validate specsDir key and path
   if (parsedConfig) {

@@ -43,6 +43,26 @@ function buildMultiAgentDisclosure(multiAgent) {
   if (effort) parts.push(`--effort ${quoteValue(effort)}`);
   if (multiAgent.promptFile) parts.push(`--prompt ${quoteValue(multiAgent.promptFile)}`);
   if (multiAgent.cwd) parts.push(`--cwd ${quoteValue(multiAgent.cwd)}`);
+  if (multiAgent.stateDir) parts.push(`--state-dir ${quoteValue(multiAgent.stateDir)}`);
+  const evidenceFile = multiAgent.evidenceFile || multiAgent.evidence || multiAgent.artifactFile || multiAgent.artifact;
+  if (evidenceFile) parts.push(`--evidence ${quoteValue(evidenceFile)}`);
+  const runnerDefaults = { pollIntervalMs: 5000, idleTimeoutMs: 300000, completionGraceMs: 15000, killGraceMs: 5000, maxRetries: 1 };
+  const runnerRaw = (multiAgent.runner && typeof multiAgent.runner === 'object' && !Array.isArray(multiAgent.runner))
+    ? multiAgent.runner
+    : (multiAgent.config && multiAgent.config.runner && typeof multiAgent.config.runner === 'object' && !Array.isArray(multiAgent.config.runner) ? multiAgent.config.runner : {});
+  const runnerConfig = { ...runnerDefaults, ...runnerRaw };
+  const pushWatchdogFlag = (flag, key) => {
+    const n = Number(runnerConfig[key]);
+    if (Number.isFinite(n) && n > 0) parts.push(`${flag} ${Math.ceil(n)}`);
+  };
+  pushWatchdogFlag('--poll-interval-ms', 'pollIntervalMs');
+  pushWatchdogFlag('--idle-timeout-ms', 'idleTimeoutMs');
+  pushWatchdogFlag('--completion-grace-ms', 'completionGraceMs');
+  pushWatchdogFlag('--kill-grace-ms', 'killGraceMs');
+  if (runnerConfig.maxRetries !== undefined && runnerConfig.maxRetries !== null && runnerConfig.maxRetries !== ''
+    && Number.isInteger(Number(runnerConfig.maxRetries))) {
+    parts.push(`--max-retries ${Math.trunc(Number(runnerConfig.maxRetries))}`);
+  }
   parts.push('--json');
   return { role: 'implement', agent, model, effort, runnerCommand: parts.join(' ') };
 }

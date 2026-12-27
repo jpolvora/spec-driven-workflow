@@ -374,13 +374,27 @@ function buildJudgeEnvelope(options) {
         ? llmMod.resolveRoleConfig(merged, 'judge', { env: (options && options.env) || process.env }) : null;
       const agent = runner.normalizeAgent((resolvedRole && resolvedRole.agent) || (judge && judge.agent) || null);
       const cwd = (fenceOpts && fenceOpts.fenceRoot) || targetRoot || process.cwd();
+      const judgeRoot = targetRoot ? path.resolve(targetRoot) : process.cwd();
+      const rawStateDir = stateDir || merged.stateDir;
+      const resolvedStateDir = rawStateDir
+        ? path.resolve(judgeRoot, String(rawStateDir).replace(/\{projectRoot\}/g, judgeRoot))
+        : path.join(judgeRoot, '.sdw', 'state');
+      const runnerConfig = typeof runner.resolveRunnerConfig === 'function'
+        ? runner.resolveRunnerConfig({}, merged, judgeRoot) : {};
       const command = runner.buildDispatchCommand({
         scriptPath: `${resolvedSkillsRoot}/sdw-run/scripts/sdw_runner.cjs`,
         role: 'judge', agent,
         model: resolvedModel && resolvedModel !== 'current' ? resolvedModel : null,
         effort: effectiveEffort,
         promptFile: paths.promptFileAbs, cwd,
-        timeoutMs: (judge && judge.timeoutMs) || (merged.implementation && merged.implementation.timeoutMs)
+        timeoutMs: (judge && judge.timeoutMs) || (merged.implementation && merged.implementation.timeoutMs),
+        stateDir: resolvedStateDir,
+        evidenceFile: paths.verdictFileAbs,
+        pollIntervalMs: runnerConfig.pollIntervalMs,
+        idleTimeoutMs: runnerConfig.idleTimeoutMs,
+        completionGraceMs: runnerConfig.completionGraceMs,
+        killGraceMs: runnerConfig.killGraceMs,
+        maxRetries: runnerConfig.maxRetries
       });
       envelope.agent = agent;
       envelope.multiAgent = { agent, model: resolvedModel, effort: effectiveEffort, role: 'judge', cwd, promptFile: paths.promptFileAbs };

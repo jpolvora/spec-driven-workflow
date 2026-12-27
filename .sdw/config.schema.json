@@ -27,6 +27,52 @@
       "description": "Enable multi-agent dispatch: each role may specify its own agent harness via per-role agent. When false or absent (default), single-harness validation against the host harness applies and no role requires agent.",
       "default": false
     },
+    "runner": {
+      "type": "object",
+      "description": "Watchdog configuration for multi-agent dispatch (sdw_runner.cjs). Absent keys resolve to built-in defaults; timeouts must be positive integers, maxRetries a non-negative integer, and advisorySkipRoles a subset of pipeline roles.",
+      "properties": {
+        "pollIntervalMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Watchdog poll interval in milliseconds for live dispatch records.",
+          "default": 5000
+        },
+        "idleTimeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Idle timeout in milliseconds before a silent dispatch is classified stale_no_activity.",
+          "default": 300000
+        },
+        "completionGraceMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Grace in milliseconds a valid completion artifact must stay unchanged before harvest.",
+          "default": 15000
+        },
+        "killGraceMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Grace in milliseconds between SIGTERM and SIGKILL for a dispatch process group.",
+          "default": 5000
+        },
+        "maxRetries": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum bounded retries for transient or stale dispatch failures.",
+          "default": 1
+        },
+        "advisorySkipRoles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["implement", "test", "judge", "reviewer", "fixer", "ship", "retro", "refine"]
+          },
+          "description": "Roles allowed to resolve to skip after retries are exhausted; mandatory roles fail closed.",
+          "default": ["retro"]
+        }
+      },
+      "additionalProperties": false
+    },
     "automation": {
       "type": "object",
       "description": "Opt-in autonomous delivery. When both flags are true, Step 8 ships, converges, and merges in the same invocation; any failing gate still blocks delivery.",

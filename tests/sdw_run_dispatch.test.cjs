@@ -1965,3 +1965,1743 @@ test('AC6 slash-prefix Gemini model keeps its slash provider rather than inferre
   assert.equal(identity.provider, 'vertex');
 });
 }
+
+// ---------------------------------------------------------------------------
+// Multi-agent runner dispatch watchdog contract (AC1, AC2, AC3, NS1, NS2)
+// Drives skills/sdw-run/scripts/sdw_runner.cjs dispatch against a fake CLI on
+// PATH inside an isolated temp workspace.
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('node:child_process');
+
+const RUNNER_SCRIPT = path.resolve(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'sdw_runner.cjs');
+
+const VALID_EVIDENCE = {
+  taskId: 'task-1-impl',
+  status: 'success',
+  acIds: ['AC1'],
+  filesChanged: ['app.cjs'],
+  tests: [],
+  summary: 'completed task work'
+};
+
+function isPidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+  } catch (err) {
+    return err.code !== 'ESRCH';
+  }
+  // Treat Linux zombie processes as exited (already terminated, awaiting reap).
+  if (process.platform === 'linux') {
+    try {
+      const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+      const closeParen = stat.lastIndexOf(')');
+      if (closeParen !== -1 && stat.slice(closeParen + 2, closeParen + 3) === 'Z') {
+        return false;
+      }
+    } catch (_) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function killQuiet(pid, signal = 'SIGKILL') {
+  if (!Number.isInteger(pid) || pid <= 0) return;
+  try {
+    process.kill(pid, signal);
+  } catch (_) {}
+}
+
+function setupWatchdogFixture(runnerConfig, behavior) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-runner-watchdog-'));
+  const root = path.join(tmpDir, 'repo');
+  const cwd = path.join(root, 'work');
+  const binDir = path.join(tmpDir, 'bin');
+  const metaDir = path.join(tmpDir, 'meta');
+  const stateDir = path.join(tmpDir, 'state');
+  fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+  fs.mkdirSync(cwd, { recursive: true });
+  fs.mkdirSync(binDir, { recursive: true });
+  fs.mkdirSync(metaDir, { recursive: true });
+  // Intentionally do NOT create stateDir/runner to verify legacy dirs work cleanly.
+  fs.mkdirSync(stateDir, { recursive: true });
+
+  const promptFile = path.join(metaDir, 'task.prompt.md');
+  const evidenceFile = path.join(metaDir, 'task.evidence.json');
+  const metaFile = path.join(metaDir, 'child-meta.json');
+  const watchedFile = path.join(cwd, 'watched.txt');
+  fs.writeFileSync(promptFile, '# Task Prompt\nDo work.\n', 'utf8');
+  fs.writeFileSync(watchedFile, 'baseline\n', 'utf8');
+
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+    specsDir: '.sdw/specs',
+    stateDir,
+    enableMultiAgent: true,
+    runner: runnerConfig
+  }, null, 2), 'utf8');
+
+  const behaviorFile = path.join(binDir, 'behavior.json');
+  fs.writeFileSync(behaviorFile, JSON.stringify({
+    ...behavior,
+    metaFile,
+    evidenceFile,
+    watchedFile
+  }, null, 2), 'utf8');
+
+  const fakeCliPath = path.join(binDir, 'opencode');
+  const fakeCliScript = [
+    '#!/usr/bin/env node',
+    "'use strict';",
+    "const fs = require('fs');",
+    "const path = require('path');",
+    "const { spawn } = require('child_process');",
+    "const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'behavior.json'), 'utf8'));",
+    "const writeMeta = (extra) => fs.writeFileSync(cfg.metaFile, JSON.stringify({ childPid: process.pid, ...extra }));",
+    'const spawnGrandchild = (sleepMs) => {',
+    "  const gc = spawn(process.execPath, ['-e', `setTimeout(() => {}, ${Number(sleepMs) || 15000})`], { stdio: 'ignore' });",
+    '  return gc;',
+    '};',
+    "if (cfg.mode === 'heartbeat_then_exit') {",
+    '  writeMeta({ stage: "started" });',
+    '  setTimeout(() => {',
+    "    process.stdout.write('tick-output\\n');",
+    '    writeMeta({ stage: "output" });',
+    '  }, 150);',
+    '  setTimeout(() => {',
+    "    fs.writeFileSync(cfg.watchedFile, 'updated\\n');",
+    '    writeMeta({ stage: "fs" });',
+    '  }, 260);',
+    '  setTimeout(() => {',
+    '    fs.writeFileSync(cfg.evidenceFile, JSON.stringify(cfg.payload, null, 2));',
+    '    process.exit(0);',
+    '  }, 650);',
+    "} else if (cfg.mode === 'silent_with_grandchild') {",
+    '  const gc = spawnGrandchild(cfg.sleepMs);',
+    '  writeMeta({ grandchildPid: gc.pid });',
+    '  setTimeout(() => process.exit(0), Number(cfg.sleepMs) || 15000);',
+    "} else if (cfg.mode === 'write_then_hang_with_grandchild') {",
+    '  const gc = spawnGrandchild(cfg.sleepMs);',
+    '  writeMeta({ grandchildPid: gc.pid });',
+    "  const content = typeof cfg.rawContent === 'string' ? cfg.rawContent : JSON.stringify(cfg.payload, null, 2);",
+    '  fs.writeFileSync(cfg.evidenceFile, content, "utf8");',
+    '  setTimeout(() => process.exit(0), Number(cfg.sleepMs) || 15000);',
+    '} else {',
+    '  process.exit(2);',
+    '}'
+  ].join('\n') + '\n';
+  fs.writeFileSync(fakeCliPath, fakeCliScript, { mode: 0o755 });
+
+  return {
+    tmpDir,
+    root,
+    cwd,
+    binDir,
+    metaDir,
+    stateDir,
+    promptFile,
+    evidenceFile,
+    metaFile,
+    watchedFile,
+    readMeta() {
+      try {
+        return JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+      } catch (_) {
+        return null;
+      }
+    },
+    cleanup() {
+      const meta = this.readMeta();
+      if (meta) {
+        killQuiet(meta.grandchildPid);
+        killQuiet(meta.childPid);
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  };
+}
+
+function runRunnerAsync(args, fixture, onPoll) {
+  return new Promise((resolve) => {
+    const env = { ...process.env, PATH: `${fixture.binDir}${path.delimiter}${process.env.PATH || ''}` };
+    delete env.NODE_TEST_CONTEXT;
+    const startedAt = Date.now();
+    const child = spawn(process.execPath, [RUNNER_SCRIPT, ...args], {
+      cwd: fixture.root,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => { stdout += chunk.toString('utf8'); });
+    child.stderr.on('data', (chunk) => { stderr += chunk.toString('utf8'); });
+    const timer = typeof onPoll === 'function'
+      ? setInterval(() => onPoll(child), 30)
+      : null;
+    child.on('close', (code, signal) => {
+      if (timer) clearInterval(timer);
+      let json = null;
+      try {
+        json = JSON.parse(stdout);
+      } catch (_) {}
+      resolve({
+        code,
+        signal,
+        stdout,
+        stderr,
+        json,
+        wrapperPid: child.pid,
+        elapsedMs: Date.now() - startedAt
+      });
+    });
+  });
+}
+
+async function waitForExit(pid, timeoutMs = 600) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!isPidAlive(pid)) return true;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  return !isPidAlive(pid);
+}
+
+test('watchdog AC1: dispatch spawns detached process group, polls heartbeats, and writes live runner record', async () => {
+  const fixture = setupWatchdogFixture(
+    {
+      pollIntervalMs: 50,
+      idleTimeoutMs: 4000,
+      completionGraceMs: 1000,
+      killGraceMs: 200,
+      maxRetries: 0
+    },
+    { mode: 'heartbeat_then_exit', payload: VALID_EVIDENCE }
+  );
+  const runnerDir = path.join(fixture.stateDir, 'runner');
+  const snapshots = [];
+  try {
+    const res = await runRunnerAsync([
+      'dispatch',
+      '--role', 'implement',
+      '--agent', 'opencode',
+      '--model', 'test-model',
+      '--effort', 'low',
+      '--prompt', fixture.promptFile,
+      '--cwd', fixture.cwd,
+      '--root', fixture.root,
+      '--state-dir', fixture.stateDir,
+      '--evidence', fixture.evidenceFile,
+      '--timeout', '8000',
+      '--json'
+    ], fixture, () => {
+      try {
+        const files = fs.readdirSync(runnerDir).filter((f) => f.endsWith('.json'));
+        if (files.length === 0) return;
+        const raw = fs.readFileSync(path.join(runnerDir, files[0]), 'utf8');
+        snapshots.push({ file: files[0], record: JSON.parse(raw) });
+      } catch (_) {}
+    });
+
+    assert.equal(res.code, 0, `dispatch should exit 0; stderr=${res.stderr}`);
+    assert.ok(res.json && res.json.ok === true, `expected ok:true JSON result, got: ${res.stdout}`);
+    assert.equal(res.json.status, 'completed');
+    assert.equal(typeof res.json.dispatchId, 'string', 'result must include dispatchId');
+    assert.ok(res.json.dispatchId.length > 0, 'dispatchId must be non-empty');
+
+    const recordPath = path.join(runnerDir, `${res.json.dispatchId}.json`);
+    assert.ok(fs.existsSync(recordPath), `live runner record must exist at ${recordPath}`);
+    assert.ok(snapshots.length > 0, 'runner record must be written live while the child is still running');
+
+    const requiredKeys = [
+      'pid', 'pgid', 'role', 'agent', 'model', 'effort',
+      'startedAt', 'lastHeartbeatAt', 'lastOutputAt', 'lastFsActivityAt',
+      'evidenceFile', 'attempt', 'status'
+    ];
+    const finalRecord = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+    const liveSample = snapshots[0].record;
+    for (const key of requiredKeys) {
+      assert.ok(Object.prototype.hasOwnProperty.call(liveSample, key), `live record must carry "${key}"`);
+      assert.ok(Object.prototype.hasOwnProperty.call(finalRecord, key), `final record must carry "${key}"`);
+    }
+
+    const meta = fixture.readMeta();
+    assert.ok(meta && Number.isInteger(meta.childPid), 'fake CLI recorded its child PID');
+    assert.equal(finalRecord.pid, meta.childPid, 'record.pid must match the spawned child PID');
+    if (process.platform !== 'win32') {
+      assert.equal(finalRecord.pgid, finalRecord.pid, 'POSIX child must lead its own detached process group');
+      assert.notEqual(finalRecord.pgid, res.wrapperPid, 'child pgid must differ from runner wrapper PID');
+    }
+    assert.equal(finalRecord.role, 'implement');
+    assert.equal(finalRecord.agent, 'opencode');
+    assert.equal(finalRecord.model, 'test-model');
+    assert.equal(finalRecord.effort, 'low');
+    assert.equal(path.resolve(finalRecord.evidenceFile), path.resolve(fixture.evidenceFile));
+    assert.equal(finalRecord.attempt, 1);
+
+    const heartbeats = new Set(snapshots.map((s) => s.record.lastHeartbeatAt).filter(Boolean));
+    assert.ok(heartbeats.size >= 2, `poll timer must advance lastHeartbeatAt across ticks (saw ${heartbeats.size})`);
+    assert.ok(Boolean(finalRecord.lastOutputAt), 'record must capture lastOutputAt when child writes stdout');
+    assert.ok(Boolean(finalRecord.lastFsActivityAt), 'record must capture lastFsActivityAt when watched cwd file changes');
+  } finally {
+    fixture.cleanup();
+  }
+});
+
+test('watchdog AC2/NS1: silent child with sleeping grandchild is classified stale_no_activity and process group is reaped before timeoutMs', async () => {
+  const fixture = setupWatchdogFixture(
+    {
+      pollIntervalMs: 50,
+      idleTimeoutMs: 300,
+      completionGraceMs: 200,
+      killGraceMs: 200,
+      maxRetries: 0
+    },
+    { mode: 'silent_with_grandchild', sleepMs: 15000 }
+  );
+  try {
+    const res = await runRunnerAsync([
+      'dispatch',
+      '--role', 'implement',
+      '--agent', 'opencode',
+      '--model', 'test-model',
+      '--effort', 'low',
+      '--prompt', fixture.promptFile,
+      '--cwd', fixture.cwd,
+      '--root', fixture.root,
+      '--state-dir', fixture.stateDir,
+      '--evidence', fixture.evidenceFile,
+      '--timeout', '4000',
+      '--json'
+    ], fixture);
+
+    const meta = fixture.readMeta();
+    assert.notEqual(res.code, 0, 'stale dispatch on mandatory role must exit non-zero');
+    assert.ok(res.json, `expected JSON output, got stdout=${res.stdout} stderr=${res.stderr}`);
+    assert.equal(res.json.ok, false);
+    assert.equal(res.json.failureClass, 'stale_no_activity');
+    assert.equal(res.json.recoveryAction, 'stop');
+    assert.ok(res.elapsedMs < 2500, `stale child must be detected after idleTimeoutMs without waiting for timeoutMs (elapsed ${res.elapsedMs}ms)`);
+    assert.ok(meta && meta.childPid && meta.grandchildPid, 'fixture must record both child and grandchild PIDs');
+    assert.equal(await waitForExit(meta.childPid), true, `child PID ${meta.childPid} must be terminated`);
+    assert.equal(await waitForExit(meta.grandchildPid), true, `grandchild PID ${meta.grandchildPid} must be terminated via process-group signal`);
+  } finally {
+    fixture.cleanup();
+  }
+});
+
+test('watchdog AC3: valid unchanged artifact under --evidence or --artifact harvests completed_recovered and reaps hung process group', async () => {
+  for (const flag of ['--evidence', '--artifact']) {
+    const fixture = setupWatchdogFixture(
+      {
+        pollIntervalMs: 50,
+        idleTimeoutMs: 3000,
+        completionGraceMs: 250,
+        killGraceMs: 200,
+        maxRetries: 0
+      },
+      { mode: 'write_then_hang_with_grandchild', payload: VALID_EVIDENCE, sleepMs: 15000 }
+    );
+    try {
+      const res = await runRunnerAsync([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--model', 'test-model',
+        '--effort', 'low',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        flag, fixture.evidenceFile,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      const meta = fixture.readMeta();
+      assert.equal(res.code, 0, `${flag}: harvested dispatch must exit 0; stderr=${res.stderr}`);
+      assert.ok(res.json, `${flag}: expected JSON output, got stdout=${res.stdout}`);
+      assert.equal(res.json.ok, true, `${flag}: expected ok:true`);
+      assert.equal(res.json.status, 'completed_recovered', `${flag}: exact recovered status`);
+      assert.equal(res.json.failureClass, 'completed_unterminated', `${flag}: must classify as completed_unterminated, not signal crash`);
+      assert.equal(res.json.recoveryAction, 'harvest_and_continue', `${flag}: exact recoveryAction`);
+      assert.ok(res.elapsedMs < 2500, `${flag}: must harvest after completionGraceMs, not wait for idleTimeoutMs/timeoutMs (elapsed ${res.elapsedMs}ms)`);
+      assert.ok(meta && meta.childPid && meta.grandchildPid, `${flag}: fixture must record both PIDs`);
+      assert.equal(await waitForExit(meta.childPid), true, `${flag}: hung child PID ${meta.childPid} must be terminated`);
+      assert.equal(await waitForExit(meta.grandchildPid), true, `${flag}: hung grandchild PID ${meta.grandchildPid} must be terminated`);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+
+test('watchdog NS2: malformed or empty JSON in --evidence is never harvested as completed_unterminated', async () => {
+  const cases = [
+    { label: 'empty file', rawContent: '' },
+    { label: 'malformed JSON', rawContent: '{not valid json' },
+    { label: 'empty JSON object', rawContent: '{}' }
+  ];
+  for (const tc of cases) {
+    const fixture = setupWatchdogFixture(
+      {
+        pollIntervalMs: 50,
+        idleTimeoutMs: 300,
+        completionGraceMs: 150,
+        killGraceMs: 200,
+        maxRetries: 0
+      },
+      { mode: 'write_then_hang_with_grandchild', rawContent: tc.rawContent, sleepMs: 15000 }
+    );
+    try {
+      const res = await runRunnerAsync([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--model', 'test-model',
+        '--effort', 'low',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--evidence', fixture.evidenceFile,
+        '--timeout', '4000',
+        '--json'
+      ], fixture);
+
+      const meta = fixture.readMeta();
+      assert.notEqual(res.code, 0, `${tc.label}: must exit non-zero, never harvest`);
+      assert.ok(res.json, `${tc.label}: expected JSON output, got stdout=${res.stdout} stderr=${res.stderr}`);
+      assert.equal(res.json.ok, false, `${tc.label}: expected ok:false`);
+      assert.notEqual(res.json.status, 'completed_recovered', `${tc.label}: must not be marked completed_recovered`);
+      assert.equal(res.json.failureClass, 'stale_no_activity', `${tc.label}: exact fallback failureClass after idleTimeoutMs`);
+      assert.equal(res.json.recoveryAction, 'stop', `${tc.label}: exact fallback recoveryAction`);
+      assert.ok(res.elapsedMs >= 250, `${tc.label}: must wait until idleTimeoutMs instead of harvesting at completionGraceMs (elapsed ${res.elapsedMs}ms)`);
+      assert.ok(res.elapsedMs < 2500, `${tc.label}: must stop at idleTimeoutMs rather than waiting for timeoutMs (elapsed ${res.elapsedMs}ms)`);
+      if (meta && meta.childPid) assert.equal(await waitForExit(meta.childPid), true, `${tc.label}: child must be terminated`);
+      if (meta && meta.grandchildPid) assert.equal(await waitForExit(meta.grandchildPid), true, `${tc.label}: grandchild must be terminated`);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+}
+
+// ---------------------------------------------------------------------------
+// Multi-agent runner watchdog termination, retry & recovery policy (AC4, AC5, AC6, NS1, NS3, NS4)
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('node:child_process');
+
+const RUNNER_SCRIPT = path.resolve(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'sdw_runner.cjs');
+const sdwRunner = require(RUNNER_SCRIPT);
+
+const VALID_EVIDENCE = {
+  taskId: 'task-2-impl',
+  status: 'success',
+  acIds: ['AC4'],
+  filesChanged: ['app.cjs'],
+  tests: [],
+  summary: 'completed task work'
+};
+
+function isPidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+  } catch (err) {
+    return err.code !== 'ESRCH';
+  }
+  if (process.platform === 'linux') {
+    try {
+      const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+      const closeParen = stat.lastIndexOf(')');
+      if (closeParen !== -1 && stat.slice(closeParen + 2, closeParen + 3) === 'Z') {
+        return false;
+      }
+    } catch (_) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function killQuiet(pid, signal = 'SIGKILL') {
+  if (!Number.isInteger(pid) || pid <= 0) return;
+  try {
+    process.kill(pid, signal);
+  } catch (_) {}
+}
+
+async function waitForExit(pid, timeoutMs = 1000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!isPidAlive(pid)) return true;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  return !isPidAlive(pid);
+}
+
+function setupRecoveryFixture(runnerConfig, behavior) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-runner-recovery-'));
+  const root = path.join(tmpDir, 'repo');
+  const cwd = path.join(root, 'work');
+  const binDir = path.join(tmpDir, 'bin');
+  const metaDir = path.join(tmpDir, 'meta');
+  const stateDir = path.join(tmpDir, 'state');
+  fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+  fs.mkdirSync(cwd, { recursive: true });
+  fs.mkdirSync(binDir, { recursive: true });
+  fs.mkdirSync(metaDir, { recursive: true });
+  fs.mkdirSync(stateDir, { recursive: true });
+
+  const promptFile = path.join(metaDir, 'task.prompt.md');
+  const evidenceFile = path.join(metaDir, 'task.evidence.json');
+  const metaFile = path.join(metaDir, 'child-meta.json');
+  const childSigLog = path.join(metaDir, 'child-sig.log');
+  const grandchildSigLog = path.join(metaDir, 'grandchild-sig.log');
+  const counterFile = path.join(metaDir, 'attempt-counter.txt');
+  const attemptLogFile = path.join(metaDir, 'attempt-log.json');
+  fs.writeFileSync(promptFile, '# Task Prompt\nDo work.\n', 'utf8');
+  fs.writeFileSync(path.join(cwd, 'watched.txt'), 'baseline\n', 'utf8');
+
+  const configObj = {
+    specsDir: '.sdw/specs',
+    stateDir,
+    enableMultiAgent: true
+  };
+  if (runnerConfig !== undefined) configObj.runner = runnerConfig;
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify(configObj, null, 2), 'utf8');
+
+  const behaviorFile = path.join(binDir, 'behavior.json');
+  fs.writeFileSync(behaviorFile, JSON.stringify({
+    ...behavior,
+    metaFile,
+    evidenceFile,
+    childSigLog,
+    grandchildSigLog,
+    counterFile,
+    attemptLogFile,
+    cwd
+  }, null, 2), 'utf8');
+
+  const fakeCliPath = path.join(binDir, 'opencode');
+  const fakeCliScript = [
+    '#!/usr/bin/env node',
+    "'use strict';",
+    "const fs = require('fs');",
+    "const path = require('path');",
+    "const { spawn } = require('child_process');",
+    "const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'behavior.json'), 'utf8'));",
+    'const readCount = () => {',
+    '  let n = 0;',
+    "  try { n = Number(fs.readFileSync(cfg.counterFile, 'utf8').trim()) || 0; } catch (_) {}",
+    '  n += 1;',
+    "  fs.writeFileSync(cfg.counterFile, String(n), 'utf8');",
+    '  return n;',
+    '};',
+    'const recordAttempt = (n) => {',
+    '  let arr = [];',
+    "  try { arr = JSON.parse(fs.readFileSync(cfg.attemptLogFile, 'utf8')); } catch (_) {}",
+    '  arr.push({ n, pid: process.pid, at: Date.now() });',
+    "  fs.writeFileSync(cfg.attemptLogFile, JSON.stringify(arr), 'utf8');",
+    '};',
+    'const writeMeta = (extra) => {',
+    "  fs.writeFileSync(cfg.metaFile, JSON.stringify({ childPid: process.pid, ...extra }), 'utf8');",
+    '};',
+    'const spawnIgnoringGrandchild = () => {',
+    '  const gcCode = [',
+    "    \"const fs = require('fs');\",",
+    "    \"process.on('SIGTERM', () => { fs.appendFileSync(process.argv[1], 'SIGTERM:' + Date.now() + '\\\\n'); });\",",
+    "    \"setInterval(() => {}, 1000);\"",
+    "  ].join(' ');",
+    "  return spawn(process.execPath, ['-e', gcCode, cfg.grandchildSigLog], { stdio: 'ignore' });",
+    '};',
+    'const ignoreSigtermAndLog = () => {',
+    "  process.on('SIGTERM', () => {",
+    "    fs.appendFileSync(cfg.childSigLog, 'SIGTERM:' + Date.now() + '\\n');",
+    '  });',
+    '};',
+    "if (cfg.mode === 'ignore_sigterm_silent') {",
+    '  ignoreSigtermAndLog();',
+    '  const gc = spawnIgnoringGrandchild();',
+    '  writeMeta({ grandchildPid: gc.pid });',
+    '  setInterval(() => {}, 1000);',
+    "} else if (cfg.mode === 'ignore_sigterm_wall_timeout') {",
+    '  ignoreSigtermAndLog();',
+    '  const gc = spawnIgnoringGrandchild();',
+    '  writeMeta({ grandchildPid: gc.pid });',
+    "  setInterval(() => { process.stdout.write('tick\\n'); }, Number(cfg.tickMs) || 80);",
+    "} else if (cfg.mode === 'ignore_sigterm_completed_unterminated') {",
+    '  ignoreSigtermAndLog();',
+    '  const gc = spawnIgnoringGrandchild();',
+    '  writeMeta({ grandchildPid: gc.pid });',
+    "  fs.writeFileSync(cfg.evidenceFile, JSON.stringify(cfg.payload, null, 2), 'utf8');",
+    '  setInterval(() => {}, 1000);',
+    "} else if (cfg.mode === 'stale_then_complete') {",
+    '  const n = readCount();',
+    '  recordAttempt(n);',
+    '  if (n === 1) {',
+    '    writeMeta({ attempt: n });',
+    '    setInterval(() => {}, 1000);',
+    '  } else {',
+    '    writeMeta({ attempt: n });',
+    "    fs.writeFileSync(cfg.evidenceFile, JSON.stringify(cfg.payload, null, 2), 'utf8');",
+    '    process.exit(0);',
+    '  }',
+    "} else if (cfg.mode === 'always_exit_error') {",
+    '  const n = readCount();',
+    '  recordAttempt(n);',
+    '  writeMeta({ attempt: n });',
+    "  if (cfg.stderrText) process.stderr.write(cfg.stderrText + '\\n');",
+    '  process.exit(Number.isInteger(cfg.exitCode) ? cfg.exitCode : 1);',
+    "} else if (cfg.mode === 'wall_timeout_no_progress') {",
+    '  const n = readCount();',
+    '  recordAttempt(n);',
+    '  writeMeta({ attempt: n });',
+    "  setInterval(() => { process.stdout.write('tick\\n'); }, Number(cfg.tickMs) || 80);",
+    "} else if (cfg.mode === 'wall_timeout_partial_progress') {",
+    '  const n = readCount();',
+    '  recordAttempt(n);',
+    '  writeMeta({ attempt: n });',
+    "  fs.writeFileSync(path.join(cfg.cwd, cfg.partialFile || 'partial-work.txt'), 'wip-' + n + '\\n', 'utf8');",
+    "  setInterval(() => { process.stdout.write('tick\\n'); }, Number(cfg.tickMs) || 80);",
+    "} else if (cfg.mode === 'write_then_exit_error_on_sigterm') {",
+    '  writeMeta({ stage: "written" });',
+    "  process.on('SIGTERM', () => {",
+    "    process.stderr.write('ERROR: teardown crashed\\n');",
+    '    process.exit(1);',
+    '  });',
+    "  fs.writeFileSync(cfg.evidenceFile, JSON.stringify(cfg.payload, null, 2), 'utf8');",
+    '  setInterval(() => {}, 1000);',
+    "} else if (cfg.mode === 'always_succeed') {",
+    '  const n = readCount();',
+    '  recordAttempt(n);',
+    '  writeMeta({ attempt: n });',
+    "  if (cfg.evidenceFile) fs.writeFileSync(cfg.evidenceFile, JSON.stringify(cfg.payload || { taskId: 'task-1', status: 'success' }, null, 2), 'utf8');",
+    '  process.exit(0);',
+    '} else {',
+    '  process.exit(2);',
+    '}'
+  ].join('\n') + '\n';
+  fs.writeFileSync(fakeCliPath, fakeCliScript, { mode: 0o755 });
+
+  return {
+    tmpDir,
+    root,
+    cwd,
+    binDir,
+    metaDir,
+    stateDir,
+    promptFile,
+    evidenceFile,
+    metaFile,
+    childSigLog,
+    grandchildSigLog,
+    counterFile,
+    attemptLogFile,
+    readMeta() {
+      try { return JSON.parse(fs.readFileSync(metaFile, 'utf8')); } catch (_) { return null; }
+    },
+    readAttempts() {
+      try { return JSON.parse(fs.readFileSync(attemptLogFile, 'utf8')); } catch (_) { return []; }
+    },
+    readSigTimestamps(file) {
+      try {
+        return fs.readFileSync(file, 'utf8')
+          .split('\n')
+          .filter((l) => l.startsWith('SIGTERM:'))
+          .map((l) => Number(l.slice('SIGTERM:'.length)))
+          .filter((n) => Number.isFinite(n));
+      } catch (_) {
+        return [];
+      }
+    },
+    cleanup() {
+      const meta = this.readMeta();
+      if (meta) {
+        killQuiet(meta.grandchildPid);
+        killQuiet(meta.childPid);
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  };
+}
+
+function runRecoveryRunner(args, fixture, opts = {}) {
+  return new Promise((resolve) => {
+    const env = { ...process.env };
+    env.PATH = opts.omitPath ? '' : `${fixture.binDir}${path.delimiter}${process.env.PATH || ''}`;
+    delete env.NODE_TEST_CONTEXT;
+    const startedAt = Date.now();
+    const child = spawn(process.execPath, [RUNNER_SCRIPT, ...args], {
+      cwd: fixture.root,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => { stdout += chunk.toString('utf8'); });
+    child.stderr.on('data', (chunk) => { stderr += chunk.toString('utf8'); });
+    child.on('close', (code, signal) => {
+      const finishedAt = Date.now();
+      let json = null;
+      try { json = JSON.parse(stdout); } catch (_) {}
+      resolve({
+        code,
+        signal,
+        stdout,
+        stderr,
+        json,
+        startedAt,
+        finishedAt,
+        elapsedMs: finishedAt - startedAt
+      });
+    });
+  });
+}
+
+test('watchdog AC4/NS1: stale, wall-timeout, and completed-unterminated termination sends SIGTERM to process group, escalates to SIGKILL after killGraceMs, and leaves zero live grandchildren', async () => {
+  const cases = [
+    {
+      label: 'stale_no_activity',
+      runner: { pollIntervalMs: 40, idleTimeoutMs: 350, completionGraceMs: 200, killGraceMs: 250, maxRetries: 0 },
+      behavior: { mode: 'ignore_sigterm_silent' },
+      timeout: '6000',
+      expectedOk: false,
+      expectedFailureClass: 'stale_no_activity'
+    },
+    {
+      label: 'wall_timeout_no_progress',
+      runner: { pollIntervalMs: 40, idleTimeoutMs: 4000, completionGraceMs: 200, killGraceMs: 250, maxRetries: 0 },
+      behavior: { mode: 'ignore_sigterm_wall_timeout', tickMs: 80 },
+      timeout: '550',
+      expectedOk: false,
+      expectedFailureClass: 'wall_timeout_no_progress'
+    },
+    {
+      label: 'completed_unterminated',
+      runner: { pollIntervalMs: 40, idleTimeoutMs: 4000, completionGraceMs: 300, killGraceMs: 250, maxRetries: 0 },
+      behavior: { mode: 'ignore_sigterm_completed_unterminated', payload: VALID_EVIDENCE },
+      timeout: '6000',
+      expectedOk: true,
+      expectedFailureClass: 'completed_unterminated'
+    }
+  ];
+
+  for (const tc of cases) {
+    const fixture = setupRecoveryFixture(tc.runner, tc.behavior);
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--model', 'test-model',
+        '--effort', 'low',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--evidence', fixture.evidenceFile,
+        '--timeout', tc.timeout,
+        '--json'
+      ], fixture);
+
+      assert.ok(res.json, `${tc.label}: expected JSON output, got stdout=${res.stdout} stderr=${res.stderr}`);
+      assert.equal(res.json.ok, tc.expectedOk, `${tc.label}: unexpected ok`);
+      assert.equal(res.json.failureClass, tc.expectedFailureClass, `${tc.label}: exact failureClass`);
+      if (tc.expectedOk) {
+        assert.equal(res.code, 0, `${tc.label}: harvested dispatch must exit 0`);
+      } else {
+        assert.notEqual(res.code, 0, `${tc.label}: non-harvested dispatch must exit non-zero`);
+      }
+      if (tc.label === 'stale_no_activity') {
+        assert.ok(res.elapsedMs < 3000, `NS1: stale dispatch must not wait for timeoutMs (elapsed ${res.elapsedMs}ms)`);
+      }
+
+      const meta = fixture.readMeta();
+      assert.ok(meta && meta.childPid && meta.grandchildPid, `${tc.label}: must record child and grandchild PIDs`);
+
+      if (process.platform !== 'win32') {
+        const childSigs = fixture.readSigTimestamps(fixture.childSigLog);
+        const gcSigs = fixture.readSigTimestamps(fixture.grandchildSigLog);
+        assert.ok(childSigs.length >= 1, `${tc.label}: child must receive SIGTERM before SIGKILL escalation`);
+        assert.ok(gcSigs.length >= 1, `${tc.label}: grandchild must receive SIGTERM via process-group signal`);
+        const escalationMs = res.finishedAt - childSigs[0];
+        assert.ok(
+          escalationMs >= tc.runner.killGraceMs - 40,
+          `${tc.label}: SIGKILL escalation must wait killGraceMs (${tc.runner.killGraceMs}ms), got ${escalationMs}ms`
+        );
+      }
+
+      assert.equal(await waitForExit(meta.childPid), true, `${tc.label}: child PID ${meta.childPid} must be terminated`);
+      assert.equal(await waitForExit(meta.grandchildPid), true, `${tc.label}: grandchild PID ${meta.grandchildPid} must be terminated`);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+
+test('watchdog AC5: stale and transient failures retry up to maxRetries, recover on subsequent attempt, and emit required fields', async () => {
+  // 1) Multi-attempt recovery: stale_no_activity on attempt 1, completed on attempt 2.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 280, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1 },
+      { mode: 'stale_then_complete', payload: VALID_EVIDENCE }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--evidence', fixture.evidenceFile,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.equal(res.code, 0, `retry recovery should exit 0; stderr=${res.stderr}`);
+      assert.ok(res.json && res.json.ok === true, 'retry recovery must return ok:true');
+      assert.equal(res.json.status, 'completed');
+      assert.equal(res.json.attempt, 2);
+      assert.equal(res.json.maxRetries, 1);
+      assert.equal(res.json.attempts.length, 2);
+      assert.equal(res.json.attempts[0].attempt, 1);
+      assert.equal(res.json.attempts[0].failureClass, 'stale_no_activity');
+      assert.equal(res.json.attempts[0].recoveryAction, 'retry');
+      assert.equal(res.json.attempts[1].attempt, 2);
+      assert.equal(res.json.attempts[1].status, 'completed');
+      assert.equal(res.json.attempts[1].ok, true);
+      assert.ok(Date.parse(res.json.attempts[0].startedAt) <= Date.parse(res.json.attempts[1].startedAt), 'attempts must be monotonically ordered');
+      assert.ok(res.json.partialProgress && Array.isArray(res.json.partialProgress.changedPaths), 'partialProgress.changedPaths must be emitted');
+
+      const recordPath = path.join(fixture.stateDir, 'runner', `${res.json.dispatchId}.json`);
+      const persisted = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+      assert.equal(persisted.attempt, 2, 'persisted runner record must reflect final attempt');
+      assert.equal(persisted.status, 'completed');
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // 2) Bounded retries exhausted on unexpected_exit_transient.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 2000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1 },
+      { mode: 'always_exit_error', exitCode: 1, stderrText: 'HTTP 503 service unavailable' }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.notEqual(res.code, 0);
+      assert.equal(res.json.ok, false);
+      assert.equal(res.json.status, 'failed');
+      assert.equal(res.json.failureClass, 'unexpected_exit_transient');
+      assert.equal(res.json.recoveryAction, 'stop');
+      assert.equal(res.json.attempt, 2);
+      assert.equal(res.json.maxRetries, 1);
+      assert.equal(res.json.attempts.length, 2);
+      assert.deepEqual(res.json.partialProgress, { changedPaths: [] });
+      assert.equal(fixture.readAttempts().length, 2);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // 3) Bounded retries exhausted on wall_timeout_no_progress.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 3000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1 },
+      { mode: 'wall_timeout_no_progress', tickMs: 70 }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '400',
+        '--json'
+      ], fixture);
+
+      assert.notEqual(res.code, 0);
+      assert.equal(res.json.ok, false);
+      assert.equal(res.json.failureClass, 'wall_timeout_no_progress');
+      assert.equal(res.json.recoveryAction, 'stop');
+      assert.equal(res.json.attempt, 2);
+      assert.equal(res.json.maxRetries, 1);
+      assert.equal(res.json.attempts.length, 2);
+      assert.equal(res.json.attempts[0].failureClass, 'wall_timeout_no_progress');
+      assert.equal(res.json.attempts[0].recoveryAction, 'retry');
+      assert.deepEqual(res.json.partialProgress, { changedPaths: [] });
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // 4) CLI --max-retries 0 flag is honored (emitted by buildDispatchCommand).
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 2000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 3 },
+      { mode: 'always_exit_error', exitCode: 1, stderrText: 'transient network reset' }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--max-retries', '0',
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.notEqual(res.code, 0);
+      assert.equal(res.json.maxRetries, 0, '--max-retries 0 CLI flag must override config maxRetries');
+      assert.equal(res.json.attempts.length, 1, '--max-retries 0 must allow zero retries');
+      assert.equal(fixture.readAttempts().length, 1);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+
+test('watchdog AC5: wall_timeout_partial_progress emits changedPaths and resolves to recontinue while retries remain, else stop', async () => {
+  // Retries remain (maxRetries: 1) -> recoveryAction must be "recontinue" with changedPaths.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 3000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1 },
+      { mode: 'wall_timeout_partial_progress', partialFile: 'partial-work.txt', tickMs: 70 }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '400',
+        '--json'
+      ], fixture);
+
+      assert.notEqual(res.code, 0);
+      assert.equal(res.json.ok, false);
+      assert.equal(res.json.failureClass, 'wall_timeout_partial_progress');
+      assert.equal(res.json.recoveryAction, 'recontinue', 'wall_timeout_partial_progress with retries remaining must emit recoveryAction "recontinue"');
+      assert.equal(res.json.attempt, 1);
+      assert.equal(res.json.maxRetries, 1);
+      assert.ok(Array.isArray(res.json.partialProgress.changedPaths));
+      assert.ok(
+        res.json.partialProgress.changedPaths.includes('partial-work.txt'),
+        `partialProgress.changedPaths must include partial-work.txt, got: ${JSON.stringify(res.json.partialProgress.changedPaths)}`
+      );
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // Retries exhausted (maxRetries: 0) -> must resolve to "stop" for BOTH mandatory and advisory roles.
+  for (const role of ['implement', 'retro']) {
+    const out = sdwRunner.classifyDispatchOutcome(
+      { kind: 'wall_timeout_partial_progress', failureClass: 'wall_timeout_partial_progress' },
+      { role, maxRetries: 0, attempt: 1, advisorySkipRoles: ['retro'] }
+    );
+    assert.equal(out.failureClass, 'wall_timeout_partial_progress');
+    assert.equal(out.recoveryAction, 'stop', `wall_timeout_partial_progress exhausted on role "${role}" must stop, never skip`);
+    assert.equal(out.ok, false);
+  }
+});
+
+test('watchdog AC5/NS4: fatal_non_retryable (missing binary, missing prompt, auth/quota error) executes zero retries and stops', async () => {
+  const cases = [
+    {
+      label: 'missing binary on PATH',
+      behavior: { mode: 'always_exit_error', exitCode: 1, stderrText: 'should never run' },
+      omitPath: true,
+      missingPrompt: false
+    },
+    {
+      label: 'missing prompt file',
+      behavior: { mode: 'always_exit_error', exitCode: 1, stderrText: 'should never run' },
+      omitPath: false,
+      missingPrompt: true
+    },
+    {
+      label: 'explicit auth error (401 Unauthorized)',
+      behavior: { mode: 'always_exit_error', exitCode: 1, stderrText: 'Error: 401 Unauthorized: invalid API key' },
+      omitPath: false,
+      missingPrompt: false
+    },
+    {
+      label: 'explicit quota error (insufficient_quota)',
+      behavior: { mode: 'always_exit_error', exitCode: 1, stderrText: 'Error: insufficient_quota - quota exceeded for account' },
+      omitPath: false,
+      missingPrompt: false
+    }
+  ];
+
+  for (const tc of cases) {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 2000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 2 },
+      tc.behavior
+    );
+    try {
+      const promptPath = tc.missingPrompt ? path.join(fixture.metaDir, 'does-not-exist.prompt.md') : fixture.promptFile;
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', promptPath,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture, { omitPath: tc.omitPath });
+
+      assert.notEqual(res.code, 0, `${tc.label}: must exit non-zero`);
+      assert.ok(res.json, `${tc.label}: expected JSON output, got stdout=${res.stdout} stderr=${res.stderr}`);
+      assert.equal(res.json.ok, false, `${tc.label}: must return ok:false`);
+      assert.equal(res.json.status, 'failed', `${tc.label}: exact status`);
+      assert.equal(res.json.failureClass, 'fatal_non_retryable', `${tc.label}: exact failureClass`);
+      assert.equal(res.json.recoveryAction, 'stop', `${tc.label}: exact recoveryAction`);
+      assert.equal(res.json.maxRetries, 2, `${tc.label}: reports configured maxRetries`);
+      assert.equal(res.json.attempt, 1, `${tc.label}: must stop on attempt 1`);
+      assert.equal(res.json.attempts.length, 1, `${tc.label}: NS4 requires zero retries (attempts.length <= 1)`);
+      assert.ok(res.json.partialProgress && Array.isArray(res.json.partialProgress.changedPaths));
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+
+test('watchdog AC6/NS3: exhausted retries skip advisorySkipRoles with skipped_stale and fail closed on all mandatory pipeline roles', async () => {
+  const mandatoryRoles = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship'];
+
+  // Default advisorySkipRoles (omitted -> ["retro"]): retro skips with exit 0 on exhausted stale retries.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 250, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1 },
+      { mode: 'ignore_sigterm_silent' }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'retro',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.equal(res.code, 0, `retro exhausted must exit 0; stderr=${res.stderr}`);
+      assert.equal(res.json.ok, true);
+      assert.equal(res.json.status, 'skipped_stale');
+      assert.equal(res.json.failureClass, 'stale_no_activity');
+      assert.equal(res.json.recoveryAction, 'skip');
+      assert.equal(res.json.attempts.length, 2);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // All six mandatory pipeline roles fail closed with recoveryAction "stop" and non-zero exit.
+  for (const role of mandatoryRoles) {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 2000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1 },
+      { mode: 'always_exit_error', exitCode: 1, stderrText: 'transient 502 bad gateway' }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', role,
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.notEqual(res.code, 0, `NS3: mandatory role "${role}" must exit non-zero`);
+      assert.equal(res.json.ok, false, `NS3: mandatory role "${role}" must return ok:false`);
+      assert.equal(res.json.status, 'failed', `NS3: mandatory role "${role}" exact status`);
+      assert.equal(res.json.recoveryAction, 'stop', `NS3: mandatory role "${role}" must return recoveryAction "stop", never "skip"`);
+      assert.equal(res.json.attempts.length, 2, `NS3: mandatory role "${role}" should exhaust bounded retries`);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // Custom advisorySkipRoles allows non-mandatory role (refine) to skip cleanly.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 2000, completionGraceMs: 200, killGraceMs: 150, maxRetries: 1, advisorySkipRoles: ['retro', 'refine'] },
+      { mode: 'always_exit_error', exitCode: 1, stderrText: 'transient error' }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'refine',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.equal(res.code, 0);
+      assert.equal(res.json.ok, true);
+      assert.equal(res.json.status, 'skipped_stale');
+      assert.equal(res.json.recoveryAction, 'skip');
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // NS3 defense-in-depth: mandatory roles must NEVER skip even if mistakenly listed in advisorySkipRoles.
+  for (const role of mandatoryRoles) {
+    const out = sdwRunner.classifyDispatchOutcome(
+      { kind: 'stale_no_activity', failureClass: 'stale_no_activity' },
+      { role, maxRetries: 1, attempt: 2, advisorySkipRoles: ['retro', ...mandatoryRoles] }
+    );
+    assert.equal(out.recoveryAction, 'stop', `NS3: mandatory role "${role}" must NEVER return "skip" even if listed in advisorySkipRoles`);
+    assert.equal(out.ok, false, `NS3: mandatory role "${role}" must NEVER resolve ok:true`);
+    assert.equal(out.status, 'failed', `NS3: mandatory role "${role}" must keep status "failed"`);
+  }
+});
+
+test('watchdog AC5/AC6: failure-after-completion stays completed_recovered and legacy config without runner block uses defaults', async () => {
+  // Failure-after-completion: child writes valid evidence, crashes with exit 1 on SIGTERM teardown -> must still harvest.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 3000, completionGraceMs: 200, killGraceMs: 200, maxRetries: 1 },
+      { mode: 'write_then_exit_error_on_sigterm', payload: VALID_EVIDENCE }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--evidence', fixture.evidenceFile,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.equal(res.code, 0, `failure-after-completion must still harvest and exit 0; stderr=${res.stderr}`);
+      assert.equal(res.json.ok, true);
+      assert.equal(res.json.status, 'completed_recovered');
+      assert.equal(res.json.failureClass, 'completed_unterminated');
+      assert.equal(res.json.recoveryAction, 'harvest_and_continue');
+      assert.equal(res.json.attempts.length, 1);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // Legacy config omitting `runner` block loads cleanly with built-in defaults (maxRetries: 1, advisorySkipRoles: ["retro"]).
+  {
+    const fixture = setupRecoveryFixture(
+      undefined,
+      { mode: 'always_exit_error', exitCode: 1, stderrText: 'transient error' }
+    );
+    try {
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'retro',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.equal(res.code, 0, `legacy config default retro must skip cleanly on exhausted retries; stderr=${res.stderr}`);
+      assert.equal(res.json.ok, true);
+      assert.equal(res.json.status, 'skipped_stale');
+      assert.equal(res.json.recoveryAction, 'skip');
+      assert.equal(res.json.maxRetries, 1);
+      assert.equal(res.json.attempts.length, 2);
+      assert.equal(res.json.liveness.pollIntervalMs, 5000);
+      assert.equal(res.json.liveness.idleTimeoutMs, 300000);
+      assert.equal(res.json.liveness.completionGraceMs, 15000);
+      assert.equal(res.json.liveness.killGraceMs, 5000);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+
+// Helper: spawn a detached child (optionally with a sleeping grandchild) for orphan/reconcile tests.
+function spawnDetachedSleeper({ withGrandchild = false, sleepMs = 30000 } = {}) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-orphan-proc-'));
+  const metaFile = path.join(tmpDir, 'proc.json');
+  const script = [
+    "const fs = require('fs');",
+    "const { spawn } = require('child_process');",
+    `const sleepMs = ${Number(sleepMs)};`,
+    `const metaFile = ${JSON.stringify(metaFile)};`,
+    'let grandchildPid = null;',
+    withGrandchild
+      ? "const gc = spawn(process.execPath, ['-e', `setTimeout(() => {}, ${sleepMs})`], { stdio: 'ignore' }); grandchildPid = gc.pid;"
+      : '',
+    'fs.writeFileSync(metaFile, JSON.stringify({ childPid: process.pid, grandchildPid }));',
+    'setTimeout(() => process.exit(0), sleepMs);'
+  ].join('\n');
+  const child = spawn(process.execPath, ['-e', script], {
+    detached: process.platform !== 'win32',
+    stdio: 'ignore'
+  });
+  child.unref();
+  return {
+    childPid: child.pid,
+    tmpDir,
+    async waitReady(timeoutMs = 2000) {
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        try {
+          const data = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+          if (data && data.childPid && (!withGrandchild || data.grandchildPid)) return data;
+        } catch (_) {}
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      throw new Error('detached sleeper did not report PID metadata in time');
+    },
+    cleanup(meta) {
+      if (meta) {
+        killQuiet(meta.grandchildPid);
+        killQuiet(meta.childPid);
+      }
+      killQuiet(child.pid);
+      try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
+    }
+  };
+}
+
+// Helper: obtain a PID guaranteed to be dead (ESRCH).
+function getDeadPid() {
+  const { spawnSync } = require('node:child_process');
+  const res = spawnSync(process.execPath, ['-e', 'process.exit(0)'], { stdio: 'ignore' });
+  return res.pid;
+}
+
+test('watchdog AC7/NS5: status and reconcile detect dead PIDs, reap expired live process groups, harvest valid artifacts, preserve active records, and run pre-dispatch sweep', async () => {
+  const sdwRunner = require('../skills/sdw-run/scripts/sdw_runner.cjs');
+  assert.equal(typeof sdwRunner.reconcileRunnerRecords, 'function', 'sdw_runner must export reconcileRunnerRecords');
+  assert.equal(typeof sdwRunner.getRunnerStatus, 'function', 'sdw_runner must export getRunnerStatus');
+
+  // 1. Legacy stateDir without runner/ subdirectory works cleanly with status and reconcile.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 3000, completionGraceMs: 200, killGraceMs: 200, maxRetries: 0 },
+      { mode: 'always_succeed' }
+    );
+    try {
+      assert.equal(fs.existsSync(path.join(fixture.stateDir, 'runner')), false);
+      const statusRes = await runRecoveryRunner([
+        'status', '--root', fixture.root, '--state-dir', fixture.stateDir, '--json'
+      ], fixture);
+      assert.equal(statusRes.code, 0, `legacy status must exit 0; stderr=${statusRes.stderr}`);
+      assert.ok(statusRes.json && statusRes.json.ok === true, `status --json must return ok:true; stdout=${statusRes.stdout}`);
+      assert.deepEqual(statusRes.json.records, []);
+
+      const recRes = await runRecoveryRunner([
+        'reconcile', '--root', fixture.root, '--state-dir', fixture.stateDir, '--json'
+      ], fixture);
+      assert.equal(recRes.code, 0, `legacy reconcile must exit 0; stderr=${recRes.stderr}`);
+      assert.ok(recRes.json && recRes.json.ok === true, `reconcile --json must return ok:true; stdout=${recRes.stdout}`);
+      assert.deepEqual(recRes.json.reconciled, []);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+
+  // 2. Dead PIDs (with/without artifact), expired live process group, live non-expired record, and sorted order.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 3000, completionGraceMs: 200, killGraceMs: 200, maxRetries: 0 },
+      { mode: 'always_succeed' }
+    );
+    const runnerDir = path.join(fixture.stateDir, 'runner');
+    fs.mkdirSync(runnerDir, { recursive: true });
+    const expiredProc = spawnDetachedSleeper({ withGrandchild: true, sleepMs: 30000 });
+    const activeProc = spawnDetachedSleeper({ withGrandchild: false, sleepMs: 30000 });
+    let expiredMeta = null;
+    let activeMeta = null;
+    try {
+      expiredMeta = await expiredProc.waitReady();
+      activeMeta = await activeProc.waitReady();
+      const deadPid = getDeadPid();
+      const nowIso = new Date().toISOString();
+      const pastIso = new Date(Date.now() - 10000).toISOString();
+      const validArtifact = path.join(fixture.metaDir, 'orphan-valid.evidence.json');
+      const invalidArtifact = path.join(fixture.metaDir, 'orphan-invalid.evidence.json');
+      fs.writeFileSync(validArtifact, JSON.stringify(VALID_EVIDENCE, null, 2), 'utf8');
+      fs.writeFileSync(invalidArtifact, '{not-json', 'utf8');
+
+      const writeSeed = (name, rec) => {
+        fs.writeFileSync(path.join(runnerDir, `${name}.json`), `${JSON.stringify(rec, null, 2)}\n`, 'utf8');
+      };
+
+      // Write out of order to verify sorted filename processing order.
+      writeSeed('004-live-active', {
+        dispatchId: '004-live-active',
+        pid: activeMeta.childPid,
+        pgid: activeMeta.childPid,
+        role: 'implement',
+        agent: 'opencode',
+        startedAt: nowIso,
+        lastHeartbeatAt: nowIso,
+        timeoutMs: 60000,
+        evidenceFile: null,
+        attempt: 1,
+        status: 'running'
+      });
+      writeSeed('003-expired-live', {
+        dispatchId: '003-expired-live',
+        pid: expiredMeta.childPid,
+        pgid: expiredMeta.childPid,
+        role: 'implement',
+        agent: 'opencode',
+        startedAt: pastIso,
+        lastHeartbeatAt: pastIso,
+        timeoutMs: 1000,
+        evidenceFile: invalidArtifact,
+        attempt: 1,
+        status: 'running'
+      });
+      writeSeed('002-dead-with-artifact', {
+        dispatchId: '002-dead-with-artifact',
+        pid: deadPid,
+        pgid: deadPid,
+        role: 'implement',
+        agent: 'opencode',
+        startedAt: nowIso,
+        lastHeartbeatAt: nowIso,
+        timeoutMs: 60000,
+        evidenceFile: validArtifact,
+        attempt: 1,
+        status: 'running'
+      });
+      writeSeed('001-dead-no-artifact', {
+        dispatchId: '001-dead-no-artifact',
+        pid: deadPid,
+        pgid: deadPid,
+        role: 'implement',
+        agent: 'opencode',
+        startedAt: nowIso,
+        lastHeartbeatAt: nowIso,
+        timeoutMs: 60000,
+        evidenceFile: null,
+        attempt: 1,
+        status: 'running'
+      });
+      writeSeed('005-already-completed', {
+        dispatchId: '005-already-completed',
+        pid: deadPid,
+        pgid: deadPid,
+        role: 'implement',
+        agent: 'opencode',
+        startedAt: pastIso,
+        endedAt: pastIso,
+        lastHeartbeatAt: pastIso,
+        timeoutMs: 60000,
+        evidenceFile: null,
+        attempt: 1,
+        status: 'completed',
+        failureClass: null,
+        recoveryAction: null
+      });
+
+      const recRes = await runRecoveryRunner([
+        'reconcile', '--root', fixture.root, '--state-dir', fixture.stateDir, '--json'
+      ], fixture);
+
+      assert.equal(recRes.code, 0, `reconcile must exit 0 without throwing ESRCH; stderr=${recRes.stderr}`);
+      assert.equal(recRes.json.ok, true);
+      const reconciledIds = (recRes.json.reconciled || []).map((r) => r.dispatchId);
+      assert.deepEqual(
+        reconciledIds,
+        ['001-dead-no-artifact', '002-dead-with-artifact', '003-expired-live'],
+        'reconcile must process stale/expired records in sorted filename order and skip active/terminal records'
+      );
+
+      // Verify on-disk record states.
+      const readRec = (name) => JSON.parse(fs.readFileSync(path.join(runnerDir, `${name}.json`), 'utf8'));
+      const r1 = readRec('001-dead-no-artifact');
+      assert.equal(r1.status, 'reconciled_orphan');
+      assert.equal(r1.failureClass, 'orphaned_stale_record');
+      assert.equal(r1.recoveryAction, 'reconcile');
+
+      const r2 = readRec('002-dead-with-artifact');
+      assert.equal(r2.status, 'reconciled_orphan');
+      assert.equal(r2.failureClass, 'orphaned_stale_record');
+      assert.equal(r2.recoveryAction, 'harvest_and_continue');
+
+      const r3 = readRec('003-expired-live');
+      assert.equal(r3.status, 'reconciled_orphan');
+      assert.equal(r3.failureClass, 'orphaned_stale_record');
+      assert.equal(r3.recoveryAction, 'reconcile');
+      assert.equal(await waitForExit(expiredMeta.childPid, 1500), true, 'expired live child must be reaped');
+      assert.equal(await waitForExit(expiredMeta.grandchildPid, 1500), true, 'expired live grandchild must be reaped');
+
+      // NS5: still-running non-expired dispatch MUST NEVER be killed or marked reconciled.
+      const r4 = readRec('004-live-active');
+      assert.equal(r4.status, 'running');
+      assert.equal(isPidAlive(activeMeta.childPid), true, 'NS5: active non-expired dispatch must stay alive');
+
+      // Already-terminal record stays untouched.
+      const r5 = readRec('005-already-completed');
+      assert.equal(r5.status, 'completed');
+      assert.equal(r5.failureClass, null);
+
+      // Status reports live active record cleanly and idempotent reconcile re-reconciles zero records.
+      const statusRes = await runRecoveryRunner([
+        'status', '--root', fixture.root, '--state-dir', fixture.stateDir, '--json'
+      ], fixture);
+      assert.equal(statusRes.code, 0, `status must exit 0; stderr=${statusRes.stderr}`);
+      assert.equal(statusRes.json.ok, true);
+      const statusActive = (statusRes.json.records || []).find((r) => r.dispatchId === '004-live-active');
+      assert.ok(statusActive, 'status must include active record 004-live-active');
+      assert.equal(statusActive.status, 'running');
+
+      const secondRec = await runRecoveryRunner([
+        'reconcile', '--root', fixture.root, '--state-dir', fixture.stateDir, '--json'
+      ], fixture);
+      assert.equal(secondRec.code, 0);
+      assert.deepEqual(secondRec.json.reconciled, [], 'second reconcile must be a no-op');
+      assert.equal(isPidAlive(activeMeta.childPid), true, 'NS5: active dispatch must survive repeated reconcile');
+    } finally {
+      expiredProc.cleanup(expiredMeta);
+      activeProc.cleanup(activeMeta);
+      fixture.cleanup();
+    }
+  }
+
+  // 3. Pre-dispatch orphan sweep reconciles stale records automatically without blocking dispatch.
+  {
+    const fixture = setupRecoveryFixture(
+      { pollIntervalMs: 40, idleTimeoutMs: 3000, completionGraceMs: 200, killGraceMs: 200, maxRetries: 0 },
+      { mode: 'always_succeed' }
+    );
+    const runnerDir = path.join(fixture.stateDir, 'runner');
+    fs.mkdirSync(runnerDir, { recursive: true });
+    try {
+      const deadPid = getDeadPid();
+      const nowIso = new Date().toISOString();
+      const validArtifact = path.join(fixture.metaDir, 'pre-sweep.evidence.json');
+      fs.writeFileSync(validArtifact, JSON.stringify(VALID_EVIDENCE, null, 2), 'utf8');
+      fs.writeFileSync(path.join(runnerDir, '000-pre-sweep-dead.json'), `${JSON.stringify({
+        dispatchId: '000-pre-sweep-dead',
+        pid: deadPid,
+        pgid: deadPid,
+        role: 'implement',
+        agent: 'opencode',
+        startedAt: nowIso,
+        lastHeartbeatAt: nowIso,
+        timeoutMs: 60000,
+        evidenceFile: validArtifact,
+        attempt: 1,
+        status: 'running'
+      }, null, 2)}\n`, 'utf8');
+
+      const res = await runRecoveryRunner([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      assert.equal(res.code, 0, `dispatch must succeed despite orphaned record; stderr=${res.stderr}`);
+      assert.equal(res.json.ok, true);
+      const swept = JSON.parse(fs.readFileSync(path.join(runnerDir, '000-pre-sweep-dead.json'), 'utf8'));
+      assert.equal(swept.status, 'reconciled_orphan');
+      assert.equal(swept.failureClass, 'orphaned_stale_record');
+      assert.equal(swept.recoveryAction, 'harvest_and_continue');
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+
+test('watchdog AC7: sdw-monitor surfaces live and stale runner records from stateDir/runner', () => {
+  const sdwMonitor = require('../skills/sdw-monitor/scripts/sdw_monitor.cjs');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-monitor-runners-'));
+  try {
+    const stateDir = path.join(tmpDir, '.sdw', 'state');
+    fs.mkdirSync(stateDir, { recursive: true });
+
+    // Legacy stateDir without runner/ returns empty runners array and zero warnings.
+    const legacySnap = sdwMonitor.collectSnapshot(tmpDir, { stateDir, skipGit: true, skipProcesses: true });
+    assert.deepEqual(legacySnap.runners, [], 'missing runner/ dir must yield empty runners array');
+    assert.equal(legacySnap.warnings.length, 0);
+
+    const runnerDir = path.join(stateDir, 'runner');
+    fs.mkdirSync(runnerDir, { recursive: true });
+    const nowIso = new Date().toISOString();
+    const pastIso = new Date(Date.now() - 15000).toISOString();
+    const deadPid = getDeadPid();
+
+    fs.writeFileSync(path.join(runnerDir, 'live-1.json'), `${JSON.stringify({
+      dispatchId: 'live-1',
+      pid: process.pid,
+      pgid: process.pid,
+      role: 'implement',
+      agent: 'opencode',
+      model: 'opencode-go/test',
+      effort: 'high',
+      startedAt: nowIso,
+      lastHeartbeatAt: nowIso,
+      timeoutMs: 60000,
+      attempt: 1,
+      status: 'running'
+    }, null, 2)}\n`, 'utf8');
+
+    fs.writeFileSync(path.join(runnerDir, 'stale-1.json'), `${JSON.stringify({
+      dispatchId: 'stale-1',
+      pid: deadPid,
+      pgid: deadPid,
+      role: 'judge',
+      agent: 'antigravity',
+      model: 'gemini-helium-high',
+      effort: 'high',
+      startedAt: pastIso,
+      lastHeartbeatAt: pastIso,
+      timeoutMs: 1000,
+      attempt: 2,
+      status: 'running'
+    }, null, 2)}\n`, 'utf8');
+
+    fs.writeFileSync(path.join(runnerDir, 'bad-json.json'), '{corrupt', 'utf8');
+
+    const snap = sdwMonitor.collectSnapshot(tmpDir, { stateDir, skipGit: true, skipProcesses: true });
+    assert.ok(Array.isArray(snap.runners), 'collectSnapshot must expose runners array');
+    assert.equal(snap.runners.length, 2, 'must load valid runner JSON records and skip malformed with warning');
+    const live = snap.runners.find((r) => r.dispatchId === 'live-1');
+    const stale = snap.runners.find((r) => r.dispatchId === 'stale-1');
+    assert.ok(live && stale, 'both live and stale runner records must be exposed');
+    assert.equal(live.stale, false, 'live non-expired running record must have stale: false');
+    assert.equal(stale.stale, true, 'dead/expired running record must have stale: true');
+    assert.ok(snap.warnings.some((w) => w.file.includes('bad-json.json')), 'malformed runner record must emit warning');
+
+    const table = sdwMonitor.formatTable(snap);
+    assert.ok(/RUNNERS/i.test(table), `formatTable must render RUNNERS section; got:\n${table}`);
+    assert.ok(table.includes('live-1') && table.includes('stale-1'), 'formatTable must list runner dispatchIds');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('watchdog AC8/NS6: enableMultiAgent true propagates watchdog flags and artifact paths across dispatchers while false stays inert and spawns nothing', () => {
+  const implRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
+  const scoreEval = require('../skills/sdw-run/scripts/score_evaluator.cjs');
+  const reviewRunner = require('../skills/sdw-run/scripts/review_runner.cjs');
+  const sdwYolo = require('../skills/sdw-yolo/scripts/sdw_yolo.cjs');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watchdog-prop-'));
+  try {
+    const stateDir = path.join(tmpDir, '.sdw', 'state');
+    const specsDir = path.join(tmpDir, '.sdw', 'specs');
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.mkdirSync(specsDir, { recursive: true });
+    const promptFile = path.join(stateDir, 'sample.prompt.md');
+    const evidenceFile = path.join(stateDir, 'sample.evidence.json');
+    fs.writeFileSync(promptFile, '# prompt\n', 'utf8');
+
+    const customRunner = {
+      pollIntervalMs: 1234,
+      idleTimeoutMs: 23456,
+      completionGraceMs: 3456,
+      killGraceMs: 4567,
+      maxRetries: 2,
+      advisorySkipRoles: ['retro']
+    };
+    const multiConfig = {
+      specsDir: '.sdw/specs',
+      stateDir,
+      enableMultiAgent: true,
+      activeProfile: 'default',
+      profiles: {
+        default: {
+          implement: { model: 'opencode-go/test', effort: 'high', agent: 'opencode' },
+          test: { model: 'opencode-go/test', effort: 'high', agent: 'opencode' },
+          judge: { model: 'opencode-go/test', effort: 'high', agent: 'opencode' },
+          reviewer: { model: 'opencode-go/test', effort: 'high', agent: 'opencode' },
+          fixer: { model: 'opencode-go/test', effort: 'high', agent: 'opencode' },
+          ship: { model: 'opencode-go/test', effort: 'high', agent: 'opencode' },
+          retro: { model: 'opencode-go/test', effort: 'low', agent: 'opencode' },
+          refine: { model: 'opencode-go/test', effort: 'low', agent: 'opencode' }
+        }
+      },
+      runner: customRunner
+    };
+    const disabledConfig = { ...multiConfig, enableMultiAgent: false };
+
+    const assertWatchdogFlags = (cmd, label) => {
+      assert.equal(typeof cmd, 'string', `${label}: command must be a string`);
+      assert.ok(cmd.includes('--state-dir'), `${label}: missing --state-dir in ${cmd}`);
+      assert.ok(/--(?:evidence|artifact)\s+"/.test(cmd), `${label}: missing --evidence/--artifact in ${cmd}`);
+      assert.ok(cmd.includes('--poll-interval-ms 1234'), `${label}: missing --poll-interval-ms 1234 in ${cmd}`);
+      assert.ok(cmd.includes('--idle-timeout-ms 23456'), `${label}: missing --idle-timeout-ms 23456 in ${cmd}`);
+      assert.ok(cmd.includes('--completion-grace-ms 3456'), `${label}: missing --completion-grace-ms 3456 in ${cmd}`);
+      assert.ok(cmd.includes('--kill-grace-ms 4567'), `${label}: missing --kill-grace-ms 4567 in ${cmd}`);
+      assert.ok(cmd.includes('--max-retries 2'), `${label}: missing --max-retries 2 in ${cmd}`);
+    };
+
+    // 1. sdw_run.multiAgentDispatchForRole
+    const multiRun = sdwRun.multiAgentDispatchForRole({
+      config: multiConfig,
+      targetRoot: tmpDir,
+      role: 'implement',
+      promptFile,
+      evidenceFile,
+      cwd: tmpDir
+    });
+    assert.ok(multiRun && multiRun.command);
+    assertWatchdogFlags(multiRun.command, 'sdw_run.multiAgentDispatchForRole');
+    assert.equal(
+      sdwRun.multiAgentDispatchForRole({ config: disabledConfig, targetRoot: tmpDir, role: 'implement', promptFile, evidenceFile, cwd: tmpDir }),
+      null,
+      'NS6: enableMultiAgent: false must return null from multiAgentDispatchForRole'
+    );
+
+    // 2. implementation_runner.renderTaskPrompt
+    const task = { id: 'task-1-impl', title: 'Impl', role: 'implementation', coveredAcs: ['AC1'], targetFiles: ['app.cjs'], dependencies: [] };
+    const renderedMulti = implRunner.renderTaskPrompt({
+      targetRoot: tmpDir,
+      specSlug: 'demo-spec',
+      specPath: '.sdw/specs/demo-spec.md',
+      runId: 'run-1',
+      stateDir,
+      task,
+      specAcs: [{ id: 'AC1', text: 'do work' }],
+      config: multiConfig
+    });
+    const renderedMultiText = fs.readFileSync(renderedMulti.promptFileAbs, 'utf8');
+    assertWatchdogFlags(renderedMultiText, 'implementation_runner.renderTaskPrompt');
+
+    const renderedDisabled = implRunner.renderTaskPrompt({
+      targetRoot: tmpDir,
+      specSlug: 'demo-spec',
+      specPath: '.sdw/specs/demo-spec.md',
+      runId: 'run-2',
+      stateDir,
+      task,
+      specAcs: [{ id: 'AC1', text: 'do work' }],
+      config: disabledConfig
+    });
+    const renderedDisabledText = fs.readFileSync(renderedDisabled.promptFileAbs, 'utf8');
+    assert.ok(!renderedDisabledText.includes('sdw_runner.cjs'), 'NS6: disabled renderTaskPrompt must not reference sdw_runner.cjs');
+    assert.ok(!renderedDisabledText.includes('## Multi-Agent Dispatch'), 'NS6: disabled renderTaskPrompt must not emit Multi-Agent Dispatch');
+
+    // 3. score_evaluator.buildJudgeEnvelope
+    const judgeMulti = scoreEval.buildJudgeEnvelope({
+      targetRoot: tmpDir,
+      stateDir,
+      slug: 'demo-spec',
+      runId: 'run-1',
+      config: multiConfig,
+      skillsRoot: path.resolve(__dirname, '..', 'skills')
+    });
+    assertWatchdogFlags(judgeMulti.runnerCommand, 'score_evaluator.buildJudgeEnvelope');
+
+    const judgeDisabled = scoreEval.buildJudgeEnvelope({
+      targetRoot: tmpDir,
+      stateDir,
+      slug: 'demo-spec',
+      runId: 'run-2',
+      config: disabledConfig,
+      skillsRoot: path.resolve(__dirname, '..', 'skills')
+    });
+    assert.equal(judgeDisabled.runnerCommand, undefined, 'NS6: disabled buildJudgeEnvelope must omit runnerCommand');
+    assert.equal(judgeDisabled.multiAgent, undefined, 'NS6: disabled buildJudgeEnvelope must omit multiAgent');
+
+    // 4. review_runner.buildReviewerRunnerCommand
+    const revCmd = reviewRunner.buildReviewerRunnerCommand({
+      config: multiConfig,
+      projectRoot: tmpDir,
+      promptFile,
+      evidenceFile,
+      cwd: tmpDir
+    });
+    assertWatchdogFlags(revCmd, 'review_runner.buildReviewerRunnerCommand');
+    assert.equal(
+      reviewRunner.buildReviewerRunnerCommand({ config: disabledConfig, projectRoot: tmpDir, promptFile, evidenceFile, cwd: tmpDir }),
+      null,
+      'NS6: disabled buildReviewerRunnerCommand must return null'
+    );
+
+    // 5. sdw_yolo.buildMultiAgentDisclosure
+    const yoloDisclosure = sdwYolo.buildMultiAgentDisclosure({
+      agent: 'opencode',
+      model: 'opencode-go/test',
+      effort: 'high',
+      promptFile,
+      cwd: tmpDir,
+      stateDir,
+      evidenceFile,
+      runner: customRunner
+    });
+    assertWatchdogFlags(yoloDisclosure.runnerCommand, 'sdw_yolo.buildMultiAgentDisclosure');
+    const yoloDisabledPlan = sdwYolo.buildPlan({ prompt: 'do work', multiAgent: null });
+    assert.equal(yoloDisabledPlan.runnerCommand, undefined, 'NS6: disabled sdw_yolo plan must omit runnerCommand');
+    assert.equal(yoloDisabledPlan.multiAgent, undefined, 'NS6: disabled sdw_yolo plan must omit multiAgent');
+
+    // NS6: None of the disabled paths created stateDir/runner/.
+    assert.equal(fs.existsSync(path.join(stateDir, 'runner')), false, 'NS6: enableMultiAgent: false must never create stateDir/runner/');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+}

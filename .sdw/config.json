@@ -3,6 +3,14 @@
   "specsDir": "{projectRoot}/.sdw/specs",
   "enableTestingFeatures": true,
   "enableMultiAgent": true,
+  "runner": {
+    "pollIntervalMs": 5000,
+    "idleTimeoutMs": 300000,
+    "completionGraceMs": 15000,
+    "killGraceMs": 5000,
+    "maxRetries": 1,
+    "advisorySkipRoles": ["retro"]
+  },
   "scoreMin": 10,
   "scoring": {
     "judgeMode": "subagent",

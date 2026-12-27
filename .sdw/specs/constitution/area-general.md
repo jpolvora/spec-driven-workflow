@@ -712,4 +712,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00446 | Retire 58 legacy test files flagged by conformance_tests audit (follow-up to #434) |
 | 00449 | Fix corpus audit test-case extraction counting regex .test() calls and string literals |
 | 00448 | Complete spec 00434 test-suite reduction and segregation so audit --check passes |
+| 00468 | Add multi-agent dispatch watchdog, stale-process detection, and recovery policy to sdw-runner |
 <!-- /sdw-constitution:managed -->

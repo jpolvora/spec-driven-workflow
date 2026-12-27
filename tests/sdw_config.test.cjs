@@ -5033,3 +5033,104 @@ test('AC3: the sdw_run CLI works normally under mocked supported Node versions',
   }
 });
 }
+
+test('watchdog AC8/NS6: runner watchdog keys have defaults, match across schema copies, and reject invalid values in validateConfigSchema and sdw_config check', () => {
+  const { spawnSync } = require('node:child_process');
+  const repoRoot = path.resolve(__dirname, '..');
+  const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+  const expectedDefaults = {
+    pollIntervalMs: 5000,
+    idleTimeoutMs: 300000,
+    completionGraceMs: 15000,
+    killGraceMs: 5000,
+    maxRetries: 1,
+    advisorySkipRoles: ['retro']
+  };
+
+  // All 3 schema copies declare runner.* with matching types and defaults.
+  const schemaCopies = [
+    { name: 'DEFAULT_SCHEMA', schema: sdwConfig.DEFAULT_SCHEMA },
+    { name: '.sdw/config.schema.json', schema: JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8')) },
+    { name: 'skills/sdw-config/references/config.schema.json', schema: JSON.parse(fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8')) }
+  ];
+  for (const { name, schema } of schemaCopies) {
+    assert.ok(schema.properties && schema.properties.runner, `${name} must declare properties.runner`);
+    const runnerProps = schema.properties.runner.properties;
+    for (const [key, defaultVal] of Object.entries(expectedDefaults)) {
+      assert.ok(runnerProps[key], `${name} must declare runner.${key}`);
+      assert.deepEqual(runnerProps[key].default, defaultVal, `${name} runner.${key} default mismatch`);
+    }
+  }
+
+  // DEFAULT_CONFIG carries built-in runner defaults.
+  assert.deepEqual(sdwConfig.DEFAULT_CONFIG.runner, expectedDefaults, 'DEFAULT_CONFIG.runner must match built-in defaults');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cfg-runner-'));
+  try {
+    const sdwDir = path.join(tmpDir, '.sdw');
+    const specsDir = path.join(sdwDir, 'specs');
+    fs.mkdirSync(specsDir, { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), path.join(sdwDir, 'config.schema.json'));
+    fs.writeFileSync(path.join(sdwDir, 'directory-structure.md'), '# Layout\n', 'utf8');
+
+    const runCheck = (cfg) => {
+      fs.writeFileSync(path.join(sdwDir, 'config.json'), JSON.stringify(cfg, null, 2), 'utf8');
+      const env = { ...process.env };
+      delete env.NODE_TEST_CONTEXT;
+      return spawnSync(process.execPath, [configScript, 'check', '--root', tmpDir, '--json'], {
+        cwd: repoRoot,
+        encoding: 'utf8',
+        env
+      });
+    };
+
+    // Legacy config omitting runner applies built-in defaults and passes validation.
+    const legacyCfg = { specsDir: '{projectRoot}/.sdw/specs' };
+    assert.equal(sdwConfig.validateConfigSchema(legacyCfg, tmpDir).valid, true);
+    const loadedLegacy = sdwConfig.loadConfig(tmpDir);
+    assert.deepEqual(loadedLegacy.runner, expectedDefaults, 'loadConfig must apply built-in runner defaults when absent');
+
+    // Valid custom runner config passes both validateConfigSchema and CLI check.
+    const validCfg = {
+      specsDir: '{projectRoot}/.sdw/specs',
+      runner: {
+        pollIntervalMs: 1000,
+        idleTimeoutMs: 60000,
+        completionGraceMs: 5000,
+        killGraceMs: 2000,
+        maxRetries: 0,
+        advisorySkipRoles: ['retro']
+      }
+    };
+    assert.equal(sdwConfig.validateConfigSchema(validCfg, tmpDir).valid, true);
+    const validProc = runCheck(validCfg);
+    assert.equal(validProc.status, 0, `valid runner config must pass check; stderr=${validProc.stderr} stdout=${validProc.stdout}`);
+
+    // NS6: invalid runner values must fail both validateConfigSchema and sdw_config.cjs check.
+    const invalidCases = [
+      { label: 'runner non-object', runner: 'bad' },
+      { label: 'runner array', runner: [] },
+      { label: 'pollIntervalMs zero', runner: { pollIntervalMs: 0 } },
+      { label: 'pollIntervalMs negative', runner: { pollIntervalMs: -5 } },
+      { label: 'idleTimeoutMs zero', runner: { idleTimeoutMs: 0 } },
+      { label: 'idleTimeoutMs non-integer', runner: { idleTimeoutMs: 100.5 } },
+      { label: 'completionGraceMs negative', runner: { completionGraceMs: -1 } },
+      { label: 'killGraceMs zero', runner: { killGraceMs: 0 } },
+      { label: 'maxRetries negative', runner: { maxRetries: -1 } },
+      { label: 'maxRetries non-integer', runner: { maxRetries: 1.5 } },
+      { label: 'maxRetries string', runner: { maxRetries: '1' } },
+      { label: 'advisorySkipRoles non-array', runner: { advisorySkipRoles: 'retro' } },
+      { label: 'advisorySkipRoles unknown role', runner: { advisorySkipRoles: ['not-a-role'] } }
+    ];
+    for (const tc of invalidCases) {
+      const cfg = { specsDir: '{projectRoot}/.sdw/specs', runner: tc.runner };
+      const schemaRes = sdwConfig.validateConfigSchema(cfg, tmpDir);
+      assert.equal(schemaRes.valid, false, `NS6: validateConfigSchema must reject ${tc.label}`);
+      assert.ok(schemaRes.errors.some((e) => /runner/i.test(e)), `NS6: error for ${tc.label} must name runner; got ${JSON.stringify(schemaRes.errors)}`);
+      const proc = runCheck(cfg);
+      assert.notEqual(proc.status, 0, `NS6: sdw_config check must fail for ${tc.label}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

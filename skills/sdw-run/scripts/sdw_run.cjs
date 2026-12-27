@@ -1927,10 +1927,27 @@ function multiAgentDispatchForRole(opts = {}) {
     : root;
   const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs)
     : (config.implementation && Number(config.implementation.timeoutMs) > 0 ? Number(config.implementation.timeoutMs) : sdwRunner.DEFAULT_TIMEOUT_MS);
+  const runnerConfig = typeof sdwRunner.resolveRunnerConfig === 'function'
+    ? sdwRunner.resolveRunnerConfig(opts.runner && typeof opts.runner === 'object' ? { runner: opts.runner } : {}, config, root)
+    : {};
+  const resolveProjectPath = (raw) => {
+    if (!raw) return null;
+    const expanded = String(raw).replace(/\{projectRoot\}/g, root);
+    return path.isAbsolute(expanded) ? expanded : path.resolve(root, expanded);
+  };
+  const resolvedStateDir = resolveProjectPath(opts.stateDir || config.stateDir);
+  const resolvedEvidenceFile = resolveProjectPath(opts.evidenceFile || opts.evidence || opts.artifactFile || opts.artifact);
   const command = sdwRunner.buildDispatchCommand({
     scriptPath: runnerScriptPathFor(root, opts.options || {}),
     role: llmRole || opts.role,
-    agent, model, effort, promptFile, cwd, timeoutMs
+    agent, model, effort, promptFile, cwd, timeoutMs,
+    stateDir: resolvedStateDir,
+    evidenceFile: resolvedEvidenceFile,
+    pollIntervalMs: runnerConfig.pollIntervalMs,
+    idleTimeoutMs: runnerConfig.idleTimeoutMs,
+    completionGraceMs: runnerConfig.completionGraceMs,
+    killGraceMs: runnerConfig.killGraceMs,
+    maxRetries: runnerConfig.maxRetries
   });
   return { agent, model, effort, role: llmRole || opts.role, cwd: normalizePath(cwd), promptFile: promptFile ? normalizePath(promptFile) : null, timeoutMs, command };
 }
