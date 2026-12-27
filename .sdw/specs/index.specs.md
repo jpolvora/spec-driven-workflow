@@ -247,7 +247,14 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00418 | 00418-us-418-fix-conformance-tests-cjs-silent | Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2 | completed | medium | github | 2026-12-27 | PASS | - |
 | 00420 | 00420-us-420-enforce-spec-invariants-negative | Enforce spec invariants, negative scenarios, and reference sweeps in authoring and run gates | completed | medium | github | 2026-12-27 | PASS | - |
 | 00421 | 00421-us-421-fix-opencode-run-command-format | Fix opencode run command format in sdw_runner.cjs and harness_adapters.cjs (use -m model#variant instead of --variant) | completed | medium | github | 2026-12-27 | PASS | - |
+| 00423 | 00423-us-423-reject-symlinked-conformance-roo | Reject symlinked conformance root and spec directories that escape the project | pending | medium | github | 2026-12-27 | PASS | - |
+| 00424 | 00424-us-424-docs-only-launch-polish-highligh | Docs-only launch polish: highlight delivered batch features and add a top-10 home-page power list | pending | medium | github | 2026-12-27 | PASS | - |
 | 00427 | 00427-us-427-add-a-technical-run-datasheet-se | Add a technical run datasheet section to generated pull-request bodies | completed | medium | github | 2026-12-27 | PASS | - |
+| 00430 | 00430-us-430-enforce-risk-traceability-valida | Enforce risk traceability validation on unlabelled tracker draft specs | pending | medium | github | 2026-12-27 | PASS | - |
+| 00431 | 00431-us-431-reject-risk-bullets-that-cite-no | Reject risk bullets that cite nonexistent acceptance-criteria ids | pending | medium | github | 2026-12-27 | PASS | - |
+| 00432 | 00432-us-432-add-loop-flag-to-sdw-batch-for-c | Add --loop flag to sdw-batch for continuous SCM issue import and enqueue | pending | medium | github | 2026-12-27 | PASS | - |
+| 00433 | 00433-us-433-remove-stale-opencode-variant-do | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix | pending | medium | github | 2026-12-27 | PASS | - |
+| 00434 | 00434-us-434-reduce-overall-test-suite-size-t | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests | pending | medium | github | 2026-12-27 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
