@@ -105,7 +105,8 @@ const ENV_KEYS = ['PATH', 'HOME', 'USERPROFILE', 'XDG_CONFIG_HOME'];
 function isConfigLike(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return false;
   if (CONFIG_KEYS.some((key) => Object.prototype.hasOwnProperty.call(input, key))) return true;
-  return !ENV_KEYS.some((key) => Object.prototype.hasOwnProperty.call(input, key));
+  if (ENV_KEYS.some((key) => Object.prototype.hasOwnProperty.call(input, key))) return false;
+  return !Object.keys(input).some((key) => isHarnessEnvKey(key));
 }
 
 /**
