@@ -185,7 +185,7 @@ function isValidContractOutput(raw) {
     const parsed = JSON.parse(text);
     if (Array.isArray(parsed)) return parsed.length > 0;
     if (parsed && typeof parsed === 'object') return Object.keys(parsed).length > 0;
-    return true;
+    return false;
   } catch (_) {
     return false;
   }

@@ -2346,7 +2346,11 @@ test('watchdog NS2: malformed or empty JSON in --evidence is never harvested as 
   const cases = [
     { label: 'empty file', rawContent: '' },
     { label: 'malformed JSON', rawContent: '{not valid json' },
-    { label: 'empty JSON object', rawContent: '{}' }
+    { label: 'empty JSON object', rawContent: '{}' },
+    { label: 'JSON null scalar', rawContent: 'null' },
+    { label: 'JSON false scalar', rawContent: 'false' },
+    { label: 'JSON 0 scalar', rawContent: '0' },
+    { label: 'JSON string scalar', rawContent: '"x"' }
   ];
   for (const tc of cases) {
     const fixture = setupWatchdogFixture(
