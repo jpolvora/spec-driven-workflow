@@ -7,10 +7,9 @@ sourceIssue: 414
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/414
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Fix pinHarness isConfigLike misclassifying marker-only env objects as config
 
 **Goal:** Fix `isConfigLike(input)` in `tests/helpers/harness.cjs` so calling `pinHarness(env, adapter)` with a minimal env object containing only harness markers (for example `{ ANTIGRAVITY_AGENT: '1' }`, without `PATH`/`HOME`/`USERPROFILE`/`XDG_CONFIG_HOME`) classifies it as an env object and strips hostile harness markers instead of injecting `harness: { adapter }`.
