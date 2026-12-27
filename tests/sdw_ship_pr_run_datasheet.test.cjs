@@ -654,3 +654,115 @@ test('00437 AC3/NS3: missing or negative step durations render n/a', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('00445 AC3/NS3: Step 4 with null startedAt derives start and duration from task dispatchedAt', () => {
+  const { tmpDir, config } = setupWorkspace();
+  try {
+    const dispatchedAt = '2026-12-27T05:44:31.959Z';
+    const taskCompletedAt = '2026-12-27T05:47:02.326Z';
+    const stepCompletedAt = '2026-12-27T05:47:05.773Z';
+    const state = runState({
+      runId: 'run-00445-step4',
+      createdAt: '2026-12-27T05:44:18.791Z',
+      updatedAt: '2026-12-27T05:47:31.607Z',
+      steps: {
+        ...completedSteps(),
+        3: { name: 'dag_generation', status: 'skipped', startedAt: null, completedAt: '2026-12-27T05:44:31.934Z', output: { reason: 'turbo' } },
+        4: {
+          name: 'implementation', status: 'completed', startedAt: null, completedAt: stepCompletedAt, output: {},
+          tasks: { 'task-turbo': { dispatchedAt, completedAt: taskCompletedAt } },
+          gates: { test: { status: 'passed', durationMs: 2291 } }
+        }
+      }
+    });
+    const lines = sdwShipPr.buildRunDatasheetLines({ projectRoot: tmpDir, specSlug: SLUG, runId: state.runId, config, state });
+    const row4 = lines.find((line) => line.startsWith('| 4 |'));
+    assert.ok(row4 && row4.includes('| 2m 34s |'), `Step 4 duration derives from task dispatchedAt: ${row4}`);
+    assert.ok(row4.includes(`| ${dispatchedAt} |`), `Step 4 started renders task dispatchedAt ahead of preceding-step evidence: ${row4}`);
+
+    const gateState = runState({
+      runId: 'run-00445-gate',
+      steps: {
+        ...completedSteps(),
+        4: {
+          name: 'implementation', status: 'completed', startedAt: null, completedAt: stepCompletedAt, output: {},
+          tasks: { 'task-turbo': { completedAt: taskCompletedAt } },
+          gates: { test: { status: 'passed', durationMs: 2291 } }
+        }
+      }
+    });
+    const gateLines = sdwShipPr.buildRunDatasheetLines({ projectRoot: tmpDir, specSlug: SLUG, runId: gateState.runId, config, state: gateState });
+    const gateRow4 = gateLines.find((line) => line.startsWith('| 4 |'));
+    const gateDerivedStart = new Date(Date.parse(stepCompletedAt) - 2291).toISOString();
+    assert.ok(gateRow4 && gateRow4.includes('| 2.3s |'), `Step 4 duration derives from gate durationMs: ${gateRow4}`);
+    assert.ok(gateRow4.includes(`| ${gateDerivedStart} |`), `Step 4 started derives from gate durationMs: ${gateRow4}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00445 AC2/NS2: skipped steps with null startedAt derive start from preceding step completedAt', () => {
+  const { tmpDir, config } = setupWorkspace();
+  try {
+    const state = runState({
+      runId: 'run-00445-skipped',
+      steps: {
+        ...completedSteps(),
+        3: { name: 'dag_generation', status: 'skipped', startedAt: null, completedAt: '2026-01-01T00:00:15.000Z', output: { reason: 'turbo' } },
+        5: { name: 'scoring', status: 'skipped', startedAt: null, completedAt: '2026-01-01T00:00:50.000Z', output: { reason: 'turbo' } },
+        7: { name: 'code_review', status: 'skipped', startedAt: null, completedAt: '2026-01-01T00:00:58.000Z', output: { reason: 'turbo' } }
+      }
+    });
+    const lines = sdwShipPr.buildRunDatasheetLines({ projectRoot: tmpDir, specSlug: SLUG, runId: state.runId, config, state });
+    const rowFor = (n) => lines.find((line) => line.startsWith(`| ${n} |`));
+    assert.ok(rowFor(3).includes('| 5s | 2026-01-01T00:00:10.000Z |'), `skipped Step 3 derives start from Step 2 completedAt: ${rowFor(3)}`);
+    assert.ok(rowFor(5).includes('| 5s | 2026-01-01T00:00:45.000Z |'), `skipped Step 5 derives start from Step 4 completedAt: ${rowFor(5)}`);
+    assert.ok(rowFor(7).includes('| 6s | 2026-01-01T00:00:52.000Z |'), `skipped Step 7 derives start from Step 6 completedAt: ${rowFor(7)}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00445 AC3: legacy missing start falls back to state-file createdAt and mtime evidence', () => {
+  const { tmpDir, config } = setupWorkspace();
+  try {
+    const created = runState({
+      runId: 'run-00445-created',
+      steps: { 1: { name: 'derivation', status: 'completed', startedAt: null, completedAt: '2026-01-01T00:00:05.000Z', output: {} } }
+    });
+    const createdLines = sdwShipPr.buildRunDatasheetLines({ projectRoot: tmpDir, specSlug: SLUG, runId: created.runId, config, state: created });
+    const createdRow = createdLines.find((line) => line.startsWith('| 1 |'));
+    assert.ok(createdRow.includes('| 5s | 2026-01-01T00:00:00.000Z |'), `Step 1 derives start from state createdAt: ${createdRow}`);
+
+    const mtimeState = runState({
+      runId: 'run-00445-mtime',
+      steps: { 1: { name: 'derivation', status: 'completed', startedAt: null, completedAt: '2026-01-01T00:00:05.000Z', output: {} } }
+    });
+    writeRunState(tmpDir, mtimeState);
+    const stateFile = path.join(tmpDir, '.sdw', 'state', 'run-00445-mtime.state.json');
+    const mtime = new Date('2026-01-01T00:00:02.000Z');
+    fs.utimesSync(stateFile, mtime, mtime);
+    const mtimeLines = sdwShipPr.buildRunDatasheetLines({ projectRoot: tmpDir, specSlug: SLUG, runId: mtimeState.runId, config });
+    const mtimeRow = mtimeLines.find((line) => line.startsWith('| 1 |'));
+    assert.ok(mtimeRow.includes('| 3s | 2026-01-01T00:00:02.000Z |'), `Step 1 derives start from state-file mtime: ${mtimeRow}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00445 AC4/NS4: step with no timing evidence renders n/a duration and - started without fabrication', () => {
+  const { tmpDir, config } = setupWorkspace();
+  try {
+    const state = runState({
+      runId: 'run-00445-untimestamped',
+      createdAt: undefined,
+      updatedAt: undefined,
+      steps: { 4: { name: 'implementation', status: 'completed', startedAt: null, completedAt: '2026-01-01T00:00:05.000Z', output: {} } }
+    });
+    const lines = sdwShipPr.buildRunDatasheetLines({ projectRoot: tmpDir, specSlug: SLUG, runId: state.runId, config, state });
+    const row4 = lines.find((line) => line.startsWith('| 4 |'));
+    assert.ok(row4.includes('| n/a | - | 2026-01-01T00:00:05.000Z |'), `untimestamped Step 4 renders n/a and -: ${row4}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

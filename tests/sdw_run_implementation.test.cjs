@@ -1740,3 +1740,65 @@ test('00192 CR-002: indented nested TAP failure names are recorded in the warnin
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('00445 AC1/NS1: Step 4 dispatch persists non-null startedAt before the first task dispatch', () => {
+  const tmpDir = setupTestRepo();
+  try {
+    createTestSpec(tmpDir, '00445-dispatch-timing', 2);
+
+    const exitCode = sdwRun.cmdRun({
+      root: tmpDir,
+      specPath: '.sdw/specs/00445-dispatch-timing.md',
+      skipReview: true,
+      skipPr: true
+    });
+    assert.equal(exitCode, 4, 'subagent mode pauses at the first dispatch');
+
+    const state = stateManager.findLatestRunState(tmpDir);
+    assert.ok(state.steps[4].startedAt, 'Step 4 startedAt is persisted before dispatch (AC1/NS1)');
+    assert.ok(Number.isFinite(Date.parse(state.steps[4].startedAt)), 'Step 4 startedAt is a valid timestamp');
+    const task = state.steps[4].tasks[state.steps[4].dispatch.activeTaskId];
+    assert.ok(task && task.dispatchedAt, 'the dispatched task records dispatchedAt');
+    assert.ok(
+      Date.parse(state.steps[4].startedAt) <= Date.parse(task.dispatchedAt),
+      'Step 4 starts no later than the first task dispatch');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('00445 AC1/INV1 + AC2: resumed Step 4 keeps the earliest start and skipped transitions persist startedAt', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00445-timing-'));
+  try {
+    const created = stateManager.createRunState({ root: tmpDir, slug: '00445-timing', runId: 'run-00445-timing' });
+
+    const earliest = '2026-01-01T00:00:00.000Z';
+    let loaded = stateManager.loadRunState(tmpDir, created.runId);
+    loaded.steps[4].startedAt = earliest;
+    loaded.steps[4].status = 'awaiting_implementation';
+    stateManager.saveRunState(tmpDir, loaded);
+    const resumed = stateManager.updateStepState(tmpDir, created.runId, 4, 'in_progress');
+    assert.equal(resumed.steps[4].startedAt, earliest, 'a resumed Step 4 keeps the earliest recorded start (INV1)');
+
+    loaded = stateManager.loadRunState(tmpDir, created.runId);
+    loaded.steps[3].startedAt = earliest;
+    stateManager.saveRunState(tmpDir, loaded);
+
+    for (const stepNum of [3, 5, 7, 8]) {
+      const skipped = stateManager.updateStepState(tmpDir, created.runId, stepNum, 'skipped', { reason: 'turbo' });
+      assert.ok(skipped.steps[stepNum].startedAt, `skipped Step ${stepNum} persists startedAt (AC2)`);
+      assert.ok(skipped.steps[stepNum].completedAt, `skipped Step ${stepNum} persists completedAt`);
+      assert.ok(
+        Date.parse(skipped.steps[stepNum].startedAt) <= Date.parse(skipped.steps[stepNum].completedAt),
+        `skipped Step ${stepNum} duration is non-negative`);
+    }
+    const afterSkip = stateManager.loadRunState(tmpDir, created.runId);
+    assert.equal(afterSkip.steps[3].startedAt, earliest, 'an existing Step 3 start is preserved on skip');
+
+    const fresh = stateManager.createRunState({ root: tmpDir, slug: '00445-timing', runId: 'run-00445-fresh' });
+    const started = stateManager.updateStepState(tmpDir, fresh.runId, 4, 'in_progress');
+    assert.ok(started.steps[4].startedAt, 'a fresh Step 4 in_progress transition stamps startedAt');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
