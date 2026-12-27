@@ -1965,3 +1965,430 @@ test('AC6 slash-prefix Gemini model keeps its slash provider rather than inferre
   assert.equal(identity.provider, 'vertex');
 });
 }
+
+// ---------------------------------------------------------------------------
+// Multi-agent runner dispatch watchdog contract (AC1, AC2, AC3, NS1, NS2)
+// Drives skills/sdw-run/scripts/sdw_runner.cjs dispatch against a fake CLI on
+// PATH inside an isolated temp workspace.
+// ---------------------------------------------------------------------------
+{
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('node:child_process');
+
+const RUNNER_SCRIPT = path.resolve(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'sdw_runner.cjs');
+
+const VALID_EVIDENCE = {
+  taskId: 'task-1-impl',
+  status: 'success',
+  acIds: ['AC1'],
+  filesChanged: ['app.cjs'],
+  tests: [],
+  summary: 'completed task work'
+};
+
+function isPidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+  } catch (err) {
+    return err.code !== 'ESRCH';
+  }
+  // Treat Linux zombie processes as exited (already terminated, awaiting reap).
+  if (process.platform === 'linux') {
+    try {
+      const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+      const closeParen = stat.lastIndexOf(')');
+      if (closeParen !== -1 && stat.slice(closeParen + 2, closeParen + 3) === 'Z') {
+        return false;
+      }
+    } catch (_) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function killQuiet(pid, signal = 'SIGKILL') {
+  if (!Number.isInteger(pid) || pid <= 0) return;
+  try {
+    process.kill(pid, signal);
+  } catch (_) {}
+}
+
+function setupWatchdogFixture(runnerConfig, behavior) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-runner-watchdog-'));
+  const root = path.join(tmpDir, 'repo');
+  const cwd = path.join(root, 'work');
+  const binDir = path.join(tmpDir, 'bin');
+  const metaDir = path.join(tmpDir, 'meta');
+  const stateDir = path.join(tmpDir, 'state');
+  fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+  fs.mkdirSync(cwd, { recursive: true });
+  fs.mkdirSync(binDir, { recursive: true });
+  fs.mkdirSync(metaDir, { recursive: true });
+  // Intentionally do NOT create stateDir/runner to verify legacy dirs work cleanly.
+  fs.mkdirSync(stateDir, { recursive: true });
+
+  const promptFile = path.join(metaDir, 'task.prompt.md');
+  const evidenceFile = path.join(metaDir, 'task.evidence.json');
+  const metaFile = path.join(metaDir, 'child-meta.json');
+  const watchedFile = path.join(cwd, 'watched.txt');
+  fs.writeFileSync(promptFile, '# Task Prompt\nDo work.\n', 'utf8');
+  fs.writeFileSync(watchedFile, 'baseline\n', 'utf8');
+
+  fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+    specsDir: '.sdw/specs',
+    stateDir,
+    enableMultiAgent: true,
+    runner: runnerConfig
+  }, null, 2), 'utf8');
+
+  const behaviorFile = path.join(binDir, 'behavior.json');
+  fs.writeFileSync(behaviorFile, JSON.stringify({
+    ...behavior,
+    metaFile,
+    evidenceFile,
+    watchedFile
+  }, null, 2), 'utf8');
+
+  const fakeCliPath = path.join(binDir, 'opencode');
+  const fakeCliScript = [
+    '#!/usr/bin/env node',
+    "'use strict';",
+    "const fs = require('fs');",
+    "const path = require('path');",
+    "const { spawn } = require('child_process');",
+    "const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'behavior.json'), 'utf8'));",
+    "const writeMeta = (extra) => fs.writeFileSync(cfg.metaFile, JSON.stringify({ childPid: process.pid, ...extra }));",
+    'const spawnGrandchild = (sleepMs) => {',
+    "  const gc = spawn(process.execPath, ['-e', `setTimeout(() => {}, ${Number(sleepMs) || 15000})`], { stdio: 'ignore' });",
+    '  return gc;',
+    '};',
+    "if (cfg.mode === 'heartbeat_then_exit') {",
+    '  writeMeta({ stage: "started" });',
+    '  setTimeout(() => {',
+    "    process.stdout.write('tick-output\\n');",
+    '    writeMeta({ stage: "output" });',
+    '  }, 150);',
+    '  setTimeout(() => {',
+    "    fs.writeFileSync(cfg.watchedFile, 'updated\\n');",
+    '    writeMeta({ stage: "fs" });',
+    '  }, 260);',
+    '  setTimeout(() => {',
+    '    fs.writeFileSync(cfg.evidenceFile, JSON.stringify(cfg.payload, null, 2));',
+    '    process.exit(0);',
+    '  }, 650);',
+    "} else if (cfg.mode === 'silent_with_grandchild') {",
+    '  const gc = spawnGrandchild(cfg.sleepMs);',
+    '  writeMeta({ grandchildPid: gc.pid });',
+    '  setTimeout(() => process.exit(0), Number(cfg.sleepMs) || 15000);',
+    "} else if (cfg.mode === 'write_then_hang_with_grandchild') {",
+    '  const gc = spawnGrandchild(cfg.sleepMs);',
+    '  writeMeta({ grandchildPid: gc.pid });',
+    "  const content = typeof cfg.rawContent === 'string' ? cfg.rawContent : JSON.stringify(cfg.payload, null, 2);",
+    '  fs.writeFileSync(cfg.evidenceFile, content, "utf8");',
+    '  setTimeout(() => process.exit(0), Number(cfg.sleepMs) || 15000);',
+    '} else {',
+    '  process.exit(2);',
+    '}'
+  ].join('\n') + '\n';
+  fs.writeFileSync(fakeCliPath, fakeCliScript, { mode: 0o755 });
+
+  return {
+    tmpDir,
+    root,
+    cwd,
+    binDir,
+    metaDir,
+    stateDir,
+    promptFile,
+    evidenceFile,
+    metaFile,
+    watchedFile,
+    readMeta() {
+      try {
+        return JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+      } catch (_) {
+        return null;
+      }
+    },
+    cleanup() {
+      const meta = this.readMeta();
+      if (meta) {
+        killQuiet(meta.grandchildPid);
+        killQuiet(meta.childPid);
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  };
+}
+
+function runRunnerAsync(args, fixture, onPoll) {
+  return new Promise((resolve) => {
+    const env = { ...process.env, PATH: `${fixture.binDir}${path.delimiter}${process.env.PATH || ''}` };
+    delete env.NODE_TEST_CONTEXT;
+    const startedAt = Date.now();
+    const child = spawn(process.execPath, [RUNNER_SCRIPT, ...args], {
+      cwd: fixture.root,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => { stdout += chunk.toString('utf8'); });
+    child.stderr.on('data', (chunk) => { stderr += chunk.toString('utf8'); });
+    const timer = typeof onPoll === 'function'
+      ? setInterval(() => onPoll(child), 30)
+      : null;
+    child.on('close', (code, signal) => {
+      if (timer) clearInterval(timer);
+      let json = null;
+      try {
+        json = JSON.parse(stdout);
+      } catch (_) {}
+      resolve({
+        code,
+        signal,
+        stdout,
+        stderr,
+        json,
+        wrapperPid: child.pid,
+        elapsedMs: Date.now() - startedAt
+      });
+    });
+  });
+}
+
+async function waitForExit(pid, timeoutMs = 600) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!isPidAlive(pid)) return true;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  return !isPidAlive(pid);
+}
+
+test('watchdog AC1: dispatch spawns detached process group, polls heartbeats, and writes live runner record', async () => {
+  const fixture = setupWatchdogFixture(
+    {
+      pollIntervalMs: 50,
+      idleTimeoutMs: 4000,
+      completionGraceMs: 1000,
+      killGraceMs: 200,
+      maxRetries: 0
+    },
+    { mode: 'heartbeat_then_exit', payload: VALID_EVIDENCE }
+  );
+  const runnerDir = path.join(fixture.stateDir, 'runner');
+  const snapshots = [];
+  try {
+    const res = await runRunnerAsync([
+      'dispatch',
+      '--role', 'implement',
+      '--agent', 'opencode',
+      '--model', 'test-model',
+      '--effort', 'low',
+      '--prompt', fixture.promptFile,
+      '--cwd', fixture.cwd,
+      '--root', fixture.root,
+      '--state-dir', fixture.stateDir,
+      '--evidence', fixture.evidenceFile,
+      '--timeout', '8000',
+      '--json'
+    ], fixture, () => {
+      try {
+        const files = fs.readdirSync(runnerDir).filter((f) => f.endsWith('.json'));
+        if (files.length === 0) return;
+        const raw = fs.readFileSync(path.join(runnerDir, files[0]), 'utf8');
+        snapshots.push({ file: files[0], record: JSON.parse(raw) });
+      } catch (_) {}
+    });
+
+    assert.equal(res.code, 0, `dispatch should exit 0; stderr=${res.stderr}`);
+    assert.ok(res.json && res.json.ok === true, `expected ok:true JSON result, got: ${res.stdout}`);
+    assert.equal(res.json.status, 'completed');
+    assert.equal(typeof res.json.dispatchId, 'string', 'result must include dispatchId');
+    assert.ok(res.json.dispatchId.length > 0, 'dispatchId must be non-empty');
+
+    const recordPath = path.join(runnerDir, `${res.json.dispatchId}.json`);
+    assert.ok(fs.existsSync(recordPath), `live runner record must exist at ${recordPath}`);
+    assert.ok(snapshots.length > 0, 'runner record must be written live while the child is still running');
+
+    const requiredKeys = [
+      'pid', 'pgid', 'role', 'agent', 'model', 'effort',
+      'startedAt', 'lastHeartbeatAt', 'lastOutputAt', 'lastFsActivityAt',
+      'evidenceFile', 'attempt', 'status'
+    ];
+    const finalRecord = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+    const liveSample = snapshots[0].record;
+    for (const key of requiredKeys) {
+      assert.ok(Object.prototype.hasOwnProperty.call(liveSample, key), `live record must carry "${key}"`);
+      assert.ok(Object.prototype.hasOwnProperty.call(finalRecord, key), `final record must carry "${key}"`);
+    }
+
+    const meta = fixture.readMeta();
+    assert.ok(meta && Number.isInteger(meta.childPid), 'fake CLI recorded its child PID');
+    assert.equal(finalRecord.pid, meta.childPid, 'record.pid must match the spawned child PID');
+    if (process.platform !== 'win32') {
+      assert.equal(finalRecord.pgid, finalRecord.pid, 'POSIX child must lead its own detached process group');
+      assert.notEqual(finalRecord.pgid, res.wrapperPid, 'child pgid must differ from runner wrapper PID');
+    }
+    assert.equal(finalRecord.role, 'implement');
+    assert.equal(finalRecord.agent, 'opencode');
+    assert.equal(finalRecord.model, 'test-model');
+    assert.equal(finalRecord.effort, 'low');
+    assert.equal(path.resolve(finalRecord.evidenceFile), path.resolve(fixture.evidenceFile));
+    assert.equal(finalRecord.attempt, 1);
+
+    const heartbeats = new Set(snapshots.map((s) => s.record.lastHeartbeatAt).filter(Boolean));
+    assert.ok(heartbeats.size >= 2, `poll timer must advance lastHeartbeatAt across ticks (saw ${heartbeats.size})`);
+    assert.ok(Boolean(finalRecord.lastOutputAt), 'record must capture lastOutputAt when child writes stdout');
+    assert.ok(Boolean(finalRecord.lastFsActivityAt), 'record must capture lastFsActivityAt when watched cwd file changes');
+  } finally {
+    fixture.cleanup();
+  }
+});
+
+test('watchdog AC2/NS1: silent child with sleeping grandchild is classified stale_no_activity and process group is reaped before timeoutMs', async () => {
+  const fixture = setupWatchdogFixture(
+    {
+      pollIntervalMs: 50,
+      idleTimeoutMs: 300,
+      completionGraceMs: 200,
+      killGraceMs: 200,
+      maxRetries: 0
+    },
+    { mode: 'silent_with_grandchild', sleepMs: 15000 }
+  );
+  try {
+    const res = await runRunnerAsync([
+      'dispatch',
+      '--role', 'implement',
+      '--agent', 'opencode',
+      '--model', 'test-model',
+      '--effort', 'low',
+      '--prompt', fixture.promptFile,
+      '--cwd', fixture.cwd,
+      '--root', fixture.root,
+      '--state-dir', fixture.stateDir,
+      '--evidence', fixture.evidenceFile,
+      '--timeout', '4000',
+      '--json'
+    ], fixture);
+
+    const meta = fixture.readMeta();
+    assert.notEqual(res.code, 0, 'stale dispatch on mandatory role must exit non-zero');
+    assert.ok(res.json, `expected JSON output, got stdout=${res.stdout} stderr=${res.stderr}`);
+    assert.equal(res.json.ok, false);
+    assert.equal(res.json.failureClass, 'stale_no_activity');
+    assert.equal(res.json.recoveryAction, 'stop');
+    assert.ok(res.elapsedMs < 2500, `stale child must be detected after idleTimeoutMs without waiting for timeoutMs (elapsed ${res.elapsedMs}ms)`);
+    assert.ok(meta && meta.childPid && meta.grandchildPid, 'fixture must record both child and grandchild PIDs');
+    assert.equal(await waitForExit(meta.childPid), true, `child PID ${meta.childPid} must be terminated`);
+    assert.equal(await waitForExit(meta.grandchildPid), true, `grandchild PID ${meta.grandchildPid} must be terminated via process-group signal`);
+  } finally {
+    fixture.cleanup();
+  }
+});
+
+test('watchdog AC3: valid unchanged artifact under --evidence or --artifact harvests completed_recovered and reaps hung process group', async () => {
+  for (const flag of ['--evidence', '--artifact']) {
+    const fixture = setupWatchdogFixture(
+      {
+        pollIntervalMs: 50,
+        idleTimeoutMs: 3000,
+        completionGraceMs: 250,
+        killGraceMs: 200,
+        maxRetries: 0
+      },
+      { mode: 'write_then_hang_with_grandchild', payload: VALID_EVIDENCE, sleepMs: 15000 }
+    );
+    try {
+      const res = await runRunnerAsync([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--model', 'test-model',
+        '--effort', 'low',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        flag, fixture.evidenceFile,
+        '--timeout', '5000',
+        '--json'
+      ], fixture);
+
+      const meta = fixture.readMeta();
+      assert.equal(res.code, 0, `${flag}: harvested dispatch must exit 0; stderr=${res.stderr}`);
+      assert.ok(res.json, `${flag}: expected JSON output, got stdout=${res.stdout}`);
+      assert.equal(res.json.ok, true, `${flag}: expected ok:true`);
+      assert.equal(res.json.status, 'completed_recovered', `${flag}: exact recovered status`);
+      assert.equal(res.json.failureClass, 'completed_unterminated', `${flag}: must classify as completed_unterminated, not signal crash`);
+      assert.equal(res.json.recoveryAction, 'harvest_and_continue', `${flag}: exact recoveryAction`);
+      assert.ok(res.elapsedMs < 2500, `${flag}: must harvest after completionGraceMs, not wait for idleTimeoutMs/timeoutMs (elapsed ${res.elapsedMs}ms)`);
+      assert.ok(meta && meta.childPid && meta.grandchildPid, `${flag}: fixture must record both PIDs`);
+      assert.equal(await waitForExit(meta.childPid), true, `${flag}: hung child PID ${meta.childPid} must be terminated`);
+      assert.equal(await waitForExit(meta.grandchildPid), true, `${flag}: hung grandchild PID ${meta.grandchildPid} must be terminated`);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+
+test('watchdog NS2: malformed or empty JSON in --evidence is never harvested as completed_unterminated', async () => {
+  const cases = [
+    { label: 'empty file', rawContent: '' },
+    { label: 'malformed JSON', rawContent: '{not valid json' },
+    { label: 'empty JSON object', rawContent: '{}' }
+  ];
+  for (const tc of cases) {
+    const fixture = setupWatchdogFixture(
+      {
+        pollIntervalMs: 50,
+        idleTimeoutMs: 300,
+        completionGraceMs: 150,
+        killGraceMs: 200,
+        maxRetries: 0
+      },
+      { mode: 'write_then_hang_with_grandchild', rawContent: tc.rawContent, sleepMs: 15000 }
+    );
+    try {
+      const res = await runRunnerAsync([
+        'dispatch',
+        '--role', 'implement',
+        '--agent', 'opencode',
+        '--model', 'test-model',
+        '--effort', 'low',
+        '--prompt', fixture.promptFile,
+        '--cwd', fixture.cwd,
+        '--root', fixture.root,
+        '--state-dir', fixture.stateDir,
+        '--evidence', fixture.evidenceFile,
+        '--timeout', '4000',
+        '--json'
+      ], fixture);
+
+      const meta = fixture.readMeta();
+      assert.notEqual(res.code, 0, `${tc.label}: must exit non-zero, never harvest`);
+      assert.ok(res.json, `${tc.label}: expected JSON output, got stdout=${res.stdout} stderr=${res.stderr}`);
+      assert.equal(res.json.ok, false, `${tc.label}: expected ok:false`);
+      assert.notEqual(res.json.status, 'completed_recovered', `${tc.label}: must not be marked completed_recovered`);
+      assert.equal(res.json.failureClass, 'stale_no_activity', `${tc.label}: exact fallback failureClass after idleTimeoutMs`);
+      assert.equal(res.json.recoveryAction, 'stop', `${tc.label}: exact fallback recoveryAction`);
+      assert.ok(res.elapsedMs >= 250, `${tc.label}: must wait until idleTimeoutMs instead of harvesting at completionGraceMs (elapsed ${res.elapsedMs}ms)`);
+      assert.ok(res.elapsedMs < 2500, `${tc.label}: must stop at idleTimeoutMs rather than waiting for timeoutMs (elapsed ${res.elapsedMs}ms)`);
+      if (meta && meta.childPid) assert.equal(await waitForExit(meta.childPid), true, `${tc.label}: child must be terminated`);
+      if (meta && meta.grandchildPid) assert.equal(await waitForExit(meta.grandchildPid), true, `${tc.label}: grandchild must be terminated`);
+    } finally {
+      fixture.cleanup();
+    }
+  }
+});
+}
