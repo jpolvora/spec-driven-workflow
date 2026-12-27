@@ -259,6 +259,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00437 | 00437-us-437-normalize-run-datasheet-duration | Normalize Run datasheet duration rounding to avoid 1m 60s | pending | medium | github | 2026-12-27 | PASS | - |
 | 00439 | 00439-us-439-prevent-loop-validation-or-commi | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume | pending | medium | github | 2026-12-27 | PASS | - |
 | 00440 | 00440-us-440-scope-sdw-batch-loop-import-comm | Scope sdw-batch --loop import commits to the imported spec and index only | pending | medium | github | 2026-12-27 | PASS | - |
+| 00445 | 00445-us-445-fix-run-datasheet-dispatch-and-s | Fix Run datasheet dispatch and step durations from persisted state timestamps | pending | medium | github | 2026-12-27 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
