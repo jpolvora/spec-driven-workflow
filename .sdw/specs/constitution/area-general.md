@@ -696,4 +696,5 @@ dispatch, and model configuration.
 | 00418 | Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2 |
 | 00414 | Fix pinHarness isConfigLike misclassifying marker-only env objects as config |
 | 00420 | Enforce spec invariants, negative scenarios, and reference sweeps in authoring and run gates |
+| 00421 | Fix opencode run command format in sdw_runner.cjs and harness_adapters.cjs (use -m model#variant instead of --variant) |
 <!-- /sdw-constitution:managed -->
