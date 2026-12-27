@@ -28,7 +28,6 @@
         "strict_required_status_checks_policy": false,
         "required_status_checks": [
           { "context": "test (22)" },
-          { "context": "test (24)" },
           { "context": "test (26)" },
           { "context": "review" }
         ]

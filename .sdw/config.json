@@ -52,8 +52,8 @@
   "enableParallelDAG": true,
   "parallelDagMinAcs": 6,
   "turboBatch": "auto",
-  "turboGuardrailMaxAcs": 20,
-  "turboGuardrailMaxTargetFiles": 12,
+  "turboGuardrailMaxAcs": 15,
+  "turboGuardrailMaxTargetFiles": 6,
   "useFeatureBranches": true,
   "branching": {
     "strategy": "gitflow",
