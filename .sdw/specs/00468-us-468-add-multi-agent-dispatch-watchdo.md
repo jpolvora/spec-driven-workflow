@@ -7,10 +7,9 @@ sourceIssue: 468
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/468
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Add multi-agent dispatch watchdog, stale-process detection, and recovery policy to sdw-runner
 
 **Goal:** Make `skills/sdw-run/scripts/sdw_runner.cjs` (the multi-agent CLI dispatch wrapper active when `enableMultiAgent: true`) resilient and reliable by adding an asynchronous poll/watch timer, idle and wall-clock timeout enforcement, live dispatch state tracking, process-group termination, and a deterministic recovery policy so dead, hung, silent, or completed-but-unterminated subagent CLI processes never cause never-ending `sdw-run` or `sdw-batch` workflows.
