@@ -7,10 +7,9 @@ sourceIssue: 461
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/461
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Fix 00216 feasibility study authoring validation failure
 
 **Goal:** Make `docs/00216-context-compaction-feasibility.md` pass `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring` while preserving its capability matrix, checkpoint map, response contract, spike section, and go/no-go summary.

@@ -1,8 +1,24 @@
+---
+id: null
+slug: 00216-feasibility-native-context-compaction
+title: "Feasibility Study: Native Harness Context Compaction Between SDW Steps (Spec 00216)"
+source: local
+type: feature
+status: draft
+specDate: 2026-12-24
+---
 # Feasibility Study: Native Harness Context Compaction Between SDW Steps (Spec 00216)
 
 - **Specification:** `.sdw/specs/00216-us-342-feat-sdw-run-brainstorm-native-h.md`
 - **Date:** 2026-12-24
 - **Scope:** Feasibility evidence only. The production gate is disabled by default (`contextCompaction.enabled: false`); no workflow behavior, exit code, score, or delivery gate changes unless explicitly enabled for the spike.
+
+**Goal:** Make this feasibility study pass authoring validation while preserving its capability matrix, checkpoint map, response-contract summary, spike section, and go/no-go summary.
+**Why:** The companion go/no-go draft passes authoring validation, and maintainers need the feasibility evidence in the same dual-layer format for consistent review.
+**User-visible change:** The feasibility study validates cleanly and remains readable as evidence for the go/no-go decision.
+**Scope:** Frontmatter, `## Implementation Plan`, acceptance criteria, invariants, validation commands, and memory reconciliation added around the evidence sections below.
+**Out of scope:** Changing capability findings, validator code, or context-compaction product behavior.
+**Human-owned decisions:** None; add only the missing structure while preserving the feasibility content below.
 
 ## 1. Per-Harness Capability Matrix
 
@@ -66,3 +82,53 @@ Mechanism context: OpenCode documents both a session context-usage API and a ses
 ## 5. Go/No-Go Decision Package
 
 The draft go/no-go feature specification is at `docs/00216-context-compaction-go-no-go-draft.md`. It records the per-harness mechanism (documented-API probe vs response contract vs unsupported), the proposed config surface (`contextCompaction.enabled`, `thresholdPercent` default `50`, `mode`), and the fail-open rule. No production enablement is proposed until maintainer approval.
+
+## Implementation Plan
+
+### Prior Work Sweep
+
+Ran `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-feasibility.md` before this structure was added; it failed with missing YAML frontmatter, missing `## Implementation Plan`, and missing acceptance criteria. The companion `docs/00216-context-compaction-go-no-go-draft.md` passed authoring validation in the same dual-layer format this study now follows.
+
+### Design Intent
+
+Keep the five evidence sections above intact as the feasibility record. Add only the structural wrapper the authoring validator requires (frontmatter, human prose, plan area, invariants, validation commands, memory reconciliation) so the study and the go/no-go draft share one format.
+
+### Ordered Steps
+
+1. **Fill the structural wrapper.** Add frontmatter, `## Implementation Plan`, acceptance criteria, invariants, validation commands, and memory reconciliation around the preserved evidence sections in `docs/00216-context-compaction-feasibility.md`.
+   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-feasibility.md` exits `0` with `PASS`, and the capability matrix, checkpoint map, response contract, spike section, and go/no-go summary remain present.
+2. **Confirm both artifacts pass authoring checks.** Run the feasibility and companion-draft commands from Validation commands and confirm each exits `0`.
+   Done when: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-go-no-go-draft.md` continues to exit `0` with `PASS` and no capability-matrix rows were removed.
+
+Exact files and symbols: `docs/00216-context-compaction-feasibility.md` (frontmatter, plan, acceptance criteria, invariants, validation commands, memory reconciliation); companion `docs/00216-context-compaction-go-no-go-draft.md` (unchanged, validation only).
+
+### Acceptance Criteria
+
+- AC1: When `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-feasibility.md` runs, the system shall exit `0` with `PASS`.
+- AC2: When `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-go-no-go-draft.md` runs, the system shall continue to exit `0` with `PASS`.
+- AC3: When the feasibility document is read, the system shall retain the per-harness capability matrix, checkpoint map, response-contract summary, spike section, and go/no-go summary content.
+
+## Invariants & Edge Cases
+
+- **Producers & consumers:** Maintainers produce and read this study; the go/no-go draft references it, and the authoring validator parses its frontmatter and required headings.
+- **Ordering keys:** Required headings follow the dual-layer order: frontmatter, H1 title, human prose, `## Implementation Plan`, acceptance criteria, invariants, validation commands, and finally `## Memory Reconciliation`.
+- **Legacy data:** Existing evidence text and table rows remain intact; only missing structure is added around them.
+- **Multi-attempt/failure-after-success sequences:** Re-running validation after adding headings is idempotent and depends on no temporary files.
+
+### Negative scenarios
+
+- Missing YAML frontmatter must still fail authoring validation (AC1).
+- Missing `## Implementation Plan` or acceptance criteria must still fail authoring validation (AC1).
+- Removing capability-matrix rows to satisfy validation must fail review (AC3).
+
+### Validation commands
+
+- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-feasibility.md`
+- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring docs/00216-context-compaction-go-no-go-draft.md`
+- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00216-us-342-feat-sdw-run-brainstorm-native-h.md`
+
+## Memory Reconciliation
+
+- Consulted: the feasibility matrix, checkpoint map, response contract, and spike evidence above, plus the companion go/no-go draft in the same dual-layer format.
+- Fixed by this spec: the missing frontmatter, `## Implementation Plan`, acceptance criteria, invariants, validation commands, and memory reconciliation in this feasibility study.
+- Not fixed: capability findings, validator code, and context-compaction product behavior remain unchanged; production enablement still awaits the maintainer go/no-go decision.

@@ -268,7 +268,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00456 | 00456-us-456-promote-sdw-watch-verify-to-a-sh | Promote sdw-watch-verify to a shipped product skill with router, docs, site, and constitution coverage | pending | mid | github | 2026-12-27 | PASS | - |
 | 00458 | 00458-us-458-reorder-pending-sdw-batch-loop-q | Reorder pending sdw-batch --loop queue items by verification priority | completed | mid | github | 2026-12-27 | PASS | - |
 | 00459 | 00459-us-459-add-optional-four-level-verifica | Add optional four-level verification priority across sdw-spec, issue import, and verification skills | completed | mid | github | 2026-12-27 | PASS | - |
-| 00461 | 00461-us-461-fix-00216-feasibility-study-auth | Fix 00216 feasibility study authoring validation failure | pending | mid | github | 2026-12-27 | PASS | - |
+| 00461 | 00461-us-461-fix-00216-feasibility-study-auth | Fix 00216 feasibility study authoring validation failure | completed | mid | github | 2026-12-27 | PASS | - |
 | 00462 | 00462-us-462-reconcile-go-no-go-draft-opencod | Reconcile go/no-go draft OpenCode probe path with contract-only validator | pending | mid | github | 2026-12-27 | PASS | - |
 | 00463 | 00463-us-463-preserve-reproducible-00216-spik | Preserve reproducible 00216 spike contextChecks evidence | pending | mid | github | 2026-12-27 | PASS | - |
 | 00464 | 00464-us-464-restore-durable-context-compacti | Restore durable context-compaction guardrail tests and remove stale references | completed | mid | github | 2026-12-27 | PASS | - |
