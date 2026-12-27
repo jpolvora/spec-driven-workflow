@@ -718,8 +718,16 @@ test('00091 AC9: FEATURES.md enumerates dsh with its marker and the refreshed di
     'FEATURES.md must name the DSH_USER_AGENT_SUFFIX detection marker');
   assert.ok(features.includes('dsh headless'),
     'FEATURES.md must name the dsh headless dispatch shape');
-  assert.ok(features.includes('opencode run'),
-    'FEATURES.md must name the opencode run dispatch shape');
+  assert.ok(features.includes('opencode run --auto -m <model>#<effort>'),
+    'FEATURES.md must name the opencode run --auto -m <model>#<effort> dispatch shape');
+  assert.ok(!features.includes('--variant'),
+    'FEATURES.md must not claim the stale opencode run --variant shape (00433)');
+  const protocolPath = path.join(root, 'skills', 'sdw-run', 'references', 'orchestrator_protocol.md');
+  const protocol = fs.readFileSync(protocolPath, 'utf8');
+  assert.ok(protocol.includes('opencode run --auto -m <model>#<effort>'),
+    'orchestrator_protocol.md must name the opencode run --auto -m <model>#<effort> shape');
+  assert.ok(!protocol.includes('--variant'),
+    'orchestrator_protocol.md must not list the stale --variant flag for opencode (00433)');
   assert.ok(features.includes('claude -p'),
     'FEATURES.md must name the refreshed claude-code dispatch shape');
   assert.ok(features.includes('agent -p --trust --force'),

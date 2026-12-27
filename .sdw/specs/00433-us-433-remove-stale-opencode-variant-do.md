@@ -7,10 +7,9 @@ sourceIssue: 433
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/433
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix
 
 **Goal:** Update active user-facing documentation, the Product Constitution current-state prose, and related doc assertions so they describe the delivered `opencode run -m <model>#<effort>` (and `--auto` for non-interactive runner dispatch) shape instead of the removed `--variant` flag from spec `00421`.
