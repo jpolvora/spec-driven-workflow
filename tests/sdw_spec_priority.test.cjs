@@ -9,7 +9,7 @@ const path = require('path');
 const os = require('os');
 const { execFileSync } = require('child_process');
 
-const { validate, validateFile, normalizePriority } = require('../skills/sdw-spec/scripts/validate_spec.cjs');
+const { validate, validateFile, normalizePriority, SPEC_PRIORITIES, DEFAULT_PRIORITY } = require('../skills/sdw-spec/scripts/validate_spec.cjs');
 const { initIndex, readIndex, registerSpec, writeIndex, listIndex } = require('../skills/sdw-spec/scripts/spec_index.cjs');
 const { syncIndex } = require('../skills/sdw-spec/scripts/spec_sync.cjs');
 
@@ -54,14 +54,23 @@ function specText(slug, priority) {
   });
 }
 
-test('AC1: validator accepts high, medium, and low', () => {
+test('AC1: validator accepts high, medium, and low', async (t) => {
   for (const priority of ['high', 'medium', 'low']) {
     const result = validate(specText('00001-priority-fixture', priority));
     assert.equal(result.ok, true, `${priority} must validate: ${JSON.stringify(result.errors)}`);
   }
+
+  await t.test('00459 AC1: validator accepts closed four-level scale low, mid, high, and urgent', () => {
+    for (const priority of ['low', 'mid', 'high', 'urgent']) {
+      const result = validate(specText('00001-priority-fixture', priority));
+      assert.equal(result.ok, true, `${priority} must validate: ${JSON.stringify(result.errors)}`);
+    }
+    assert.deepEqual([...SPEC_PRIORITIES].sort(), ['high', 'low', 'mid', 'urgent']);
+    assert.equal(DEFAULT_PRIORITY, 'mid');
+  });
 });
 
-test('AC2: an absent priority validates and reads as medium', () => {
+test('AC2: an absent priority validates and reads as medium', async (t) => {
   const result = validate(specText('00001-priority-fixture', null));
   assert.equal(result.ok, true, JSON.stringify(result.errors));
   assert.equal(normalizePriority(undefined), 'medium');
@@ -76,9 +85,28 @@ test('AC2: an absent priority validates and reads as medium', () => {
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+  await t.test('00459 AC1 & NS1: absent priority validates and normalizes to mid', () => {
+    const absent = validate(specText('00001-priority-fixture', null));
+    assert.equal(absent.ok, true, JSON.stringify(absent.errors));
+    assert.equal(normalizePriority(undefined), 'mid');
+    assert.equal(normalizePriority(null), 'mid');
+    assert.equal(normalizePriority(''), 'mid');
+    assert.equal(normalizePriority('   '), 'mid');
+
+    const ws = setupWorkspace();
+    try {
+      fs.writeFileSync(path.join(ws.specsDir, '00001-priority-fixture.md'), specText('00001-priority-fixture', null));
+      initIndex({ root: ws.tmpDir });
+      const { entries } = readIndex({ root: ws.tmpDir });
+      assert.equal(entries[0].priority, 'mid');
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
 });
 
-test('AC2: a legacy registry without a Priority column parses every row as medium', () => {
+test('AC2: a legacy registry without a Priority column parses every row as medium', async (t) => {
   const { tmpDir } = setupWorkspace();
   try {
     const legacy = `# Specification Index\n\n## Specifications\n\n` +
@@ -93,9 +121,26 @@ test('AC2: a legacy registry without a Priority column parses every row as mediu
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+  await t.test('00459 AC1: legacy registry without a Priority column parses every row as mid', () => {
+    const ws = setupWorkspace();
+    try {
+      const legacy = `# Specification Index\n\n## Specifications\n\n` +
+        `| Prefix | Slug | Title | Status | Source | Spec Date | Validation | Archival Date |\n` +
+        `|---|---|---|---|---|---|---|---|\n` +
+        `| 00001 | 00001-legacy | Legacy | pending | local | 2026-10-19 | PASS | - |\n`;
+      fs.writeFileSync(path.join(ws.tmpDir, '.sdw', 'specs', 'index.specs.md'), legacy, 'utf8');
+      const { entries } = readIndex({ root: ws.tmpDir });
+      assert.equal(entries.length, 1);
+      assert.equal(entries[0].priority, 'mid');
+      assert.equal(entries[0].status, 'pending');
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
 });
 
-test('AC3: an unknown priority fails validation and names the allowed values', () => {
+test('AC3: an unknown priority fails validation and names the allowed values', async (t) => {
   const result = validate(specText('00001-priority-fixture', 'urgent'));
   assert.equal(result.ok, false);
   const finding = result.errors.find((error) => error.code === 'priority');
@@ -103,9 +148,22 @@ test('AC3: an unknown priority fails validation and names the allowed values', (
   assert.match(finding.message, /high/);
   assert.match(finding.message, /medium/);
   assert.match(finding.message, /low/);
+
+  await t.test('00459 AC1 & NS1: priority critical and medium fail validation naming low, mid, high, and urgent', () => {
+    for (const invalid of ['critical', 'medium']) {
+      const invalidResult = validate(specText('00001-priority-fixture', invalid));
+      assert.equal(invalidResult.ok, false, `priority "${invalid}" must fail validation`);
+      const priorityFinding = invalidResult.errors.find((error) => error.code === 'priority');
+      assert.ok(priorityFinding, `priority finding must be present for "${invalid}"`);
+      for (const allowed of ['low', 'mid', 'high', 'urgent']) {
+        assert.match(priorityFinding.message, new RegExp(`\\b${allowed}\\b`), `finding for "${invalid}" must name "${allowed}"`);
+      }
+      assert.doesNotMatch(priorityFinding.message, /\bmedium\b/, `finding for "${invalid}" must not name retired "medium"`);
+    }
+  });
 });
 
-test('AC4: sync writes a Priority value for every registry row', () => {
+test('AC4: sync writes a Priority value for every registry row', async (t) => {
   const { tmpDir, specsDir } = setupWorkspace();
   try {
     fs.writeFileSync(path.join(specsDir, '00001-high.md'), specText('00001-high', 'high'));
@@ -126,6 +184,34 @@ test('AC4: sync writes a Priority value for every registry row', () => {
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+  await t.test('00459 AC1: sync writes mid for absent priority and preserves urgent, high, mid, and low', () => {
+    const ws = setupWorkspace();
+    try {
+      fs.writeFileSync(path.join(ws.specsDir, '00001-urgent.md'), specText('00001-urgent', 'urgent'));
+      fs.writeFileSync(path.join(ws.specsDir, '00002-high.md'), specText('00002-high', 'high'));
+      fs.writeFileSync(path.join(ws.specsDir, '00003-mid.md'), specText('00003-mid', 'mid'));
+      fs.writeFileSync(path.join(ws.specsDir, '00004-low.md'), specText('00004-low', 'low'));
+      fs.writeFileSync(path.join(ws.specsDir, '00005-default.md'), specText('00005-default', null));
+      initIndex({ root: ws.tmpDir });
+      syncIndex({ root: ws.tmpDir });
+
+      const raw = fs.readFileSync(path.join(ws.specsDir, 'index.specs.md'), 'utf8');
+      const rows = raw.split('\n').filter((line) => /^\| \d{5} /.test(line));
+      assert.equal(rows.length, 5);
+      const bySlug = new Map(rows.map((row) => {
+        const cells = row.split('|').slice(1, -1).map((cell) => cell.trim());
+        return [cells[1], cells[4]];
+      }));
+      assert.equal(bySlug.get('00001-urgent'), 'urgent');
+      assert.equal(bySlug.get('00002-high'), 'high');
+      assert.equal(bySlug.get('00003-mid'), 'mid');
+      assert.equal(bySlug.get('00004-low'), 'low');
+      assert.equal(bySlug.get('00005-default'), 'mid');
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
 });
 
 test('AC5: registerSpec projects the frontmatter priority into the registry', () => {
@@ -154,7 +240,7 @@ test('AC5: registerSpec projects the frontmatter priority into the registry', ()
   }
 });
 
-test('AC6, AC7 & AC8: --order=priority ranks high first, ties by prefix, and prints RANK', () => {
+test('AC6, AC7 & AC8: --order=priority ranks high first, ties by prefix, and prints RANK', async (t) => {
   const { tmpDir, specsDir } = setupWorkspace();
   try {
     writeIndex([
@@ -176,6 +262,37 @@ test('AC6, AC7 & AC8: --order=priority ranks high first, ties by prefix, and pri
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+  await t.test('00459 AC1: --order=priority ranks urgent > high > mid > low, ties by prefix, and keeps archived last', () => {
+    const ws = setupWorkspace();
+    try {
+      writeIndex([
+        { prefix: '00005', slug: '00005-low', title: 'Low', status: 'pending', priority: 'low', source: 'local', specDate: '2026-10-29', validation: 'PASS' },
+        { prefix: '00003', slug: '00003-mid', title: 'Mid', status: 'pending', priority: 'mid', source: 'local', specDate: '2026-10-29', validation: 'PASS' },
+        { prefix: '00004', slug: '00004-high-b', title: 'High B', status: 'pending', priority: 'high', source: 'local', specDate: '2026-10-29', validation: 'PASS' },
+        { prefix: '00001', slug: '00001-high-a', title: 'High A', status: 'pending', priority: 'high', source: 'local', specDate: '2026-10-29', validation: 'PASS' },
+        { prefix: '00002', slug: '00002-urgent', title: 'Urgent', status: 'pending', priority: 'urgent', source: 'local', specDate: '2026-10-29', validation: 'PASS' },
+        { prefix: '00006', slug: '00006-absent', title: 'Absent', status: 'pending', priority: '', source: 'local', specDate: '2026-10-29', validation: 'PASS' },
+        { prefix: '00000', slug: '00000-archived-urgent', title: 'Archived Urgent', status: 'archived', priority: 'urgent', source: 'local', specDate: '2026-10-29', validation: 'PASS', archivalDate: '2026-10-29' }
+      ], { root: ws.tmpDir });
+
+      const ordered = JSON.parse(execFileSync(process.execPath, [CLI, 'list', '--order=priority', '--json', '--root', ws.tmpDir], { encoding: 'utf8' }));
+      assert.deepEqual(
+        ordered.map((item) => item.prefix),
+        ['00002', '00001', '00004', '00003', '00006', '00005', '00000']
+      );
+      assert.deepEqual(ordered.map((item) => item.rank), [1, 2, 3, 4, 5, 6, 7]);
+      assert.deepEqual(
+        ordered.map((item) => item.priority),
+        ['urgent', 'high', 'high', 'mid', 'mid', 'low', 'urgent']
+      );
+
+      const second = JSON.parse(execFileSync(process.execPath, [CLI, 'list', '--order=priority', '--json', '--root', ws.tmpDir], { encoding: 'utf8' }));
+      assert.deepEqual(second, ordered, 'repeated --order=priority calls must be deterministic');
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
 });
 
 test('AC9: without --order=priority the list columns and order are unchanged', () => {
@@ -256,7 +373,7 @@ test('AC14: sync records high for the four specs without manual file edits', () 
   }
 });
 
-test('AC11, AC12 & AC15: the glossary defines priority and the standard states maintainer precedence', () => {
+test('AC11, AC12 & AC15: the glossary defines priority and the standard states maintainer precedence', async (t) => {
   const glossary = fs.readFileSync(path.join(REPO_ROOT, 'GLOSSARY.md'), 'utf8');
   assert.ok(!/no sprint, capacity, or priority model/.test(glossary), 'the no-priority-model claim is gone');
   assert.ok(!/no priority or sprint semantics/.test(glossary), 'the redefinition table no longer denies priority');
@@ -266,5 +383,57 @@ test('AC11, AC12 & AC15: the glossary defines priority and the standard states m
 
   const standard = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-spec', 'references', 'spec_standard.md'), 'utf8');
   assert.match(standard, /An explicit maintainer implementation order always overrides the computed priority order\./);
+
+  await t.test('00459 AC2 & NS2: repo specs and registry migrate medium to mid and docs define low, mid, high, urgent', () => {
+    const specsDir = path.join(REPO_ROOT, '.sdw', 'specs');
+    const offendingSpecs = [];
+    for (const name of fs.readdirSync(specsDir)) {
+      if (!/^\d{5,}-.*\.md$/.test(name)) continue;
+      const content = fs.readFileSync(path.join(specsDir, name), 'utf8');
+      const fmMatch = content.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
+      if (fmMatch && /^priority:\s*['"]?medium['"]?\s*$/m.test(fmMatch[1])) {
+        offendingSpecs.push(name);
+      }
+    }
+    assert.deepEqual(offendingSpecs, [], `repo specs must not retain frontmatter priority: medium: ${offendingSpecs.join(', ')}`);
+
+    const indexRaw = fs.readFileSync(path.join(specsDir, 'index.specs.md'), 'utf8');
+    const indexLines = indexRaw.split('\n');
+    const headerLine = indexLines.find((line) => /^\|\s*Prefix\s*\|/i.test(line));
+    assert.ok(headerLine, 'index.specs.md must have a table header row');
+    const headerCells = headerLine.split('|').slice(1, -1).map((cell) => cell.trim().toLowerCase());
+    const priorityIdx = headerCells.indexOf('priority');
+    assert.ok(priorityIdx >= 0, 'index.specs.md header must include a Priority column');
+    const offendingRows = indexLines
+      .filter((line) => /^\| \d{5,} /.test(line))
+      .filter((line) => {
+        const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
+        return cells[priorityIdx] === 'medium';
+      });
+    assert.equal(offendingRows.length, 0, `registry rows must not retain Priority "medium" (found ${offendingRows.length})`);
+
+    for (const level of ['low', 'mid', 'high', 'urgent']) {
+      assert.match(standard, new RegExp(`\`${level}\``), `spec_standard.md must document level \`${level}\``);
+    }
+    assert.doesNotMatch(standard, /closed enum of `high`, `medium`, and `low`/, 'spec_standard.md must not list medium as a valid level');
+    assert.doesNotMatch(standard, /absent key reads as `medium`/, 'spec_standard.md must not state medium as the absent default');
+
+    const scmContract = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-spec', 'references', 'scm_contract.md'), 'utf8');
+    assert.match(scmContract, /\*\*Priority:\*\*/i, 'scm_contract.md must document the **Priority:** issue marker');
+    for (const level of ['low', 'mid', 'high', 'urgent']) {
+      assert.match(scmContract, new RegExp(`\`${level}\``), `scm_contract.md must document level \`${level}\``);
+    }
+    assert.doesNotMatch(scmContract, /`medium`/, 'scm_contract.md must not list `medium` as a valid level');
+
+    const priorityRow = glossary.split('\n').find((line) => line.startsWith('| **Priority** |')) || '';
+    const backlogRow = glossary.split('\n').find((line) => line.startsWith('| **Backlog (SDW)** |')) || '';
+    assert.ok(priorityRow, 'GLOSSARY.md must define **Priority**');
+    assert.ok(backlogRow, 'GLOSSARY.md must define **Backlog (SDW)**');
+    for (const level of ['low', 'mid', 'high', 'urgent']) {
+      assert.match(priorityRow, new RegExp(`\`${level}\``), `GLOSSARY.md Priority row must list \`${level}\``);
+    }
+    assert.doesNotMatch(priorityRow, /`medium`/, 'GLOSSARY.md Priority row must not name `medium`');
+    assert.doesNotMatch(backlogRow, /`medium`/, 'GLOSSARY.md Backlog row must not name `medium`');
+  });
 });
 

@@ -19,6 +19,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { spawnSync } = require('child_process');
 
 const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
 const { importRemoteSpec, createRemoteIssue } = require('../skills/sdw-spec/scripts/spec_creator.cjs');
@@ -358,6 +359,95 @@ test('00185 AC3: structured create without a title keeps the SCM issue fallback'
   });
   assert.equal(calls.length, 1, 'structured creation reaches the provider exactly once');
   assert.equal(calls[0].title, 'SCM issue', 'no explicit title and no body H1 keep the fallback title');
+
+  await t.test('00459 AC3: structured create renders **Priority:** for valid levels and omits marker when absent', async () => {
+    const baseInput = {
+      description: 'Body rendered by the shared structured create path.',
+      goal: 'Render the optional priority marker only when requested.',
+      why: 'Verification follow-ups carry priority while other issues may omit it.',
+      userVisibleChange: 'Created issues show **Priority:** <level> only when supplied.',
+      scope: 'Issue creation priority marker rendering.',
+      outOfScope: 'Batch loop queue ordering.',
+      humanOwnedDecisions: 'Levels are low, mid, high, and urgent.',
+      steps: [
+        { text: 'Render the body through the shared scaffold.', doneWhen: 'authoring validation passes.' },
+      ],
+      acceptanceCriteria: [
+        'The system shall preserve the optional priority marker when supplied.',
+      ],
+    };
+
+    for (const level of ['low', 'mid', 'high', 'urgent']) {
+      const levelCalls = [];
+      await createRemoteIssue({
+        ...baseInput,
+        root: makeRepo(t),
+        provider: 'github',
+        title: `Structured priority ${level}`,
+        priority: level,
+        scmProvider: {
+          async createWorkItem(options) {
+            levelCalls.push(options);
+            return { id: '460', title: options.title, url: 'https://github.com/org/repo/issues/460', state: 'open' };
+          },
+        },
+      });
+      assert.equal(levelCalls.length, 1, `structured create for priority=${level} reaches the provider once`);
+      assert.match(humanArea(levelCalls[0].body), new RegExp(`^\\*\\*Priority:\\*\\*\\s*${level}\\s*$`, 'm'), `Area 1 must render **Priority:** ${level}`);
+    }
+
+    const omittedCalls = [];
+    await createRemoteIssue({
+      ...baseInput,
+      root: makeRepo(t),
+      provider: 'github',
+      title: 'Structured priority omitted',
+      scmProvider: {
+        async createWorkItem(options) {
+          omittedCalls.push(options);
+          return { id: '461', title: options.title, url: 'https://github.com/org/repo/issues/461', state: 'open' };
+        },
+      },
+    });
+    assert.equal(omittedCalls.length, 1, 'structured create without priority reaches the provider once');
+    assert.doesNotMatch(omittedCalls[0].body, /\*\*Priority:\*\*/i, 'omitted priority must leave **Priority:** marker absent');
+  });
+
+  await t.test('00459 AC3: body-file create preserves a valid **Priority:** marker and leaves it absent when omitted', async () => {
+    const validMarkerBody = authoredIssueBody().replace(
+      /^# Round trip issue fixture\n/m,
+      '# Round trip issue fixture\n\n**Priority:** urgent\n'
+    );
+    const markerCalls = [];
+    await createRemoteIssue({
+      root: makeRepo(t),
+      provider: 'github',
+      body: validMarkerBody,
+      scmProvider: {
+        async createWorkItem(options) {
+          markerCalls.push(options);
+          return { id: '462', title: options.title, url: 'https://github.com/org/repo/issues/462', state: 'open' };
+        },
+      },
+    });
+    assert.equal(markerCalls.length, 1, 'body with valid **Priority:** marker reaches the provider once');
+    assert.match(humanArea(markerCalls[0].body), /^\*\*Priority:\*\*\s*urgent\s*$/m, 'valid **Priority:** marker must be preserved in Area 1');
+
+    const absentCalls = [];
+    await createRemoteIssue({
+      root: makeRepo(t),
+      provider: 'github',
+      body: authoredIssueBody(),
+      scmProvider: {
+        async createWorkItem(options) {
+          absentCalls.push(options);
+          return { id: '463', title: options.title, url: 'https://github.com/org/repo/issues/463', state: 'open' };
+        },
+      },
+    });
+    assert.equal(absentCalls.length, 1, 'body without **Priority:** marker reaches the provider once');
+    assert.doesNotMatch(absentCalls[0].body, /\*\*Priority:\*\*/i, 'body without marker must keep **Priority:** absent');
+  });
 });
 
 test('00185 AC3: body with only a deeper heading is refused before any provider call', async (t) => {
@@ -379,4 +469,110 @@ test('00185 AC3: body with only a deeper heading is refused before any provider 
     'a body whose first heading is not an H1 is refused before any provider call'
   );
   assert.equal(calls.length, 0, 'a deeper heading is never promoted and no remote item is created');
+
+  await t.test('00459 AC3 & NS3: structured priority critical or medium fails before any provider call naming allowed levels', async () => {
+    for (const invalid of ['critical', 'medium']) {
+      const invalidCalls = [];
+      let caught = null;
+      try {
+        await createRemoteIssue({
+          root: makeRepo(t),
+          provider: 'github',
+          title: `Invalid structured priority ${invalid}`,
+          priority: invalid,
+          description: 'Body rendered by the shared structured create path.',
+          goal: 'Refuse invalid priority before any provider call.',
+          why: 'Invalid levels must fail closed.',
+          userVisibleChange: 'Creation fails naming low, mid, high, and urgent.',
+          scope: 'Issue create validation.',
+          outOfScope: 'Remote mutation.',
+          humanOwnedDecisions: 'Closed four-level scale.',
+          steps: [{ text: 'Validate priority.', doneWhen: 'invalid priority is refused.' }],
+          acceptanceCriteria: ['The system shall refuse unknown priority levels before any provider call.'],
+          scmProvider: {
+            async createWorkItem(options) {
+              invalidCalls.push(options);
+              return { id: '470', title: options.title, url: 'https://github.com/org/repo/issues/470', state: 'open' };
+            },
+          },
+        });
+      } catch (err) {
+        caught = err;
+      }
+      assert.ok(caught, `structured priority "${invalid}" must reject`);
+      assert.match(caught.message, /priority/i, `error for "${invalid}" must mention priority`);
+      for (const allowed of ['low', 'mid', 'high', 'urgent']) {
+        assert.match(caught.message, new RegExp(`\\b${allowed}\\b`), `error for "${invalid}" must name "${allowed}"`);
+      }
+      assert.equal(invalidCalls.length, 0, `no provider call may happen for structured priority "${invalid}"`);
+    }
+  });
+
+  await t.test('00459 AC3 & NS3: body marker **Priority:** critical or medium fails before any provider call naming allowed levels', async () => {
+    for (const invalid of ['critical', 'medium']) {
+      const badBody = authoredIssueBody().replace(
+        /^# Round trip issue fixture\n/m,
+        `# Round trip issue fixture\n\n**Priority:** ${invalid}\n`
+      );
+      const invalidCalls = [];
+      let caught = null;
+      try {
+        await createRemoteIssue({
+          root: makeRepo(t),
+          provider: 'github',
+          body: badBody,
+          scmProvider: {
+            async createWorkItem(options) {
+              invalidCalls.push(options);
+              return { id: '471', title: options.title, url: 'https://github.com/org/repo/issues/471', state: 'open' };
+            },
+          },
+        });
+      } catch (err) {
+        caught = err;
+      }
+      assert.ok(caught, `body marker **Priority:** ${invalid} must reject`);
+      assert.match(caught.message, /priority/i, `error for marker "${invalid}" must mention priority`);
+      for (const allowed of ['low', 'mid', 'high', 'urgent']) {
+        assert.match(caught.message, new RegExp(`\\b${allowed}\\b`), `error for marker "${invalid}" must name "${allowed}"`);
+      }
+      assert.equal(invalidCalls.length, 0, `no provider call may happen for body marker "${invalid}"`);
+    }
+
+    // Verify CLI surface fails on invalid structured priority and body marker before provider resolution.
+    const cli = path.join(__dirname, '..', 'skills', 'sdw-spec', 'scripts', 'sdw_spec.cjs');
+    const root = makeRepo(t);
+    const inputPath = path.join(root, 'bad-priority.json');
+    fs.writeFileSync(inputPath, JSON.stringify({
+      title: 'CLI invalid priority',
+      priority: 'critical',
+      description: 'Structured CLI input with invalid priority.',
+      goal: 'Fail before provider resolution.',
+      why: 'Closed four-level scale.',
+      userVisibleChange: 'CLI exits non-zero naming allowed levels.',
+      scope: 'Issue create CLI.',
+      outOfScope: 'Remote mutation.',
+      humanOwnedDecisions: 'Closed four-level scale.',
+      steps: [{ text: 'Validate priority.', doneWhen: 'invalid value is rejected.' }],
+      acceptanceCriteria: ['The system shall refuse unknown priority levels before any provider call.'],
+    }), 'utf8');
+    const inputRun = spawnSync(process.execPath, [cli, 'issue', 'create', '--input', inputPath, '--root', root, '--json'], { encoding: 'utf8' });
+    assert.notEqual(inputRun.status, 0, 'CLI issue create with --input priority: critical must exit non-zero');
+    const inputOut = `${inputRun.stdout || ''}\n${inputRun.stderr || ''}`;
+    for (const allowed of ['low', 'mid', 'high', 'urgent']) {
+      assert.match(inputOut, new RegExp(`\\b${allowed}\\b`), `CLI error for input priority critical must name "${allowed}"`);
+    }
+
+    const bodyPath = path.join(root, 'bad-marker.md');
+    fs.writeFileSync(bodyPath, authoredIssueBody().replace(
+      /^# Round trip issue fixture\n/m,
+      '# Round trip issue fixture\n\n**Priority:** critical\n'
+    ), 'utf8');
+    const bodyRun = spawnSync(process.execPath, [cli, 'issue', 'create', '--body-file', bodyPath, '--root', root, '--json'], { encoding: 'utf8' });
+    assert.notEqual(bodyRun.status, 0, 'CLI issue create with --body-file **Priority:** critical must exit non-zero');
+    const bodyOut = `${bodyRun.stdout || ''}\n${bodyRun.stderr || ''}`;
+    for (const allowed of ['low', 'mid', 'high', 'urgent']) {
+      assert.match(bodyOut, new RegExp(`\\b${allowed}\\b`), `CLI error for body marker critical must name "${allowed}"`);
+    }
+  });
 });
