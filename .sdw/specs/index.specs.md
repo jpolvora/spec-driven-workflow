@@ -264,6 +264,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00448 | 00448-us-448-complete-spec-00434-test-suite-r | Complete spec 00434 test-suite reduction and segregation so audit --check passes | pending | medium | github | 2026-12-27 | PASS | - |
 | 00449 | 00449-us-449-fix-corpus-audit-test-case-extra | Fix corpus audit test-case extraction counting regex .test() calls and string literals | pending | medium | github | 2026-12-27 | PASS | - |
 | 00451 | 00451-us-451-fix-stale-sdw-batch-constitution | Fix stale sdw-batch constitution marker so sdw_project check passes | pending | medium | github | 2026-12-27 | PASS | - |
+| 00453 | 00453-us-453-preserve-step-8-startedat-and-fi | Preserve Step 8 startedAt and final datasheet timing across persistShipState | pending | medium | github | 2026-12-27 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
