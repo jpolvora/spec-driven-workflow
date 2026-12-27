@@ -55,7 +55,7 @@ test('00398 AC1/AC4/AC5: formatDispatch envelopes carry encoded modelRef for eve
     taskId: 'task-1', role: 'implementation', model: MODEL, effort: 'max'
   }, {});
   assert.equal(opencode.modelRef, `${MODEL}#max`);
-  assert.ok(opencode.command.includes('--variant max'), `opencode command keeps --variant flag: ${opencode.command}`);
+  assert.ok(opencode.command.includes(`-m ${MODEL}#max`), `opencode command keeps -m model#effort flag: ${opencode.command}`);
   const antigravity = harnessAdapters.formatDispatch('antigravity', {
     taskId: 'task-1', role: 'implementation', model: MODEL, effort: 'max'
   }, {});

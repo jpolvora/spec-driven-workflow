@@ -116,9 +116,9 @@ test('00174 formatDispatch envelopes carry effective effort plus requested/effec
     title: 'Variant task',
     promptFile: '.sdw/state/x/task-1-impl.prompt.md'
   }, { config });
-  assert.ok(opencode.command.includes('--variant high'),
+  assert.ok(opencode.command.includes('#high'),
     `opencode command must carry the effective effort: ${opencode.command}`);
-  assert.ok(!opencode.command.includes('--variant xhigh'),
+  assert.ok(!opencode.command.includes('#xhigh'),
     `opencode command must not claim the unsupported requested effort: ${opencode.command}`);
 
   const antigravity = harnessAdapters.formatDispatch('antigravity', {

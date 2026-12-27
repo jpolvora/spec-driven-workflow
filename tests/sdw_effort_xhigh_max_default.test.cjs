@@ -217,10 +217,17 @@ test('AC2: judge/reviewer/fixer/implement/test dispatch reaches every harness ad
       }
       // The two adapters that expose an effort flag must receive it, not drop it.
       const opencode = harnessAdapters.formatDispatch('opencode', taskContext, { config });
-      assert.ok(
-        opencode.command.includes(`--variant ${effort}`),
-        `opencode/${llmRole} command must carry --variant ${effort}: ${opencode.command}`
-      );
+      if (effort === 'default') {
+        assert.ok(
+          !opencode.command.includes('#default'),
+          `opencode/${llmRole} command must omit #default for sentinel "default": ${opencode.command}`
+        );
+      } else {
+        assert.ok(
+          opencode.command.includes(`#${effort}`),
+          `opencode/${llmRole} command must carry #${effort}: ${opencode.command}`
+        );
+      }
       const antigravity = harnessAdapters.formatDispatch('antigravity', taskContext, { config });
       if (effort === 'default') {
         assert.ok(
