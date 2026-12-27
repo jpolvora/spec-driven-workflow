@@ -1,7 +1,7 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 219 -->
+<!-- synthesized-through: 233 -->
 ## Current state
 
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
@@ -717,4 +717,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00473 | Reject scalar JSON artifacts in sdw_runner completed_unterminated harvest |
 | 00474 | Propagate evidence artifact paths through sdw_run multi-agent dispatch callers |
 | 00475 | Expose watchdog state-dir, evidence, and runner flags in the sdw-yolo plan CLI |
+| 00465 | Sync area-general constitution marker and prose so sdw_project check clears general drift |
 <!-- /sdw-constitution:managed -->
