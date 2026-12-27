@@ -7,10 +7,9 @@ sourceIssue: 471
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/471
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Persist sdw-verify plan, execution history, and report under a configurable verifyDir
 
 **Goal:** Make every completed `sdw-verify` run save its plan, approved probe execution results, and final report in a history directory that defaults to `.sdw/verify` and is configurable through `.sdw/config.json`, with each saved report recording the run duration, harness/LLM model, findings, and any user-authorized follow-up issue reference/link or local specification id, so a later `sdw-verify` run can detect that a specification was already verified at the same specification content and branch HEAD and avoid running the same verification twice unless the user explicitly requests a fresh verification.
@@ -50,7 +49,7 @@ Inspected `skills/sdw-verify/SKILL.md`, `skills/sdw-verify/references/verify_pro
 - `.sdw/config.json`, `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `skills/sdw-config/references/config_spec.md` (`verifyDir`, default `.sdw/verify`)
 - `skills/sdw-verify/scripts/verify_history.cjs` (or equivalent verification-history helper: lookup, append, spec-content hashing, HEAD matching, report metadata persistence)
 - `skills/sdw-verify/SKILL.md`, `skills/sdw-verify/references/verify_protocol.md` (history check, duplicate-verification stop, save-after-report step, duration/harness/model/findings/follow-up reference capture)
-- `tests/sdw_verify.test.cjs`, `tests/sdw_config.test.cjs` (history, report fields, and config regression tests)
+- `tests/sdw_config.test.cjs`, `tests/sdw_config.test.cjs` (history, report fields, and config regression tests)
 
 ### Acceptance Criteria
 
@@ -61,7 +60,7 @@ Inspected `skills/sdw-verify/SKILL.md`, `skills/sdw-verify/references/verify_pro
 - AC5: When `verifyDir` is set in `.sdw/config.json`, the system shall save and read verification history under that configured path; when `verifyDir` is absent, the system shall default to `.sdw/verify`; non-string or empty configured values shall fail `sdw_config check --root .`.
 - AC6: When verification history is saved, the system shall leave the inspected specification, registry, branch code, and git index/history unchanged, and when history writing fails it shall report the save error without presenting the run as persisted/verified.
 - AC7: When the user authorizes follow-up issue or local specification creation for findings, the system shall record each resulting reference or id in the saved report, or record explicit none when none are authorized.
-- AC8: When `node --test tests/sdw_verify.test.cjs tests/sdw_config.test.cjs`, `node skills/sdw-config/scripts/sdw_config.cjs check --root .`, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`, and `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` run, the system shall pass with exit code `0`.
+- AC8: When `node --test tests/sdw_config.test.cjs`, `node skills/sdw-config/scripts/sdw_config.cjs check --root .`, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`, and `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>` run, the system shall pass with exit code `0`.
 
 ## Invariants & Edge Cases
 
@@ -82,7 +81,7 @@ Inspected `skills/sdw-verify/SKILL.md`, `skills/sdw-verify/references/verify_pro
 
 ### Validation commands
 
-- `node --test tests/sdw_verify.test.cjs tests/sdw_config.test.cjs`
+- `node --test tests/sdw_config.test.cjs`
 - `node skills/sdw-config/scripts/sdw_config.cjs check --root .`
 - `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`
 - `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`

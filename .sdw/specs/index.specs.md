@@ -277,7 +277,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00467 | 00467-us-467-use-test-index-fallback-for-dyna | Use test#<index> fallback for dynamic template-literal test names | completed | mid | github | 2026-12-27 | PASS | - |
 | 00468 | 00468-us-468-add-multi-agent-dispatch-watchdo | Add multi-agent dispatch watchdog, stale-process detection, and recovery policy to sdw-runner | completed | mid | github | 2026-12-27 | PASS | - |
 | 00470 | 00470-us-470-bring-full-npm-test-under-00448 | Bring full npm test under 00448 runtime ceiling and sync documented timing | completed | mid | github | 2026-12-27 | PASS | - |
-| 00471 | 00471-us-471-persist-sdw-verify-plan-executio | Persist sdw-verify plan, execution history, and report under a configurable verifyDir | pending | mid | github | 2026-12-27 | PASS | - |
+| 00471 | 00471-us-471-persist-sdw-verify-plan-executio | Persist sdw-verify plan, execution history, and report under a configurable verifyDir | completed | mid | github | 2026-12-27 | PASS | - |
 | 00473 | 00473-us-473-reject-scalar-json-artifacts-in | Reject scalar JSON artifacts in sdw_runner completed_unterminated harvest | completed | mid | github | 2026-12-27 | PASS | - |
 | 00474 | 00474-us-474-propagate-evidence-artifact-path | Propagate evidence artifact paths through sdw_run multi-agent dispatch callers | completed | mid | github | 2026-12-27 | PASS | - |
 | 00475 | 00475-us-475-expose-watchdog-state-dir-eviden | Expose watchdog state-dir, evidence, and runner flags in the sdw-yolo plan CLI | completed | mid | github | 2026-12-27 | PASS | - |
