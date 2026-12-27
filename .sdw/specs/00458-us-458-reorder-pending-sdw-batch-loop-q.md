@@ -7,10 +7,9 @@ sourceIssue: 458
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/458
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Reorder pending sdw-batch --loop queue items by verification priority
 
 **Goal:** When `sdw-batch --loop` discovers and enqueues new issues at an iteration boundary, stably reorder only the pending queue tail by specification frontmatter `priority` (`urgent` > `high` > `mid` > `low`, absent as `mid`) so orchestrator-judged urgent and high findings move ahead of lower-priority pending items before the next delegation.
@@ -19,7 +18,7 @@ specDate: 2026-12-27
 
 **User-visible change:** After loop discovery enqueues new verification issues, pending queue items run in priority order `urgent`, `high`, `mid`, `low`; completed and in-progress items never move; ties keep their prior order; queue status shows the reordered pending tail.
 
-**Scope:** Add pending-tail stable priority ordering to `skills/sdw-batch/scripts/batch_queue.cjs` at loop boundaries, preserve queue indexes/`currentIndex`/manifest checkpoints and fail-closed behavior, update `skills/sdw-batch/SKILL.md` and `references/batch_protocol.md`, update the `sdw-batch` constitution area prose/marker and regenerated site, and add focused `tests/sdw_batch_loop.test.cjs` coverage.
+**Scope:** Add pending-tail stable priority ordering to `skills/sdw-batch/scripts/batch_queue.cjs` at loop boundaries, preserve queue indexes/`currentIndex`/manifest checkpoints and fail-closed behavior, update `skills/sdw-batch/SKILL.md` and `references/batch_protocol.md`, update the `sdw-batch` constitution area prose/marker and regenerated site, and add focused `tests/sdw_batch.test.cjs` coverage.
 
 **Out of scope:** None - topics outside loop boundary pending-tail priority reordering scope.
 
@@ -29,7 +28,7 @@ specDate: 2026-12-27
 
 ### Prior Work Sweep
 
-Inspected `skills/sdw-batch/scripts/batch_queue.cjs` (`discoverAndEnqueueOpenIssues`, `executeQueue`, `runLoopDiscovery`, `saveManifest`, `parseFrontmatterFields`, `readSpecFrontmatterAt`, `knownLoopIssueKeys`), `skills/sdw-batch/SKILL.md`, `skills/sdw-batch/references/batch_protocol.md` section 9, `tests/sdw_batch_loop.test.cjs`, and `.sdw/specs/constitution/area-sdw-batch.md`. Confirmed loop discovery imports each new issue in ascending numeric id, pushes its queue entry at the end of `manifest.queue`, and never sorts pending items; `executeQueue` iterates by array position from `manifest.currentIndex`, so reordering must keep `index` and `currentIndex` consistent. Queried memory through SDW memory: no conflicting spec or trap.
+Inspected `skills/sdw-batch/scripts/batch_queue.cjs` (`discoverAndEnqueueOpenIssues`, `executeQueue`, `runLoopDiscovery`, `saveManifest`, `parseFrontmatterFields`, `readSpecFrontmatterAt`, `knownLoopIssueKeys`), `skills/sdw-batch/SKILL.md`, `skills/sdw-batch/references/batch_protocol.md` section 9, `tests/sdw_batch.test.cjs`, and `.sdw/specs/constitution/area-sdw-batch.md`. Confirmed loop discovery imports each new issue in ascending numeric id, pushes its queue entry at the end of `manifest.queue`, and never sorts pending items; `executeQueue` iterates by array position from `manifest.currentIndex`, so reordering must keep `index` and `currentIndex` consistent. Queried memory through SDW memory: no conflicting spec or trap.
 
 ### Ordered Steps
 
@@ -42,7 +41,7 @@ Inspected `skills/sdw-batch/scripts/batch_queue.cjs` (`discoverAndEnqueueOpenIss
 3. **Update documentation and constitution.** Document the priority ranking, absent-as-mid rule, stable tie behavior, non-pending preservation, and orchestrator judgment in `skills/sdw-batch/SKILL.md` and `skills/sdw-batch/references/batch_protocol.md` section 9, and cross-reference the `sdw-watch-verify` companion feed. Update `.sdw/specs/constitution/area-sdw-batch.md` current-state prose and `synthesized-through` marker for the folded behavior, and regenerate `docs/constitution.html` with `node scripts/build-site.cjs`.
    - Done when: `node skills/sdw-project/scripts/sdw_project.cjs check --root .` exits `0` with no drift and a second build-site run is unchanged.
 
-4. **Add focused tests and run validation.** Extend `tests/sdw_batch_loop.test.cjs` with boundary ordering cases for urgent/high/mid/low, absent priority, stable ties, fixed non-pending items, index/`currentIndex` consistency, idempotency, and fail-closed no-reorder; then run all validation commands.
+4. **Add focused tests and run validation.** Extend `tests/sdw_batch.test.cjs` with boundary ordering cases for urgent/high/mid/low, absent priority, stable ties, fixed non-pending items, index/`currentIndex` consistency, idempotency, and fail-closed no-reorder; then run all validation commands.
    - Done when: every validation command exits `0`.
 
 ### Exact Files and Symbols
@@ -50,7 +49,7 @@ Inspected `skills/sdw-batch/scripts/batch_queue.cjs` (`discoverAndEnqueueOpenIss
 - `skills/sdw-batch/scripts/batch_queue.cjs` (`discoverAndEnqueueOpenIssues`, `executeQueue`, `reorderPendingQueueByPriority`, `_loopDeps`, `parseFrontmatterFields`, `readSpecFrontmatterAt`)
 - `skills/sdw-batch/SKILL.md`, `skills/sdw-batch/references/batch_protocol.md`
 - `.sdw/specs/constitution/area-sdw-batch.md`, `docs/constitution.html`
-- `tests/sdw_batch_loop.test.cjs`
+- `tests/sdw_batch.test.cjs`
 
 ### Acceptance Criteria
 
@@ -79,7 +78,7 @@ Inspected `skills/sdw-batch/scripts/batch_queue.cjs` (`discoverAndEnqueueOpenIss
 
 ### Validation commands
 
-- `node --test tests/sdw_batch_loop.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs`
+- `node --test tests/sdw_batch.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs`
 - `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`
 - `node skills/sdw-rules/scripts/sdw_rules.cjs audit-skills`
 - `node skills/sdw-project/scripts/sdw_project.cjs check --root .`
