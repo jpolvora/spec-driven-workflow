@@ -532,8 +532,63 @@ test('00434 AC1: extractTestCases names quoted cases and falls back to test#inde
   const cases = mod.extractTestCases(
     "test('one', () => {});\ntest(dynamicName, () => {});\nconst x = \"test('in string')\";\n"
   );
-  assert.deepStrictEqual(cases.map((c) => c.name), ['one', 'test#2', 'in string']);
-  assert.deepStrictEqual(cases.map((c) => c.index), [1, 2, 3]);
+  assert.deepStrictEqual(cases.map((c) => c.name), ['one', 'test#2']);
+  assert.deepStrictEqual(cases.map((c) => c.index), [1, 2]);
+});
+
+// ---------------------------------------------------------------------------
+// 00449 AC1/AC2/AC3: extraction ignores regex .test() calls and
+// string/comment text, keeps real declarations and the dynamic fallback
+// ---------------------------------------------------------------------------
+
+test('00449 AC1/NS1: regex .test() method calls add no test case', () => {
+  const mod = requireModule();
+  const cases = mod.extractTestCases([
+    'const ok = /regex/.test(value);',
+    "test('real one', () => { const again = /x/.test(value); });"
+  ].join('\n'));
+  assert.deepStrictEqual(cases, [{ name: 'real one', index: 1 }]);
+});
+
+test('00449 AC1/NS2: test() text in strings and comments adds no test case', () => {
+  const mod = requireModule();
+  const cases = mod.extractTestCases([
+    'const a = "test(\'double fake\')";',
+    "const b = 'test(\"single fake\")';",
+    "// test('commented fake')",
+    "/* test('block fake') */",
+    "test('real two', () => {});"
+  ].join('\n'));
+  assert.deepStrictEqual(cases, [{ name: 'real two', index: 1 }]);
+});
+
+test('00449 AC2/NS3: real single, double, and template declarations extract once with stable indexes', () => {
+  const mod = requireModule();
+  const cases = mod.extractTestCases([
+    "test('single', () => {});",
+    'test("double", () => {});',
+    'test(`template`, () => {});',
+    'test(dynamicName, () => {});',
+    "test ('spaced', () => {});"
+  ].join('\n'));
+  assert.deepStrictEqual(
+    cases.map((c) => c.name),
+    ['single', 'double', 'template', 'test#4', 'spaced']
+  );
+  assert.deepStrictEqual(cases.map((c) => c.index), [1, 2, 3, 4, 5]);
+});
+
+test('00449 AC3/NS4: repository corpus audit stays within the Node runner ceiling with no phantom fallback cases', () => {
+  const mod = requireModule();
+  const report = mod.buildTestCorpusAudit(REPO_ROOT);
+  assert.ok(
+    report.summary.testCallCount <= 3235,
+    `corpus audit must not exceed the Node runner count of 3235, got ${report.summary.testCallCount}`
+  );
+  const phantom = report.files.flatMap((f) => f.tests
+    .filter((t) => /^test#\d+$/.test(t.name))
+    .map((t) => `${f.file} ${t.name}`));
+  assert.deepStrictEqual(phantom, [], 'corpus audit must contain no phantom test#N cases');
 });
 
 test('00434 AC1/AC8: audit covers every file and test case deterministically with classified decisions', () => {
