@@ -248,7 +248,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00420 | 00420-us-420-enforce-spec-invariants-negative | Enforce spec invariants, negative scenarios, and reference sweeps in authoring and run gates | completed | medium | github | 2026-12-27 | PASS | - |
 | 00421 | 00421-us-421-fix-opencode-run-command-format | Fix opencode run command format in sdw_runner.cjs and harness_adapters.cjs (use -m model#variant instead of --variant) | completed | medium | github | 2026-12-27 | PASS | - |
 | 00423 | 00423-us-423-reject-symlinked-conformance-roo | Reject symlinked conformance root and spec directories that escape the project | completed | medium | github | 2026-12-27 | PASS | - |
-| 00424 | 00424-us-424-docs-only-launch-polish-highligh | Docs-only launch polish: highlight delivered batch features and add a top-10 home-page power list | pending | medium | github | 2026-12-27 | PASS | - |
+| 00424 | 00424-us-424-docs-only-launch-polish-highligh | Docs-only launch polish: highlight delivered batch features and add a top-10 home-page power list | completed | medium | github | 2026-12-27 | PASS | - |
 | 00427 | 00427-us-427-add-a-technical-run-datasheet-se | Add a technical run datasheet section to generated pull-request bodies | completed | medium | github | 2026-12-27 | PASS | - |
 | 00430 | 00430-us-430-enforce-risk-traceability-valida | Enforce risk traceability validation on unlabelled tracker draft specs | completed | medium | github | 2026-12-27 | PASS | - |
 | 00431 | 00431-us-431-reject-risk-bullets-that-cite-no | Reject risk bullets that cite nonexistent acceptance-criteria ids | completed | medium | github | 2026-12-27 | PASS | - |
