@@ -1,7 +1,7 @@
 # Area — sdw-spec
 <!-- sdw-constitution:managed area:sdw-spec -->
 <!-- sdw-constitution:agent-state area:sdw-spec -->
-<!-- synthesized-through: 147 -->
+<!-- synthesized-through: 181 -->
 ## Current state
 
 `sdw-spec` owns the specification lifecycle: authoring, validation, registry
@@ -186,6 +186,8 @@ Reads and writes `.sdw/specs/NNNNN-*.md` and `index.specs.md`; revision files ke
 
 Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
 Frontmatter keys and EARS acceptance criteria remain stable across lifecycle operations.
+
+Risk traceability is enforced at authoring time: labeled negative-scenario and invariant bullets on tracker specifications still being authored must cite an existing acceptance-criterion id or carry a waiver, and authoring validation fails closed (`negative-unmapped` / `invariant-unmapped`) on an unmapped or dangling citation instead of letting an unlabeled edge case pass.
 
 ## Vocabulary
 

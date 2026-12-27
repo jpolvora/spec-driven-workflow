@@ -1,7 +1,7 @@
 # Area — scm
 <!-- sdw-constitution:managed area:scm -->
 <!-- sdw-constitution:agent-state area:scm -->
-<!-- synthesized-through: 135 -->
+<!-- synthesized-through: 215 -->
 ## Current state
 
 `scm` is the explicit source-control surface: one configured provider drives GitHub or

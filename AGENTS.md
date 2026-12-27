@@ -77,6 +77,8 @@ When authoring or modifying skills under `skills/<skill-name>/`, adhere to the 3
 
 **Rule:** when one of these changes, edit the authoritative file — never create a second copy in this document or in another skill.
 
+Delivered-batch pointers (specs `00414`, `00415`, `00418`, `00420`; this file restates none of them): risk-traceable specs and mapped-risk obligations live in [`skills/sdw-spec/references/spec_standard.md`](skills/sdw-spec/references/spec_standard.md) plus the `sdw-run` prompt/evidence gates (`riskEvidence`, judge and reviewer per-risk verdicts in [`skills/sdw-run/references/orchestrator_protocol.md`](skills/sdw-run/references/orchestrator_protocol.md)); config reference validation is the durable product test over `skills/sdw-config/references/config_spec.md` and `llm_config_migration.md`; symlink fail-closed conformance discovery is `skills/sdw-run/scripts/conformance_tests.cjs`; deterministic `pinHarness` test isolation is `tests/helpers/harness.cjs`; the `opencode-agy` multi-agent profile is a `profiles` entry in [`.sdw/config.json`](.sdw/config.json) selecting per-role agents under `enableMultiAgent`.
+
 ---
 
 ## 5. Development Environment — Instruction & Skill Loading

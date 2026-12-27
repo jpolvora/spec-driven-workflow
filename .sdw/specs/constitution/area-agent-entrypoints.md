@@ -1,7 +1,7 @@
 # Area — agent-entrypoints
 <!-- sdw-constitution:managed area:agent-entrypoints -->
 <!-- sdw-constitution:agent-state area:agent-entrypoints -->
-<!-- synthesized-through: 7 -->
+<!-- synthesized-through: 203 -->
 ## Current state
 
 `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each

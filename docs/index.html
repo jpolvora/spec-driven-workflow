@@ -76,6 +76,7 @@
 
 <aside class="dot-nav" aria-label="Section navigation">
   <a href="#features" class="dot-nav-item" data-section="features"><span class="tooltip">Features</span></a>
+  <a href="#power-features" class="dot-nav-item" data-section="power-features"><span class="tooltip">Power Features</span></a>
   <a href="#how-it-works" class="dot-nav-item" data-section="how-it-works"><span class="tooltip">How It Works</span></a>
   <a href="#workflows" class="dot-nav-item" data-section="workflows"><span class="tooltip">Workflows</span></a>
   <a href="#catalog" class="dot-nav-item" data-section="catalog"><span class="tooltip">Skills Catalog</span></a>
@@ -91,6 +92,7 @@
     </a>
     <nav class="nav-links" aria-label="Primary">
       <a href="#features">Features</a>
+      <a href="#power-features">Power Features</a>
       <a href="#how-it-works">How It Works</a>
       <a href="#workflows">Workflows</a>
       <a href="#catalog">Skills</a>
@@ -215,6 +217,26 @@
         <p>While an <code>sdw-run</code> or <code>sdw-batch</code> is active and SCM is configured and authenticated, spec and issue authoring defaults to a remote issue with the shared two-layer body, leaving the working tree byte-identical. If SCM is unconfigured or unauthenticated, authoring falls back to a local specification with a one-line notice naming the reason and starts no interactive login; with no active run or batch, routing is unchanged.</p>
       </article>
     </div>
+  </section>
+
+  <section id="power-features" class="section power-features-section" aria-labelledby="power-features-title">
+    <div class="section-header">
+      <h2 id="power-features-title">Power features: the delivered edge</h2>
+      <p class="section-subtitle">The ten capabilities that carry the most weight in a run, each tied to a shipped mechanism in <code>FEATURES.md</code> and <code>README.md</code>.</p>
+    </div>
+    <ol class="power-features-list">
+      <li><strong>Risk-traceable specifications.</strong> Labeled negative-scenario and invariant bullets (<code>NS&lt;n&gt;</code>/<code>INV&lt;n&gt;</code>) must map to an acceptance criterion or be waived; authoring validation fails closed with <code>negative-unmapped</code> / <code>invariant-unmapped</code> instead of letting an unlabeled edge case slip through.</li>
+      <li><strong><code>riskEvidence</code> gates.</strong> Full and turbo <code>task finish</code> requires a resolvable project-relative pointer per mapped risk; missing or unresolvable pointers reject before any checkpoint commit and name the uncovered ids.</li>
+      <li><strong>Independent judge and review risk checks.</strong> The Step 5 judge verdict must carry a per-risk verdict with evidence for every mapped risk, and a passed Step 7 report must carry a verified <code>riskChecks</code> entry per mapped risk, so AC coverage alone never closes a risk.</li>
+      <li><strong>Config reference validation.</strong> A durable product test extracts every fenced JSON configuration example from the <code>sdw-config</code> references and validates role keys against <code>LLM_ROLES</code> and the schema, so retired tokens such as <code>orch</code> fail the suite instead of drifting in docs.</li>
+      <li><strong>Symlink fail-closed conformance discovery.</strong> Conformance discovery rejects broken symlinks and symlinks escaping <code>tests/conformance/</code> with exit 2 instead of silently skipping them, so a hidden test file cannot vanish from a run.</li>
+      <li><strong>Deterministic <code>pinHarness</code> tests.</strong> Test harness pinning isolates marker-only environment objects deterministically (<code>pinHarness</code> in <code>tests/helpers/harness.cjs</code>), so config-like classification never leaks host state into a test.</li>
+      <li><strong><code>opencode-agy</code> multi-agent profile.</strong> A named profile routes roles across OpenCode and Antigravity agents under per-role <code>agent</code> routing (<code>enableMultiAgent</code>), mixing harnesses per role without forking the pipeline.</li>
+      <li><strong>Fail-closed delivery gates.</strong> Build/test verification, a per-criterion conformance score (default 9/10), a secrets scan, and review-thread convergence must pass before delivery; a missing or malformed verdict stops the pipeline instead of approving weak work.</li>
+      <li><strong>Spec-to-PR traceability.</strong> Steps persist artifacts under <code>.sdw/state/</code>, accepted tasks land as checkpoint commits, and an interrupted run can be inspected and resumed from its recorded state.</li>
+      <li><strong>Zero runtime dependencies.</strong> Eighteen <code>sdw-*</code> skills install with <code>npx skills</code> and run on Node.js 22.20+ standard library only; no dependency tree stands between a spec and a verified PR.</li>
+    </ol>
+    <p class="power-features-more">and more!</p>
   </section>
 
   <section id="how-it-works" class="section how-section" aria-labelledby="how-title">

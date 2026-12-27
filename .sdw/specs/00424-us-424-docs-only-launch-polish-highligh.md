@@ -7,10 +7,9 @@ sourceIssue: 424
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/424
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # Docs-only launch polish: highlight delivered batch features and add a top-10 home-page power list
 
 **Goal:** After treating the current batch specs `00418`, `00414`, `00415`, and `00420` as delivered, update `README.md`, `AGENTS.md`, `FEATURES.md`, `GLOSSARY.md`, the Product Constitution, and the static site so the new capabilities are clearly highlighted, including a new home-page `power-features` section listing at most 10 of the most powerful features with an explicit `and more!` closing line.

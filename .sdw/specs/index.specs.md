@@ -248,7 +248,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00420 | 00420-us-420-enforce-spec-invariants-negative | Enforce spec invariants, negative scenarios, and reference sweeps in authoring and run gates | completed | medium | github | 2026-12-27 | PASS | - |
 | 00421 | 00421-us-421-fix-opencode-run-command-format | Fix opencode run command format in sdw_runner.cjs and harness_adapters.cjs (use -m model#variant instead of --variant) | completed | medium | github | 2026-12-27 | PASS | - |
 | 00423 | 00423-us-423-reject-symlinked-conformance-roo | Reject symlinked conformance root and spec directories that escape the project | completed | medium | github | 2026-12-27 | PASS | - |
-| 00424 | 00424-us-424-docs-only-launch-polish-highligh | Docs-only launch polish: highlight delivered batch features and add a top-10 home-page power list | pending | medium | github | 2026-12-27 | PASS | - |
+| 00424 | 00424-us-424-docs-only-launch-polish-highligh | Docs-only launch polish: highlight delivered batch features and add a top-10 home-page power list | completed | medium | github | 2026-12-27 | PASS | - |
 | 00427 | 00427-us-427-add-a-technical-run-datasheet-se | Add a technical run datasheet section to generated pull-request bodies | completed | medium | github | 2026-12-27 | PASS | - |
 | 00430 | 00430-us-430-enforce-risk-traceability-valida | Enforce risk traceability validation on unlabelled tracker draft specs | completed | medium | github | 2026-12-27 | PASS | - |
 | 00431 | 00431-us-431-reject-risk-bullets-that-cite-no | Reject risk bullets that cite nonexistent acceptance-criteria ids | completed | medium | github | 2026-12-27 | PASS | - |
@@ -259,6 +259,8 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00437 | 00437-us-437-normalize-run-datasheet-duration | Normalize Run datasheet duration rounding to avoid 1m 60s | pending | medium | github | 2026-12-27 | PASS | - |
 | 00439 | 00439-us-439-prevent-loop-validation-or-commi | Prevent --loop validation or commit failures from leaving orphan specs that are silently skipped on resume | pending | medium | github | 2026-12-27 | PASS | - |
 | 00440 | 00440-us-440-scope-sdw-batch-loop-import-comm | Scope sdw-batch --loop import commits to the imported spec and index only | pending | medium | github | 2026-12-27 | PASS | - |
+| 00445 | 00445-us-445-fix-run-datasheet-dispatch-and-s | Fix Run datasheet dispatch and step durations from persisted state timestamps | pending | medium | github | 2026-12-27 | PASS | - |
+| 00446 | 00446-us-446-retire-58-legacy-test-files-flag | Retire 58 legacy test files flagged by conformance_tests audit (follow-up to #434) | pending | medium | github | 2026-12-27 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.

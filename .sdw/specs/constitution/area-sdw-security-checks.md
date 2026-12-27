@@ -1,7 +1,7 @@
 # Area — sdw-security-checks
 <!-- sdw-constitution:managed area:sdw-security-checks -->
 <!-- sdw-constitution:agent-state area:sdw-security-checks -->
-<!-- synthesized-through: 8 -->
+<!-- synthesized-through: 193 -->
 ## Current state
 
 `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for
