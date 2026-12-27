@@ -276,6 +276,8 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00466 | 00466-us-466-fix-extracttestcases-regex-liter | Fix extractTestCases regex-literal and comment-trivia edge cases | pending | medium | github | 2026-12-27 | PASS | - |
 | 00467 | 00467-us-467-use-test-index-fallback-for-dyna | Use test#<index> fallback for dynamic template-literal test names | pending | medium | github | 2026-12-27 | PASS | - |
 | 00468 | 00468-us-468-add-multi-agent-dispatch-watchdo | Add multi-agent dispatch watchdog, stale-process detection, and recovery policy to sdw-runner | completed | medium | github | 2026-12-27 | PASS | - |
+| 00470 | 00470-us-470-bring-full-npm-test-under-00448 | Bring full npm test under 00448 runtime ceiling and sync documented timing | pending | medium | github | 2026-12-27 | PASS | - |
+| 00471 | 00471-us-471-persist-sdw-verify-plan-executio | Persist sdw-verify plan, execution history, and report under a configurable verifyDir | pending | medium | github | 2026-12-27 | FAIL | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
