@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-27 · Specs folded: 208 · Areas: 16
+- Updated: 2026-12-27 · Specs folded: 209 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 208 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 209 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -30,7 +30,7 @@ The product is currently delivered by 208 implemented specification(s) across 16
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 8 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 15 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
-| sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 4 | [area-sdw-config.md](constitution/area-sdw-config.md) |
+| sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 5 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
 ## Implemented specs
 
@@ -244,6 +244,7 @@ The product is currently delivered by 208 implemented specification(s) across 16
 | 206 | 00399 | 00399-us-399-chore-skills-audit-and-simplify | chore(skills): audit and simplify all skills for weaker-model adherence, source-of-truth reuse, and sdw-verify fidelity | general |
 | 207 | 00418 | 00418-us-418-fix-conformance-tests-cjs-silent | Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2 | general |
 | 208 | 00414 | 00414-us-414-fix-pinharness-isconfiglike-misc | Fix pinHarness isConfigLike misclassifying marker-only env objects as config | general |
+| 209 | 00415 | 00415-us-415-remove-stale-orch-role-examples | Remove stale orch role examples from sdw-config reference docs | sdw-config |
 
 ## Delivered features
 
@@ -457,4 +458,5 @@ The product is currently delivered by 208 implemented specification(s) across 16
 | 00399-us-399-chore-skills-audit-and-simplify | 00399 | chore(skills): audit and simplify all skills for weaker-model adherence, source-of-truth reuse, and sdw-verify fidelity |
 | 00418-us-418-fix-conformance-tests-cjs-silent | 00418 | Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2 |
 | 00414-us-414-fix-pinharness-isconfiglike-misc | 00414 | Fix pinHarness isConfigLike misclassifying marker-only env objects as config |
+| 00415-us-415-remove-stale-orch-role-examples | 00415 | Remove stale orch role examples from sdw-config reference docs |
 <!-- /sdw-constitution:managed -->
