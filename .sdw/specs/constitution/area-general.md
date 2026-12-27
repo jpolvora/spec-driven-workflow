@@ -1,7 +1,7 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 245 -->
+<!-- synthesized-through: 246 -->
 ## Current state
 
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
@@ -727,4 +727,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00461 | Fix 00216 feasibility study authoring validation failure |
 | 00462 | Reconcile go/no-go draft OpenCode probe path with contract-only validator |
 | 00463 | Preserve reproducible 00216 spike contextChecks evidence |
+| 00456 | Promote sdw-watch-verify to a shipped product skill with router, docs, site, and constitution coverage |
 <!-- /sdw-constitution:managed -->
