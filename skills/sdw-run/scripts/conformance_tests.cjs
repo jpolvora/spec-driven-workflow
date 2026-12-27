@@ -96,22 +96,63 @@ function discoverConformanceTests(root, specSlug, testPatterns) {
   }
   if (!rootStat.isDirectory()) throw new Error(`conformance root is not a directory: ${absRoot}`);
 
+  let realRoot;
+  try {
+    realRoot = fs.realpathSync(absRoot);
+  } catch (e) {
+    throw new Error(`conformance root is unreadable: ${absRoot}`);
+  }
+
+  const absConformanceRoot = path.join(absRoot, 'tests', 'conformance');
+  let conformanceStat;
+  try {
+    conformanceStat = fs.lstatSync(absConformanceRoot);
+  } catch (e) {
+    return [];
+  }
+  let realConformanceRoot;
+  try {
+    realConformanceRoot = fs.realpathSync(absConformanceRoot);
+  } catch (e) {
+    if (conformanceStat.isSymbolicLink()) {
+      throw new Error(`broken conformance symlink: ${CONFORMANCE_ROOT}: ${e.message}`);
+    }
+    return [];
+  }
+  if (!isPathInsideDir(realConformanceRoot, realRoot)) {
+    throw new Error(`conformance symlink escapes ${CONFORMANCE_ROOT}/: ${CONFORMANCE_ROOT} -> ${realConformanceRoot}`);
+  }
+
   const relDir = conformanceDir(specSlug);
   const absDir = path.join(absRoot, 'tests', 'conformance', specSlug);
   let dirStat;
   try {
-    dirStat = fs.statSync(absDir);
+    dirStat = fs.lstatSync(absDir);
   } catch (e) {
     return [];
   }
-  if (!dirStat.isDirectory()) return [];
-
   let realDir;
   try {
     realDir = fs.realpathSync(absDir);
   } catch (e) {
+    if (dirStat.isSymbolicLink()) {
+      throw new Error(`broken conformance symlink: ${relDir}: ${e.message}`);
+    }
     return [];
   }
+  if (!isPathInsideDir(realDir, realRoot) || !isPathInsideDir(realDir, realConformanceRoot)) {
+    throw new Error(`conformance symlink escapes ${CONFORMANCE_ROOT}/: ${relDir} -> ${realDir}`);
+  }
+  let followedDirStat;
+  try {
+    followedDirStat = fs.statSync(absDir);
+  } catch (e) {
+    if (dirStat.isSymbolicLink()) {
+      throw new Error(`broken conformance symlink: ${relDir}: ${e.message}`);
+    }
+    return [];
+  }
+  if (!followedDirStat.isDirectory()) return [];
 
   const out = [];
   const stack = [''];

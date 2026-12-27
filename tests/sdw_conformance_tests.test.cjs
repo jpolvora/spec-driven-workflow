@@ -443,6 +443,53 @@ test('00418 AC1: escaping directory symlink fails closed with exit 2 and execute
   }
 });
 
+test('00423 AC1: symlinked tests/conformance root escaping project fails closed with exit 2 and executes zero files', () => {
+  const root = makeConformanceFixture();
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-conf-outside-root-'));
+  try {
+    const marker = path.join(outside, 'evil-root-ran.marker');
+    writeFixtureFile(outside, 'conformance/spec-link/outer.test.cjs',
+      "'use strict';\nconst test = require('node:test');\nconst fs = require('fs');\n" +
+      `test('evil escaping conformance root target', () => { fs.writeFileSync(${JSON.stringify(marker)}, 'ran'); });\n`);
+    fs.rmSync(path.join(root, 'tests', 'conformance'), { recursive: true, force: true });
+    fs.symlinkSync(
+      path.join(outside, 'conformance'),
+      path.join(root, 'tests', 'conformance')
+    );
+    const res = runCli(root, ['run', '--spec', 'spec-link']);
+    assertCliExists(res);
+    assert.strictEqual(res.status, 2, `escaping conformance root symlink must exit 2, got ${res.status}; stdout: ${res.stdout} stderr: ${res.stderr}`);
+    assert.match(res.stderr, /symlink/);
+    assert.ok(!fs.existsSync(marker), 'files under the escaping conformance root must never execute');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('00423 AC2: symlinked tests/conformance/{specSlug} directory escaping project fails closed with exit 2 and executes zero files', () => {
+  const root = makeConformanceFixture();
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-conf-outside-spec-'));
+  try {
+    const marker = path.join(outside, 'evil-spec-ran.marker');
+    writeFixtureFile(outside, 'spec-link/outer.test.cjs',
+      "'use strict';\nconst test = require('node:test');\nconst fs = require('fs');\n" +
+      `test('evil escaping spec directory target', () => { fs.writeFileSync(${JSON.stringify(marker)}, 'ran'); });\n`);
+    fs.symlinkSync(
+      path.join(outside, 'spec-link'),
+      path.join(root, 'tests', 'conformance', 'spec-link')
+    );
+    const res = runCli(root, ['run', '--spec', 'spec-link']);
+    assertCliExists(res);
+    assert.strictEqual(res.status, 2, `escaping spec directory symlink must exit 2, got ${res.status}; stdout: ${res.stdout} stderr: ${res.stderr}`);
+    assert.match(res.stderr, /symlink/);
+    assert.ok(!fs.existsSync(marker), 'files under the escaping spec directory must never execute');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
 test('00418 AC2: broken symlink fails closed with exit 2 instead of no-conformance-tests', () => {
   const root = makeConformanceFixture();
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-conf-broken-'));
