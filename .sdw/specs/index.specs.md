@@ -245,6 +245,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00414 | 00414-us-414-fix-pinharness-isconfiglike-misc | Fix pinHarness isConfigLike misclassifying marker-only env objects as config | pending | medium | github | 2026-12-27 | PASS | - |
 | 00415 | 00415-us-415-remove-stale-orch-role-examples | Remove stale orch role examples from sdw-config reference docs | pending | medium | github | 2026-12-27 | PASS | - |
 | 00418 | 00418-us-418-fix-conformance-tests-cjs-silent | Fix conformance_tests.cjs silently skipping symlinks instead of failing closed with exit 2 | pending | medium | github | 2026-12-27 | PASS | - |
+| 00420 | 00420-us-420-enforce-spec-invariants-negative | Enforce spec invariants, negative scenarios, and reference sweeps in authoring and run gates | pending | medium | github | 2026-12-27 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
