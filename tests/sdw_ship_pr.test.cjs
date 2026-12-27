@@ -234,6 +234,7 @@ test('sdw-ship-pr - AC16, AC17: Review convergence loop fixes issues, adds summa
       head: 'develop',
       base: 'master',
       maxIterations: 1,
+      pollIntervalMs: 0,
       threadFixer: async () => ({ fixed: true, summary: 'Added the missing null check and verified tests' })
     }, fakeExecutor);
 
@@ -1318,7 +1319,7 @@ test('sdw-ship-pr - native watch: the convergence loop blocks natively while che
       head: 'develop',
       base: 'master',
       maxIterations: 2,
-      pollIntervalMs: 10000
+      pollIntervalMs: 5
     }, fakeExecutor);
 
     assert.ok(calls.some(c => c.includes('gh run watch') && c.includes('--exit-status')), 'The native Actions run watch is consumed while checks are pending');
@@ -3105,6 +3106,7 @@ test('sdw-ship-pr - 00125 AC2: convergence attributes the footer through the shi
       head: 'develop',
       base: 'master',
       maxIterations: 1,
+      pollIntervalMs: 0,
       threadFixer: async () => ({ fixed: true, summary: 'Added the missing null check and verified tests' })
     }, createAttributionConvergenceExecutor(postedBodies));
 
@@ -3133,6 +3135,7 @@ test('sdw-ship-pr - 00125 AC3: convergence with unresolvable identity posts the 
       head: 'develop',
       base: 'master',
       maxIterations: 1,
+      pollIntervalMs: 0,
       threadFixer: async () => ({ fixed: true, summary: 'Added the missing null check and verified tests' })
     }, createAttributionConvergenceExecutor(postedBodies));
 
