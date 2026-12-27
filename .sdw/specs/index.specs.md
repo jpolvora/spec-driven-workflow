@@ -265,7 +265,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00449 | 00449-us-449-fix-corpus-audit-test-case-extra | Fix corpus audit test-case extraction counting regex .test() calls and string literals | completed | mid | github | 2026-12-27 | PASS | - |
 | 00451 | 00451-us-451-fix-stale-sdw-batch-constitution | Fix stale sdw-batch constitution marker so sdw_project check passes | completed | mid | github | 2026-12-27 | PASS | - |
 | 00453 | 00453-us-453-preserve-step-8-startedat-and-fi | Preserve Step 8 startedAt and final datasheet timing across persistShipState | completed | mid | github | 2026-12-27 | PASS | - |
-| 00456 | 00456-us-456-promote-sdw-watch-verify-to-a-sh | Promote sdw-watch-verify to a shipped product skill with router, docs, site, and constitution coverage | pending | mid | github | 2026-12-27 | PASS | - |
+| 00456 | 00456-us-456-promote-sdw-watch-verify-to-a-sh | Promote sdw-watch-verify to a shipped product skill with router, docs, site, and constitution coverage | completed | mid | github | 2026-12-27 | PASS | - |
 | 00458 | 00458-us-458-reorder-pending-sdw-batch-loop-q | Reorder pending sdw-batch --loop queue items by verification priority | completed | mid | github | 2026-12-27 | PASS | - |
 | 00459 | 00459-us-459-add-optional-four-level-verifica | Add optional four-level verification priority across sdw-spec, issue import, and verification skills | completed | mid | github | 2026-12-27 | PASS | - |
 | 00461 | 00461-us-461-fix-00216-feasibility-study-auth | Fix 00216 feasibility study authoring validation failure | completed | mid | github | 2026-12-27 | PASS | - |

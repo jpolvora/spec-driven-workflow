@@ -185,6 +185,11 @@ const INTENT_RULES = {
     secondaryKeywords: ['monitor', 'running sessions', 'running batch', 'observe run', 'poll state', 'lifecycle events', 'monitor runs'],
     recommendedOption: 'Observe active sdw-run and sdw-batch sessions read-only using sdw-monitor'
   },
+  'sdw-watch-verify': {
+    primaryKeywords: ['sdw-watch-verify', 'watch-verify', 'watch and verify', 'watch merged pr', 'watch merged prs'],
+    secondaryKeywords: ['parallel watcher', 'watcher', 'verify merged pr', 'verify each merged', 'adversarial probes on merged', 'watch active batch', 'companion feeding'],
+    recommendedOption: 'Watch an active batch read-only, probe merged PRs in isolated /tmp, and file validated issues feeding sdw-batch --loop using sdw-watch-verify'
+  },
   'sdw-spec': {
     primaryKeywords: ['spec', 'specification', 'index.specs.md', 'prd index', 'ears', 'authoring', 'grill'],
     secondaryKeywords: ['new spec', 'import spec', 'list specs', 'sync specs', 'validate spec', 'archive spec', 'formatting', 'acceptance criteria', 'format spec', 'grill me', 'refine spec', 'spec status', 'awaiting-approval', 'bugfix spec', 'bugfix specification', 'spec to fix'],
@@ -1621,7 +1626,11 @@ function applyActiveScmAuthoringDefault(route, prompt, options, root) {
 
 function isMonitorSessionPrompt(lower) {
   if (/^\s*[/@]sdw-(?!monitor\b)[a-z0-9_-]+/i.test(lower)) return false;
-  return /\b(?:monitor|watch|observe)\b[^.]{0,60}\b(?:sdw-run|sdw-batch)\b/i.test(lower);
+  if (/\b(?:monitor|watch|observe)\b[^.]{0,60}\b(?:sdw-run|sdw-batch)\b/i.test(lower)) return true;
+  // Bare "batch"/"run" as the direct object of monitor/observe ("monitor
+  // active batch") names the observed session without the sdw- prefix; keep
+  // "watch" on the sdw-* form only so watch-and-verify prompts are not hijacked.
+  return /\b(?:monitor|observe)\s+(?:the\s+|a\s+|an\s+)?(?:(?:active|running|current)\s+)?(?:batch|run|sessions?|queues?)\b/i.test(lower);
 }
 
 const MANUAL_VERIFICATION_PATTERNS = [
@@ -1834,6 +1843,7 @@ function routePrompt(prompt, options) {
     'sdw-ship-pr',
     'sdw-spec',
     'sdw-verify',
+    'sdw-watch-verify',
     'sdw-yolo'
   ];
   for (const s of knownExplicitSkills) {

@@ -21,7 +21,7 @@ declared once in [package.json](package.json).
 
 | At a glance | |
 |---|---|
-| Skills | 18 `sdw-*` skills, installable with `npx skills` |
+| Skills | 19 `sdw-*` skills, installable with `npx skills` |
 | Pipeline | `sdw-run`: 8 steps from spec to converged PR (explicit `--turbo` short path for quick fixes; full path is the default) |
 | Quality gate | Conformance score per acceptance criterion; below the configured minimum (default 9/10) the work loops back for rework |
 | Runtime | Zero runtime dependencies; Node.js 22.20+ standard library only |
@@ -33,7 +33,7 @@ declared once in [package.json](package.json).
 Requires **Node.js 22.20 or later**. From your project root:
 
 ```bash
-# Install all partners (18 sdw-* skills + ws-memo) into ./.agents/skills/
+# Install all partners (19 sdw-* skills + ws-memo) into ./.agents/skills/
 npx skills add jpolvora/spec-driven-workflow --all
 
 # Initialize the .sdw/ workspace and verify the installation
@@ -231,6 +231,7 @@ spec-driven-workflow/
 │   ├── sdw-ship-pr/              # Standalone PR shipping & review convergence skill
 │   ├── sdw-spec/                 # Spec authoring, validation, sync, and index manager
 │   ├── sdw-verify/               # Manual ad-hoc adversarial verification of a spec against the current branch
+│   ├── sdw-watch-verify/         # Read-only parallel watcher/verifier feeding sdw-batch --loop
 │   └── sdw-yolo/                 # Opt-in workflow-skip fast path with confirmation gate
 ├── tests/                        # Product validation suite (tests/*.test.cjs); change-scoped suites under tests/conformance/{specSlug}/
 ├── AGENTS.md                     # Mandatory rules and protocols for AI agents
@@ -256,7 +257,7 @@ Verify what is available before installing:
 npx skills add jpolvora/spec-driven-workflow --list
 ```
 
-Expected: `19` discoverable skills — the 18 `sdw-*` skills plus `ws-memo`:
+Expected: `20` discoverable skills — the 19 `sdw-*` skills plus `ws-memo`:
 
 | Skill | Purpose |
 |---|---|
@@ -278,11 +279,12 @@ Expected: `19` discoverable skills — the 18 `sdw-*` skills plus `ws-memo`:
 | `sdw-changelog` | Appends prompt/work/result delivery entries to the project changelog |
 | `sdw-project` | Maintains the optional Product Constitution: an agent-authored current-state rollup built only from implemented specifications, with script-owned ledger, layout, and agent-state block preservation (`bootstrap`, `update`, `check`) |
 | `sdw-verify` | Manual ad-hoc adversarial verification of a specification against the current branch with explicit plan approval and optional follow-up routing |
+| `sdw-watch-verify` | Read-only parallel watcher for an active batch: probes each merged PR in isolated `/tmp` and files validated issues feeding `sdw-batch --loop` (manual approval by default, or `--auto`) |
 
 ### Copy-paste: install all SDW skills (recommended)
 
 ```bash
-npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project --skill sdw-verify -y
+npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project --skill sdw-verify --skill sdw-watch-verify -y
 ```
 
 One-liner alternative (installs everything discoverable, including `ws-memo`):
@@ -302,7 +304,7 @@ npx skills add jpolvora/spec-driven-workflow
 ```bash
 # Project scope (default): installs to ./.agents/skills/, commit with your project
 # Global scope: available across all projects on the machine
-npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project --skill sdw-verify -g -y
+npx skills add jpolvora/spec-driven-workflow --skill sdw-router --skill sdw-config --skill sdw-doctor --skill sdw-spec --skill sdw-run --skill sdw-batch --skill sdw-retro --skill sdw-monitor --skill sdw-yolo --skill sdw-rules --skill sdw-security-checks --skill sdw-code-review --skill sdw-fixer --skill sdw-memory --skill sdw-ship-pr --skill sdw-changelog --skill sdw-project --skill sdw-verify --skill sdw-watch-verify -g -y
 
 # Target specific agents (default is auto-detected agents; use '*' for all agents)
 npx skills add jpolvora/spec-driven-workflow --skill sdw-run -a opencode -y
@@ -602,6 +604,17 @@ The `sdw-verify` skill is a manually invoked, LLM-driven verification path for a
 ```
 
 It inspects the branch read-only, maps acceptance criteria, invariants, and edge cases to code, tests, and command evidence, then presents a fresh adversarial verification plan and waits for explicit approval before any probe. Any mutating probe runs only in an isolated temporary copy or worktree, keeping the inspected branch, specification, registry, and git history unchanged. The report separates confirmed evidence-backed findings from unverified items, and follow-up routing interactively asks per finding whether to create an SCM issue or a local specification through `sdw-spec`; choosing none creates no issue, specification, commit, push, or pull request.
+
+### Using `sdw-watch-verify` (Parallel Watcher and Verifier)
+
+The `sdw-watch-verify` skill runs in a second agent session alongside an active `sdw-batch` or `sdw-run` session. It is the companion feeding `sdw-batch --loop`: confirmed defects it files as issues are picked up by a parallel `sdw-batch --loop` session at its next iteration boundary.
+
+```text
+/sdw-watch-verify [batchId]          # manual mode (default): per-finding approval before filing
+/sdw-watch-verify [batchId] --auto   # auto mode: validated issues filed automatically
+```
+
+It watches read-only through `sdw-monitor` lifecycle events (`--until run_finished`, `--until batch_advanced`, `--until batch_finished`), never touching the active checkout or `.git/worktrees`. For each merged PR it extracts the exact merge commit with `git archive` into an isolated `/tmp` directory, runs adversarial `sdw-verify` probes there, and always removes the directory on exit. In manual mode it presents numbered findings and files nothing without explicit per-finding approval; in `--auto` mode it files one validated issue per confirmed defect. Unverified and advisory-only observations are never filed.
 
 ### Using `sdw-memory` (Central Knowledge Wrapper)
 

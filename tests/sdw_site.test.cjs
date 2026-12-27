@@ -38,7 +38,7 @@ const constitutionPagePath = path.join(docsDir, 'constitution.html');
 const SKILL_GROUPS = {
   Foundation: ['sdw-router', 'sdw-rules'],
   'Spec and config': ['sdw-spec', 'sdw-config', 'sdw-doctor', 'sdw-project'],
-  Orchestration: ['sdw-run', 'sdw-batch', 'sdw-retro', 'sdw-monitor', 'sdw-yolo'],
+  Orchestration: ['sdw-run', 'sdw-batch', 'sdw-retro', 'sdw-monitor', 'sdw-watch-verify', 'sdw-yolo'],
   Quality: ['sdw-code-review', 'sdw-fixer', 'sdw-security-checks', 'sdw-verify'],
   Delivery: ['sdw-ship-pr', 'sdw-changelog'],
   Knowledge: ['sdw-memory']
@@ -298,7 +298,7 @@ test('AC3: hero install terminal has Project/Global scope tabs, a copy button, a
   assert.match(hero, /copy/i, 'install terminal must have a copy button (text or aria-label)');
   assert.match(hero, /npx\s+skills/, 'install terminal must show the npx skills command');
   assert.match(hero, /8[-\s]step/i, 'metrics strip must carry the 8-step pipeline stat');
-  assert.match(hero, /18\s+skills/i, 'metrics strip must carry the 18-skills stat');
+  assert.match(hero, /19\s+skills/i, 'metrics strip must carry the 19-skills stat');
   assert.match(hero, /9\/10/, 'metrics strip must carry the conformance gate stat (9/10)');
   assert.match(hero, /zero runtime/i, 'metrics strip must carry the zero-runtime-dependencies stat');
 });
@@ -415,10 +415,10 @@ test('AC7: light theme block overrides color tokens and layout collapses at mobi
   assert.match(css, /overflow-x\s*:\s*(hidden|clip)/, 'layout must suppress horizontal scrolling (overflow-x hidden/clip)');
 });
 
-test('AC8: committed catalog cards carry every skill frontmatter name, description, invocation, and group', () => {
+test('AC8: committed catalog cards carry every skill frontmatter name, description, invocation, and group', async (t) => {
   const html = readRequired(indexPath, 'docs/index.html (AC8 catalog)');
   const onDisk = skillsOnDisk();
-  assert.equal(onDisk.length, 18, `repo must ship 18 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
+  assert.equal(onDisk.length, 19, `repo must ship 19 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
   for (const dirName of onDisk) {
     const fm = parseFrontmatter(fs.readFileSync(path.join(skillsDir, dirName, 'SKILL.md'), 'utf8'));
     assert.ok(fm.name, `${dirName}/SKILL.md frontmatter must declare name`);
@@ -434,6 +434,25 @@ test('AC8: committed catalog cards carry every skill frontmatter name, descripti
     );
     assert.ok(html.includes(group), `card for ${fm.name} must show the ${group} group badge`);
   }
+
+  await t.test('00456 NS4: no stale 18-skill count, missing catalog card, or stale skills-data island for sdw-watch-verify', () => {
+    assert.doesNotMatch(html, /\b18\s+skills\b/i, 'docs/index.html must not retain a stale 18-skill count');
+    assert.match(html, /<strong[^>]*\bid=["']visible-skills-count["'][^>]*>19<\/strong>/, 'visible-skills-count must read 19');
+    assert.match(
+      html,
+      /<article\s+class="skill-card"[^>]*data-name="sdw-watch-verify"[^>]*data-group="Orchestration"/,
+      'catalog must render the sdw-watch-verify card in the Orchestration group'
+    );
+    const islandMatch = html.match(/<script[^>]*type=["']application\/json["'][^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+    assert.ok(islandMatch, 'docs/index.html must include the skills-data JSON island');
+    const island = JSON.parse(islandMatch[1].trim());
+    assert.equal(Object.keys(island).length, 19, `skills-data island must hold 19 skills, found ${Object.keys(island).length}`);
+    assert.equal(
+      island['sdw-watch-verify'],
+      fs.readFileSync(path.join(skillsDir, 'sdw-watch-verify', 'SKILL.md'), 'utf8'),
+      'skills-data island must embed skills/sdw-watch-verify/SKILL.md verbatim'
+    );
+  });
 });
 
 // Proactive sweep (same defect class as CR-001): the AC8 assertions above
@@ -1905,10 +1924,10 @@ test('00147 AC6: repository preserves zero runtime dependencies and deterministi
 
   const skillDirs = fs.readdirSync(skillsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(skillsDir, entry.name, 'SKILL.md')));
-  assert.equal(skillDirs.length, 18, `repo must ship 18 skills, found ${skillDirs.length}`);
-  // Spec 00471 gave sdw-verify its deterministic verify_history.cjs CLI anchor,
-  // so every shipped skill now ships at least one .cjs script.
-  const LLM_ONLY_SKILLS = new Set();
+  assert.equal(skillDirs.length, 19, `repo must ship 19 skills, found ${skillDirs.length}`);
+  // Spec 00471 gave sdw-verify its deterministic verify_history.cjs CLI anchor;
+  // spec 00456 ships sdw-watch-verify as an LLM-only skill with no .cjs CLI anchor script.
+  const LLM_ONLY_SKILLS = new Set(['sdw-watch-verify']);
   for (const dir of skillDirs) {
     const scriptsDir = path.join(skillsDir, dir.name, 'scripts');
     assert.ok(fs.existsSync(scriptsDir), `skill ${dir.name} must keep its scripts/ directory`);
@@ -2920,7 +2939,7 @@ test('AC1: a website mention outside sections 7/8 does not satisfy the rule (sec
   );
 });
 
-test('AC1: the named producer and site tests exist so the host command is real', () => {
+test('AC1: the named producer and site tests exist so the host command is real', async (t) => {
   assert.ok(fs.existsSync(generatorPath), `${generatorRel} (named producer) must exist`);
   for (const rel of siteTestRels) {
     assert.ok(fs.existsSync(path.join(repoRoot, rel)), `${rel} (named site test) must exist`);
@@ -2930,6 +2949,61 @@ test('AC1: the named producer and site tests exist so the host command is real',
     s7.includes(generatorRel),
     `AC1 section 7: must point at the real generator ${generatorRel}, not an invented path`
   );
+
+  const checkWatchVerifyWorkflow = (skillMd, protocolMd) => {
+    const errors = [];
+    const combined = `${skillMd}\n${protocolMd}`;
+    if (!/read-only/i.test(combined)) errors.push('missing read-only watcher workflow');
+    if (!/sdw-monitor\b/.test(combined) || !/--until\s+run_finished\b/.test(combined)) {
+      errors.push('missing event waiting (sdw-monitor --until run_finished)');
+    }
+    if (!/\/tmp\//.test(combined) || !/git\s+archive\b/.test(combined)) {
+      errors.push('missing isolated /tmp git archive verification');
+    }
+    if (!/trap\s+['"]?rm\s+-rf\b/i.test(skillMd) || !/cleanup|clean up|removed/i.test(combined)) {
+      errors.push('missing cleanup instruction');
+    }
+    if (!/issue\s+create\b/.test(combined) || !/validat/i.test(combined)) {
+      errors.push('missing validated issue filing');
+    }
+    if (!/companion/i.test(skillMd) || !/sdw-batch\s+--loop\b/.test(skillMd)) {
+      errors.push('missing sdw-batch --loop companion relationship');
+    }
+    if (/not a shipped product skill/i.test(skillMd) || /repository-local/i.test(skillMd)) {
+      errors.push('still describes itself as repository-local / not shipped');
+    }
+    return errors;
+  };
+
+  await t.test('00456 AC2: sdw-watch-verify documents the read-only watcher workflow and sdw-batch --loop companion', () => {
+    const watchSkillPath = path.join(skillsDir, 'sdw-watch-verify', 'SKILL.md');
+    const watchProtocolPath = path.join(skillsDir, 'sdw-watch-verify', 'references', 'watch_verify_protocol.md');
+    const skillMd = readRequired(watchSkillPath, 'skills/sdw-watch-verify/SKILL.md (00456 AC2)');
+    const protocolMd = readRequired(watchProtocolPath, 'skills/sdw-watch-verify/references/watch_verify_protocol.md (00456 AC2)');
+    assert.deepEqual(checkWatchVerifyWorkflow(skillMd, protocolMd), [], 'watch-verify workflow contract must be satisfied');
+    assert.match(protocolMd, /sdw-batch\s+--loop\b/, 'watch_verify_protocol.md must state the sdw-batch --loop companion relationship');
+  });
+
+  await t.test('00456 NS2: omitting sdw-batch --loop companion or cleanup instruction fails skill-content validation', () => {
+    const watchSkillPath = path.join(skillsDir, 'sdw-watch-verify', 'SKILL.md');
+    const watchProtocolPath = path.join(skillsDir, 'sdw-watch-verify', 'references', 'watch_verify_protocol.md');
+    const skillMd = readRequired(watchSkillPath, 'skills/sdw-watch-verify/SKILL.md (00456 NS2)');
+    const protocolMd = readRequired(watchProtocolPath, 'skills/sdw-watch-verify/references/watch_verify_protocol.md (00456 NS2)');
+
+    const withoutCompanion = skillMd.replace(/sdw-batch\s+--loop/gi, 'sdw-batch');
+    assert.deepEqual(
+      checkWatchVerifyWorkflow(withoutCompanion, protocolMd),
+      ['missing sdw-batch --loop companion relationship'],
+      'omitting sdw-batch --loop must fail with exact companion error'
+    );
+
+    const withoutCleanup = skillMd.replace(/trap\s+['"]?rm\s+-rf[^\n]*/gi, '# cleanup omitted');
+    assert.deepEqual(
+      checkWatchVerifyWorkflow(withoutCleanup, protocolMd),
+      ['missing cleanup instruction'],
+      'omitting trap rm -rf cleanup must fail with exact cleanup error'
+    );
+  });
 });
 
 test('AC1: section 7 keeps its existing lifecycle sync mandates (no replacement)', () => {
