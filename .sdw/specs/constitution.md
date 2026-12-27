@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-27 · Specs folded: 217 · Areas: 16
+- Updated: 2026-12-27 · Specs folded: 218 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 217 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 218 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -23,7 +23,7 @@ The product is currently delivered by 217 implemented specification(s) across 16
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 8 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 70 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 71 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -253,6 +253,7 @@ The product is currently delivered by 217 implemented specification(s) across 16
 | 215 | 00430 | 00430-us-430-enforce-risk-traceability-valida | Enforce risk traceability validation on unlabelled tracker draft specs | scm |
 | 216 | 00431 | 00431-us-431-reject-risk-bullets-that-cite-no | Reject risk bullets that cite nonexistent acceptance-criteria ids | general |
 | 217 | 00433 | 00433-us-433-remove-stale-opencode-variant-do | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix | general |
+| 218 | 00434 | 00434-us-434-reduce-overall-test-suite-size-t | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests | general |
 
 ## Delivered features
 
@@ -475,4 +476,5 @@ The product is currently delivered by 217 implemented specification(s) across 16
 | 00430-us-430-enforce-risk-traceability-valida | 00430 | Enforce risk traceability validation on unlabelled tracker draft specs |
 | 00431-us-431-reject-risk-bullets-that-cite-no | 00431 | Reject risk bullets that cite nonexistent acceptance-criteria ids |
 | 00433-us-433-remove-stale-opencode-variant-do | 00433 | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix |
+| 00434-us-434-reduce-overall-test-suite-size-t | 00434 | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests |
 <!-- /sdw-constitution:managed -->

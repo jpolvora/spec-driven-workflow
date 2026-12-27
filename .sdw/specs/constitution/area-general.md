@@ -702,4 +702,5 @@ dispatch, and model configuration.
 | 00423 | Reject symlinked conformance root and spec directories that escape the project |
 | 00431 | Reject risk bullets that cite nonexistent acceptance-criteria ids |
 | 00433 | Remove stale opencode `--variant` docs and refresh constitution after the `model#effort` fix |
+| 00434 | Reduce overall test suite size to durable product-quality coverage and segregate legacy pre-00407 tests |
 <!-- /sdw-constitution:managed -->
