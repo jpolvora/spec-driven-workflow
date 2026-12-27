@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-27 11:33] Agent: agent
+- **Prompt**: sdw-release
+- **Done**: Bumped version to 0.25.0 and recorded the release since v0.24.0 (254 commits: multi-agent dispatch watchdog, sdw-verify verifyDir history, four-level priority with loop reordering, sdw-watch-verify promotion to shipped skill, constitution marker syncs)
+- **Result**: Release v0.25.0 prepared for promotion from develop to master
+
 ### [2026-12-26 11:13] Agent: deepseek-v4.1-flash
 - **Prompt**: File a new enhancement issue to segregate change-scoped spec conformance tests from durable product validation tests
 - **Done**: Created issue #407 using the sdw-spec remote issue create path after authoring validation passed (9 EARS ACs): two-suite model with tests/conformance/{specSlug}/ excluded from product discovery/affected selection, Step 4 gates.conformance, sdw-ship-pr pre-PR conformance and disposition gates, promote-or-retire delivery disposition, verification.conformanceTestCommand config, CI product-only product suite, and read-only inventory of existing spec-numbered tests. Included repo evidence: 201 test files, ~3,735 test calls, 87 added test files since 2026-12-15. No local spec or source files were modified.
