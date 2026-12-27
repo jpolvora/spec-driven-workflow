@@ -1594,6 +1594,26 @@ SDW supports three installation topologies with automatic \`{skillsRoot}\` token
 In **Hybrid Mode**, skills are installed once globally under \`$HOME/.agents/skills/\` and shared across all projects on the workstation, while each consumer project strictly maintains its own isolated \`.sdw/\` directory. All configuration (\`.sdw/config.json\`), specs (\`.sdw/specs/\`), and run states (\`.sdw/state/\`) remain local to the consumer repository and never leak into global storage.
 `;
 
+// Spec 00500 AC1: empty specs index bootstrapped by cmdInit, matching the
+// standard headers written by sdw-spec's index writer (spec_index.cjs).
+const DEFAULT_SPECS_INDEX = [
+  '# Specification Index',
+  '',
+  'Central repository index tracking specification lifecycle states, metadata, and validation health.',
+  '',
+  '## Status Definitions',
+  '',
+  '- `pending`: Specification is authored and awaiting execution or currently in progress.',
+  '- `completed`: Implementation, verification, and pull request preparation are complete.',
+  '- `archived`: Specification lifecycle is finished and retired from active development.',
+  '',
+  '## Specifications',
+  '',
+  '| Prefix | Slug | Title | Status | Priority | Source | Spec Date | Validation | Archival Date |',
+  '|---|---|---|---|---|---|---|---|---|',
+  ''
+].join('\n');
+
 // Resolves a constitution.file / constitution.areasDir value against the
 // project root, expanding {projectRoot}, {specsDir}, {fileDir} and
 // {skillsRoot} tokens. Relative values resolve against the root.
@@ -2890,6 +2910,22 @@ function cmdAutoloadApply(options) {
   return 0;
 }
 
+// Spec 00500 AC1/NS1 (CR-002): fresh configs persist the detected skills
+// root as a {projectRoot} token when it lives inside the target (canonical
+// {projectRoot}/skills, consumer-local {projectRoot}/.agents/skills).
+// Global installs return undefined so the caller omits skillsRoot from the
+// persisted config entirely: a machine-specific absolute path must never be
+// committed, and resolution auto-detects the global directory at runtime.
+// Otherwise keep the schema default so unresolved detection changes nothing.
+function detectedSkillsRootConfigValue(targetRoot, skillsInfo) {
+  if (!skillsInfo || !skillsInfo.skillsRoot || skillsInfo.exists === false) return DEFAULT_CONFIG.skillsRoot;
+  const rootNorm = normalizePath(path.resolve(targetRoot));
+  const skillsNorm = normalizePath(skillsInfo.skillsRoot);
+  if (skillsNorm.startsWith(`${rootNorm}/`)) return `{projectRoot}/${skillsNorm.slice(rootNorm.length + 1)}`;
+  if (skillsInfo.mode === 'global') return undefined;
+  return DEFAULT_CONFIG.skillsRoot;
+}
+
 function cmdInit(options) {
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   const sdwDir = path.join(targetRoot, '.sdw');
@@ -2898,6 +2934,11 @@ function cmdInit(options) {
   const configFile = path.join(sdwDir, 'config.json');
   const schemaFile = path.join(sdwDir, 'config.schema.json');
   const structureFile = path.join(sdwDir, 'directory-structure.md');
+  const specsIndexFile = path.join(specsDir, 'index.specs.md');
+
+  // Spec 00500 AC1: resolve before writing config so a fresh config
+  // persists the detected mode-relative skillsRoot instead of the default.
+  const skillsInfo = resolveSkillsRoot({ root: targetRoot, ...options });
 
   const created = [];
   const skipped = [];
@@ -2932,6 +2973,9 @@ function cmdInit(options) {
       withoutSchemaDefaults(DEFAULT_CONFIG, DEFAULT_SCHEMA),
       DEFAULT_SCHEMA
     );
+    const detectedSkillsRoot = detectedSkillsRootConfigValue(targetRoot, skillsInfo);
+    if (detectedSkillsRoot) scaffold.skillsRoot = detectedSkillsRoot;
+    else delete scaffold.skillsRoot;
     fs.writeFileSync(configFile, JSON.stringify(scaffold, null, 2) + '\n', 'utf8');
     created.push('.sdw/config.json');
   } else {
@@ -2945,7 +2989,15 @@ function cmdInit(options) {
     skipped.push('.sdw/directory-structure.md (already exists)');
   }
 
-  const skillsInfo = resolveSkillsRoot({ root: targetRoot, ...options });
+  // Spec 00500 AC1/NS1: bootstrap the specs index only when absent; an
+  // existing index is preserved even under --force (registry rows are data,
+  // unlike the generated schema/structure scaffolds above).
+  if (!fs.existsSync(specsIndexFile)) {
+    fs.writeFileSync(specsIndexFile, DEFAULT_SPECS_INDEX, 'utf8');
+    created.push('.sdw/specs/index.specs.md');
+  } else {
+    skipped.push('.sdw/specs/index.specs.md (already exists)');
+  }
   // AC1: init never writes a harness instruction file; the optional hint is
   // printed only when no candidate already references sdw-router.
   const autoloadHint = candidateReferencesRouter(targetRoot) ? null : AUTOLOAD_HINT;

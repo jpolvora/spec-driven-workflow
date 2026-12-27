@@ -177,10 +177,14 @@ function checkSkill(skillDir, skillName, findings) {
     findings.push(finding('error', 'skill-rules-reference', skillName, `${relative}/SKILL.md does not reference sdw-rules`));
   }
 
+  // Spec 00500 AC4/NS3: broken links fail only for EXPECTED_SKILLS; an
+  // extra non-expected sdw-* skill (e.g. a legacy repo-local install) is
+  // reported as a warning so it cannot fail an otherwise valid install.
+  const linkLevel = EXPECTED_SKILLS.includes(skillName) ? 'error' : 'warning';
   for (const link of collectRelativeLinks(content)) {
     const target = path.resolve(skillDir, link);
     if (!fs.existsSync(target)) {
-      findings.push(finding('error', 'skill-link-missing', skillName, `Broken link "${link}" in ${relative}/SKILL.md`));
+      findings.push(finding(linkLevel, 'skill-link-missing', skillName, `Broken link "${link}" in ${relative}/SKILL.md`));
     }
   }
 

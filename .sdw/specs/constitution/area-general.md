@@ -1,7 +1,7 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 246 -->
+<!-- synthesized-through: 247 -->
 ## Current state
 
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
@@ -56,6 +56,16 @@ dispatch, and model configuration.
 - The fixer brief carries the `verification.passed` evidence schema `fix-finish`
   requires, and the review-fix fence accepts regression test files even when the
   fixer envelope omitted them.
+- A fresh consumer install following the Quickstart passes `sdw-config check`
+  and `sdw-doctor check` without manual edits: `sdw-config init` persists the
+  detected `skillsRoot` as a `{projectRoot}` token for canonical and
+  consumer-local topologies, omits `skillsRoot` for global installs (the
+  global directory is auto-detected at runtime, so no absolute OS path is
+  committed), and creates `.sdw/specs/index.specs.md` when absent. The
+  Quickstart distinguishes project-scope `.agents/skills/...` commands from
+  their `$HOME/.agents/skills/` global equivalents and documents the
+  skills.sh audit bypass (`--yes --bypass-audit`) and optional per-agent
+  link folders.
 - Constitution area inference keys on area signals, never incidental title keywords.
 - Run state reflects a successful direct ship and merge instead of remaining failed.
 - Spec and brief quality is the first review lever: invariant-rich specs, an
@@ -728,4 +738,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00462 | Reconcile go/no-go draft OpenCode probe path with contract-only validator |
 | 00463 | Preserve reproducible 00216 spike contextChecks evidence |
 | 00456 | Promote sdw-watch-verify to a shipped product skill with router, docs, site, and constitution coverage |
+| 00500 | bug(consumer-install): Quickstart install fails verification — skillsRoot default, missing specs index, sdw-release broken link, skills.sh audit block |
 <!-- /sdw-constitution:managed -->
