@@ -8,7 +8,7 @@ sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/531
 priority: mid
 type: feature
-status: ready-to-implement
+status: implemented
 specDate: 2026-12-28
 ---
 # feat(sdw-cleanup): Add working-tree hygiene scan with confirmed, reversible cleanup actions
