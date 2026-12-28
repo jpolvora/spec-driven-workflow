@@ -4,52 +4,72 @@
 <!-- synthesized-through: 251 -->
 ## Current state
 
-Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.
+`sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absent schema-defaulted keys without overwriting existing values (`sync`), audits configuration integrity and canonical model names (`check`), resolves path tokens into effective values (`parse`), and handles optional session-start router autoload placement through a read-only planner (`autoload-plan`) and a confirmation-gated writer (`autoload-apply`).
 
-- `sdw-config check` warns when the retro candidate keys are absent from a workspace config until `sync` materializes them; a config that already sets them keeps its values and exits cleanly.
-- Subsequent deliveries added `includeStateArtifacts` (`00223`), `strictMode` (`00225`), removed stale `orch` role examples from reference docs (`00415`), and added a durable static guard in `tests/sdw_config.test.cjs` prohibiting unit tests from invoking `sdw_config.cjs check` against the live repository config without a temp-copy `scmProvider: "none"` override (`00510`).
+`DEFAULT_SCHEMA` embedded in `skills/sdw-config/scripts/sdw_config.cjs` is the authoritative schema producer, mirrored into both `.sdw/config.schema.json` and `skills/sdw-config/references/config.schema.json`. That schema carries workspace and delivery controls including `retro.candidateMode`, `retro.candidateModel`, `retro.candidateEffort`, `includeStateArtifacts`, and `strictMode`, while `DEFAULT_CONFIG` supplies runtime fallbacks. `check` warns when defaulted keys are absent until `sync` adds them additively, and validates every configured `llmConfig` and `activeProfile` model ID against the resolved catalog (`--models`, `availableModels`, or `opencode models`), treating `current` as the valid host-inheritance default.
+
+Config integrity is reinforced by durable automated checks: JSON configuration examples in `sdw-config` reference documentation are validated against the live role list and schema so retired role tokens fail tests, and unit tests are guarded against invoking `sdw_config.cjs check` against a live repository config without a temporary `scmProvider: "none"` override. Neighboring skills across SDW consume the resolved `skillsRoot`, `skillsMode`, `activeProfile`, and feature flags exposed by this area.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
-- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+- **Binding observable contracts:** CLI subcommands, schema-default propagation, `skillsRoot` resolution order, model-catalog validation order, `autoload-plan`/`autoload-apply` marker semantics, and exit codes must stay observable across any rebuild.
+- Current stack choice: Node.js >=22.20.0 (replaceable) with CommonJS `.cjs` scripts and standard-library APIs only (with `@opencode/cli` listed as a package dependency); an equivalent stack may replace this runtime without changing the contracts above.
 
 ## Business rules
 
-`DEFAULT_SCHEMA` in `sdw_config.cjs` is the authoritative schema; both published schema copies stay byte-identical.
-`sync` adds missing defaults without overwriting explicit configured values; malformed input exits 1 without partial writes.
-`llmConfig` model names are validated against the harness catalog; `current` inherits the host agent model.
+- `DEFAULT_SCHEMA` in `sdw_config.cjs` is the authoritative schema producer; both published `config.schema.json` copies remain synchronized mirrors.
+- `init` never creates or modifies harness instruction files; it only prints an optional autoload hint when no candidate file already references `sdw-router`.
+- `sync` adds missing schema-defaulted keys recursively without overwriting existing explicit values; `check` never writes the file, and malformed input exits `1` without partial writes.
+- `autoload-apply` runs only after explicit user confirmation of the target file and insertion position, inserting after the first H1 on clean files or updating only the marker block on rerun.
+- `llmConfig` model IDs are validated against the active catalog; `current` always inherits the host agent model and is never looked up in the catalog.
+- `activeProfile` selects a profile from `profiles` (`default`, `opencode-cheaper`, `opencode-max`, `antigravity`, or custom keys such as `opencode-agy`); referencing an undefined profile fails `check`.
 
 ## Features / behavior
 
-- Why: Half-wired installs look finished, so routing misses surface only after sessions begin unrouted, and repeated copies of setup text can drift from the router matrix while readers stay unsure which instruction file the harness loads. Spec 00003 already endorsed a manual, user-added reference and set unprompted changes to consumer instruction files aside; spec 00026 already resolved hybrid installs through `skillsRoot`. This feature keeps that opt-in spirit and changes only the mechanism, starting with a prompted, confirmed, duplicate-checked scan and recommendation that a person can decline, while the writer path lives in companion 00157. Implementation still begins only on an explicit order.
+- Scaffolds `.sdw/`, `.sdw/specs/`, `config.json`, `config.schema.json`, and `directory-structure.md` via `init`.
+- Resolves `skillsRoot` from `--skills-root`, `SDW_SKILLS_ROOT`, configured `skillsRoot`, and auto-detection across canonical, consumer, and global `$HOME/.agents/skills`, reporting `skillsRoot` and `skillsMode` in `check`/`parse` JSON.
+- Performs read-only autoload discovery via `autoload-plan` (reporting `alreadyConfigured` as `marker`, `semantic`, or `none`, matching lines, duplicate warnings, and ranked placement options) and gated writes via `autoload-apply` (printing `created`, `inserted`, or `updated`).
+- Exposes `retro.candidateMode`, `retro.candidateModel`, `retro.candidateEffort`, `includeStateArtifacts`, and `strictMode` in the authoritative schema and mirrors.
+- Validates fenced JSON configuration examples in `sdw-config` references against the live role list and schema, rejecting retired role tokens such as `orch`.
+- Guards unit tests against invoking `sdw_config.cjs check` against a live config with `scmProvider` set to `github` or `ado` without a temporary `scmProvider: "none"` override.
 
 ## Data & state
 
-Reads and writes `.sdw/config.json`, `.sdw/config.schema.json`, and `skills/sdw-config/references/config.schema.json`; `init` creates the workspace config scaffold.
+- Reads and writes `.sdw/config.json`, `.sdw/config.schema.json`, `.sdw/directory-structure.md`, and the reference mirror `skills/sdw-config/references/config.schema.json`.
+- `autoload-apply` mutates only the explicitly confirmed project-relative harness instruction file.
 
 ## Configuration
 
-- Legacy data: workspaces created before this fix hold a schema copy and a config without the candidate keys; after the schema copy is refreshed, `sync` adds them add-only, and a config that already sets `retro.candidateMode` keeps its value. A config carrying an unknown retro key was never rejected by `sdw-config check`, only by external schema validators.
-- Producers: `DEFAULT_SCHEMA.retro` in `skills/sdw-config/scripts/sdw_config.cjs` is the authoritative schema producer; `cmdInit` writes it to `.sdw/config.schema.json`, and the two published copies are hand-maintained mirrors. `DEFAULT_CONFIG.retro` supplies runtime fallbacks only. No other producer exists.
+- `skillsRoot`: active skills root path override.
+- `activeProfile` / `profiles`: selects and defines role-model bundles (including custom entries such as `opencode-agy` under `enableMultiAgent`).
+- `llmConfig` / `availableModels`: per-role model and effort overrides plus optional in-config model catalog.
+- `retro.candidateMode`, `retro.candidateModel`, `retro.candidateEffort`: retrospective candidate configuration keys materialized additively by `sync`.
+- `includeStateArtifacts`: controls inclusion of state artifacts in delivery commits and PRs.
+- `strictMode`: enables the spec-readiness guardrail.
 
 ## Interfaces
 
-`node skills/sdw-config/scripts/sdw_config.cjs init|sync|check|autoload-plan|autoload-apply ... [--root <path>] [--json]`
-`node skills/sdw-config/scripts/llm_config.cjs` resolves per-role model and effort.
+- `node skills/sdw-config/scripts/sdw_config.cjs init [--root <path>] [--force] [--json]`
+- `node skills/sdw-config/scripts/sdw_config.cjs sync [--root <path>] [--json]`
+- `node skills/sdw-config/scripts/sdw_config.cjs check [--root <path>] [--models <catalogFile>] [--json]`
+- `node skills/sdw-config/scripts/sdw_config.cjs parse [--root <path>] [--key <keyName>] [--json]`
+- `node skills/sdw-config/scripts/sdw_config.cjs autoload-plan [--root <path>] [--json]`
+- `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file <projectRelativePath> [--root <path>] [--json]`
+- `node skills/sdw-config/scripts/llm_config.cjs` resolves per-role model and effort.
+- Exit code `0` indicates valid configuration or completed operation; exit code `1` indicates failed checks, missing explicit `--models` file, unknown profile, or invalid input.
 
 ## Constraints
 
-Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
-Writes are atomic and confined to the project root; config schema mirrors stay synchronized.
-
-Config reference validation is a durable product test: every fenced JSON configuration example in the `sdw-config` references is extracted and its role keys validated against the live `LLM_ROLES` list and schema copy, so a retired token such as `orch` in a reference example fails the suite; removing or renaming a role, key, or CLI token additionally requires a repository-wide retired-token sweep across `skills/`, docs, and `tests/`. The `opencode-agy` profile is a custom `profiles` entry routing roles across OpenCode and Antigravity agents under `enableMultiAgent`.
+- Zero runtime npm dependencies; implemented with Node.js >=22.20.0 standard-library APIs only.
+- File writes are atomic and confined to the project root; both schema mirrors stay synchronized with `DEFAULT_SCHEMA`.
+- Removing or renaming a role, config key, or CLI token requires a repository-wide retired-token sweep across `skills/`, docs, and `tests/`.
 
 ## Vocabulary
 
-- **Config schema**: embedded `DEFAULT_SCHEMA` and its published mirrors.
-- **llmConfig**: per-role model and effort configuration.
-- **Autoload**: consumer instruction-file reference that loads the router skill.
+- **Config schema**: authoritative `DEFAULT_SCHEMA` in `sdw_config.cjs` and its two published `config.schema.json` mirrors.
+- **`llmConfig`**: per-role model and effort configuration.
+- **Autoload**: optional marker-wrapped reference in a consumer instruction file that loads `sdw-router` at session start.
+- **Active profile**: named entry under `profiles` selected by `activeProfile` to supply role defaults across all 9 roles.
 
 <!-- /sdw-constitution:agent-state -->
 

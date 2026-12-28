@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-28 13:12] Agent: agent
+- **Prompt**: sdw-release
+- **Done**: Bumped version to 0.28.0 and recorded the release since v0.27.1 (PR #529: added proseHygieneWarnings() in sdw-project check to flag raw ACn:/Criterion n: bullets and duplicate bullets inside agent-state blocks, updated constitution_format.md and sdw-project SKILL.md to a reader-first template without raw AC dumps, rewrote all 16 .sdw/specs/constitution/area-*.md files into concise present-tense prose from 3,527 down to 1,542 lines with 0 raw AC bullets and 0 duplicates, and regenerated docs/constitution.html and docs/index.html).
+- **Result**: Release v0.28.0 prepared for promotion from develop to master
+
 ### [2026-12-28 12:45] Agent: agent
 - **Prompt**: sdw-yolo refactor constitution page left menu into hierarchical topics and subtopics with + / - expand/collapse buttons, enhance, and release v0.27.1
 - **Done**: Refactored writeConstitutionPage and markdownToHtml in scripts/build-site.cjs to group level-1 topics (larger bold .toc-topic) with nested level-2 subtopics (smaller indented muted .toc-subtopic) and accessible + / - expand/collapse buttons (.toc-toggle) using non-list div/button markup (preserving 00114 AC4 counts and 00198/00207 exact anchor order), added progressive-enhancement inline vanilla JS (hash/click auto-expand, initial collapse of non-active area groups), added subtests in tests/sdw_site_interactions.test.cjs within the 00434 corpus ceiling, bumped package.json/package-lock.json/README.md to 0.27.1, and rebuilt docs/constitution.html and docs/index.html.

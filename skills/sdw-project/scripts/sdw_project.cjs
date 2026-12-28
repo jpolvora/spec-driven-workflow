@@ -1893,6 +1893,39 @@ function reconstructiveWarnings(paths, implemented) {
   return warnings;
 }
 
+const RAW_AC_BULLET_RE = /^\s*[-*+]\s+(?:ac\d+|criterion\s*\d+)\s*[:.-]\s+/i;
+
+function proseHygieneWarnings(agentBlocks, currentAreas) {
+  const warnings = [];
+  for (const area of [...currentAreas].sort()) {
+    const inner = agentBlockInner(agentBlocks.get(area));
+    if (!inner) continue;
+    let rawAcCount = 0;
+    let duplicateCount = 0;
+    const seenBullets = new Set();
+    for (const line of inner.split(/\r?\n/)) {
+      if (RAW_AC_BULLET_RE.test(line)) rawAcCount++;
+      const bulletMatch = line.match(/^\s*[-*+]\s+(.+)$/);
+      if (!bulletMatch) continue;
+      const normalized = bulletMatch[1]
+        .replace(/^(?:ac\d+|criterion\s*\d+)\s*[:.-]\s+/i, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+      if (normalized.length < 40) continue;
+      if (seenBullets.has(normalized)) duplicateCount++;
+      else seenBullets.add(normalized);
+    }
+    if (rawAcCount > 0) {
+      warnings.push(`prose-hygiene: area ${area} contains ${rawAcCount} raw AC bullet(s); synthesize human-readable prose instead of copying spec acceptance criteria`);
+    }
+    if (duplicateCount > 0) {
+      warnings.push(`prose-hygiene: area ${area} repeats ${duplicateCount} duplicate bullet(s); consolidate repeated statements into current-state prose`);
+    }
+  }
+  return warnings;
+}
+
 function cmdCheck(root, paths, options = {}) {
   const implemented = listImplementedSpecs(paths.specsDir);
   const ledger = readExistingLedger(paths);
@@ -1952,7 +1985,10 @@ function cmdCheck(root, paths, options = {}) {
       }
     }
   }
-  const warnings = reconstructiveWarnings(paths, implemented);
+  const warnings = [
+    ...reconstructiveWarnings(paths, implemented),
+    ...proseHygieneWarnings(agentBlocks, currentAreas)
+  ];
   const validator = loadSpecValidator();
   for (const spec of implemented) {
     let ok = false;

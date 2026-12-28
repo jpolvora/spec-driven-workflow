@@ -595,4 +595,44 @@ test('AC6/AC7 consumer integration: the enabled sdw-ship-pr constitution hook de
   }
   assert.ok(fs.existsSync(path.join(specsDir, 'constitution.md')), 'the hook writes the router inside the project root');
   assert.deepEqual(walkFiles(root).filter((file) => path.basename(file).includes('.tmp-')), []);
+
+  await t.test('prose-hygiene: raw AC bullets and duplicate bullets warn by default and fail under --strict', () => {
+    const prose = makeRichProject(t, { label: 'prose-hygiene', authorArea: true });
+    assert.equal(runProject(prose.root, 'bootstrap').status, 0);
+    const cleanStrict = runProject(prose.root, 'check', ['--strict']);
+    assert.equal(cleanStrict.status, 0, `clean human prose passes strict check: ${output(cleanStrict)}`);
+    assert.deepEqual(warningLines(cleanStrict), []);
+
+    const areaFile = path.join(prose.areasDir, `area-${RICH_AREA}.md`);
+    const areaText = fs.readFileSync(areaFile, 'utf8');
+    const blockMatch = areaText.match(/<!-- synthesized-through:\s*\d+\s*-->\r?\n([\s\S]*?)<!-- \/sdw-constitution:agent-state -->/);
+    assert.ok(blockMatch, 'expected existing agent-state body');
+    const baseBody = blockMatch[1].trim();
+    const dirtyBody = [
+      baseBody,
+      '- AC1: The system shall persist alpha records with retention metadata.',
+      '- Criterion 2: Duplicate rule text that is definitely longer than forty characters in total.',
+      '- Duplicate rule text that is definitely longer than forty characters in total.'
+    ].join('\n');
+    const duplicateOnly = [
+      baseBody,
+      '- Duplicate rule text that is definitely longer than forty characters in total.',
+      '- Duplicate rule text that is definitely longer than forty characters in total.'
+    ].join('\n');
+    injectAgentBlock(areaFile, RICH_AREA, `${dirtyBody}\n- AC2: Another copied acceptance criterion bullet line.`, 1);
+
+    const warnOnly = runProject(prose.root, 'check');
+    assert.equal(warnOnly.status, 0, `default check stays exit 0 with prose-hygiene warnings: ${output(warnOnly)}`);
+    const lines = warningLines(warnOnly);
+    assert.ok(lines.some((line) => /prose-hygiene:.*raw AC bullet/i.test(line)), `expected raw AC warning, got: ${lines.join('\n')}`);
+    assert.ok(lines.some((line) => /prose-hygiene:.*duplicate bullet/i.test(line)), `expected duplicate warning, got: ${lines.join('\n')}`);
+
+    const strictFail = runProject(prose.root, 'check', ['--strict']);
+    assert.equal(strictFail.status, 1, `strict check fails on prose-hygiene warnings: ${output(strictFail)}`);
+
+    injectAgentBlock(areaFile, RICH_AREA, duplicateOnly, 1);
+    const dupCheck = runProject(prose.root, 'check');
+    assert.ok(warningLines(dupCheck).some((line) => /prose-hygiene:.*duplicate bullet/i.test(line)));
+    assert.ok(!warningLines(dupCheck).some((line) => /prose-hygiene:.*raw AC bullet/i.test(line)));
+  });
 });
