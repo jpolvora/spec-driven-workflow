@@ -866,14 +866,8 @@ function applyPlan(plan, confirmation, options) {
   const scopeTokens = (plan.scope && Array.isArray(plan.scope.touched))
     ? plan.scope.touched.map((t) => String(t)).filter(Boolean)
     : null;
-  const scopePathsSet = (plan.scope && Array.isArray(plan.scope.paths))
-    ? new Set(plan.scope.paths.map((p) => path.resolve(rootAbs, normalizeRel(String(p)))))
-    : null;
-  const isInPlanScope = (entryPath, abs) => {
+  const isInPlanScope = (entryPath) => {
     if (!scopeTokens || scopeTokens.length === 0) return true;
-    if (scopePathsSet && scopePathsSet.size > 0) {
-      return scopePathsSet.has(abs);
-    }
     const norm = normalizeRel(entryPath);
     return scopeTokens.some((token) => norm.includes(token));
   };
@@ -881,7 +875,7 @@ function applyPlan(plan, confirmation, options) {
   for (const entry of freshDisposable) {
     const abs = path.resolve(rootAbs, entry.path);
     if (plannedByAbs.has(abs)) continue;
-    if (!isInPlanScope(entry.path, abs)) continue;
+    if (!isInPlanScope(entry.path)) continue;
     if (kind === 'worktrees' && !findEntry(fresh.worktrees || [], rootAbs, entry.path)) continue;
     throw new Error(`refused: fresh re-scan found disposable path ${entry.path} that is not in cleanup plan "${planId}"; plan hash ${computePlanHash(freshDisposable)} differs from planned hash ${expectedHash} (stale plan), write a new plan and confirm it again; nothing deleted`);
   }
@@ -892,7 +886,7 @@ function applyPlan(plan, confirmation, options) {
     for (const entry of fresh.entries || []) {
       const abs = path.resolve(rootAbs, entry.path);
       if (snapshotAbs.has(abs)) continue;
-      if (!isInPlanScope(entry.path, abs)) continue;
+      if (!isInPlanScope(entry.path)) continue;
       if (stateDirAbs) {
         const relState = relPosix(stateDirAbs, abs);
         if (relState === 'cleanup-plans' || relState.startsWith('cleanup-plans/')) continue;
