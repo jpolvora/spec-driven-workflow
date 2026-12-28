@@ -1225,3 +1225,388 @@ test('AC5/AC14: plan-bound apply honors header-resolved registry columns and res
     removeFixture(root);
   }
 });
+
+// ---------------------------------------------------------------------------
+// Task 3 conformance tests (00531): AC9-AC12 and mapped risk obligations
+// (NS7, NS8, NS9, NS10, INV5, INV9, INV12, INV13, INV14). Fixtures stay in
+// os.tmpdir(); only the declared conformance test file is modified.
+// ---------------------------------------------------------------------------
+
+const AUDIT_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-run', 'scripts', 'conformance_tests.cjs');
+const CONFIG_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+const ROUTER_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-router', 'scripts', 'sdw_router.cjs');
+const RULES_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-rules', 'scripts', 'sdw_rules.cjs');
+const BATCH_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-batch', 'scripts', 'sdw_batch.cjs');
+const CONFORMANCE_REL = 'tests/conformance/00531-us-531-feat-sdw-cleanup-add-working-tre/sdw_cleanup.test.cjs';
+
+function runNode(scriptPath, args, cwd = REPO_ROOT) {
+  return spawnSync(process.execPath, [scriptPath, ...args], {
+    cwd,
+    encoding: 'utf8',
+    env: cleanEnv(),
+    maxBuffer: 20 * 1024 * 1024
+  });
+}
+
+function riskOf(entry) {
+  if (!entry || !Object.prototype.hasOwnProperty.call(entry, 'risk')) return null;
+  const value = entry.risk;
+  if (typeof value === 'string') return value.trim() || null;
+  if (value && typeof value === 'object') {
+    const parts = Object.values(value).map((v) => (typeof v === 'string' ? v.trim() : String(v))).filter(Boolean);
+    return parts.length ? parts.join(':') : null;
+  }
+  return value === null || value === undefined ? null : String(value);
+}
+
+function assertSortedPaths(paths, label) {
+  assert.deepEqual(paths, [...paths].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+    `${label} must be sorted by project-relative path (INV5/INV13)`);
+  for (const p of paths) {
+    assert.ok(!String(p).includes('\\'), `${label} path must use forward slashes: ${p}`);
+    assert.ok(!String(p).startsWith('/'), `${label} path must be project-relative: ${p}`);
+  }
+}
+
+function createJsonFixture() {
+  const root = createFixture();
+  fs.writeFileSync(path.join(root, 'README.md'), '# fixture modified\n');
+  fs.writeFileSync(path.join(root, 'notes.txt'), 'unknown\n');
+  const disposable = path.join(root, '.sdw', 'state', '00001-done.gate-record.json');
+  const keep = path.join(root, '.sdw', 'state', '00003-pending.gate-record.json');
+  fs.writeFileSync(disposable, '{"gate":"pass"}\n');
+  fs.writeFileSync(keep, '{"gate":"pass"}\n');
+  return { root, disposable, keep };
+}
+
+function createBatchFixture(autoCleanUp) {
+  const { root, disposable } = createJsonFixture();
+  const cfgPath = path.join(root, '.sdw', 'config.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  if (autoCleanUp !== undefined) cfg.autoCleanUp = autoCleanUp;
+  writeJson(cfgPath, cfg);
+  const outOfScope = path.join(root, '.sdw', 'state', '00002-arch.gate-record.json');
+  const legacyUnknown = path.join(root, '.sdw', 'state', 'legacy-unknown.bin');
+  fs.writeFileSync(outOfScope, '{"gate":"archived"}\n');
+  fs.writeFileSync(legacyUnknown, 'legacy bytes\n');
+  const batchId = 'batch-finish';
+  const manifestPath = path.join(root, '.sdw', 'state', `${batchId}.json`);
+  writeJson(manifestPath, {
+    batchId,
+    status: 'in_progress',
+    currentIndex: 0,
+    total: 1,
+    policy: { loop: false, syncIndex: false, continueOnError: false },
+    queue: [{
+      index: 0,
+      slug: '00001-done',
+      spec: '.sdw/specs/00001-done.md',
+      runId: 'run-1-done',
+      status: 'completed'
+    }]
+  });
+  writeJson(path.join(root, '.sdw', 'state', 'run-1-done.state.json'), {
+    runId: 'run-1-done',
+    specSlug: '00001-done',
+    status: 'completed'
+  });
+  return { root, batchId, manifestPath, disposable, outOfScope, legacyUnknown };
+}
+
+function finishBatch(root, batchId) {
+  return runNode(BATCH_SCRIPT, ['resume', batchId, '--root', root, '--no-sync'], root);
+}
+
+test('AC9/NS7/INV5/INV12/INV13: scan --json emits deterministic sorted entries with stable fields including risk', () => {
+  const { root, disposable, keep } = createJsonFixture();
+  try {
+    const before = snapshot(root);
+    const first = scan(root);
+    const second = scan(root);
+    assert.deepEqual(snapshot(root), before, 'NS7: scan must leave git status and stash list hashes unchanged');
+    assert.equal(second.res.stdout, first.res.stdout, 'scan --json output must be byte-identical across runs');
+    assert.ok(first.entries.length > 0, 'scan must report entries');
+
+    const paths = first.entries.map((e) => normalizeRel(e.path));
+    assert.equal(new Set(paths).size, paths.length, 'INV5: one classification per reported path');
+    assertSortedPaths(paths, 'scan entries');
+    assert.deepEqual(paths, porcelainPaths(root).sort(),
+      'INV5: every git status entry collapses to exactly one reported path');
+
+    for (const entry of first.entries) {
+      assertEntryShape(entry);
+      assert.ok(riskOf(entry), `entry ${entry.path} must carry a stable risk field (AC9)`);
+    }
+    const disposableEntry = entryFor(first.entries, '.sdw/state/00001-done.gate-record.json');
+    const needsCommitEntry = entryFor(first.entries, 'README.md');
+    assert.equal(disposableEntry.category, 'disposable');
+    assert.equal(needsCommitEntry.category, 'needs-commit');
+    assert.notEqual(riskOf(disposableEntry), riskOf(needsCommitEntry),
+      'risk must distinguish disposable state from modified tracked files');
+    assert.equal(entryFor(first.entries, 'notes.txt').category, 'warn');
+
+    const expectedDisposable = first.entries
+      .filter((e) => e.category === 'disposable')
+      .map((e) => normalizeRel(e.path));
+    assert.deepEqual((first.data.disposablePaths || []).map(normalizeRel), expectedDisposable,
+      'disposablePaths must match sorted disposable entries');
+    assertSortedPaths(expectedDisposable, 'disposablePaths');
+    for (const entry of second.entries) {
+      const prior = entryFor(first.entries, entry.path);
+      for (const field of ['category', 'reason', 'evidence', 'action', 'risk']) {
+        assert.deepEqual(entry[field], prior[field],
+          `AC9: ${field} for ${entry.path} must be stable across runs`);
+      }
+    }
+    assert.equal(fs.readFileSync(disposable, 'utf8'), '{"gate":"pass"}\n', 'scan must not delete disposable paths');
+    assert.equal(fs.readFileSync(keep, 'utf8'), '{"gate":"pass"}\n', 'scan must not delete kept paths');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('AC9/INV12/INV13/INV16: plan artifact carries plan id, entry hash, scope, confirmation state, and risk', () => {
+  const { root, disposable } = createJsonFixture();
+  try {
+    const first = scan(root);
+    const planned = runCli(['clean', '--root', root, '--plan', 'ac9-plan'], root);
+    assert.equal(planned.status, 0, `clean --plan must succeed: ${cliOutput(planned)}`);
+    const planPath = path.join(root, '.sdw', 'state', 'cleanup-plans', 'ac9-plan.json');
+    assert.ok(fs.existsSync(planPath), 'writing a plan must persist its artifact under stateDir/cleanup-plans/');
+    const plan = JSON.parse(fs.readFileSync(planPath, 'utf8'));
+    assert.equal(plan.planId || plan.id, 'ac9-plan', 'plan artifact must carry its plan id');
+    const hash = plan.entryHash || plan.hash || plan.planHash;
+    assert.match(String(hash), /^[a-f0-9]{32,64}$/i, 'plan artifact must carry an entry hash');
+    assert.ok((plan.scope && typeof plan.scope === 'object') || typeof plan.scope === 'string',
+      'plan artifact must carry scope');
+    assert.ok(plan.confirmation && typeof plan.confirmation === 'object'
+      && Object.prototype.hasOwnProperty.call(plan.confirmation, 'confirmed'),
+      'plan artifact must carry confirmation state');
+    assert.equal(plan.confirmation.confirmed, false, 'an unconfirmed plan must not claim confirmation');
+
+    const planEntries = plan.entries || [];
+    assert.ok(planEntries.length > 0, 'plan must carry disposable entries');
+    assertSortedPaths(planEntries.map((e) => normalizeRel(e.path)), 'plan entries');
+    for (const entry of planEntries) {
+      assert.equal(entry.category, 'disposable', 'plan entries must be disposable');
+      assertEntryShape(entry);
+      assert.notEqual(normalizeRel(entry.path), '.sdw/state/cleanup-plans/ac9-plan.json',
+        'INV16: a plan must never list its own artifact as disposable');
+    }
+    assert.deepEqual(planEntries.map((e) => normalizeRel(e.path)),
+      (first.data.disposablePaths || []).map(normalizeRel),
+      'INV12/INV13: plan entries must match the sorted JSON report disposable paths');
+
+    const again = runCli(['clean', '--root', root, '--plan', 'ac9-plan'], root);
+    assert.equal(again.status, 0, `rewriting the same plan must succeed: ${cliOutput(again)}`);
+    const secondPlan = JSON.parse(fs.readFileSync(planPath, 'utf8'));
+    assert.equal(secondPlan.entryHash || secondPlan.hash || secondPlan.planHash, hash,
+      'INV13: plan entry hash must be deterministic for the same entries');
+    assert.equal(fs.readFileSync(disposable, 'utf8'), '{"gate":"pass"}\n',
+      'writing a plan must delete nothing');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('AC10: sdw-cleanup ships as Tier 1 referencing sdw-rules, routed from sdw-router, with doctors passing', () => {
+  const skillMd = path.join(REPO_ROOT, 'skills', 'sdw-cleanup', 'SKILL.md');
+  assert.ok(fs.existsSync(skillMd), 'skills/sdw-cleanup/SKILL.md must exist');
+  const src = fs.readFileSync(skillMd, 'utf8');
+  const lines = src.split(/\r?\n/);
+  assert.ok(lines.length <= 120, `Tier 1 SKILL.md budget exceeded: ${lines.length} lines`);
+  assert.match(src, /^---\r?\n[\s\S]*?^name:\s*sdw-cleanup\s*$/m, 'Tier 1 frontmatter must name sdw-cleanup');
+  assert.match(src, /^description:\s*.+/m, 'Tier 1 frontmatter must carry a one-line description');
+  assert.match(src, /^invocation_names:/m, 'Tier 1 frontmatter must declare invocation_names');
+  assert.match(src, /sdw-rules/i, 'sdw-cleanup must reference sdw-rules');
+  assert.match(src, /Done when:/, 'Tier 1 steps must include Done when gates');
+  const routerSrc = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-router', 'SKILL.md'), 'utf8');
+  assert.match(routerSrc, /sdw-cleanup/, 'sdw-router routing matrix must route hygiene intent to sdw-cleanup');
+
+  const routed = runNode(ROUTER_SCRIPT, ['route', 'clean up my working tree', '--json']);
+  assert.equal(routed.status, 0, `router route failed: ${routed.stderr}`);
+  const route = JSON.parse(routed.stdout);
+  assert.equal(route.matched, true, 'router must recognize working-tree cleanup intent');
+  assert.equal(route.targetSkill, 'sdw-cleanup', 'router must target sdw-cleanup');
+
+  const rulesDoctor = runNode(RULES_SCRIPT, ['doctor']);
+  assert.equal(rulesDoctor.status, 0, `sdw-rules doctor must pass: ${rulesDoctor.stdout}\n${rulesDoctor.stderr}`);
+  const routerDoctor = runNode(ROUTER_SCRIPT, ['doctor']);
+  assert.equal(routerDoctor.status, 0, `router doctor must pass: ${routerDoctor.stdout}\n${routerDoctor.stderr}`);
+});
+
+test('AC11: conformance audit --check exits 0 at the 1,938 test-call ceiling and excludes spec conformance files', () => {
+  const audit = runNode(AUDIT_SCRIPT, ['audit', '--check', '--root', REPO_ROOT]);
+  assert.equal(audit.status, 0,
+    `conformance_tests.cjs audit --check must exit 0: ${audit.stdout.slice(-2000)}\n${audit.stderr}`);
+  const report = JSON.parse(audit.stdout);
+  assert.ok(report.summary.testCallCount <= 1938,
+    `top-level corpus must stay at or below the 1,938 test-call ceiling (got ${report.summary.testCallCount})`);
+  assert.ok(report.summary.fileCount <= 100,
+    `top-level corpus must stay at or below the 100-file ceiling (got ${report.summary.fileCount})`);
+  assert.equal(report.summary.exceedsCeiling.testCalls, false);
+  assert.equal(report.summary.exceedsCeiling.files, false);
+  assert.deepEqual(report.summary.unexplainedCandidates, [], 'every candidate needs a disposition rationale');
+  assert.ok(!report.files.some((f) => f.file === CONFORMANCE_REL),
+    'change-scoped spec conformance tests must stay under tests/conformance/ and out of the top-level corpus');
+});
+
+test('NS8: promoting cleanup tests into top-level tests/ without an equal audit disposition fails audit until balanced', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cleanup-audit-'));
+  try {
+    const testsDir = path.join(root, 'tests');
+    fs.mkdirSync(testsDir, { recursive: true });
+    const twoCases = ['use strict();\n', "const test = require('node:test');\n",
+      "test('durable contract a', () => {});\n", "test('durable contract b', () => {});\n"].join('');
+    fs.writeFileSync(path.join(testsDir, 'durable_a.test.cjs'), twoCases);
+    fs.writeFileSync(path.join(testsDir, 'durable_b.test.cjs'), twoCases);
+    writeJson(path.join(testsDir, 'test-corpus-classification.json'), {
+      ceilings: { files: 2, testCalls: 4 },
+      files: {}
+    });
+
+    const baseline = runNode(AUDIT_SCRIPT, ['audit', '--check', '--root', root]);
+    assert.equal(baseline.status, 0, `balanced baseline fixture must pass audit: ${baseline.stderr}`);
+
+    fs.writeFileSync(path.join(testsDir, 'sdw_cleanup_promoted.test.cjs'), twoCases);
+    const promoted = runNode(AUDIT_SCRIPT, ['audit', '--check', '--root', root]);
+    assert.equal(promoted.status, 1,
+      'promoting cleanup tests without an equal audit disposition must make audit --check exit 1');
+    const unbalanced = JSON.parse(promoted.stdout);
+    assert.equal(unbalanced.summary.exceedsCeiling.files, true);
+    assert.equal(unbalanced.summary.exceedsCeiling.testCalls, true);
+
+    // Retire an equal number of top-level test calls and record the disposition.
+    const manifestPath = path.join(testsDir, 'test-corpus-classification.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    manifest.files['tests/durable_b.test.cjs'] = {
+      decision: 'retire',
+      rationale: 'Retired two test calls to balance the promoted cleanup tests (spec 00434).',
+      owner: 'corpus ceiling disposition'
+    };
+    writeJson(manifestPath, manifest);
+    fs.rmSync(path.join(testsDir, 'durable_b.test.cjs'));
+    const balanced = runNode(AUDIT_SCRIPT, ['audit', '--check', '--root', root]);
+    assert.equal(balanced.status, 0,
+      `equal retire disposition must restore audit --check exit 0: ${balanced.stdout.slice(-1000)}\n${balanced.stderr}`);
+    assert.equal(JSON.parse(balanced.stdout).summary.testCallCount, 4);
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('AC12/INV9: sdw-config check accepts absent/false/true autoCleanUp, defaults to false, and rejects non-boolean by name', () => {
+  for (const schemaRel of ['.sdw/config.schema.json', 'skills/sdw-config/references/config.schema.json']) {
+    const schema = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, schemaRel), 'utf8'));
+    assert.equal(schema.properties && schema.properties.autoCleanUp && schema.properties.autoCleanUp.type,
+      'boolean', `${schemaRel} must declare autoCleanUp as boolean`);
+    assert.equal(schema.properties.autoCleanUp.default, false,
+      `${schemaRel} must default autoCleanUp to false`);
+  }
+
+  const { root } = createJsonFixture();
+  try {
+    fs.copyFileSync(path.join(REPO_ROOT, '.sdw/config.schema.json'),
+      path.join(root, '.sdw', 'config.schema.json'));
+    fs.copyFileSync(path.join(REPO_ROOT, '.sdw/directory-structure.md'),
+      path.join(root, '.sdw', 'directory-structure.md'));
+    const cfgPath = path.join(root, '.sdw', 'config.json');
+    const base = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    const checkArgs = ['check', '--root', root, '--skills-root', path.join(REPO_ROOT, 'skills')];
+
+    for (const value of [undefined, false, true]) {
+      const cfg = { ...base };
+      if (value !== undefined) cfg.autoCleanUp = value;
+      writeJson(cfgPath, cfg);
+      const res = runNode(CONFIG_SCRIPT, checkArgs, root);
+      assert.equal(res.status, 0,
+        `sdw-config check must accept autoCleanUp=${String(value)}: ${res.stdout.slice(-1500)}\n${res.stderr}`);
+      assert.match(res.stdout, /\[PASS\] config_schema_validation/,
+        'schema validation must pass for boolean autoCleanUp or absent key');
+    }
+
+    for (const invalid of ['true', 1, null]) {
+      writeJson(cfgPath, { ...base, autoCleanUp: invalid });
+      const res = runNode(CONFIG_SCRIPT, checkArgs, root);
+      assert.notEqual(res.status, 0, `sdw-config check must reject non-boolean autoCleanUp=${JSON.stringify(invalid)}`);
+      assert.match(`${res.stdout}\n${res.stderr}`, /autoCleanUp/,
+        'non-boolean autoCleanUp rejection must name autoCleanUp (INV9)');
+    }
+
+    const live = runNode(CONFIG_SCRIPT, ['check', '--root', REPO_ROOT, '--skills-root', path.join(REPO_ROOT, 'skills')]);
+    assert.equal(live.status, 0, `repository config check must pass with absent autoCleanUp: ${live.stderr}`);
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('NS9/INV14: batch finish with autoCleanUp absent or false invokes no cleanup and preserves disposable and legacy data', () => {
+  for (const autoCleanUp of [undefined, false]) {
+    const { root, batchId, manifestPath, disposable, outOfScope, legacyUnknown } = createBatchFixture(autoCleanUp);
+    try {
+      const modified = path.join(root, 'README.md');
+      const before = fs.readFileSync(modified, 'utf8');
+      const res = finishBatch(root, batchId);
+      assert.equal(res.status, 0, `batch finish must succeed with autoCleanUp=${String(autoCleanUp)}: ${res.stderr}`);
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      assert.equal(manifest.status, 'completed', 'batch must reach terminal completed status');
+      assert.equal(fs.readFileSync(modified, 'utf8'), before, 'modified tracked file must stay byte-identical');
+      assert.equal(fs.readFileSync(disposable, 'utf8'), '{"gate":"pass"}\n',
+        'disposable artifact must survive when autoCleanUp is absent or false');
+      assert.equal(fs.readFileSync(outOfScope, 'utf8'), '{"gate":"archived"}\n');
+      assert.equal(fs.readFileSync(legacyUnknown, 'utf8'), 'legacy bytes\n');
+      assert.ok(!('cleanup' in manifest) || (Array.isArray(manifest.cleanup.deleted) && manifest.cleanup.deleted.length === 0),
+        'no cleanup outcome may record deletions when autoCleanUp is absent or false');
+      assert.ok(!fs.existsSync(path.join(root, '.sdw', 'state', 'cleanup-plans')),
+        'absent or false autoCleanUp must not invoke the shared cleanup core');
+
+      const { entries } = scan(root);
+      assert.equal(entryFor(entries, 'README.md').category, 'needs-commit');
+      assert.equal(entryFor(entries, '.sdw/state/00001-done.gate-record.json').category, 'disposable');
+      assert.equal(entryFor(entries, '.sdw/state/legacy-unknown.bin').category, 'warn',
+        'INV14: unknown legacy state artifact must fall back to exact warn, never disposable');
+    } finally {
+      removeFixture(root);
+    }
+  }
+});
+
+test('NS10/INV12: batch finish with autoCleanUp true keeps modified tracked files byte-identical and records needs-commit in the plan', () => {
+  const { root, batchId, manifestPath, disposable, outOfScope, legacyUnknown } = createBatchFixture(true);
+  try {
+    const modified = path.join(root, 'README.md');
+    const before = fs.readFileSync(modified, 'utf8');
+    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'config.json'), 'utf8'));
+    assert.equal(cfg.autoCleanUp, true);
+
+    const res = finishBatch(root, batchId);
+    assert.equal(res.status, 0, `batch finish must succeed with autoCleanUp true: ${res.stdout}\n${res.stderr}`);
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    assert.equal(manifest.status, 'completed');
+    assert.equal(fs.readFileSync(modified, 'utf8'), before,
+      'NS10: modified tracked file must stay byte-identical after automatic batch cleanup');
+    assert.ok(!fs.existsSync(disposable), 'touched disposable artifact must be removed by the automatic hook');
+    assert.equal(fs.readFileSync(outOfScope, 'utf8'), '{"gate":"archived"}\n',
+      'out-of-scope disposable artifact must survive automatic cleanup');
+    assert.equal(fs.readFileSync(legacyUnknown, 'utf8'), 'legacy bytes\n',
+      'unknown legacy artifact must never be deleted');
+
+    assert.ok(manifest.cleanup && typeof manifest.cleanup === 'object',
+      'INV12: batch manifest must record structured cleanup outcome, not parsed human text');
+    assert.ok(manifest.cleanup.planId || manifest.cleanup.plan,
+      'batch cleanup outcome must reference the plan id');
+    assert.ok(Array.isArray(manifest.cleanup.deleted),
+      'batch cleanup outcome must record deleted paths');
+    const planDir = path.join(root, '.sdw', 'state', 'cleanup-plans');
+    assert.ok(fs.existsSync(planDir), 'automatic cleanup must write its plan artifact before mutating');
+    const artifacts = fs.readdirSync(planDir).filter((name) => name.endsWith('.json'))
+      .map((name) => JSON.parse(fs.readFileSync(path.join(planDir, name), 'utf8')));
+    const evidence = JSON.stringify({ manifestCleanup: manifest.cleanup, plans: artifacts });
+    assert.match(evidence, /needs-commit/,
+      'NS10: the cleanup plan must record the modified tracked file as needs-commit');
+    assert.match(evidence, /README\.md/,
+      'NS10: the cleanup plan must name the modified tracked file');
+  } finally {
+    removeFixture(root);
+  }
+});
