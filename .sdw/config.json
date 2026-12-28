@@ -42,7 +42,8 @@
     "enabled": true,
     "file": "{specsDir}/constitution.md",
     "areasDir": "{fileDir}/constitution",
-    "splitLines": 300
+    "splitLines": 300,
+    "strict": true
   },
   "stateDir": "{projectRoot}/.sdw/state",
   "includeStateArtifacts": false,
