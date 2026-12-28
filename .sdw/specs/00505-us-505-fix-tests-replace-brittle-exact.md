@@ -8,10 +8,9 @@ sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/505
 priority: high
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-28
 ---
-
 # fix(tests): Replace brittle exact synthesized-through equality checks in sdw_site_interactions.test.cjs with monotonic lower-bound checks
 
 **Priority:** high
