@@ -478,7 +478,7 @@ test('00410 AC4: incompatible model for own agent and unknown agent fail check e
   }
 });
 
-test('00410 AC4/AC5: omitted agent defaults to host harness in multi mode; single mode preserves host validation', () => {
+test('00410 AC4/AC5: omitted agent defaults to host harness in multi mode; single mode preserves host validation', async (t) => {
   const omitted = {
     enableMultiAgent: true,
     llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
@@ -492,9 +492,8 @@ test('00410 AC4/AC5: omitted agent defaults to host harness in multi mode; singl
   // AC5: enableMultiAgent false keeps single-harness profile validation.
   const single = llmConfig.validateProfileHarnessCompatibility(configWith('opencode-cheaper'), 'antigravity');
   assert.ok(single.length > 0, 'single mode must still mismatch opencode profile under antigravity');
-});
 
-test('00515 AC3/AC4 / NS1-NS3: sdw-config check enforces dispatchChannel and fails closed on host-model mismatch', async (t) => {
+await t.test('00515 AC3/AC4 / NS1-NS3: sdw-config check enforces dispatchChannel and fails closed on host-model mismatch', async (t) => {
   await t.test('AC4 / NS2: omitted agent with gemini-helium-medium on opencode host fails check naming role, agent, model, and host', () => {
     const tmpDir = makeCheckableProject();
     try {
@@ -578,4 +577,5 @@ test('00515 AC3/AC4 / NS1-NS3: sdw-config check enforces dispatchChannel and fai
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+});
 });

@@ -3923,7 +3923,7 @@ test('watchdog AC8/NS6: enableMultiAgent true propagates watchdog flags and arti
   }
 });
 
-test('00475 AC1-AC3: sdw_yolo plan CLI discloses state-dir, evidence, and watchdog flags, defaults otherwise, and rejects invalid values', () => {
+test('00475 AC1-AC3: sdw_yolo plan CLI discloses state-dir, evidence, and watchdog flags, defaults otherwise, and rejects invalid values', async (t) => {
   const { spawnSync } = require('node:child_process');
   const yoloScript = path.resolve(__dirname, '..', 'skills', 'sdw-yolo', 'scripts', 'sdw_yolo.cjs');
   const env = { ...process.env };
@@ -3987,10 +3987,8 @@ test('00475 AC1-AC3: sdw_yolo plan CLI discloses state-dir, evidence, and watchd
     assert.ok(!run.stdout.includes('runnerCommand'), `AC3/NS2: no runner command may be disclosed for ${args.join(' ')}: ${run.stdout}`);
     assert.ok(run.stderr.trim().length > 0, `AC3/NS2: a clear error is required for ${args.join(' ')}`);
   }
-});
-}
 
-test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing across envelopes, prompts, and fail-closed host mismatch', async (t) => {
+await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing across envelopes, prompts, and fail-closed host mismatch', async (t) => {
   const implRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
   const scoreEval = require('../skills/sdw-run/scripts/score_evaluator.cjs');
   const reviewRunner = require('../skills/sdw-run/scripts/review_runner.cjs');
@@ -4423,8 +4421,8 @@ test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing across envelo
       const baseConfig = fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath, 'utf8')) : {};
       const config = {
         ...baseConfig,
-        specsDir: '.sdw/specs',
-        stateDir: '.sdw/state',
+        specsDir: '{projectRoot}/.sdw/specs',
+        stateDir: '{projectRoot}/.sdw/state',
         enableMultiAgent: true,
         harness: { adapter: 'auto' },
         worktrees: { enabled: false },
@@ -5215,3 +5213,5 @@ test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing across envelo
       `AC11: antigravity prompt must emit a concrete block distinct from the generic fallback.\nantigravity: ${blocks.antigravity}\nfallback: ${blocks['claude-code-fallback']}`);
   });
 });
+});
+}

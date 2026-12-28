@@ -5677,7 +5677,7 @@ test('AC3: the sdw_run CLI works normally under mocked supported Node versions',
 });
 }
 
-test('watchdog AC8/NS6: runner watchdog keys have defaults, match across schema copies, and reject invalid values in validateConfigSchema and sdw_config check', () => {
+test('watchdog AC8/NS6: runner watchdog keys have defaults, match across schema copies, and reject invalid values in validateConfigSchema and sdw_config check', async (t) => {
   const { spawnSync } = require('node:child_process');
   const repoRoot = path.resolve(__dirname, '..');
   const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
@@ -5776,9 +5776,8 @@ test('watchdog AC8/NS6: runner watchdog keys have defaults, match across schema 
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
-});
 
-test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, session-evidence host detection, and fail-closed incompatibility', async (t) => {
+await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, session-evidence host detection, and fail-closed incompatibility', async (t) => {
   const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
 
   const invokeChannel = (config, role, options) => {
@@ -6060,4 +6059,5 @@ test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, session-eviden
         `${tc.label}: resolveDispatchChannel must return exact cli-runner while enableMultiAgent is false`);
     }
   });
+});
 });

@@ -40,9 +40,9 @@ const HARNESS_ADAPTERS = harnessAdaptersFromRegistry || [
   'agy', 'deepseek-harness', 'claude', 'cursor-sdk-engine', 'cursor-cli', 'grok', 'opencode2', 'meta-muse', 'unknown'
 ];
 
-function resolveLlmConfig(a, b) {
+function resolveLlmConfig(a, b, options) {
   if (llmConfigHelper && typeof llmConfigHelper.resolveLlmConfig === 'function') {
-    return llmConfigHelper.resolveLlmConfig(a, b);
+    return llmConfigHelper.resolveLlmConfig(a, b, options);
   }
   // Minimal fallback when the dedicated helper is unavailable.
   let config;
@@ -3427,7 +3427,7 @@ function cmdCheck(options) {
     const resolvedRoles = multiAgent
       ? LLM_ROLES.map((role) => {
           const r = resolveLlmConfig(parsedConfig, role, activeHarness || undefined);
-          return { role, agent: r.agent || null, model: r.model, effort: r.effort || null, source: r.source };
+          return { role, agent: r.agent || null, model: r.model, effort: r.effort || null, source: r.source, dispatchChannel: r.dispatchChannel || 'cli-runner' };
         })
       : undefined;
     checks.push({
