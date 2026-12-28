@@ -4342,4 +4342,412 @@ test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing across envelo
         `INV1: ${rel} must not re-implement resolveDispatchChannel outside llm_config.cjs`);
     }
   });
+
+  await t.test('AC5: sdw_runner preflight skips CLI probes for host-subagent roles and probes only cli-runner roles', () => {
+    const ws = makeWorkspace({
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      llmConfig: {
+        implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
+        judge: { agent: 'antigravity', model: 'gemini-helium-medium', effort: 'medium' }
+      }
+    });
+    const fakeBin = path.join(ws.tmpDir, 'fake-bin');
+    const emptyBin = path.join(ws.tmpDir, 'empty-bin');
+    fs.mkdirSync(fakeBin, { recursive: true });
+    fs.mkdirSync(emptyBin, { recursive: true });
+    const agyName = process.platform === 'win32' ? 'agy.cmd' : 'agy';
+    const agyBin = path.join(fakeBin, agyName);
+    fs.writeFileSync(agyBin, process.platform === 'win32' ? '@echo off\r\necho 1.0.0\r\n' : '#!/bin/sh\necho 1.0.0\n', { mode: 0o755 });
+
+    try {
+      const probed = [];
+      const env = makeTempEnv({ HOME: ws.tmpDir, PATH: fakeBin, OPENCODE_SESSION_ID: 'ses-oc' });
+      const res = sdwRunner.runPreflight({
+        root: ws.tmpDir,
+        config: ws.config,
+        env,
+        roles: ['implement', 'judge'],
+        probe: (binPath) => {
+          probed.push(path.basename(binPath));
+          return true;
+        }
+      });
+      assert.equal(res.ok, true, `AC5: preflight must pass without opencode binary on PATH; failures=${JSON.stringify(res.failures)}`);
+      assert.deepEqual(probed, [agyName], 'AC5: preflight must probe only cli-runner binaries (agy), never host-subagent (opencode)');
+      const implCheck = res.checked.find((c) => c.role === 'implement');
+      const judgeCheck = res.checked.find((c) => c.role === 'judge');
+      assert.ok(implCheck && implCheck.ok === true && implCheck.skipped === true,
+        `AC5: host-subagent role must be marked skipped ok; got=${JSON.stringify(implCheck)}`);
+      assert.equal(implCheck.dispatchChannel, 'host-subagent');
+      assert.ok(judgeCheck && judgeCheck.ok === true && judgeCheck.binary === 'agy' && !judgeCheck.skipped,
+        `AC5: cli-runner role must be probed and pass; got=${JSON.stringify(judgeCheck)}`);
+      assert.equal(judgeCheck.dispatchChannel, 'cli-runner');
+
+      // Missing external cli-runner binary must still fail preflight while host-subagent stays skipped.
+      const probedEmpty = [];
+      const missingRes = sdwRunner.runPreflight({
+        root: ws.tmpDir,
+        config: ws.config,
+        env: makeTempEnv({ HOME: ws.tmpDir, PATH: emptyBin, OPENCODE_SESSION_ID: 'ses-oc' }),
+        roles: ['implement', 'judge'],
+        probe: (binPath) => {
+          probedEmpty.push(path.basename(binPath));
+          return true;
+        }
+      });
+      assert.equal(missingRes.ok, false, 'AC5: missing cli-runner binary must fail preflight');
+      assert.deepEqual(probedEmpty, []);
+      assert.equal(missingRes.failures.length, 1, 'AC5: only the missing cli-runner role may fail preflight');
+      assert.equal(missingRes.failures[0].role, 'judge');
+      assert.equal(missingRes.failures[0].agent, 'antigravity');
+      assert.equal(missingRes.failures[0].binary, 'agy');
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('AC6 / INV4 / INV6: host-subagent dispatch writes native_dispatched record without PID and matching finish closes only its dispatchId', () => {
+    const hostVars = ['OPENCODE_SESSION_ID', 'OPENCODE_SESSION', 'ANTIGRAVITY_SESSION_ID', 'ANTIGRAVITY_AGENT', 'CLAUDECODE', 'CLAUDE_CODE_SESSION', 'CURSOR_TRACE_ID', 'MUSE_SESSION_ID', 'DSH_SESSION_ID'];
+    const savedEnv = {};
+    for (const key of hostVars) {
+      savedEnv[key] = process.env[key];
+      delete process.env[key];
+    }
+    const root = setupRepo({ git: true });
+    try {
+      const stateDir = path.join(root, '.sdw', 'state');
+      const runnerDir = path.join(stateDir, 'runner');
+      fs.mkdirSync(runnerDir, { recursive: true });
+      const configPath = path.join(root, '.sdw', 'config.json');
+      const baseConfig = fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath, 'utf8')) : {};
+      const config = {
+        ...baseConfig,
+        specsDir: '.sdw/specs',
+        stateDir: '.sdw/state',
+        enableMultiAgent: true,
+        harness: { adapter: 'auto' },
+        worktrees: { enabled: false },
+        llmConfig: {
+          implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          test: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          judge: { model: 'opencode-go/beam-contributor', effort: 'high' }
+        }
+      };
+      fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+      process.env.OPENCODE_SESSION_ID = 'ses-oc-ac6';
+
+      // Seed an unrelated native record to verify finish updates only its matching dispatchId (INV6).
+      const unrelatedId = 'native-unrelated-1';
+      const unrelatedPath = path.join(runnerDir, `${unrelatedId}.json`);
+      const nowIso = new Date().toISOString();
+      fs.writeFileSync(unrelatedPath, `${JSON.stringify({
+        dispatchId: unrelatedId,
+        dispatchChannel: 'host-subagent',
+        status: 'native_dispatched',
+        role: 'implement',
+        agent: 'opencode',
+        model: 'opencode-go/beam-contributor',
+        effort: 'high',
+        startedAt: nowIso,
+        timeoutMs: 60000
+      }, null, 2)}\n`, 'utf8');
+
+      const readRecords = () => fs.readdirSync(runnerDir)
+        .filter((f) => f.endsWith('.json'))
+        .sort()
+        .map((f) => ({ file: f, data: JSON.parse(fs.readFileSync(path.join(runnerDir, f), 'utf8')) }));
+
+      // 1. Envelope emitter (buildJudgeEnvelope) writes a native_dispatched record with no PID/PGID.
+      const judgeEnv = scoreEval.buildJudgeEnvelope({
+        targetRoot: root,
+        stateDir,
+        slug: 'dispatch-demo',
+        runId: 'run-ac6-judge',
+        config,
+        skillsRoot: path.resolve(__dirname, '..', 'skills'),
+        env: makeTempEnv({ HOME: root, OPENCODE_SESSION_ID: 'ses-oc-ac6' })
+      });
+      assert.equal(judgeEnv.dispatchChannel, 'host-subagent');
+      const judgeRecords = readRecords().filter((r) => r.data.dispatchId !== unrelatedId);
+      assert.equal(judgeRecords.length, 1, 'AC6: buildJudgeEnvelope for host-subagent must write a runner record');
+      assert.equal(judgeRecords[0].data.dispatchChannel, 'host-subagent');
+      assert.equal(judgeRecords[0].data.status, 'native_dispatched');
+      assert.equal(judgeRecords[0].data.pid ?? null, null, 'INV4: host-subagent judge record must have no pid');
+      assert.equal(judgeRecords[0].data.pgid ?? null, null, 'INV4: host-subagent judge record must have no pgid');
+
+      // 2. Task dispatch (pauseAtDispatch -> task-1) writes a native_dispatched record with no PID/PGID.
+      assert.equal(pauseAtDispatch(root), 4);
+      const state = stateManager.findLatestRunState(root);
+      const firstTask = state.steps[4].dispatch.activeTaskId;
+      assert.ok(firstTask, 'expected active task dispatched at Step 4');
+      const afterDispatch = readRecords().filter((r) => r.data.dispatchId !== unrelatedId && r.data.dispatchId !== judgeRecords[0].data.dispatchId);
+      assert.equal(afterDispatch.length, 1, `AC6: dispatching host-subagent task must write a runner record under {stateDir}/runner/`);
+      const task1Rec = afterDispatch[0].data;
+      assert.equal(task1Rec.dispatchChannel, 'host-subagent');
+      assert.equal(task1Rec.status, 'native_dispatched');
+      assert.equal(task1Rec.pid ?? null, null, 'INV4: host-subagent task record must have no pid');
+      assert.equal(task1Rec.pgid ?? null, null, 'INV4: host-subagent task record must have no pgid');
+      assert.ok(task1Rec.dispatchId && task1Rec.dispatchId !== unrelatedId, 'AC6: native record must have its own dispatchId');
+
+      // 3. Matching finish closes task-1's record as completed and leaves unrelated record untouched.
+      const ev1 = submitEvidence(root, firstTask);
+      assert.equal(sdwRun.cmdTaskFinish({ root, runId: state.runId, taskId: firstTask, evidencePath: ev1.evidencePath }), 0);
+      const task1Closed = JSON.parse(fs.readFileSync(path.join(runnerDir, afterDispatch[0].file), 'utf8'));
+      assert.equal(task1Closed.status, 'completed', 'AC6: matching finish must close native record as completed');
+      assert.equal(task1Closed.dispatchChannel, 'host-subagent');
+      assert.equal(task1Closed.pid ?? null, null, 'INV4: closed host-subagent record must still have no pid');
+      assert.equal(task1Closed.pgid ?? null, null, 'INV4: closed host-subagent record must still have no pgid');
+      const unrelatedAfter = JSON.parse(fs.readFileSync(unrelatedPath, 'utf8'));
+      assert.equal(unrelatedAfter.status, 'native_dispatched', 'INV6: finish must update only its matching dispatchId record');
+
+      // 4. Failing finish on task-2 closes task-2 record failed, keeps task-1 completed, and spawns no cli-runner fallback (INV6).
+      assert.equal(sdwRun.cmdTaskNext({ root, runId: state.runId }), 0);
+      const state2 = stateManager.loadRunState(root, state.runId);
+      const secondTask = state2.steps[4].dispatch.activeTaskId;
+      assert.ok(secondTask && secondTask !== firstTask);
+      const seenIds = new Set([unrelatedId, judgeRecords[0].data.dispatchId, task1Rec.dispatchId]);
+      const task2Records = readRecords().filter((r) => !seenIds.has(r.data.dispatchId));
+      assert.equal(task2Records.length, 1, 'AC6: second host-subagent dispatch must write its own native record');
+      assert.equal(task2Records[0].data.status, 'native_dispatched');
+      assert.equal(task2Records[0].data.pid ?? null, null, 'INV4: second host-subagent record must have no pid');
+      const recordCountBeforeFail = readRecords().length;
+
+      const badEvidencePath = path.join(root, `${secondTask}.bad.evidence.json`);
+      fs.writeFileSync(badEvidencePath, JSON.stringify({ taskId: secondTask, status: 'failed', acIds: [], filesChanged: [], tests: [], summary: 'boom' }, null, 2), 'utf8');
+      assert.notEqual(sdwRun.cmdTaskFinish({ root, runId: state.runId, taskId: secondTask, evidencePath: badEvidencePath }), 0);
+
+      const allAfterFail = readRecords();
+      assert.equal(allAfterFail.length, recordCountBeforeFail, 'INV6: host-subagent failure must trigger no automatic sdw_runner.cjs fallback record');
+      const task2Closed = JSON.parse(fs.readFileSync(path.join(runnerDir, task2Records[0].file), 'utf8'));
+      assert.equal(task2Closed.status, 'failed', 'AC6 / INV6: failed finish must close matching native record as failed');
+      assert.equal(task2Closed.pid ?? null, null, 'INV4: failed native record must have no pid');
+      const task1StillClosed = JSON.parse(fs.readFileSync(path.join(runnerDir, afterDispatch[0].file), 'utf8'));
+      assert.equal(task1StillClosed.status, 'completed', 'INV6: later failure on another dispatchId must not alter completed record');
+    } finally {
+      for (const key of hostVars) {
+        if (savedEnv[key] === undefined) delete process.env[key];
+        else process.env[key] = savedEnv[key];
+      }
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('AC7 / NS6 / INV4 / INV5 / INV6: status and reconcile skip PID checks for host-subagent records, mark timeout or advanced-step records stale without termination, and read legacy records as cli-runner', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00515-ac7-'));
+    const stateDir = path.join(tmpDir, '.sdw', 'state');
+    const runnerDir = path.join(stateDir, 'runner');
+    fs.mkdirSync(runnerDir, { recursive: true });
+    const deadPid = require('child_process').spawnSync(process.execPath, ['-e', 'process.exit(0)']).pid;
+    const nowIso = new Date().toISOString();
+    const pastIso = new Date(Date.now() - 20000).toISOString();
+    const origKill = process.kill;
+    try {
+      // Run state has advanced to step 5 (awaiting judgment).
+      fs.writeFileSync(path.join(stateDir, 'run-ac7.state.json'), JSON.stringify({
+        runId: 'run-ac7',
+        specSlug: '00515-demo',
+        status: 'running',
+        step: 5,
+        steps: {
+          4: { name: 'implementation', status: 'completed', tasks: {} },
+          5: { name: 'scoring', status: 'awaiting_judgment' }
+        }
+      }, null, 2), 'utf8');
+
+      const writeSeed = (name, rec) => {
+        fs.writeFileSync(path.join(runnerDir, `${name}.json`), `${JSON.stringify(rec, null, 2)}\n`, 'utf8');
+      };
+
+      writeSeed('01-native-active', {
+        dispatchId: '01-native-active',
+        dispatchChannel: 'host-subagent',
+        status: 'native_dispatched',
+        role: 'judge',
+        agent: 'opencode',
+        runId: 'run-ac7',
+        step: 5,
+        startedAt: nowIso,
+        timeoutMs: 60000
+      });
+      writeSeed('02-native-timeout', {
+        dispatchId: '02-native-timeout',
+        dispatchChannel: 'host-subagent',
+        status: 'native_dispatched',
+        role: 'judge',
+        agent: 'opencode',
+        runId: 'run-ac7',
+        step: 5,
+        startedAt: pastIso,
+        timeoutMs: 1000
+      });
+      writeSeed('03-native-advanced', {
+        dispatchId: '03-native-advanced',
+        dispatchChannel: 'host-subagent',
+        status: 'native_dispatched',
+        role: 'implement',
+        agent: 'opencode',
+        runId: 'run-ac7',
+        step: 4,
+        startedAt: nowIso,
+        timeoutMs: 60000
+      });
+      writeSeed('04-native-bogus-pid', {
+        dispatchId: '04-native-bogus-pid',
+        dispatchChannel: 'host-subagent',
+        status: 'native_dispatched',
+        role: 'judge',
+        agent: 'opencode',
+        runId: 'run-ac7',
+        step: 5,
+        pid: deadPid,
+        pgid: deadPid,
+        startedAt: nowIso,
+        timeoutMs: 60000
+      });
+
+      const killCalls = [];
+      process.kill = (pid, sig) => {
+        killCalls.push({ pid, sig });
+        return origKill.call(process, pid, sig);
+      };
+      let statusBeforeLegacy;
+      let recBeforeLegacy;
+      try {
+        statusBeforeLegacy = sdwRunner.getRunnerStatus({ root: tmpDir, stateDir });
+        recBeforeLegacy = await sdwRunner.reconcileRunnerRecords({ root: tmpDir, stateDir });
+      } finally {
+        process.kill = origKill;
+      }
+
+      assert.equal(killCalls.length, 0,
+        `NS6 / INV4: host-subagent status/reconcile must never invoke process.kill; got=${JSON.stringify(killCalls)}`);
+      assert.equal(recBeforeLegacy.ok, true);
+
+      const byId = new Map(statusBeforeLegacy.records.map((r) => [r.dispatchId, r]));
+      assert.equal(byId.get('01-native-active').stale, false, 'active awaited native record must not be stale');
+      assert.equal(byId.get('01-native-active').dispatchChannel, 'host-subagent');
+      assert.equal(byId.get('02-native-timeout').stale, true, 'NS6: timed-out native record must be marked stale');
+      assert.equal(byId.get('03-native-advanced').stale, true, 'INV6: native record from advanced step must be marked stale');
+      assert.equal(byId.get('04-native-bogus-pid').stale, false, 'INV4: dead PID on host-subagent record must be ignored');
+
+      const afterTimeout = JSON.parse(fs.readFileSync(path.join(runnerDir, '02-native-timeout.json'), 'utf8'));
+      const afterAdvanced = JSON.parse(fs.readFileSync(path.join(runnerDir, '03-native-advanced.json'), 'utf8'));
+      const afterBogus = JSON.parse(fs.readFileSync(path.join(runnerDir, '04-native-bogus-pid.json'), 'utf8'));
+      assert.notEqual(afterTimeout.status, 'reconciled_orphan', 'NS6: timed-out native record must not undergo PID orphan reconciliation');
+      assert.notEqual(afterAdvanced.status, 'reconciled_orphan', 'INV6: advanced-step native record must not undergo PID orphan reconciliation');
+      assert.equal(afterBogus.status, 'native_dispatched', 'INV4: bogus dead PID must not cause native record to be reaped');
+
+      // INV5: legacy record without dispatchChannel reads as cli-runner and still runs PID orphan reconciliation.
+      writeSeed('05-legacy-cli', {
+        dispatchId: '05-legacy-cli',
+        pid: deadPid,
+        pgid: deadPid,
+        role: 'implement',
+        agent: 'opencode',
+        startedAt: nowIso,
+        timeoutMs: 60000,
+        status: 'running'
+      });
+      const legacyStatus = sdwRunner.getRunnerStatus({ root: tmpDir, stateDir });
+      const legacyEntry = legacyStatus.records.find((r) => r.dispatchId === '05-legacy-cli');
+      assert.ok(legacyEntry, 'legacy record must appear in status');
+      assert.equal(legacyEntry.dispatchChannel, 'cli-runner', 'INV5: legacy record without dispatchChannel must read as cli-runner');
+      assert.equal(legacyEntry.stale, true, 'INV5: legacy cli-runner record with dead PID must be stale');
+
+      const legacyRec = await sdwRunner.reconcileRunnerRecords({ root: tmpDir, stateDir });
+      assert.ok(legacyRec.reconciled.some((r) => r.dispatchId === '05-legacy-cli' && r.status === 'reconciled_orphan'),
+        'INV5: legacy cli-runner record must undergo PID orphan reconciliation');
+    } finally {
+      process.kill = origKill;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('AC8 / NS4: sanitizedEnv and spawned external CLI child pass only target agent prefixes plus generic allowlist', () => {
+    const mixedEnv = {
+      PATH: '/usr/bin:/bin',
+      HOME: '/tmp/home',
+      LANG: 'C.UTF-8',
+      TEMP: '/tmp',
+      NODE_TEST_CONTEXT: 'child-v8',
+      UNRELATED_SECRET: 'must-strip',
+      OPENCODE_SESSION_ID: 'ses-oc-leak',
+      OPENCODE_CONFIG: '/tmp/oc.json',
+      ANTIGRAVITY_API_KEY: 'agy-secret',
+      AGY_MODE: 'plan',
+      CLAUDE_CODE_USE_BEDROCK: '1',
+      CURSOR_API_KEY: 'cur-secret',
+      MUSE_TOKEN: 'muse-secret',
+      DSH_HOME: '/tmp/dsh'
+    };
+
+    const agyEnv = sdwRunner.sanitizedEnv(mixedEnv, 'antigravity');
+    assert.equal(agyEnv.PATH, '/usr/bin:/bin');
+    assert.equal(agyEnv.HOME, '/tmp/home');
+    assert.equal(agyEnv.LANG, 'C.UTF-8');
+    assert.equal(agyEnv.TEMP, '/tmp');
+    assert.equal(agyEnv.ANTIGRAVITY_API_KEY, 'agy-secret');
+    assert.equal(agyEnv.AGY_MODE, 'plan');
+    assert.equal(agyEnv.OPENCODE_SESSION_ID, undefined, 'NS4: OPENCODE_SESSION_ID must be stripped for antigravity child');
+    assert.equal(agyEnv.OPENCODE_CONFIG, undefined);
+    assert.equal(agyEnv.CLAUDE_CODE_USE_BEDROCK, undefined);
+    assert.equal(agyEnv.CURSOR_API_KEY, undefined);
+    assert.equal(agyEnv.MUSE_TOKEN, undefined);
+    assert.equal(agyEnv.DSH_HOME, undefined);
+    assert.equal(agyEnv.UNRELATED_SECRET, undefined);
+    assert.equal(agyEnv.NODE_TEST_CONTEXT, undefined);
+
+    const ocEnv = sdwRunner.sanitizedEnv(mixedEnv, 'opencode');
+    assert.equal(ocEnv.OPENCODE_SESSION_ID, 'ses-oc-leak');
+    assert.equal(ocEnv.OPENCODE_CONFIG, '/tmp/oc.json');
+    assert.equal(ocEnv.ANTIGRAVITY_API_KEY, undefined);
+    assert.equal(ocEnv.AGY_MODE, undefined);
+    assert.equal(ocEnv.CLAUDE_CODE_USE_BEDROCK, undefined);
+    assert.equal(ocEnv.CURSOR_API_KEY, undefined);
+    assert.equal(ocEnv.MUSE_TOKEN, undefined);
+    assert.equal(ocEnv.DSH_HOME, undefined);
+
+    const genericEnv = sdwRunner.sanitizedEnv(mixedEnv, null);
+    assert.equal(genericEnv.PATH, '/usr/bin:/bin');
+    assert.equal(genericEnv.OPENCODE_SESSION_ID, undefined);
+    assert.equal(genericEnv.ANTIGRAVITY_API_KEY, undefined);
+    assert.equal(genericEnv.AGY_MODE, undefined);
+
+    // End-to-end spawn path via dispatchEnvelope: antigravity child spawned from opencode host.
+    const ws = makeWorkspace({ enableMultiAgent: true, harness: { adapter: 'auto' } });
+    const fakeBin = path.join(ws.tmpDir, 'bin');
+    fs.mkdirSync(fakeBin, { recursive: true });
+    const agyName = process.platform === 'win32' ? 'agy.cmd' : 'agy';
+    fs.writeFileSync(path.join(fakeBin, agyName), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    const promptFile = path.join(ws.stateDir, 'ns4.prompt.md');
+    fs.writeFileSync(promptFile, '# NS4\n', 'utf8');
+    let capturedEnv = null;
+    try {
+      const res = sdwRunner.dispatchEnvelope({
+        root: ws.tmpDir,
+        cwd: ws.tmpDir,
+        role: 'judge',
+        agent: 'antigravity',
+        model: 'gemini-helium-medium',
+        promptFile,
+        env: { ...mixedEnv, PATH: `${fakeBin}${path.delimiter}${mixedEnv.PATH}` },
+        spawnSync: (_bin, _argv, spawnOpts) => {
+          capturedEnv = spawnOpts.env;
+          return { status: 0, stdout: 'ok', stderr: '' };
+        }
+      });
+      assert.equal(res.ok, true);
+      assert.ok(capturedEnv, 'dispatchEnvelope must pass env to child process');
+      assert.equal(capturedEnv.ANTIGRAVITY_API_KEY, 'agy-secret');
+      assert.equal(capturedEnv.AGY_MODE, 'plan');
+      assert.equal(capturedEnv.HOME, '/tmp/home');
+      assert.equal(capturedEnv.OPENCODE_SESSION_ID, undefined, 'NS4: spawned antigravity child must not inherit OPENCODE_SESSION_ID');
+      assert.equal(capturedEnv.OPENCODE_CONFIG, undefined);
+      assert.equal(capturedEnv.CLAUDE_CODE_USE_BEDROCK, undefined);
+      assert.equal(capturedEnv.UNRELATED_SECRET, undefined);
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
 });
