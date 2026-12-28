@@ -11,7 +11,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execSync } = require('node:child_process');
+const { execSync, spawnSync } = require('node:child_process');
 
 const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
@@ -584,5 +584,70 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
     const docsRes = captureConsole(() => sdwRun.cmdReviewSubmit({ root: docsRepo, runId: RUN_ID, reportPath: docsReportPath }));
     assert.equal(docsRes.result, 0, `AC3: docs-only diff must pass without probes:\n${docsRes.output}`);
     assert.equal(readState(docsRepo).steps[7].status, 'completed');
+  });
+
+  await t.test('00504 AC4/INV3: sdw-config check resolves opencode-agy reviewer to muse-ember-1.1 max while preserving other roles and profiles', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const configPath = path.join(repoRoot, '.sdw', 'config.json');
+    const rawConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+
+    const res = spawnSync(process.execPath, [configScript, 'check', '--root', repoRoot, '--json'], {
+      cwd: repoRoot,
+      encoding: 'utf8'
+    });
+    assert.equal(res.status, 0, `sdw-config check must exit 0:\nstdout: ${res.stdout}\nstderr: ${res.stderr}`);
+
+    const parsed = JSON.parse(res.stdout);
+    assert.equal(parsed.valid, true, 'sdw-config check report must be valid');
+    assert.equal(parsed.activeProfile, 'opencode-agy', 'activeProfile must be opencode-agy');
+
+    assert.equal(parsed.llmConfig.reviewer.agent, 'opencode', 'AC4: reviewer agent must be opencode');
+    assert.equal(parsed.llmConfig.reviewer.model, 'opencode-go/muse-ember-1.1', 'AC4: reviewer model must be opencode-go/muse-ember-1.1');
+    assert.equal(parsed.llmConfig.reviewer.effort, 'max', 'AC4: reviewer effort must be max');
+
+    const schemaCheck = parsed.checks.find((c) => c.name === 'config_schema_validation');
+    assert.ok(schemaCheck && schemaCheck.passed === true, 'INV3: config_schema_validation must pass');
+    const modelsCheck = parsed.checks.find((c) => c.id === 'llm_models_canonical');
+    assert.ok(modelsCheck && modelsCheck.passed === true, 'INV3: llm_models_canonical must pass against availableModels');
+    const harnessCheck = parsed.checks.find((c) => c.id === 'llm_profile_harness');
+    assert.ok(harnessCheck && harnessCheck.passed === true, 'INV3: llm_profile_harness must pass');
+    const resolvedReviewer = harnessCheck.resolvedRoles.find((r) => r.role === 'reviewer');
+    assert.deepEqual(
+      resolvedReviewer && { agent: resolvedReviewer.agent, model: resolvedReviewer.model, effort: resolvedReviewer.effort },
+      { agent: 'opencode', model: 'opencode-go/muse-ember-1.1', effort: 'max' },
+      'AC4: llm_profile_harness resolvedRoles.reviewer must match opencode / opencode-go/muse-ember-1.1 / max'
+    );
+
+    assert.equal(rawConfig.activeProfile, 'opencode-agy');
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].reviewer, {
+      model: 'opencode-go/muse-ember-1.1',
+      effort: 'max',
+      agent: 'opencode'
+    }, 'AC4: profiles.opencode-agy.reviewer must be updated to muse-ember-1.1 max');
+    assert.ok(rawConfig.availableModels.includes('opencode-go/muse-ember-1.1'), 'INV3: model must exist in availableModels');
+    assert.ok(
+      rawConfig.harness.effortVariants['opencode-go/muse-ember-1.1'].includes('max'),
+      'INV3: effort "max" must be listed in effortVariants for opencode-go/muse-ember-1.1'
+    );
+
+    // INV3: preserve every other role in profiles.opencode-agy and every other profile entry.
+    assert.deepEqual(Object.keys(rawConfig.profiles), [
+      'default',
+      'opencode',
+      'opencode-agy',
+      'opencode-cheaper',
+      'opencode-max',
+      'antigravity'
+    ], 'INV3: all profiles must be preserved');
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].implement, { model: 'opencode-go/muse-ember-1.1', effort: 'max', agent: 'opencode' });
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].test, { model: 'gemini-helium-high', effort: 'high', agent: 'antigravity' });
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].judge, { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max', agent: 'opencode' });
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].fixer, { model: 'opencode-go/muse-ember-1.1', effort: 'max', agent: 'opencode' });
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].ship, { model: 'gemini-helium-medium', effort: 'medium', agent: 'antigravity' });
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].retro, { model: 'gemini-helium-medium', effort: 'medium', agent: 'antigravity' });
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].refine, { model: 'gemini-helium-medium', effort: 'medium', agent: 'antigravity' });
+    assert.equal(rawConfig.profiles.default.reviewer, 'current', 'INV3: default profile reviewer preserved');
+    assert.equal(rawConfig.profiles.opencode.reviewer.model, 'opencode-go/beam-contributor', 'INV3: opencode profile reviewer preserved');
   });
 });

@@ -1527,7 +1527,7 @@ test('sdw-ship-pr - PR115 PRRT_kwDOVPKGU87DAo3v: backslash-separated specsDir re
   }
 });
 
-test('sdw-ship-pr - CR-001: constitution hook regenerates docs/constitution.html after the fold and packs it for delivery', async () => {
+test('sdw-ship-pr - CR-001: constitution hook regenerates docs/constitution.html after the fold and packs it for delivery', async (t) => {
   const { tmpDir, config } = setupTestWorkspace();
   try {
     config.constitution = { enabled: true };
@@ -1587,6 +1587,278 @@ test('sdw-ship-pr - CR-001: constitution hook regenerates docs/constitution.html
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+  // Spec 00504 AC5/AC6/NS4/INV4: blocking sdw_project check constitution gate.
+  // Kept as subtests of this existing block to stay within the spec 00434 corpus ceiling.
+  const writeConstitutionStubs = (root, { includeBuildSite = true, failStep = null, exitCode = 1, stderrText = 'stub failure' } = {}) => {
+    const orderLog = path.join(root, '.sdw', 'constitution-order.log');
+    const projectScriptDir = path.join(root, 'skills', 'sdw-project', 'scripts');
+    fs.mkdirSync(projectScriptDir, { recursive: true });
+    fs.writeFileSync(path.join(projectScriptDir, 'sdw_project.cjs'), [
+      "const fs = require('fs');",
+      "const path = require('path');",
+      "const cmd = process.argv[2] || '';",
+      "const rootArg = process.argv.indexOf('--root');",
+      "const root = rootArg >= 0 ? process.argv[rootArg + 1] : '';",
+      `fs.appendFileSync(${JSON.stringify(orderLog)}, cmd + '::' + root + '\\n');`,
+      "if (cmd === 'update') {",
+      "  const specsDir = path.join(root, '.sdw', 'specs');",
+      "  fs.mkdirSync(path.join(specsDir, 'constitution'), { recursive: true });",
+      "  fs.writeFileSync(path.join(specsDir, 'constitution.md'), 'folded-token-00504');",
+      "}",
+      `if (cmd === ${JSON.stringify(failStep)}) {`,
+      `  process.stderr.write(${JSON.stringify(stderrText)} + '\\n');`,
+      `  process.exit(${exitCode});`,
+      "}"
+    ].join('\n'), 'utf8');
+
+    if (includeBuildSite) {
+      const siteScriptDir = path.join(root, 'scripts');
+      fs.mkdirSync(siteScriptDir, { recursive: true });
+      fs.writeFileSync(path.join(siteScriptDir, 'build-site.cjs'), [
+        "const fs = require('fs');",
+        "const rootArg = process.argv.indexOf('--root');",
+        "const root = rootArg >= 0 ? process.argv[rootArg + 1] : '';",
+        `fs.appendFileSync(${JSON.stringify(orderLog)}, 'build-site::' + root + '\\n');`,
+        `if (${JSON.stringify(failStep)} === 'build-site') {`,
+        `  process.stderr.write(${JSON.stringify(stderrText)} + '\\n');`,
+        `  process.exit(${exitCode});`,
+        "}"
+      ].join('\n'), 'utf8');
+    }
+    return orderLog;
+  };
+
+  const makeBlockingFakeExecutor = (calls) => (cmd) => {
+    calls.push(cmd);
+    if (cmd.includes('where gh') || cmd.includes('command -v gh')) return '/usr/bin/gh';
+    if (cmd.includes('gh auth status')) return 'Logged in';
+    if (cmd.includes('gh repo view')) return JSON.stringify({ owner: { login: 'owner' }, name: 'repo' });
+    if (cmd.includes('gh pr list')) return '[]';
+    if (cmd.startsWith('git remote')) return 'origin';
+    if (cmd.includes('git status --porcelain')) return '';
+    return '';
+  };
+
+  await t.test('00504 AC5/INV4: constitution gate runs update -> build-site.cjs -> check in order with --root and emits one pass row', async () => {
+    for (const includeBuildSite of [true, false]) {
+      const { tmpDir: ws, config: cfg } = setupTestWorkspace();
+      try {
+        cfg.constitution = { enabled: true };
+        cfg.scmProvider = 'none';
+        writeIssueSpec(ws, 'test-spec');
+        const orderLog = writeConstitutionStubs(ws, { includeBuildSite });
+
+        const report = await sdwShipPr.runShipPr({
+          projectRoot: ws,
+          config: cfg,
+          head: 'develop',
+          base: 'master',
+          spec: 'test-spec'
+        });
+
+        assert.strictEqual(report.success, true);
+        assert.strictEqual(report.prePrPassed, true);
+        const rows = report.prePrBoard.filter((row) => row.check === 'constitution');
+        assert.strictEqual(rows.length, 1, 'INV4: exactly one constitution row must be emitted on pass');
+        assert.strictEqual(rows[0].status, 'pass');
+
+        const lines = fs.readFileSync(orderLog, 'utf8').trim().split('\n');
+        const expected = includeBuildSite
+          ? [`update::${ws}`, `build-site::${ws}`, `check::${ws}`]
+          : [`update::${ws}`, `check::${ws}`];
+        assert.deepStrictEqual(lines, expected, `AC5: expected exact execution order (includeBuildSite=${includeBuildSite})`);
+      } finally {
+        fs.rmSync(ws, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('00504 AC5/INV4: constitution gate fails closed before push or PR creation when update, build-site.cjs, or check exits non-zero', async () => {
+    const cases = [
+      { failStep: 'update', exitCode: 2, stderrText: 'update exploded', expectedSteps: ['update'] },
+      { failStep: 'build-site', exitCode: 3, stderrText: 'site build failed', expectedSteps: ['update', 'build-site'] },
+      { failStep: 'check', exitCode: 1, stderrText: 'drift: stale area prose: general', expectedSteps: ['update', 'build-site', 'check'] }
+    ];
+
+    for (const c of cases) {
+      const { tmpDir: ws, config: cfg } = setupTestWorkspace();
+      const calls = [];
+      try {
+        cfg.constitution = { enabled: true };
+        cfg.scmProvider = 'github';
+        cfg.pushDelivery = true;
+        writeIssueSpec(ws, 'test-spec');
+        const orderLog = writeConstitutionStubs(ws, {
+          includeBuildSite: true,
+          failStep: c.failStep,
+          exitCode: c.exitCode,
+          stderrText: c.stderrText
+        });
+
+        let caught = null;
+        try {
+          await sdwShipPr.runShipPr({
+            projectRoot: ws,
+            config: cfg,
+            head: 'feature/00504-test',
+            base: 'develop',
+            spec: 'test-spec',
+            push: true
+          }, makeBlockingFakeExecutor(calls));
+        } catch (err) {
+          caught = err;
+        }
+
+        assert.ok(caught, `AC5: ${c.failStep} exit ${c.exitCode} must reject runShipPr`);
+        assert.match(caught.message, /Pre-PR enforcement refused to push or create a pull request/, `AC5: ${c.failStep} must fail via failGate`);
+        assert.ok(caught.report, `AC5: rejected error must expose report for ${c.failStep}`);
+        assert.strictEqual(caught.report.prePrPassed, false);
+        assert.strictEqual(caught.report.pushed, false, `INV4: must not push when ${c.failStep} fails`);
+        assert.strictEqual(caught.report.pullRequest, null, `INV4: must not open PR when ${c.failStep} fails`);
+
+        const rows = caught.report.prePrBoard.filter((row) => row.check === 'constitution');
+        assert.strictEqual(rows.length, 1, `INV4: exactly one constitution row must be emitted on ${c.failStep} failure`);
+        assert.strictEqual(rows[0].status, 'fail');
+        assert.ok(
+          rows[0].evidence.includes(c.stderrText),
+          `AC5: constitution fail row evidence must preserve ${c.failStep} failure output (got: ${rows[0].evidence})`
+        );
+
+        const lines = fs.readFileSync(orderLog, 'utf8').trim().split('\n');
+        assert.deepStrictEqual(lines, c.expectedSteps.map((s) => `${s}::${ws}`), `AC5: exact order before failure at ${c.failStep}`);
+        assert.strictEqual(calls.some((cmd) => /git\s+push\b/.test(cmd)), false, `INV4: git push must never run when ${c.failStep} fails`);
+        assert.strictEqual(calls.some((cmd) => /gh\s+pr\s+create\b/.test(cmd)), false, `INV4: gh pr create must never run when ${c.failStep} fails`);
+      } finally {
+        fs.rmSync(ws, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('00504 NS4/INV4: real sdw_project.cjs check fails closed on stale synthesized-through marker in area-general.md', async () => {
+    const { tmpDir: ws, config: cfg } = setupTestWorkspace();
+    const calls = [];
+    try {
+      cfg.constitution = { enabled: true, splitLines: 1 };
+      cfg.scmProvider = 'github';
+      cfg.pushDelivery = true;
+      fs.writeFileSync(path.join(ws, '.sdw', 'config.json'), JSON.stringify(cfg, null, 2), 'utf8');
+
+      const specsDir = path.join(ws, '.sdw', 'specs');
+      const areasDir = path.join(specsDir, 'constitution');
+      fs.mkdirSync(areasDir, { recursive: true });
+      fs.writeFileSync(path.join(specsDir, '00001-first.md'), '---\nid: "1"\nslug: 00001-first\ntitle: First\nstatus: completed\nspecDate: 2026-01-01\narea: general\n---\n\n# First\n', 'utf8');
+      fs.writeFileSync(path.join(specsDir, '00002-second.md'), '---\nid: "2"\nslug: 00002-second\ntitle: Second\nstatus: completed\nspecDate: 2026-01-02\narea: general\n---\n\n# Second\n', 'utf8');
+      fs.writeFileSync(path.join(specsDir, 'index.specs.md'), [
+        '# Specification Index', '', '## Specifications', '',
+        '| Prefix | Slug | Title | Status | Priority | Source | Spec Date | Validation | Archival Date |',
+        '|---|---|---|---|---|---|---|---|---|',
+        '| 00001 | 00001-first | First | completed | medium | local | 2026-01-01 | valid | |',
+        '| 00002 | 00002-second | Second | completed | medium | local | 2026-01-02 | valid | |',
+        ''
+      ].join('\n'), 'utf8');
+
+      // Seed ledger with 00001-first, then leave a stale synthesized-through: 1 marker
+      // before 00002-second is folded so real sdw_project.cjs check exits 1 with stale area prose.
+      const realProjectScript = path.resolve(__dirname, '../skills/sdw-project/scripts/sdw_project.cjs');
+      const seed = spawnSync(process.execPath, [realProjectScript, 'update', '--spec', '00001-first', '--root', ws], { encoding: 'utf8' });
+      assert.strictEqual(seed.status, 0, `seed update failed: ${seed.stderr || seed.stdout}`);
+      const areaFile = path.join(areasDir, 'area-general.md');
+      fs.writeFileSync(areaFile, fs.readFileSync(areaFile, 'utf8').replace(
+        /<!-- sdw-constitution:agent-state area:general -->[\s\S]*?<!-- \/sdw-constitution:agent-state -->/,
+        '<!-- sdw-constitution:agent-state area:general -->\n<!-- synthesized-through: 1 -->\nCurrent state general covers the baseline area.\n<!-- /sdw-constitution:agent-state -->'
+      ), 'utf8');
+
+      let caught = null;
+      try {
+        await sdwShipPr.runShipPr({
+          projectRoot: ws,
+          config: cfg,
+          head: 'feature/00504-ns4',
+          base: 'develop',
+          spec: '00002-second',
+          push: true
+        }, makeBlockingFakeExecutor(calls));
+      } catch (err) {
+        caught = err;
+      }
+
+      assert.ok(caught, 'NS4: stale synthesized-through marker must reject runShipPr');
+      assert.match(caught.message, /Pre-PR enforcement refused to push or create a pull request/);
+      assert.strictEqual(caught.report.prePrPassed, false);
+      assert.strictEqual(caught.report.pushed, false, 'NS4/INV4: must not push on constitution drift');
+      assert.strictEqual(caught.report.pullRequest, null, 'NS4/INV4: must not open PR on constitution drift');
+
+      const rows = caught.report.prePrBoard.filter((row) => row.check === 'constitution');
+      assert.strictEqual(rows.length, 1, 'INV4: exactly one constitution row must be emitted');
+      assert.strictEqual(rows[0].status, 'fail');
+      assert.match(rows[0].evidence, /stale area prose:\s*general/i, `NS4: fail evidence must name stale area prose: general (got: ${rows[0].evidence})`);
+      assert.strictEqual(calls.some((cmd) => /git\s+push\b/.test(cmd)), false, 'NS4: git push must not execute');
+      assert.strictEqual(calls.some((cmd) => /gh\s+pr\s+create\b/.test(cmd)), false, 'NS4: gh pr create must not execute');
+    } finally {
+      fs.rmSync(ws, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00504 AC6/INV4: constitution.enabled === false or --dry-run skips without mutating files or running scripts', async () => {
+    const cases = [
+      { label: 'constitution.enabled === false', constitution: { enabled: false }, dryRun: false, expectedEvidence: 'constitution.enabled is false' },
+      { label: 'dry-run with constitution.enabled === true', constitution: { enabled: true }, dryRun: true, expectedEvidence: 'dry-run: constitution update was not executed' }
+    ];
+
+    for (const c of cases) {
+      const { tmpDir: ws, config: cfg } = setupTestWorkspace();
+      try {
+        cfg.constitution = c.constitution;
+        cfg.scmProvider = 'none';
+        writeIssueSpec(ws, 'test-spec');
+
+        const areasDir = path.join(ws, '.sdw', 'specs', 'constitution');
+        fs.mkdirSync(areasDir, { recursive: true });
+        const constitutionFile = path.join(ws, '.sdw', 'specs', 'constitution.md');
+        const areaFile = path.join(areasDir, 'area-general.md');
+        fs.writeFileSync(constitutionFile, 'sentinel-constitution\n', 'utf8');
+        fs.writeFileSync(areaFile, 'sentinel-area-general\n', 'utf8');
+
+        const canaryLog = path.join(ws, '.sdw', 'canary-called.log');
+        const projectScriptDir = path.join(ws, 'skills', 'sdw-project', 'scripts');
+        fs.mkdirSync(projectScriptDir, { recursive: true });
+        fs.writeFileSync(path.join(projectScriptDir, 'sdw_project.cjs'), [
+          "const fs = require('fs');",
+          `fs.appendFileSync(${JSON.stringify(canaryLog)}, process.argv.slice(2).join(' ') + '\\n');`,
+          "process.exit(99);"
+        ].join('\n'), 'utf8');
+        const siteScriptDir = path.join(ws, 'scripts');
+        fs.mkdirSync(siteScriptDir, { recursive: true });
+        fs.writeFileSync(path.join(siteScriptDir, 'build-site.cjs'), [
+          "const fs = require('fs');",
+          `fs.appendFileSync(${JSON.stringify(canaryLog)}, 'build-site\\n');`,
+          "process.exit(99);"
+        ].join('\n'), 'utf8');
+
+        const report = await sdwShipPr.runShipPr({
+          projectRoot: ws,
+          config: cfg,
+          head: 'develop',
+          base: 'master',
+          spec: 'test-spec',
+          dryRun: c.dryRun
+        });
+
+        assert.strictEqual(report.success, true, `${c.label} must succeed`);
+        assert.strictEqual(report.prePrPassed, true, `${c.label} must pass pre-PR gates`);
+        const rows = report.prePrBoard.filter((row) => row.check === 'constitution');
+        assert.strictEqual(rows.length, 1, `INV4: ${c.label} must emit exactly one constitution row`);
+        assert.strictEqual(rows[0].status, 'skipped', `AC6: ${c.label} must record skipped`);
+        assert.strictEqual(rows[0].evidence, c.expectedEvidence);
+        assert.strictEqual(fs.existsSync(canaryLog), false, `AC6: ${c.label} must not invoke sdw_project or build-site`);
+        assert.strictEqual(fs.readFileSync(constitutionFile, 'utf8'), 'sentinel-constitution\n', `AC6: ${c.label} must not mutate constitution.md`);
+        assert.strictEqual(fs.readFileSync(areaFile, 'utf8'), 'sentinel-area-general\n', `AC6: ${c.label} must not mutate area-general.md`);
+      } finally {
+        fs.rmSync(ws, { recursive: true, force: true });
+      }
+    }
+  });
 });
 
 test('sdw-ship-pr - a failed dirty commit aborts before publishing the branch', async () => {
