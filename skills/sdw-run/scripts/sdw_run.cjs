@@ -2406,6 +2406,35 @@ function currentReviewAttempt(codeReviewState, iteration) {
   return Number.isInteger(recorded) && recorded >= 1 ? recorded : 1;
 }
 
+// Spec 00511: Step 7 (code_review) timestamps. startedAt is stamped once on
+// entry/active transitions and preserved across review/fix rounds;
+// completedAt is stamped only at a terminal transition, backfilling a
+// missing startedAt (legacy state) so completedAt >= startedAt always.
+function stampStep7Timestamps(step7, terminal) {
+  if (!step7 || typeof step7 !== 'object') return;
+  if (terminal) {
+    if (!step7.completedAt) step7.completedAt = new Date().toISOString();
+    if (!step7.startedAt) step7.startedAt = step7.completedAt;
+    else if (String(step7.startedAt) > String(step7.completedAt)) step7.completedAt = step7.startedAt;
+  } else if (!step7.startedAt) {
+    step7.startedAt = new Date().toISOString();
+  }
+}
+
+function updateStep7State(targetRoot, runId, status, outputData, error, options) {
+  const next = stateManager.updateStepState(targetRoot, runId, 7, status, outputData, error, options);
+  const step7 = next && next.steps ? next.steps[7] : null;
+  if (step7) {
+    const startedAtBefore = step7.startedAt;
+    const completedAtBefore = step7.completedAt;
+    stampStep7Timestamps(step7, status === 'completed' || status === 'skipped');
+    if (step7.startedAt !== startedAtBefore || step7.completedAt !== completedAtBefore) {
+      stateManager.saveRunState(targetRoot, next);
+    }
+  }
+  return next;
+}
+
 function cmdRun(options) {
   const ackError = ackPrepareError(options);
   if (ackError) {
@@ -3973,7 +4002,7 @@ function cmdRun(options) {
       });
       state = stateManager.updateStepState(targetRoot, state.runId, 5, 'skipped', { reason: 'second pass produced no code change' });
       state = stateManager.updateStepState(targetRoot, state.runId, 6, 'skipped', { reason: 'second pass produced no code change', deliveryCommit: null });
-      state = stateManager.updateStepState(targetRoot, state.runId, 7, 'skipped', { reason: 'second pass produced no code change' });
+      state = updateStep7State(targetRoot, state.runId, 'skipped', { reason: 'second pass produced no code change' });
       state = stateManager.updateStepState(targetRoot, state.runId, 8, 'skipped', { reason: 'second pass produced no code change; nothing to ship' });
       // Set the outcome fields after the step updates: each update reloads state.
       state.refineReport = refineReport;
@@ -4618,7 +4647,7 @@ function cmdRun(options) {
   if (startStep <= 7 && state.steps[7].status !== 'completed' && !options.skipReview && !turboMode && !isGitRepo(targetRoot)) {
     // sdw-code-review requires a git range to review; a non-git workspace cannot host it.
     console.log('[Step 7: Delegated Review] Non-git workspace: review skipped.');
-    state = stateManager.updateStepState(targetRoot, state.runId, 7, 'skipped', { reason: 'non-git workspace' });
+    state = updateStep7State(targetRoot, state.runId, 'skipped', { reason: 'non-git workspace' });
   } else if (startStep <= 7 && state.steps[7].status !== 'completed' && !options.skipReview && !turboMode) {
     // Spec 00216 checkpoint: Step 7 review-round entry.
     {
@@ -4631,7 +4660,7 @@ function cmdRun(options) {
       if (!reviewConfig.command) {
         const msg = 'codeReview.mode is "command" but no review command is configured.';
         console.error(`[Step 7: Delegated Review] ${msg}`);
-        state = stateManager.updateStepState(targetRoot, state.runId, 7, 'review_failed', { error: msg });
+        state = updateStep7State(targetRoot, state.runId, 'review_failed', { error: msg });
         state.status = 'failed';
         recordBlockedGate(targetRoot, state, 'review', { step: 7, detail: msg });
         options._runResult = { runId: state.runId, status: 'failed', error: msg };
@@ -4641,11 +4670,11 @@ function cmdRun(options) {
       try {
         execSync(reviewConfig.command, { cwd: targetRoot, stdio: 'inherit' });
         state.reviewCommit = getBaseCommit(targetRoot);
-        state = stateManager.updateStepState(targetRoot, state.runId, 7, 'completed', { mode: 'command', command: reviewConfig.command });
+        state = updateStep7State(targetRoot, state.runId, 'completed', { mode: 'command', command: reviewConfig.command });
       } catch (err) {
         const msg = `Review command failed: ${err.message}`;
         console.error(`[Step 7: Delegated Review] ${msg}`);
-        state = stateManager.updateStepState(targetRoot, state.runId, 7, 'review_failed', { error: msg });
+        state = updateStep7State(targetRoot, state.runId, 'review_failed', { error: msg });
         state.status = 'failed';
         recordBlockedGate(targetRoot, state, 'review', { step: 7, detail: msg });
         options._runResult = { runId: state.runId, status: 'failed', error: msg };
@@ -4672,6 +4701,10 @@ function cmdRun(options) {
         codeReviewState
       });
       if (priorStep7.status === 'awaiting_review' && resumeAttempt === 1) {
+        if (!priorStep7.startedAt) {
+          stampStep7Timestamps(priorStep7, false);
+          stateManager.saveRunState(targetRoot, state);
+        }
         const paths = reviewEvaluator.resolveReviewPaths({
           slug: specSlug,
           runId: state.runId,
@@ -4692,6 +4725,10 @@ function cmdRun(options) {
       }
 
       if (priorStep7.status === 'awaiting_review_fix') {
+        if (!priorStep7.startedAt) {
+          stampStep7Timestamps(priorStep7, false);
+          stateManager.saveRunState(targetRoot, state);
+        }
         const paths = reviewEvaluator.resolveReviewPaths({
           slug: specSlug,
           runId: state.runId,
@@ -4841,7 +4878,7 @@ function cmdRun(options) {
       codeReviewState.status = 'awaiting_review';
       codeReviewState.skillsRoot = resolvedSkillsRoot;
 
-      state = stateManager.updateStepState(targetRoot, state.runId, 7, 'awaiting_review', {
+      state = updateStep7State(targetRoot, state.runId, 'awaiting_review', {
         codeReview: codeReviewState,
         envelope
       });
@@ -4866,7 +4903,7 @@ function cmdRun(options) {
       return 5;
     } else {
       // CLI mode (legacy)
-      state = stateManager.updateStepState(targetRoot, state.runId, 7, 'in_progress');
+      state = updateStep7State(targetRoot, state.runId, 'in_progress');
       const resolvedCodeReviewScript = resolveSkillScript(targetRoot, 'sdw-code-review', path.join('scripts', 'sdw_code_review.cjs'), resolveOptions);
       const codeReviewScript = resolvedCodeReviewScript || path.resolve(__dirname, '../../sdw-code-review/scripts/sdw_code_review.cjs');
       const hasCodeReview = fs.existsSync(codeReviewScript);
@@ -4874,7 +4911,7 @@ function cmdRun(options) {
       if (!hasCodeReview) {
         const msg = `sdw-code-review skill missing at "${codeReviewScript}". Run packaging installer to restore skills/.`;
         console.error(`[Step 7: Delegated Review] ${msg}`);
-        state = stateManager.updateStepState(targetRoot, state.runId, 7, 'review_failed', { error: msg });
+        state = updateStep7State(targetRoot, state.runId, 'review_failed', { error: msg });
         state.status = 'failed';
         // Spec 00071 AC4: fail closed — record the review gate, never ship.
         recordBlockedGate(targetRoot, state, 'review', { step: 7, detail: msg });
@@ -4937,7 +4974,7 @@ function cmdRun(options) {
       if (!first || !first.report) {
         const msg = 'sdw-code-review invocation failed with no parsable JSON report.';
         console.error(`[Step 7: Delegated Review] ${msg}`);
-        state = stateManager.updateStepState(targetRoot, state.runId, 7, 'review_failed', { error: msg });
+        state = updateStep7State(targetRoot, state.runId, 'review_failed', { error: msg });
         state.status = 'failed';
         // Spec 00071 AC4: fail closed — record the review gate, never ship.
         recordBlockedGate(targetRoot, state, 'review', { step: 7, detail: msg });
@@ -4983,7 +5020,7 @@ function cmdRun(options) {
       } catch (e) { artifactRel = null; }
       if (!reviewReport.passed) {
         console.error(`[Step 7: Delegated Review] Review loop halted with unresolved errors.`);
-        state = stateManager.updateStepState(targetRoot, state.runId, 7, 'review_failed', reviewReport, null, artifactRel ? { artifact: artifactRel } : undefined);
+        state = updateStep7State(targetRoot, state.runId, 'review_failed', reviewReport, null, artifactRel ? { artifact: artifactRel } : undefined);
         state.status = 'failed';
         // Spec 00071 AC4: fail closed — record the review gate, never ship.
         recordBlockedGate(targetRoot, state, 'review', { step: 7, detail: 'Unresolved code review findings' });
@@ -4992,10 +5029,10 @@ function cmdRun(options) {
       }
 
       state.reviewCommit = getBaseCommit(targetRoot);
-      state = stateManager.updateStepState(targetRoot, state.runId, 7, 'completed', reviewReport, null, artifactRel ? { artifact: artifactRel } : undefined);
+      state = updateStep7State(targetRoot, state.runId, 'completed', reviewReport, null, artifactRel ? { artifact: artifactRel } : undefined);
     }
   } else if (options.skipReview || turboMode) {
-    state = stateManager.updateStepState(targetRoot, state.runId, 7, 'skipped', turboMode ? { reason: 'turbo', mode: 'turbo' } : { reason: 'Skipped via --skip-review' });
+    state = updateStep7State(targetRoot, state.runId, 'skipped', turboMode ? { reason: 'turbo', mode: 'turbo' } : { reason: 'Skipped via --skip-review' });
   }
 
   // Step 8: PR Preparation, Pre-PR Gates & Remote Comment Loop (AC5, AC6, AC7, AC8, AC9, AC10, AC11, AC12, AC14, AC15)
@@ -8680,6 +8717,7 @@ function cmdReviewSubmit(options) {
       ...validation.data,
       codeReview: codeReviewState
     };
+    stampStep7Timestamps(state.steps[7], true);
     state.reviewCommit = getBaseCommit(targetRoot);
     state.status = 'paused';
     stateManager.saveRunState(targetRoot, state);
@@ -8697,6 +8735,7 @@ function cmdReviewSubmit(options) {
       ...validation.data,
       codeReview: codeReviewState
     };
+    stampStep7Timestamps(state.steps[7], false);
     state.status = 'failed';
     recordBlockedGate(targetRoot, state, 'review', {
       step: 7,
@@ -8822,6 +8861,7 @@ function cmdReviewSubmit(options) {
     fixerEnvelope,
     fixerBaseline: implementationRunner.captureDispatchBaseline(targetRoot)
   };
+  stampStep7Timestamps(state.steps[7], false);
   state.status = 'paused';
   const reviewSubmitContextGate = runContextCompactionCheckpoint(targetRoot, config, state, 'review-round', 7, options);
   if (reviewSubmitContextGate.result) state = reviewSubmitContextGate.state;
@@ -9248,6 +9288,7 @@ function cmdReviewFixFinish(options) {
     codeReview: codeReviewState,
     envelope: nextEnvelope
   };
+  stampStep7Timestamps(state.steps[7], false);
   state.status = 'paused';
   const reviewFixContextGate = runContextCompactionCheckpoint(targetRoot, config, state, 'review-round', 7, options);
   if (reviewFixContextGate.result) state = reviewFixContextGate.state;
