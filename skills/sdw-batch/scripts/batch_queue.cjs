@@ -2422,6 +2422,7 @@ function executeQueue(manifest, config, options) {
   manifest.status = (anyFailed || stillFailed) ? 'completed_with_errors' : 'completed';
   if (manifest.status === 'completed') delete manifest.loopError;
   stampManifestEndedAt(manifest);
+  saveManifest(config, manifest);
   runAutoCleanupOnFinish(manifest, config);
   saveManifest(config, manifest);
   printSummary(manifest, options);

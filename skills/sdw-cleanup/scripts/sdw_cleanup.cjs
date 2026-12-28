@@ -499,6 +499,9 @@ function cmdBranches(opts) {
     } catch (err) {
       fail(err.message);
     }
+    if (!existing) {
+      fail(`refused: cleanup plan "${opts.plan}" not found under stateDir/cleanup-plans/; nothing deleted`);
+    }
     if (existing) {
       const expectedHash = core.computePlanHash(existing.entries || []);
       const declaredHash = existing.hash || existing.entryHash || existing.planHash || null;
