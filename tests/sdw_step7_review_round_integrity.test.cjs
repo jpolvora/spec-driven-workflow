@@ -694,7 +694,7 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
 
     assert.equal(parsed.llmConfig.reviewer.agent, 'antigravity', 'reviewer agent must be antigravity');
     assert.equal(parsed.llmConfig.reviewer.model, 'claude-sonnet-5-5-high', 'reviewer model must be claude-sonnet-5-5-high');
-    assert.equal(parsed.llmConfig.reviewer.effort, 'high', 'reviewer effort must be high');
+    assert.equal(parsed.llmConfig.reviewer.effort, 'low', 'reviewer effort must be low');
 
     const schemaCheck = parsed.checks.find((c) => c.name === 'config_schema_validation');
     assert.ok(schemaCheck && schemaCheck.passed === true, 'INV3: config_schema_validation must pass');
@@ -705,16 +705,16 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
     const resolvedReviewer = harnessCheck.resolvedRoles.find((r) => r.role === 'reviewer');
     assert.deepEqual(
       resolvedReviewer && { agent: resolvedReviewer.agent, model: resolvedReviewer.model, effort: resolvedReviewer.effort },
-      { agent: 'antigravity', model: 'claude-sonnet-5-5-high', effort: 'high' },
-      'llm_profile_harness resolvedRoles.reviewer must match antigravity / claude-sonnet-5-5-high / high'
+      { agent: 'antigravity', model: 'claude-sonnet-5-5-high', effort: 'low' },
+      'llm_profile_harness resolvedRoles.reviewer must match antigravity / claude-sonnet-5-5-high / low'
     );
 
     assert.equal(rawConfig.activeProfile, 'opencode-agy');
     assert.deepEqual(rawConfig.profiles['opencode-agy'].reviewer, {
       model: 'claude-sonnet-5-5-high',
-      effort: 'high',
+      effort: 'low',
       agent: 'antigravity'
-    }, 'profiles.opencode-agy.reviewer must be claude-sonnet-5-5-high high antigravity');
+    }, 'profiles.opencode-agy.reviewer must be claude-sonnet-5-5-high low antigravity');
     assert.ok(rawConfig.availableModels.includes('claude-sonnet-5-5-high'), 'reviewer model must exist in availableModels');
     assert.ok(rawConfig.availableModels.includes('opencode-go/muse-ember-1.1'), 'INV3: model must exist in availableModels');
     assert.ok(
