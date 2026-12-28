@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-27 · Specs folded: 247 · Areas: 16
+- Updated: 2026-12-28 · Specs folded: 248 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 247 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 248 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -27,7 +27,7 @@ The product is currently delivered by 247 implemented specification(s) across 16
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
-| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 13 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
+| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 14 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 15 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 5 | [area-sdw-config.md](constitution/area-sdw-config.md) |
@@ -283,6 +283,7 @@ The product is currently delivered by 247 implemented specification(s) across 16
 | 245 | 00463 | 00463-us-463-preserve-reproducible-00216-spik | Preserve reproducible 00216 spike contextChecks evidence | general |
 | 246 | 00456 | 00456-us-456-promote-sdw-watch-verify-to-a-sh | Promote sdw-watch-verify to a shipped product skill with router, docs, site, and constitution coverage | general |
 | 247 | 00500 | 00500-us-500-bug-consumer-install-quickstart | bug(consumer-install): Quickstart install fails verification — skillsRoot default, missing specs index, sdw-release broken link, skills.sh audit block | general |
+| 248 | 00501 | 00501-us-501-feat-sdw-batch-sdw-run-sdw-route | feat(sdw-batch,sdw-run,sdw-router): Dual status/progress tables for sdw-batch and sdw-run sessions | sdw-batch |
 
 ## Delivered features
 
@@ -535,4 +536,5 @@ The product is currently delivered by 247 implemented specification(s) across 16
 | 00463-us-463-preserve-reproducible-00216-spik | 00463 | Preserve reproducible 00216 spike contextChecks evidence |
 | 00456-us-456-promote-sdw-watch-verify-to-a-sh | 00456 | Promote sdw-watch-verify to a shipped product skill with router, docs, site, and constitution coverage |
 | 00500-us-500-bug-consumer-install-quickstart | 00500 | bug(consumer-install): Quickstart install fails verification — skillsRoot default, missing specs index, sdw-release broken link, skills.sh audit block |
+| 00501-us-501-feat-sdw-batch-sdw-run-sdw-route | 00501 | feat(sdw-batch,sdw-run,sdw-router): Dual status/progress tables for sdw-batch and sdw-run sessions |
 <!-- /sdw-constitution:managed -->

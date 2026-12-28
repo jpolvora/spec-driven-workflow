@@ -326,6 +326,14 @@ The router is designed to be completely unobtrusive:
 
 ---
 
+## 4b. Status Table Routing (Dual Status/Progress Tables)
+
+- **Active `sdw-batch` session:** render both tables in order: the Batch Queue Table first, followed by the Run Progress & Model Table for the current/active delegated `sdw-run`. Contracts: `skills/sdw-batch/references/status_table.md` and `skills/sdw-run/references/status_table.md`.
+- **Standalone `sdw-run` session (no active batch):** render only the Run Progress & Model Table (`skills/sdw-run/references/status_table.md`); the run table alone also applies when no batch or run is active.
+- **Explicit `sdw-monitor` CLI flags:** a prompt explicitly invoking `sdw-monitor` with `--once`, `--watch`, or `--until` preserves routing to `sdw-monitor` (see the `sdw-monitor` section above), even when it also asks about active `sdw-batch` / `sdw-run` status; the status-table rules above must not hijack it.
+
+---
+
 ## 5. Missing Skill Directory Handling
 
 If an intent matches a skill whose directory does not exist or is unreadable on disk:
