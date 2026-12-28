@@ -7154,14 +7154,7 @@ function runTaskFinishUnlocked(options) {
     : path.resolve(targetRoot, evidencePath);
 
   const earlyConfig = loadProjectConfig(targetRoot, options);
-  const closeEarlyNativeTaskRecord = (status) => {
-    try {
-      const taskRec = (((state.steps || {})[4] || {}).tasks || {})[taskId] || {};
-      closeHostSubagentRecord(targetRoot, earlyConfig, taskRec.nativeDispatchId || null, status);
-    } catch (_) {}
-  };
   if (!fs.existsSync(evidenceFileAbs)) {
-    closeEarlyNativeTaskRecord('failed');
     console.error(`Error: Evidence file not found: "${evidenceFileAbs}".`);
     return 1;
   }
@@ -9007,12 +9000,10 @@ function cmdReviewFixFinish(options) {
   };
   const bindingRound = codeReviewState.round || 1;
   if (String(evidence.runId ?? '') !== String(state.runId ?? '')) {
-    closeNativeFixerRecord('failed');
     console.error(`Error: Fix evidence is not bound to the current run: runId mismatch (evidence runId "${evidence.runId ?? ''}" !== state runId "${state.runId}"); refusing to commit.`);
     return 1;
   }
   if (evidence.iteration === undefined || evidence.iteration === null || Number(evidence.iteration) !== Number(bindingRound)) {
-    closeNativeFixerRecord('failed');
     console.error(`Error: Fix evidence is not bound to the current round: iteration mismatch (evidence iteration "${evidence.iteration ?? ''}" !== current round "${bindingRound}"); refusing to commit.`);
     return 1;
   }
@@ -9030,7 +9021,6 @@ function cmdReviewFixFinish(options) {
   collectFindingIds(priorOutput.findings);
   collectFindingIds(codeReviewState.findings);
   if (!Array.isArray(evidence.findingsFixed) || evidence.findingsFixed.some((id) => !roundFindingIds.has(String(id)))) {
-    closeNativeFixerRecord('failed');
     console.error(`Error: Fix evidence findingsFixed is not a subset of the current round findings (${[...roundFindingIds].join(', ') || 'none'}); refusing to commit.`);
     return 1;
   }

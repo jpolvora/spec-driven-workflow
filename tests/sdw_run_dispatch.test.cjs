@@ -5405,6 +5405,11 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
       const assignedAcs = st.steps[4].tasks[taskId].coveredAcs || ['AC1'];
       assert.ok(taskDispatchId, 'CR-004: task must have nativeDispatchId');
 
+      const missingEvPath = path.join(root, 'does-not-exist.evidence.json');
+      assert.equal(sdwRun.cmdTaskFinish({ root, runId: st.runId, taskId, evidencePath: missingEvPath }), 1);
+      assert.equal(readRec(taskDispatchId).status, 'native_dispatched',
+        'CR-004: missing evidence file before worker writes it must leave native record open');
+
       const noChangeEvPath = path.join(root, 'retry-nochange.evidence.json');
       fs.writeFileSync(noChangeEvPath, JSON.stringify({
         taskId,
@@ -5471,6 +5476,25 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
           }
         }
       });
+      for (const [label, patch] of [
+        ['runId mismatch', { runId: 'wrong-run' }],
+        ['iteration mismatch', { iteration: 99 }],
+        ['findingsFixed subset mismatch', { findingsFixed: ['CR-999'] }]
+      ]) {
+        const badBindPath = path.join(root, `fix-bind-${label.replace(/\s+/g, '-')}.json`);
+        fs.writeFileSync(badBindPath, JSON.stringify({
+          runId: fixRunId,
+          iteration: 1,
+          findingsFixed: ['CR-001'],
+          modifiedFiles: ['app.cjs'],
+          verification: { passed: true, commands: ['node --check app.cjs'] },
+          ...patch
+        }), 'utf8');
+        assert.equal(sdwRun.cmdReviewFixFinish({ root, runId: fixRunId, evidencePath: badBindPath }), 1);
+        assert.equal(readRec(fixRec.dispatchId).status, 'native_dispatched',
+          `CR-004 sibling: retryable review fix-finish ${label} must leave native fixer record open`);
+      }
+
       const scopeFixEvPath = path.join(root, 'fix-scope-retry.json');
       fs.writeFileSync(scopeFixEvPath, JSON.stringify({
         runId: fixRunId,
@@ -5537,6 +5561,8 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
       PATH: '/usr/bin',
       OPENCODE_SESSION_ID: 'ses-oc',
       CURSOR_TOKEN: 'cur-tok',
+      GROK_SESSION: 'grok-ses',
+      GROK_TOKEN: 'grok-tok',
       CURSOR_SDK_TOKEN: 'cur-sdk-tok',
       CURSOR_SDK_AGENT_ID: 'sdk-agent-1'
     };
@@ -5544,6 +5570,8 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
     assert.equal(sdkEnv.CURSOR_SDK_TOKEN, 'cur-sdk-tok', 'CR-006: cursor-sdk must keep CURSOR_SDK_TOKEN');
     assert.equal(sdkEnv.CURSOR_SDK_AGENT_ID, 'sdk-agent-1', 'CR-006: cursor-sdk must keep CURSOR_SDK_AGENT_ID');
     assert.equal(sdkEnv.CURSOR_TOKEN, undefined, 'CR-006: cursor-sdk must not inherit CURSOR_TOKEN');
+    assert.equal(sdkEnv.GROK_SESSION, undefined, 'CR-006: cursor-sdk must not inherit GROK_SESSION');
+    assert.equal(sdkEnv.GROK_TOKEN, undefined, 'CR-006: cursor-sdk must not inherit GROK_TOKEN');
     assert.equal(sdkEnv.OPENCODE_SESSION_ID, undefined, 'CR-006: cursor-sdk must not inherit OPENCODE_SESSION_ID');
 
     const aliasEnv = sdwRunner.sanitizedEnv(mixedEnv, 'cursor-sdk-engine');
@@ -5552,6 +5580,8 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
 
     const cliEnv = sdwRunner.sanitizedEnv(mixedEnv, 'cursor');
     assert.equal(cliEnv.CURSOR_TOKEN, 'cur-tok', 'CR-006: cursor must keep CURSOR_TOKEN');
+    assert.equal(cliEnv.GROK_SESSION, 'grok-ses', 'CR-006: cursor/grok must keep GROK_SESSION');
+    assert.equal(cliEnv.GROK_TOKEN, 'grok-tok', 'CR-006: cursor/grok must keep GROK_TOKEN');
     assert.equal(cliEnv.CURSOR_SDK_TOKEN, undefined, 'CR-006: cursor must strip CURSOR_SDK_TOKEN');
     assert.equal(cliEnv.CURSOR_SDK_AGENT_ID, undefined, 'CR-006: cursor must strip CURSOR_SDK_AGENT_ID');
     assert.equal(cliEnv.OPENCODE_SESSION_ID, undefined, 'CR-006: cursor must not inherit OPENCODE_SESSION_ID');

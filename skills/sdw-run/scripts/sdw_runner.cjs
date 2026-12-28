@@ -63,7 +63,7 @@ const ENV_PREFIXES_BY_AGENT = {
   opencode: ['OPENCODE_'],
   antigravity: ['ANTIGRAVITY_', 'AGY_'],
   'claude-code': ['CLAUDE_'],
-  cursor: ['CURSOR_'],
+  cursor: ['CURSOR_', 'GROK_'],
   'cursor-sdk': ['CURSOR_SDK_'],
   muse: ['MUSE_'],
   dsh: ['DSH_']
