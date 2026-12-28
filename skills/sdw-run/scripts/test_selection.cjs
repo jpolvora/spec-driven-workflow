@@ -24,6 +24,39 @@ function normalizeRel(value) {
     .replace(/\/{2,}/g, '/');
 }
 
+// Git C-quotes paths with non-ASCII or control bytes (core.quotePath):
+// "src/caf\303\251-tool.cjs". '-z' output never quotes, but decode a
+// fully-quoted token defensively (octal escapes are UTF-8 bytes).
+function unquoteGitPath(value) {
+  const raw = String(value === undefined || value === null ? '' : value);
+  if (raw.length < 2 || raw[0] !== '"' || raw[raw.length - 1] !== '"') return raw;
+  const inner = raw.slice(1, -1);
+  if (!inner.includes('\\')) return inner;
+  const escapes = { n: 10, t: 9, r: 13, b: 8, f: 12, v: 11, a: 7, '"': 34, '\\': 92 };
+  const bytes = [];
+  for (let i = 0; i < inner.length; i += 1) {
+    if (inner[i] !== '\\' || i + 1 >= inner.length) {
+      const ch = String.fromCodePoint(inner.codePointAt(i));
+      for (const b of Buffer.from(ch, 'utf8')) bytes.push(b);
+      i += ch.length - 1;
+      continue;
+    }
+    const next = inner[i + 1];
+    if (next >= '0' && next <= '7') {
+      let oct = next;
+      let j = i + 2;
+      while (j < inner.length && oct.length < 3 && inner[j] >= '0' && inner[j] <= '7') { oct += inner[j]; j += 1; }
+      bytes.push(parseInt(oct, 8) & 0xff);
+      i = j - 1;
+      continue;
+    }
+    if (Object.prototype.hasOwnProperty.call(escapes, next)) bytes.push(escapes[next]);
+    else for (const b of Buffer.from(next, 'utf8')) bytes.push(b);
+    i += 1;
+  }
+  return Buffer.from(bytes).toString('utf8');
+}
+
 function globToRegExp(glob) {
   const pattern = normalizeRel(glob);
   let source = '^';
@@ -162,18 +195,20 @@ function computeChangedFiles(root, opts) {
     const token = tokens[i];
     if (!token || token.length < 4) continue;
     const code = token.slice(0, 2);
-    const rel = normalizeRel(token.slice(3).trim().replace(/^"(.*)"$/, '$1'));
+    // '-z' tokens are raw paths: no trimming (spaces are filename bytes),
+    // no C-quoting; unquoteGitPath only guards a legacy quoted token.
+    const rel = normalizeRel(unquoteGitPath(token.slice(3)));
     if (rel) files.add(rel);
     if ((code.includes('R') || code.includes('C')) && tokens[i + 1]) {
-      const orig = normalizeRel(tokens[i + 1].trim().replace(/^"(.*)"$/, '$1'));
+      const orig = normalizeRel(unquoteGitPath(tokens[i + 1]));
       if (orig) files.add(orig);
       i += 1;
     }
   }
   try {
-    const diff = runGit(absRoot, ['diff', '--name-only', 'HEAD']);
-    for (const line of diff.split(/\r?\n/)) {
-      const rel = normalizeRel(line.trim());
+    const diff = runGit(absRoot, ['diff', '--name-only', '-z', 'HEAD']);
+    for (const token of diff.split('\0')) {
+      const rel = normalizeRel(unquoteGitPath(token));
       if (rel) files.add(rel);
     }
   } catch (e) {}
@@ -182,9 +217,9 @@ function computeChangedFiles(root, opts) {
     : (typeof opts === 'string' ? opts : null);
   if (typeof baseCommit === 'string' && baseCommit.trim().length > 0) {
     try {
-      const committed = runGit(absRoot, ['diff', '--name-only', '--end-of-options', `${baseCommit.trim()}..HEAD`]);
-      for (const line of committed.split(/\r?\n/)) {
-        const rel = normalizeRel(line.trim());
+      const committed = runGit(absRoot, ['diff', '--name-only', '-z', '--end-of-options', `${baseCommit.trim()}..HEAD`]);
+      for (const token of committed.split('\0')) {
+        const rel = normalizeRel(unquoteGitPath(token));
         if (rel) files.add(rel);
       }
     } catch (e) {}

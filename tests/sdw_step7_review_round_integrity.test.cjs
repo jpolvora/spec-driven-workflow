@@ -807,5 +807,93 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
       assert.match(report, /Commits Since Base/);
       assert.equal(fs.readFileSync(marker, 'utf8'), 'KEEP\n', 'sandbox gitFacts log/diff must not honor --output');
     }
+
+    // CR-001 (review round 3): git C-quotes non-ASCII/control paths in
+    // plain --name-only/status output ("src/caf\303\251-tool.cjs"), and
+    // the trailing quote evaded the $-anchored executable-extension test.
+    // Every producer must use '-z' raw listings and the probe gate must
+    // unquote legacy quoted tokens, so quoting can never hide code files.
+    {
+      const repo = setupRepo(subt);
+      const base = gitHead(repo);
+      const committedRel = 'src/café-tool.cjs';
+      const newlineRel = 'src/with\nnewline.cjs';
+      const tabRel = 'src/with\ttab.cjs';
+      fs.writeFileSync(path.join(repo, committedRel), '// unicode code\n', 'utf8');
+      fs.writeFileSync(path.join(repo, newlineRel), '// newline code\n', 'utf8');
+      fs.writeFileSync(path.join(repo, tabRel), '// tab code\n', 'utf8');
+      execSync('git add -A', { cwd: repo, stdio: 'ignore' });
+      execSync('git commit -qm "unicode code files"', { cwd: repo, stdio: 'ignore' });
+
+      const touched = scoreEvaluator.getTouchedFiles(base, repo);
+      assert.ok(touched.includes(committedRel), `committed unicode path must survive raw listing: ${JSON.stringify(touched)}`);
+      assert.ok(touched.includes(newlineRel), 'newline filename must survive raw listing unsplit');
+      assert.ok(touched.includes(tabRel), 'tab filename must survive raw listing');
+      assert.ok(scoreEvaluator.collectDiff(repo, base).files.includes(committedRel),
+        'collectDiff files must list the decoded unicode path');
+      assert.ok(scoreEvaluator.collectUncappedDiff(repo, base).files.includes(newlineRel),
+        'collectUncappedDiff files must keep the newline filename whole');
+      assert.ok(testSelection.computeChangedFiles(repo, { baseCommit: base }).includes(committedRel),
+        'computeChangedFiles range listing must list the decoded unicode path');
+
+      // Untracked (status) and staged-new shapes share the same quoting.
+      const untrackedRel = 'src/未追跡.cjs';
+      const stagedRel = 'src/仮ファイル.cjs';
+      fs.writeFileSync(path.join(repo, untrackedRel), '// untracked\n', 'utf8');
+      fs.writeFileSync(path.join(repo, stagedRel), '// staged\n', 'utf8');
+      const addStaged = spawnSync('git', ['add', '--', stagedRel], { cwd: repo, encoding: 'utf8' });
+      assert.equal(addStaged.status, 0, `git add staged unicode file: ${addStaged.stderr}`);
+      const touchedAfter = scoreEvaluator.getTouchedFiles(base, repo);
+      assert.ok(touchedAfter.includes(untrackedRel), 'untracked unicode status path must survive raw listing');
+      assert.ok(touchedAfter.includes(stagedRel), 'staged unicode status path must survive raw listing');
+      const changedAfter = testSelection.computeChangedFiles(repo, { baseCommit: base });
+      assert.ok(changedAfter.includes(untrackedRel), 'computeChangedFiles status must list untracked unicode path');
+      assert.ok(changedAfter.includes(stagedRel), 'computeChangedFiles status must list staged unicode path');
+
+      // Staged rename under '-z' is two tokens (new, bare origin): both count.
+      const renamedRel = 'src/café-renamed.cjs';
+      const mv = spawnSync('git', ['mv', '--', committedRel, renamedRel], { cwd: repo, encoding: 'utf8' });
+      assert.equal(mv.status, 0, `git mv unicode file: ${mv.stderr}`);
+      const touchedRenamed = scoreEvaluator.getTouchedFiles(base, repo);
+      assert.ok(touchedRenamed.includes(renamedRel), 'renamed unicode destination must be listed');
+      assert.ok(touchedRenamed.includes(committedRel), 'renamed unicode origin must be listed');
+      const changedRenamed = testSelection.computeChangedFiles(repo, { baseCommit: base });
+      assert.ok(changedRenamed.includes(renamedRel) && changedRenamed.includes(committedRel),
+        'computeChangedFiles must list both rename sides');
+
+      // C-quoted diff headers decode to the same paths and carve cleanly.
+      const uncapped = scoreEvaluator.collectUncappedDiff(repo, base);
+      assert.ok(scoreEvaluator.parseDiffSections(uncapped.text).some((s) => s.file === renamedRel),
+        'parseDiffSections must decode the C-quoted diff header');
+      const carved = scoreEvaluator.carveSubsetDiff(uncapped.text, [renamedRel]);
+      assert.deepEqual(carved.missingFiles, [], 'carveSubsetDiff must find the unicode file in quoted-header diff text');
+      assert.ok(carved.files.includes(renamedRel), 'carved subset must name the decoded unicode path');
+
+      // Probe gate: producer output and legacy quoted tokens both require probes.
+      const noProbe = reviewEvaluator.validateReviewReport(passingReport(), { touchedFiles: touchedRenamed });
+      assert.equal(noProbe.valid, false, 'probe-less passed report must be rejected for unicode code files');
+      assert.ok(noProbe.errors.some((e) => /probes/i.test(e)), `error must name probes: ${noProbe.errors.join('; ')}`);
+      const legacyQuoted = '"src/caf\\303\\251-tool.cjs"';
+      const legacyRes = reviewEvaluator.validateReviewReport(passingReport(), { touchedFiles: [legacyQuoted] });
+      assert.equal(legacyRes.valid, false, 'legacy C-quoted code token must still require probes');
+      assert.ok(legacyRes.errors.some((e) => /probes/i.test(e)), `error must name probes: ${legacyRes.errors.join('; ')}`);
+      assert.equal(
+        reviewEvaluator.validateReviewReport({ ...passingReport(), probes: [validPassProbe] }, { touchedFiles: [legacyQuoted] }).valid,
+        true, 'passing probe must satisfy the legacy quoted code token');
+      assert.equal(
+        reviewEvaluator.validateReviewReport(passingReport(), { touchedFiles: ['"docs/caf\\303\\251.md"'] }).valid,
+        true, 'docs-only quoted token must not falsely require probes');
+
+      // Production CLI headline: a valid base plus a committed unicode
+      // code file must fail closed on a probe-less passed report.
+      writeCRState(repo, base);
+      const rejected = submitCR(repo, passingReport());
+      assert.equal(rejected.result, 1, `probe-less unicode report must be rejected:\n${rejected.output}`);
+      assert.match(rejected.output, /probes/i, `rejection must name probes:\n${rejected.output}`);
+      assert.notEqual(readState(repo).steps[7].status, 'completed', 'rejected unicode submit must not complete Step 7');
+      const accepted = submitCR(repo, { ...passingReport(), probes: [validPassProbe] });
+      assert.equal(accepted.result, 0, `passed report with probe must succeed for unicode code:\n${accepted.output}`);
+      assert.equal(readState(repo).steps[7].status, 'completed', 'Step 7 must complete with a passing probe');
+    }
   });
 });

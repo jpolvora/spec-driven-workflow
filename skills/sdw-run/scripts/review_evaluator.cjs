@@ -39,7 +39,11 @@ function codeProbesRequired(options) {
   if (!options || typeof options !== 'object' || Array.isArray(options)) return false;
   if (options.requireProbes === true) return true;
   const touchedFiles = Array.isArray(options.touchedFiles) ? options.touchedFiles : [];
-  return touchedFiles.some((file) => EXECUTABLE_CODE_FILE.test(normalizePath(String(file || '').trim())));
+  // Unquote before testing: a git C-quoted token ("src/caf\303\251-tool.cjs")
+  // ends in '"' and would evade the $-anchored extension test even though
+  // the decoded path is executable code. Producers now emit '-z' raw paths;
+  // this guard covers any legacy quoted caller.
+  return touchedFiles.some((file) => EXECUTABLE_CODE_FILE.test(normalizePath(unquoteGitPath(String(file || '').trim()))));
 }
 
 function normalizeSeverity(value) {
@@ -49,6 +53,39 @@ function normalizeSeverity(value) {
 
 function normalizePath(p) {
   return p ? p.replace(/\\/g, '/') : '';
+}
+
+// Git C-quotes paths with non-ASCII or control bytes (core.quotePath):
+// "src/caf\303\251-tool.cjs". Decode a fully-quoted token back to its raw
+// UTF-8 path (octal escapes are UTF-8 bytes); anything else is verbatim.
+function unquoteGitPath(value) {
+  const raw = String(value === undefined || value === null ? '' : value);
+  if (raw.length < 2 || raw[0] !== '"' || raw[raw.length - 1] !== '"') return raw;
+  const inner = raw.slice(1, -1);
+  if (!inner.includes('\\')) return inner;
+  const escapes = { n: 10, t: 9, r: 13, b: 8, f: 12, v: 11, a: 7, '"': 34, '\\': 92 };
+  const bytes = [];
+  for (let i = 0; i < inner.length; i += 1) {
+    if (inner[i] !== '\\' || i + 1 >= inner.length) {
+      const ch = String.fromCodePoint(inner.codePointAt(i));
+      for (const b of Buffer.from(ch, 'utf8')) bytes.push(b);
+      i += ch.length - 1;
+      continue;
+    }
+    const next = inner[i + 1];
+    if (next >= '0' && next <= '7') {
+      let oct = next;
+      let j = i + 2;
+      while (j < inner.length && oct.length < 3 && inner[j] >= '0' && inner[j] <= '7') { oct += inner[j]; j += 1; }
+      bytes.push(parseInt(oct, 8) & 0xff);
+      i = j - 1;
+      continue;
+    }
+    if (Object.prototype.hasOwnProperty.call(escapes, next)) bytes.push(escapes[next]);
+    else for (const b of Buffer.from(next, 'utf8')) bytes.push(b);
+    i += 1;
+  }
+  return Buffer.from(bytes).toString('utf8');
 }
 
 function normOpt(val) {

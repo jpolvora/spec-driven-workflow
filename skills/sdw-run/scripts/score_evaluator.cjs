@@ -21,6 +21,40 @@ function normalizePath(p) {
   return p.replace(/\\/g, '/');
 }
 
+// Git C-quotes paths with non-ASCII or control bytes (core.quotePath):
+// "src/caf\303\251-tool.cjs". '-z' output never quotes, but diff headers
+// still do, and legacy callers may hand over a quoted token. Decode a
+// fully-quoted token back to its raw UTF-8 path; anything else is verbatim.
+function unquoteGitPath(value) {
+  const raw = String(value === undefined || value === null ? '' : value);
+  if (raw.length < 2 || raw[0] !== '"' || raw[raw.length - 1] !== '"') return raw;
+  const inner = raw.slice(1, -1);
+  if (!inner.includes('\\')) return inner;
+  const escapes = { n: 10, t: 9, r: 13, b: 8, f: 12, v: 11, a: 7, '"': 34, '\\': 92 };
+  const bytes = [];
+  for (let i = 0; i < inner.length; i += 1) {
+    if (inner[i] !== '\\' || i + 1 >= inner.length) {
+      const ch = String.fromCodePoint(inner.codePointAt(i));
+      for (const b of Buffer.from(ch, 'utf8')) bytes.push(b);
+      i += ch.length - 1;
+      continue;
+    }
+    const next = inner[i + 1];
+    if (next >= '0' && next <= '7') {
+      let oct = next;
+      let j = i + 2;
+      while (j < inner.length && oct.length < 3 && inner[j] >= '0' && inner[j] <= '7') { oct += inner[j]; j += 1; }
+      bytes.push(parseInt(oct, 8) & 0xff);
+      i = j - 1;
+      continue;
+    }
+    if (Object.prototype.hasOwnProperty.call(escapes, next)) bytes.push(escapes[next]);
+    else for (const b of Buffer.from(next, 'utf8')) bytes.push(b);
+    i += 1;
+  }
+  return Buffer.from(bytes).toString('utf8');
+}
+
 function resolveSkillsRootForState(root, cfg) {
   const explicit = cfg && typeof cfg.skillsRoot === 'string' && cfg.skillsRoot.trim()
     ? cfg.skillsRoot.trim().replace(/\{projectRoot\}/g, root)
@@ -57,15 +91,48 @@ function isUnderStateRel(file, rel) {
   return !!rel && (file === rel || file.startsWith(rel + '/'));
 }
 
+// Parses a `diff --git` header into decoded a/b paths. Plain headers keep
+// the historical greedy match (paths with spaces); C-quoted headers (any
+// non-ASCII/control path, quoted on either or both sides) are tokenized on
+// their quotes so both sides decode to the raw paths '-z' listings use.
+function diffGitHeaderPaths(line) {
+  const text = String(line || '').trimEnd();
+  if (!text.startsWith('diff --git ')) return null;
+  const rest = text.slice('diff --git '.length);
+  if (!rest.includes('"')) {
+    const m = text.match(/^diff --git a\/(.*) b\/(.*)$/);
+    return m ? { aFile: normalizeDiffPath(m[1]), bFile: normalizeDiffPath(m[2]) } : null;
+  }
+  let aRaw;
+  let bRaw;
+  if (rest[0] === '"') {
+    let i = 1;
+    while (i < rest.length) {
+      if (rest[i] === '\\') { i += 2; continue; }
+      if (rest[i] === '"') { i += 1; break; }
+      i += 1;
+    }
+    if (rest[i] !== ' ') return null;
+    aRaw = rest.slice(0, i);
+    bRaw = rest.slice(i + 1);
+  } else {
+    const sep = rest.indexOf(' "');
+    if (sep < 0) return null;
+    aRaw = rest.slice(0, sep);
+    bRaw = rest.slice(sep + 1);
+  }
+  if (!aRaw || !bRaw) return null;
+  return { aFile: normalizeDiffPath(aRaw), bFile: normalizeDiffPath(bRaw) };
+}
+
 function stripStateDiffSections(text, excludedFiles) {
   if (!text || !excludedFiles || excludedFiles.size === 0) return text;
   const out = [];
   let dropping = false;
   for (const line of String(text).split('\n')) {
     if (line.startsWith('diff --git ')) {
-      const m = line.match(/^diff --git a\/(.+?) b\/(.+)$/);
-      dropping = !!m && (excludedFiles.has(m[1].replace(/^"(.*)"$/, '$1'))
-        || excludedFiles.has(m[2].replace(/^"(.*)"$/, '$1')));
+      const parsed = diffGitHeaderPaths(line);
+      dropping = !!parsed && (excludedFiles.has(parsed.aFile) || excludedFiles.has(parsed.bFile));
       if (dropping) continue;
     }
     if (!dropping) out.push(line);
@@ -88,20 +155,36 @@ function getTouchedFiles(baseCommit, projectRoot) {
       return null;
     }
   };
+  // '-z' listings are NUL-separated raw paths: never C-quoted, so a
+  // non-ASCII or control-character filename survives byte-for-byte (a
+  // quoted token would end in '"' and evade the executable-extension
+  // probe gate downstream). Tokens are not trimmed: spaces are filename
+  // bytes under '-z'.
   const addLines = (out) => {
     if (out === null) return;
-    out.split('\n').map(l => l.trim()).filter(Boolean).forEach(f => fileSet.add(normalizePath(f)));
+    out.split('\0').filter(Boolean).forEach(f => fileSet.add(normalizePath(unquoteGitPath(f))));
   };
   if (baseCommit) {
-    addLines(runGit(['diff', '--name-only', '--end-of-options', String(baseCommit)]));
-    addLines(runGit(['diff', '--name-only', '--end-of-options', String(baseCommit), 'HEAD']));
+    addLines(runGit(['diff', '--name-only', '-z', '--end-of-options', String(baseCommit)]));
+    addLines(runGit(['diff', '--name-only', '-z', '--end-of-options', String(baseCommit), 'HEAD']));
   }
-  const statusOut = runGit(['status', '--porcelain']);
+  const statusOut = runGit(['status', '--porcelain', '-z']);
   if (statusOut !== null) {
-    statusOut.split('\n')
-      .map(l => l.trim().replace(/^[A-Z?]{1,2}\s+/, '').trim())
-      .filter(Boolean)
-      .forEach(f => fileSet.add(normalizePath(f)));
+    const tokens = statusOut.split('\0');
+    for (let i = 0; i < tokens.length; i += 1) {
+      const token = tokens[i];
+      if (!token || token.length < 4) continue;
+      const code = token.slice(0, 2);
+      const rel = unquoteGitPath(token.slice(3));
+      if (rel) fileSet.add(normalizePath(rel));
+      // With '-z' a rename/copy entry is 'XY new\0old\0': the second token
+      // is the bare origin path with no status prefix. Both sides count.
+      if ((code.includes('R') || code.includes('C')) && tokens[i + 1]) {
+        const orig = unquoteGitPath(tokens[i + 1]);
+        if (orig) fileSet.add(normalizePath(orig));
+        i += 1;
+      }
+    }
   }
   const stateRel = resolveStateRel(cwd);
   return Array.from(fileSet).filter(f => !isUnderStateRel(f, stateRel));
@@ -449,14 +532,14 @@ function collectRawDiff(targetRoot, baseCommit) {
     text = '';
   }
   try {
-    const nameArgs = baseCommit ? ['diff', '--name-only', '--end-of-options', String(baseCommit)] : ['diff', '--name-only', 'HEAD'];
+    const nameArgs = baseCommit ? ['diff', '--name-only', '-z', '--end-of-options', String(baseCommit)] : ['diff', '--name-only', '-z', 'HEAD'];
     const proc = spawnSync('git', nameArgs, {
       cwd,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore']
     });
     const names = proc.status === 0 ? String(proc.stdout || '') : '';
-    files = names.split('\n').map(l => normalizePath(l.trim())).filter(Boolean);
+    files = names.split('\0').filter(Boolean).map(f => normalizePath(unquoteGitPath(f)));
   } catch (e) {
     files = [];
   }
@@ -541,7 +624,7 @@ function capDiffInput(diff) {
 }
 
 function normalizeDiffPath(p) {
-  let out = String(p || '').trim().replace(/\\/g, '/');
+  let out = unquoteGitPath(String(p || '').trim()).replace(/\\/g, '/');
   while (out.startsWith('./')) out = out.slice(2);
   if (out.startsWith('a/') || out.startsWith('b/')) out = out.slice(2);
   return out;
@@ -559,13 +642,13 @@ function parseDiffSections(diffText) {
   let current = null;
   let offset = 0;
   for (const line of lines) {
-    const match = /^diff --git a\/(.*) b\/(.*)$/.exec(line.trimEnd());
-    if (match) {
+    const parsed = diffGitHeaderPaths(line.trimEnd());
+    if (parsed) {
       if (current) sections.push(current);
       current = {
-        aFile: normalizeDiffPath(match[1]),
-        bFile: normalizeDiffPath(match[2]),
-        file: normalizeDiffPath(match[2]),
+        aFile: parsed.aFile,
+        bFile: parsed.bFile,
+        file: parsed.bFile,
         index: offset,
         lines: [line]
       };
