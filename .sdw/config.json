@@ -179,7 +179,7 @@
       },
       "test": {
         "model": "opencode-go/hy4-flash",
-        "effort": "low",
+        "effort": "high",
         "agent": "opencode"
       },
       "judge": {

@@ -733,7 +733,7 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
       'antigravity'
     ], 'INV3: all profiles must be preserved');
     assert.deepEqual(rawConfig.profiles['opencode-agy'].implement, { model: 'opencode-go/muse-ember-1.1', effort: 'max', agent: 'opencode' });
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].test, { model: 'opencode-go/hy4-flash', effort: 'low', agent: 'opencode' });
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].test, { model: 'opencode-go/hy4-flash', effort: 'high', agent: 'opencode' });
     assert.deepEqual(rawConfig.profiles['opencode-agy'].judge, { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high', agent: 'opencode' });
     assert.deepEqual(rawConfig.profiles['opencode-agy'].fixer, { model: 'gemini-4-neon-xhigh', effort: 'xhigh', agent: 'antigravity' });
     assert.ok(rawConfig.availableModels.includes('gemini-4-neon-xhigh'), 'fixer model must exist in availableModels');
