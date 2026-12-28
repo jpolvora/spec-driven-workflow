@@ -21,6 +21,23 @@ const AGY_SESSION_ENV_VARS = new Set([
   'ANTIGRAVITY_TRAJECTORY_ID',
   'ANTIGRAVITY_AGENT'
 ]);
+// Spec 00515 AC3: direct launch/session markers the running host sets for
+// its own session. Mirrors SESSION_MARKERS_BY_ADAPTER in
+// skills/sdw-config/scripts/llm_config.cjs, the sole host-detection producer
+// consumed here; ambient config/key/token markers and filesystem install
+// markers are never session evidence.
+const SESSION_EVIDENCE_MARKERS = new Set([
+  ...AGY_SESSION_ENV_VARS,
+  'ANTIGRAVITY_APP',
+  'CLAUDE_CODE',
+  'CLAUDE_PROJECT_DIR',
+  'OPENCODE_RUN',
+  'CURSOR_PROJECT_DIR',
+  'CURSOR_SDK_TOKEN',
+  'CURSOR_SDK_AGENT_ID',
+  'GROK_SESSION',
+  'DSH_USER_AGENT_SUFFIX'
+]);
 const EFFORT_RANK = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 // One declarative adapter registry (spec 00133): canonical ids in precedence
@@ -78,7 +95,7 @@ function fsExists(targetPath) {
 // evidence of the harness running this session. Ambient env markers and
 // filesystem markers only show that a harness is installed.
 function isSessionEvidence(marker) {
-  return /^[A-Z][A-Z0-9_]*SESSION_ID$/.test(marker) || AGY_SESSION_ENV_VARS.has(marker);
+  return /^[A-Z][A-Z0-9_]*SESSION_ID$/.test(marker) || SESSION_EVIDENCE_MARKERS.has(marker);
 }
 
 // Collects every adapter whose markers match, ordered by evidence strength:
@@ -170,12 +187,15 @@ function inspectedHarnessMarkers() {
  */
 function diagnoseHarness(env = process.env, options = {}) {
   const matches = collectHarnessMatches(env, options);
-  const adapter = matches.length > 0 ? matches[0].adapter : 'generic';
+  // Spec 00515 AC3: only direct session evidence selects a host; ambient
+  // and filesystem install matches stay listed for diagnostics but never win.
+  const sessionMatches = matches.filter((match) => match.markers.some(isSessionEvidence));
+  const adapter = sessionMatches.length > 0 ? sessionMatches[0].adapter : 'generic';
   const diagnostics = {
     adapter,
     matches,
     inspectedMarkers: inspectedHarnessMarkers(),
-    marker: matches.length > 0 ? matches[0].markers[0] : null
+    marker: sessionMatches.length > 0 ? sessionMatches[0].markers.find(isSessionEvidence) || null : null
   };
   if (options.taskContext) {
     const { taskContext, ...dispatchOptions } = options;
@@ -192,6 +212,16 @@ function diagnoseHarness(env = process.env, options = {}) {
  * @returns {string} One of the canonical adapter ids in ADAPTER_REGISTRY
  */
 function detectHarness(env = process.env, options = {}) {
+  // Spec 00515 AC3: llm_config.cjs is the shared host-detection producer;
+  // this adapter consumes its session-evidence detector so both agree.
+  try {
+    const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+    if (llmMod && typeof llmMod.detectSessionHarness === 'function') {
+      return llmMod.detectSessionHarness(env);
+    }
+  } catch (_) {
+    // fall through to the registry-based diagnosis below
+  }
   return diagnoseHarness(env, options).adapter;
 }
 

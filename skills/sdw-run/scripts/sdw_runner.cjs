@@ -512,12 +512,13 @@ function resolveRoleAgent(role, config, env) {
         return {
           agent: normalizeAgent(resolved.agent) || resolved.agent,
           model: resolved.model || null,
-          effort: resolved.effort || null
+          effort: resolved.effort || null,
+          dispatchChannel: resolved.dispatchChannel || null
         };
       }
     }
   } catch (_) {}
-  return { agent: null, model: null, effort: null };
+  return { agent: null, model: null, effort: null, dispatchChannel: null };
 }
 
 function probeRunnable(binaryPath, env, options = {}) {
@@ -574,7 +575,7 @@ function runPreflight(options = {}) {
       checked.push({ role, agent, binary, binaryPath, ok: false });
       continue;
     }
-    checked.push({ role, agent, binary, binaryPath, model: resolved.model, effort: resolved.effort, ok: true });
+    checked.push({ role, agent, binary, binaryPath, model: resolved.model, effort: resolved.effort, dispatchChannel: resolved.dispatchChannel || null, ok: true });
   }
   return { ok: failures.length === 0, skipped: false, enableMultiAgent: true, checked, failures };
 }

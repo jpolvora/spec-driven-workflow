@@ -388,6 +388,14 @@ function buildJudgeEnvelope(options) {
   } catch (_) {
     // keep judge-provided values
   }
+  // Spec 00515 AC4: fail closed before any judge prompt/envelope emission
+  // when the judge role is the host agent with an incompatible model.
+  if (merged.enableMultiAgent === true) {
+    const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+    if (llmMod && typeof llmMod.resolveDispatchChannel === 'function') {
+      llmMod.resolveDispatchChannel(merged, 'judge', { env: (options && options.env) || process.env });
+    }
+  }
   // Spec 00080 AC8: unavailable configured model falls back to "current".
   // Spec 00221 AC4: record requestedModel/fallback provenance on the envelope.
   if (resolvedModel && resolvedModel !== 'current' && requestedModel && requestedModel !== resolvedModel) {
@@ -490,8 +498,14 @@ function buildJudgeEnvelope(options) {
         maxRetries: runnerConfig.maxRetries
       });
       envelope.agent = agent;
-      envelope.multiAgent = { agent, model: resolvedModel, effort: effectiveEffort, role: 'judge', cwd, promptFile: paths.promptFileAbs };
-      envelope.runnerCommand = command;
+      // Spec 00515 AC1/AC2: llm_config is the sole dispatchChannel producer;
+      // host-subagent judges omit the CLI runner command entirely.
+      const dispatchChannel = (resolvedRole && resolvedRole.dispatchChannel) || 'cli-runner';
+      envelope.dispatchChannel = dispatchChannel;
+      envelope.multiAgent = { agent, model: resolvedModel, effort: effectiveEffort, role: 'judge', cwd, promptFile: paths.promptFileAbs, dispatchChannel };
+      if (dispatchChannel !== 'host-subagent') {
+        envelope.runnerCommand = command;
+      }
     } catch (_) {}
   }
   // Forward the Step 4 gate-reuse descriptor to the fresh-context judge so it

@@ -1956,17 +1956,29 @@ function multiAgentDispatchForRole(opts = {}) {
   let agent = opts.agent ? sdwRunner.normalizeAgent(opts.agent) : null;
   let model = opts.model || null;
   let effort = opts.effort || null;
+  const dispatchEnv = opts.env || (opts.options && opts.options.env) || process.env;
+  let dispatchChannel = null;
   try {
     const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
     if (llmRole && llmMod && typeof llmMod.resolveRoleConfig === 'function') {
-      const resolved = llmMod.resolveRoleConfig(config, llmRole, { env: opts.env || process.env });
+      const resolved = llmMod.resolveRoleConfig(config, llmRole, { env: dispatchEnv });
       if (resolved) {
         if (!agent) agent = sdwRunner.normalizeAgent(resolved.agent) || resolved.agent;
         if (!model) model = resolved.model;
         if (!effort) effort = resolved.effort;
+        dispatchChannel = resolved.dispatchChannel || null;
       }
     }
   } catch (e) {}
+  // Spec 00515 AC4: a host-agent role with an incompatible model fails
+  // closed here (llm_config is the sole channel producer) instead of
+  // silently falling back to either dispatch channel.
+  if (llmRole && dispatchChannel === null) {
+    const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+    if (llmMod && typeof llmMod.resolveDispatchChannel === 'function') {
+      dispatchChannel = llmMod.resolveDispatchChannel(config, llmRole, { env: dispatchEnv });
+    }
+  }
   if (!agent && opts.harness) agent = sdwRunner.normalizeAgent(opts.harness);
   const root = opts.targetRoot ? path.resolve(opts.targetRoot) : process.cwd();
   const promptFile = opts.promptFile
@@ -1987,7 +1999,7 @@ function multiAgentDispatchForRole(opts = {}) {
   };
   const resolvedStateDir = resolveProjectPath(opts.stateDir || config.stateDir);
   const resolvedEvidenceFile = resolveProjectPath(opts.evidenceFile || opts.evidence || opts.artifactFile || opts.artifact);
-  const command = sdwRunner.buildDispatchCommand({
+  const command = dispatchChannel === 'host-subagent' ? null : sdwRunner.buildDispatchCommand({
     scriptPath: runnerScriptPathFor(root, opts.options || {}),
     role: llmRole || opts.role,
     agent, model, effort, promptFile, cwd, timeoutMs,
@@ -1999,7 +2011,7 @@ function multiAgentDispatchForRole(opts = {}) {
     killGraceMs: runnerConfig.killGraceMs,
     maxRetries: runnerConfig.maxRetries
   });
-  return { agent, model, effort, role: llmRole || opts.role, cwd: normalizePath(cwd), promptFile: promptFile ? normalizePath(promptFile) : null, timeoutMs, command };
+  return { agent, model, effort, role: llmRole || opts.role, cwd: normalizePath(cwd), promptFile: promptFile ? normalizePath(promptFile) : null, timeoutMs, dispatchChannel: dispatchChannel || 'cli-runner', command };
 }
 
 function profileHarnessMismatches(config, options = {}) {
@@ -4733,7 +4745,7 @@ function cmdRun(options) {
           evidenceFile: reviewPaths.reportFileAbs,
           timeoutMs: reviewDispatchConfig.implementation && reviewDispatchConfig.implementation.timeoutMs
         });
-        if (multi) { envelope.agent = multi.agent; envelope.multiAgent = multi; envelope.runnerCommand = multi.command; }
+        if (multi) { envelope.agent = multi.agent; envelope.multiAgent = multi; envelope.dispatchChannel = multi.dispatchChannel || 'cli-runner'; if (multi.command) envelope.runnerCommand = multi.command; }
       }
 
       const promptText = reviewEvaluator.buildReviewerPrompt({
@@ -6642,8 +6654,13 @@ function dispatchNextTask(context) {
       if (multi) {
         envelope.agent = multi.agent;
         envelope.multiAgent = multi;
-        envelope.runnerCommand = multi.command;
-        envelope.subagentBrief += ` Multi-agent dispatch: run ${multi.command}`;
+        envelope.dispatchChannel = multi.dispatchChannel || 'cli-runner';
+        if (multi.command) {
+          envelope.runnerCommand = multi.command;
+          envelope.subagentBrief += ` Multi-agent dispatch: run ${multi.command}`;
+        } else if (envelope.dispatchChannel === 'host-subagent') {
+          envelope.subagentBrief += ` Multi-agent dispatch: host-subagent via the native subagent mechanism of host harness "${multi.agent}" (model: ${multi.model}, effort: ${multi.effort}).`;
+        }
       }
     }
     if (parallelFallbackReason) {
@@ -7865,8 +7882,13 @@ function cmdResume(options) {
               if (multi) {
                 envelope.agent = multi.agent;
                 envelope.multiAgent = multi;
-                envelope.runnerCommand = multi.command;
-                envelope.subagentBrief += ` Multi-agent dispatch: run ${multi.command}`;
+                envelope.dispatchChannel = multi.dispatchChannel || 'cli-runner';
+                if (multi.command) {
+                  envelope.runnerCommand = multi.command;
+                  envelope.subagentBrief += ` Multi-agent dispatch: run ${multi.command}`;
+                } else if (envelope.dispatchChannel === 'host-subagent') {
+                  envelope.subagentBrief += ` Multi-agent dispatch: host-subagent via the native subagent mechanism of host harness "${multi.agent}" (model: ${multi.model}, effort: ${multi.effort}).`;
+                }
               }
             }
             if (resumeSandboxed) {
@@ -8617,7 +8639,7 @@ function cmdReviewSubmit(options) {
       evidenceFile: paths.fixEvidenceFileAbs,
       timeoutMs: config.implementation && config.implementation.timeoutMs
     });
-    if (multi) { fixerEnvelope.agent = multi.agent; fixerEnvelope.multiAgent = multi; fixerEnvelope.runnerCommand = multi.command; }
+    if (multi) { fixerEnvelope.agent = multi.agent; fixerEnvelope.multiAgent = multi; fixerEnvelope.dispatchChannel = multi.dispatchChannel || 'cli-runner'; if (multi.command) fixerEnvelope.runnerCommand = multi.command; }
   }
 
   let instructions = '';
