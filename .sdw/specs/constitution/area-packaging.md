@@ -4,84 +4,59 @@
 <!-- synthesized-through: 17 -->
 ## Current state
 
-`packaging` keeps SDW distributable as plain Markdown and Node.js files, installable
-through several topologies without dependence on any single harness, vendor runtime, or
-IDE.
+`packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling to any single harness, vendor runtime, or IDE. The canonical `skills/` tree serves as the single source of truth, and optional managed installation through the Vercel Labs `skills` CLI copies skills into consumer directories without making any package manager a runtime dependency.
 
-- The repository ships skills as portable files that any agent or harness can consume
-  directly; distribution is an optional convenience channel, never a runtime dependency.
-- The Vercel Labs `skills` package manager provides an additional one-command
-  installation channel for consumers who prefer managed installation.
-- Skill resolution covers three topologies: the canonical development repository at
-  `{projectRoot}/skills/`, consumer project-local vendoring at
-  `{projectRoot}/.agents/skills/`, and user-wide shared installation under
-  `$HOME/.agents/skills/`.
-- In hybrid mode, skills are installed once globally and resolved across repositories on
-  the workstation, with project-local copies taking priority where both exist.
-- Packaging verification checks that distributed skill trees stay complete and
-  consistent, including per-skill evaluation files validated by the packaging gate.
-- No component depends on a specific harness or vendor runtime: installers and resolvers
-  treat harness-specific locations as deployment facts, not product requirements.
+Skill resolution operates deterministically across three layouts: the canonical development repository at `{projectRoot}/skills/`, project-local vendoring at `{projectRoot}/.agents/skills/`, and user-wide shared installation under `$HOME/.agents/skills/`. Explicit CLI or environment overrides (`--skills-root`, `SDW_SKILLS_ROOT`) and configured `skillsRoot` take precedence before auto-detection falls back from local directories to the executing script's enclosing directory and finally to the global directory.
 
-## Acceptance criteria
-
-- AC1: The system shall organize all distributable skills under `skills/` with standard YAML frontmatter compatible with the `npx skills` package manager.
-- AC2: When `npx skills add` is executed against the repository, the system shall expose discoverable skills for installation into agent customization directories.
-- AC3: Where an explicit skill name is specified via the skill flag during `npx skills add`, the system shall install only the targeted skill folder.
-- AC4: The system shall provide a deterministic packaging verification script using Node.js standard library modules without external runtime dependencies.
-- AC5: When the packaging script executes with the verify flag, the system shall validate that all skills adhere to the three-tier architecture guidelines.
-- AC6: If a required skill file or script is missing during packaging verification, then the system shall abort verification with an exit code of one.
-- AC7: Where release or review workflows execute, the system shall defer all workflow definitions to spec 011 (github-actions-integration).
-- AC1: The system shall support a {skillsRoot} token in.sdw/config.json and runtime path resolution that resolves to the active skills installation directory.
-- AC2: When resolving the skills root directory, the system shall inspect explicit CLI or environment overrides, project-local canonical and consumer skills directories, the enclosing directory of the executing script, and the global user directory in strict order.
-- AC4: While executing within a project lacking local skills, the system shall resolve cross-skill references to the global user skills root in $HOME/.agents/skills.
-- AC5: When sdw-config init executes in a project under hybrid mode, the system shall generate local.sdw configuration defaults without polluting the global skills directory.
-- AC6: When sdw-config check executes, the system shall validate and report the resolved skills root path and active deployment mode.
-- AC7: When sdw-router scans available skills, the system shall discover skills across project canonical, project-local consumer, and global user skills directories.
-- AC8: When generating consumer project configuration and documentation, the system shall reference sdw-router autoloading using the resolved skillsRoot token.
-- AC9: If neither local nor global skills directories exist on disk, then the system shall abort execution with an error indicating missing skills.
-- AC10: When sdw-orch invokes helper scripts or delegated skills, the system shall locate target scripts via the resolved skills root rather than hardcoded workspace paths.
+In hybrid mode, skills live once globally while individual projects keep lightweight local `.sdw/` configuration and override specific skills locally when present. Neighboring skills such as `sdw-config`, `sdw-router`, and `sdw-run` consume this resolved `skillsRoot` token so cross-skill references and delegated scripts stay portable, while packaging verification checks that distributed skill trees remain complete and structurally valid.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
-- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+- **Binding observable contracts:** canonical `skills/` directory layout, YAML frontmatter schema, `skillsRoot` resolution precedence, consumer `.agents/skills/` layout, and packaging verification exit codes must stay observable across any rebuild.
+- Current stack choice: Node.js >=22.20.0 (replaceable) with CommonJS `.cjs` scripts and standard-library APIs only (with `@opencode/cli` listed as a package dependency); an equivalent stack may replace this runtime without changing the contracts above.
 
 ## Business rules
 
-Skill folders under `skills/` are the canonical source; consumer installations copy them into `.agents/skills/`.
-Every skill keeps valid YAML frontmatter (`name`, `description`, `invocation_names`) and passes packaging validation.
-No-force installs preserve user-edited consumer files; only explicit `--force` overwrites them.
+- Skill folders under `skills/` are the canonical source of truth; consumer installs copy them into `.agents/skills/`.
+- Every distributable skill carries valid YAML frontmatter (`name`, `description`, `invocation_names`) and adheres to the three-tier progressive disclosure layout.
+- Resolution precedence inspects explicit CLI/environment overrides, configured `skillsRoot`, project-local canonical and consumer directories, the executing script's enclosing directory, and `$HOME/.agents/skills/` in strict order.
+- When running in hybrid mode, `sdw-config init` creates local `.sdw/` defaults without mutating the global skills directory; no-force installs preserve user-edited consumer files unless `--force` is given.
+- Delegated skills and helper scripts resolve through `skillsRoot` rather than hardcoded workspace paths; missing local and global directories fail with a clear error.
 
 ## Features / behavior
 
-Publishes distributable skills under `skills/` and consumer installation layout under `.agents/skills/`.
-Generates the documentation catalog and skills-data island into `docs/index.html` from skill frontmatter.
-Supports local, global, and hybrid skill resolution.
+- Exposes distributable skills under `skills/` for single-skill or full installation via `npx skills add`.
+- Validates that distributed skill trees stay complete and consistent, failing verification with exit code `1` when required files or scripts are missing.
+- Supports canonical, consumer-local, global, and hybrid skill resolution reported as `skillsRoot` and `skillsMode` by `sdw-config`.
+- Generates the documentation catalog and skills-data island inside `docs/index.html` from skill frontmatter via `scripts/build-site.cjs`.
+- References `sdw-router` autoloading in consumer setup docs using the resolved `skillsRoot` token.
 
 ## Data & state
 
-Reads `skills/`, `package.json`, and generator inputs; writes consumer `.agents/skills/` installs and generated documentation artifacts.
+- Reads `skills/`, `package.json`, and documentation generator inputs.
+- Writes consumer `.agents/skills/` installs and generated documentation artifacts in `docs/index.html`.
 
 ## Configuration
 
-Uses shared `.sdw/config.json` `skillsRoot` resolution; the area declares no dedicated configuration keys.
+- Uses the shared `.sdw/config.json` `skillsRoot` token and `SDW_SKILLS_ROOT` environment override; introduces no dedicated configuration keys.
 
 ## Interfaces
 
-`npx skills add jpolvora/spec-driven-workflow -y` installs skills into consumer directories.
-`node scripts/build-site.cjs` regenerates `docs/index.html` and the site catalog.
+- `npx skills add jpolvora/spec-driven-workflow -y` installs distributable skills into consumer directories.
+- `node scripts/build-site.cjs` regenerates `docs/index.html` and the embedded skills-data catalog.
 
 ## Constraints
 
-Node.js >=22.20.0 and standard-library-only packaging scripts; no runtime npm dependencies.
-Skill files remain plain Markdown and CommonJS files with portable relative paths.
+- Zero runtime npm dependencies; packaging and verification helpers use Node.js >=22.20.0 standard-library APIs only.
+- Skill artifacts remain plain Markdown and CommonJS files using portable relative or tokenized paths.
+- Harness-specific directories are treated strictly as deployment targets, never as runtime requirements.
 
 ## Vocabulary
 
-- **Consumer install**: skills copied into a consumer project `.agents/skills/`.
+- **Consumer install**: skills copied into a consumer project's `.agents/skills/` directory.
 - **Upstream root**: the canonical repository `skills/` tree.
-- **Hybrid mode**: canonical repo skills combined with global installed skills.
+- **Hybrid mode**: deployment pairing a shared global skills install under `$HOME/.agents/skills/` with per-project `.sdw/` configuration and optional local overrides.
+- **`{skillsRoot}`**: resolved path token pointing to the active skills directory for the current invocation.
 
 <!-- /sdw-constitution:agent-state -->
 
