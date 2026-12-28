@@ -68,5 +68,6 @@ Honor the resolved model passed in the dispatch envelope, or default to `current
 ## Reference
 
 - Delegation contract, manifest schema, follow-up policy, pause protocol, and failure policy: [`references/batch_protocol.md`](references/batch_protocol.md)
+- Status/progress reporting in batch mode renders both tables (Batch Queue Table first, followed by the Run Progress & Model Table): [`references/status_table.md`](references/status_table.md)
 - Retro candidate contract consumed by the follow-up stage: [`sdw-retro`](../sdw-retro/SKILL.md)
 - Deterministic queue: [`scripts/sdw_batch.cjs`](scripts/sdw_batch.cjs)

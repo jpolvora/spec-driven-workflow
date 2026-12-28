@@ -48,6 +48,12 @@ Always-autoloaded entrypoint and traffic controller routing agent tasks across a
 
 **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) — planning, authorization, and scope — before routing or dispatching anything.
 
+## Status Table Routing
+
+- Active `sdw-batch` session: render both tables; Batch Queue Table first, followed by Run Progress & Model Table for the current/active delegated `sdw-run` (see `skills/sdw-batch/references/status_table.md` and `skills/sdw-run/references/status_table.md`).
+- Standalone `sdw-run` session (no active batch): render only the Run Progress & Model Table (`skills/sdw-run/references/status_table.md`); the run table alone also applies when no batch or run is active.
+- Explicit `sdw-monitor` invocation with `--once`, `--watch`, or `--until` keeps routing to [`sdw-monitor`](../sdw-monitor/SKILL.md), even when the prompt also mentions batch/run status.
+
 ## SCM Routing Contract
 
 - **Inactive (no active sdw-run or sdw-batch):** routing is unchanged. Spec wording routes to the local sdw-spec specification path; issue wording keeps the shared two-layer issue body format when it reaches SCM, and the router applies no active-run default, creates no remote issue, and starts no login.
