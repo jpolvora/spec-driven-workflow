@@ -4167,6 +4167,13 @@ function cmdRun(options) {
       // time and hand the judge a fail-closed Step 4 gate-reuse descriptor.
       const step4TestGate = (state.steps[4] && state.steps[4].gates && state.steps[4].gates.test) || null;
       const gateReuse = buildGateReuseDescriptor(step4TestGate, computeTreeFingerprint(targetRoot));
+      const judgePromptMulti = multiAgentDispatchForRole({
+        config: judgeDispatchConfig, targetRoot, options, llmRole: 'judge',
+        agent: null, model: judgeConfig.model, effort: judgeConfig.effort,
+        promptFile: judgePaths.promptFileAbs, cwd: targetRoot,
+        evidenceFile: judgePaths.verdictFileAbs,
+        timeoutMs: judgeConfig.timeoutMs || scoreEvaluator.JUDGE_TIMEOUT_MS
+      });
       const judgeBundle = scoreEvaluator.buildJudgePrompt({
         slug: specSlug,
         gateReuse,
@@ -4183,7 +4190,7 @@ function cmdRun(options) {
         requestedEffort: judgeConfig.requestedEffort,
         effectiveEffort: judgeConfig.effectiveEffort,
         provider: judgeConfig.provider,
-        multiAgent: judgeEnvelope && judgeEnvelope.multiAgent,
+        multiAgent: judgePromptMulti,
         ...sandboxFenceOptionsFor(targetRoot, options)
       });
 
