@@ -4183,6 +4183,7 @@ function cmdRun(options) {
         requestedEffort: judgeConfig.requestedEffort,
         effectiveEffort: judgeConfig.effectiveEffort,
         provider: judgeConfig.provider,
+        multiAgent: judgeEnvelope && judgeEnvelope.multiAgent,
         ...sandboxFenceOptionsFor(targetRoot, options)
       });
 
@@ -4821,6 +4822,7 @@ function cmdRun(options) {
         effort: envelope.effort,
         requestedEffort: envelope.requestedEffort,
         effectiveEffort: envelope.effectiveEffort,
+        multiAgent: envelope.multiAgent,
         ...sandboxFenceOptionsFor(targetRoot, options)
       });
       fs.writeFileSync(reviewPaths.promptFileAbs, promptText, 'utf8');
@@ -7144,12 +7146,20 @@ function runTaskFinishUnlocked(options) {
     ? evidencePath
     : path.resolve(targetRoot, evidencePath);
 
+  const earlyConfig = loadProjectConfig(targetRoot, options);
+  const closeEarlyNativeTaskRecord = (status) => {
+    try {
+      const taskRec = (((state.steps || {})[4] || {}).tasks || {})[taskId] || {};
+      closeHostSubagentRecord(targetRoot, earlyConfig, taskRec.nativeDispatchId || null, status);
+    } catch (_) {}
+  };
   if (!fs.existsSync(evidenceFileAbs)) {
+    closeEarlyNativeTaskRecord('failed');
     console.error(`Error: Evidence file not found: "${evidenceFileAbs}".`);
     return 1;
   }
 
-  const config = loadProjectConfig(targetRoot, options);
+  const config = earlyConfig;
   const finishWorktreePolicy = resolveWorktreePolicy({ targetRoot, config, options: options || {}, state });
   const useWorktrees = finishWorktreePolicy.effective === true;
 
@@ -7404,6 +7414,7 @@ function runTaskFinishUnlocked(options) {
         writeSetViolations: writeSetCheck.violations
       };
       stateManager.saveRunState(targetRoot, state);
+      closeNativeTaskRecord('failed');
       console.error(`Error: Task "${taskId}" modified files outside its task write set: ${writeSetCheck.violations.join(', ')}. The task stays dispatched; revert the out-of-set path(s) and resubmit evidence limited to: ${writeSet.join(', ')}.`);
       return 1;
     }
@@ -7460,6 +7471,7 @@ function runTaskFinishUnlocked(options) {
         }))
       };
       stateManager.saveRunState(targetRoot, state);
+      closeNativeTaskRecord('failed');
       console.error(`Error: Task "${taskId}" left Exact-files path(s) inside its write set unaddressed: ${unaddressedExactFiles.join(', ')}. Change each path in this task or record a waiver with a non-empty reason (exactFileWaivers), then resubmit; the task stays dispatched.`);
       return 1;
     }
@@ -7503,6 +7515,7 @@ function runTaskFinishUnlocked(options) {
       ? implementationRunner.hasWorktreeChanges(taskWorktreeAbs, targetRoot, worktreeNoChangeBaseCommit)
       : implementationRunner.hasNewTrackedChanges(targetRoot, dispatch.baseline);
     if (unattributedChanges) {
+      closeNativeTaskRecord('failed');
       console.error(`Error: Task "${taskId}" claims no change, but the ${effectiveUseWorktrees ? 'task working tree' : 'primary working tree'} contains tracked changes made since dispatch. The task stays dispatched; list the changed files in "filesChanged" and retry, or revert the changes and retry the no-change completion.`);
       return 1;
     }
@@ -7517,6 +7530,7 @@ function runTaskFinishUnlocked(options) {
   );
 
   if (!hasChanges) {
+    closeNativeTaskRecord('failed');
     const errMsg = effectiveUseWorktrees
       ? `Task working tree for ${taskId} contains no changes.`
       : `None of the files listed in filesChanged changed since this task was dispatched.`;
@@ -7532,6 +7546,7 @@ function runTaskFinishUnlocked(options) {
     const scanRoot = effectiveUseWorktrees ? taskWorktreeAbs : targetRoot;
     const scanResult = runSecurityGate(scanRoot, { staged: false });
     if (scanResult.exitCode !== 0) {
+      closeNativeTaskRecord('failed');
       console.error(`Error: Task "${taskId}" blocked by pre-commit security checks (exit code ${scanResult.exitCode}). No commit, cherry-pick, or tag was created.`);
       state.steps[4].securityGate = {
         bypassed: false,
@@ -8796,6 +8811,7 @@ function cmdReviewSubmit(options) {
     effort: fixerEnvelope.effort,
     requestedEffort: fixerEnvelope.requestedEffort,
     effectiveEffort: fixerEnvelope.effectiveEffort,
+    multiAgent: fixerEnvelope.multiAgent,
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
 
@@ -8980,12 +8996,21 @@ function cmdReviewFixFinish(options) {
 
   // Spec 00167 AC1: evidence must be bound to the active run and round.
   // Legacy evidence without runId/iteration is refused and must be regenerated.
+  const closeNativeFixerRecord = (status) => {
+    try {
+      const fixOut = (((state.steps || {})[7] || {}).output) || {};
+      const fixDispatchId = (fixOut.fixerEnvelope && fixOut.fixerEnvelope.dispatchId) || null;
+      closeHostSubagentRecord(targetRoot, loadProjectConfig(targetRoot, options), fixDispatchId, status);
+    } catch (_) {}
+  };
   const bindingRound = codeReviewState.round || 1;
   if (String(evidence.runId ?? '') !== String(state.runId ?? '')) {
+    closeNativeFixerRecord('failed');
     console.error(`Error: Fix evidence is not bound to the current run: runId mismatch (evidence runId "${evidence.runId ?? ''}" !== state runId "${state.runId}"); refusing to commit.`);
     return 1;
   }
   if (evidence.iteration === undefined || evidence.iteration === null || Number(evidence.iteration) !== Number(bindingRound)) {
+    closeNativeFixerRecord('failed');
     console.error(`Error: Fix evidence is not bound to the current round: iteration mismatch (evidence iteration "${evidence.iteration ?? ''}" !== current round "${bindingRound}"); refusing to commit.`);
     return 1;
   }
@@ -9003,6 +9028,7 @@ function cmdReviewFixFinish(options) {
   collectFindingIds(priorOutput.findings);
   collectFindingIds(codeReviewState.findings);
   if (!Array.isArray(evidence.findingsFixed) || evidence.findingsFixed.some((id) => !roundFindingIds.has(String(id)))) {
+    closeNativeFixerRecord('failed');
     console.error(`Error: Fix evidence findingsFixed is not a subset of the current round findings (${[...roundFindingIds].join(', ') || 'none'}); refusing to commit.`);
     return 1;
   }
@@ -9033,6 +9059,7 @@ function cmdReviewFixFinish(options) {
     testPatterns: config.implementation && config.implementation.testPatterns
   });
   if (!scopeValidation.allowed) {
+    closeNativeFixerRecord('failed');
     console.error(`Error: Fixer modified files outside target scope fence:`);
     scopeValidation.violations.forEach(v => console.error(`  - ${v}`));
     return 1;
@@ -9042,6 +9069,7 @@ function cmdReviewFixFinish(options) {
     console.log(`[Step 7: Security Gate] Running pre-commit leak scan before review fix commit...`);
     const scanResult = runSecurityGate(targetRoot, { staged: false });
     if (scanResult.exitCode !== 0) {
+      closeNativeFixerRecord('failed');
       console.error(`[Step 7: Security Gate] Review-fix commit blocked by security checks gate (exit code ${scanResult.exitCode}).`);
       return 1;
     }
@@ -9051,6 +9079,7 @@ function cmdReviewFixFinish(options) {
   // itself before committing; a red suite (or a selector failure widening
   // to full and going red) refuses the commit and leaves the round retryable.
   if (!runReviewFixVerification(targetRoot, config, options, state, modifiedFiles)) {
+    closeNativeFixerRecord('failed');
     return 1;
   }
 
@@ -9067,11 +9096,13 @@ function cmdReviewFixFinish(options) {
     try {
       commitResult = stageAndCommitOnly(targetRoot, modifiedFiles, commitMsg) || commitResult;
     } catch (err) {
+      closeNativeFixerRecord('failed');
       console.error(`Error committing fix modifications: ${err.message}`);
       return 1;
     }
   }
   if (!commitResult.committed) {
+    closeNativeFixerRecord('failed');
     console.error(`Error: Refusing to advance the review round: no fix commit was created containing any listed modified file (modifiedFiles: ${modifiedFiles.map(normalizeRel).join(', ') || 'none'}). The listed files may be unchanged; leave the working tree intact and retry after changing a listed file.`);
     return 1;
   }
@@ -9141,9 +9172,8 @@ function cmdReviewFixFinish(options) {
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
   {
-    // Spec 00515 AC6: the next-round reviewer is a fresh dispatch; when
-    // it routes host-subagent it writes its own native record (the
-    // cli-runner envelope shape here stays unchanged).
+    // Spec 00515 AC2/AC6: annotate next-round reviewer envelope for both
+    // cli-runner (with runnerCommand) and host-subagent (with native record).
     const multi = multiAgentDispatchForRole({
       config, targetRoot, options, llmRole: 'reviewer',
       agent: null, model: nextEnvelope.model, effort: nextEnvelope.effort,
@@ -9151,18 +9181,21 @@ function cmdReviewFixFinish(options) {
       evidenceFile: paths.reportFileAbs,
       timeoutMs: config.implementation && config.implementation.timeoutMs
     });
-    if (multi && multi.dispatchChannel === 'host-subagent') {
+    if (multi) {
       nextEnvelope.agent = multi.agent;
       nextEnvelope.multiAgent = multi;
-      nextEnvelope.dispatchChannel = multi.dispatchChannel;
-      const native = writeHostSubagentRecord({
-        targetRoot, config,
-        role: multi.role, agent: multi.agent, model: multi.model, effort: multi.effort,
-        runId: state.runId, step: 7,
-        promptFile: paths.promptFileAbs, evidenceFile: paths.reportFileAbs,
-        timeoutMs: multi.timeoutMs
-      });
-      if (native) nextEnvelope.dispatchId = native.dispatchId;
+      nextEnvelope.dispatchChannel = multi.dispatchChannel || 'cli-runner';
+      if (multi.command) nextEnvelope.runnerCommand = multi.command;
+      if (nextEnvelope.dispatchChannel === 'host-subagent') {
+        const native = writeHostSubagentRecord({
+          targetRoot, config,
+          role: multi.role, agent: multi.agent, model: multi.model, effort: multi.effort,
+          runId: state.runId, step: 7,
+          promptFile: paths.promptFileAbs, evidenceFile: paths.reportFileAbs,
+          timeoutMs: multi.timeoutMs
+        });
+        if (native) nextEnvelope.dispatchId = native.dispatchId;
+      }
     }
   }
 
@@ -9216,6 +9249,7 @@ function cmdReviewFixFinish(options) {
     effort: nextEnvelope.effort,
     requestedEffort: nextEnvelope.requestedEffort,
     effectiveEffort: nextEnvelope.effectiveEffort,
+    multiAgent: nextEnvelope.multiAgent,
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
 

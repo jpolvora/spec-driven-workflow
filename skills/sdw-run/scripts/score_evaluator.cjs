@@ -912,6 +912,29 @@ function buildJudgePrompt(options) {
   lines.push('');
   lines.push(renderJudgeGateSection(options.gateReuse));
   lines.push('');
+  // Spec 00515 AC11: emit concrete host-native subagent instruction block for judge prompts when host-subagent.
+  const judgeMulti = options.multiAgent && typeof options.multiAgent === 'object' ? options.multiAgent : null;
+  if (judgeMulti && judgeMulti.dispatchChannel === 'host-subagent') {
+    let nativeBlock = '';
+    try {
+      const harnessAdapters = require('./harness_adapters.cjs');
+      if (harnessAdapters && typeof harnessAdapters.formatHostNativeDispatch === 'function') {
+        const formatted = harnessAdapters.formatHostNativeDispatch(judgeMulti.agent, {
+          role: 'judge',
+          model: judgeMulti.model || options.model || (judge && judge.model) || 'current',
+          effort: judgeMulti.effort || options.effort || (judge && judge.effort) || 'default',
+          promptFile: judgeMulti.promptFile || ''
+        }, { config: options.config, env: options.env });
+        nativeBlock = (formatted && (formatted.instruction || formatted.block || formatted.text)) || '';
+      }
+    } catch (_) {}
+    if (!nativeBlock) {
+      nativeBlock = `Dispatch this task through the native subagent mechanism of host harness "${judgeMulti.agent}" (model: ${judgeMulti.model || options.model || 'current'}, effort: ${judgeMulti.effort || options.effort || 'default'}). No CLI runner command is used for this role.`;
+    }
+    lines.push('## Multi-Agent Dispatch');
+    lines.push(`- ${nativeBlock}`);
+    lines.push('');
+  }
 
   const judgeMeta = [];
   if (judge && judge.model) judgeMeta.push(`model=${judge.model}`);
