@@ -1610,3 +1610,391 @@ test('NS10/INV12: batch finish with autoCleanUp true keeps modified tracked file
     removeFixture(root);
   }
 });
+
+// ---------------------------------------------------------------------------
+// Task 4 conformance tests (00531): AC13-AC15 and mapped risk obligations
+// (NS10, NS12, NS13, INV1, INV2, INV10, INV11, INV12, INV13, INV15, INV16).
+// Fixtures stay in os.tmpdir() temp git repositories; only this conformance
+// test file is modified.
+// ---------------------------------------------------------------------------
+
+const SDW_RUN_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-run', 'scripts', 'sdw_run.cjs');
+const SANDBOX_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-run', 'scripts', 'sandbox.cjs');
+const IMPLEMENTATION_RUNNER_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-run', 'scripts', 'implementation_runner.cjs');
+const BATCH_CORE_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-batch', 'scripts', 'batch_queue.cjs');
+
+function batchPlanArtifact(root, planId) {
+  const file = path.join(root, '.sdw', 'state', 'cleanup-plans', `${planId}.json`);
+  assert.ok(fs.existsSync(file), `batch cleanup plan artifact ${planId}.json must be written before mutation`);
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+test('AC13/NS12/INV12/INV13: autoCleanUp writes a touched-set plan, keeps out-of-scope disposables report-only, and records sorted outcomes', () => {
+  const { root, batchId, manifestPath, disposable, outOfScope, legacyUnknown } = createBatchFixture(true);
+  try {
+    const modified = path.join(root, 'README.md');
+    const beforeReadme = fs.readFileSync(modified);
+    const res = finishBatch(root, batchId);
+    assert.equal(res.status, 0, `batch finish must succeed: ${cliOutput(res)}`);
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    assert.equal(manifest.status, 'completed');
+    assert.deepEqual(fs.readFileSync(modified), beforeReadme,
+      'NS10: modified tracked file must stay byte-identical under automatic apply');
+    assert.ok(!fs.existsSync(disposable), 'touched disposable artifact must be deleted');
+    assert.equal(fs.readFileSync(outOfScope, 'utf8'), '{"gate":"archived"}\n',
+      'NS12: out-of-scope disposable artifact must survive automatic apply');
+    assert.equal(fs.readFileSync(legacyUnknown, 'utf8'), 'legacy bytes\n',
+      'unknown legacy artifact must survive automatic apply');
+
+    assert.ok(manifest.cleanup && typeof manifest.cleanup === 'object',
+      'INV12: manifest.cleanup must carry structured outcome, not parsed human text');
+    const planId = manifest.cleanup.planId;
+    assert.ok(planId, 'manifest.cleanup must name the plan id');
+    const plan = batchPlanArtifact(root, planId);
+    assert.equal(manifest.cleanup.entryHash, plan.entryHash || plan.hash,
+      'manifest cleanup entryHash must bind to the written plan hash');
+    assert.equal(plan.scope.batchId, batchId, 'plan scope must name the batch id');
+    assert.ok(plan.scope.specSlugs.includes('00001-done'), 'plan scope must carry item spec slugs');
+    assert.ok(plan.scope.runIds.includes('run-1-done'), 'plan scope must carry item run ids');
+    const plannedPaths = plan.entries.map((e) => normalizeRel(e.path));
+    const touched = [batchId, ...plan.scope.specSlugs, ...plan.scope.runIds];
+    assert.deepEqual(plannedPaths,
+      ['.sdw/state/00001-done.gate-record.json', '.sdw/state/run-1-done.state.json'],
+      'scoped plan lists only disposable entries under the batch touched set');
+    for (const p of plannedPaths) {
+      assert.ok(touched.some((token) => p.includes(token)),
+        `planned path ${p} must belong to the batch touched set`);
+    }
+    assert.deepEqual(manifest.cleanup.deleted, plannedPaths);
+
+    const reportOnlyPaths = (plan.reportOnlyPaths || []).map(normalizeRel);
+    assert.ok(reportOnlyPaths.includes('.sdw/state/00002-arch.gate-record.json'),
+      'NS12: out-of-scope disposable must appear as report-only in the batch plan');
+    assert.ok(reportOnlyPaths.includes('README.md'),
+      'NS10: modified tracked file must appear as report-only in the batch plan');
+    assertSortedPaths(reportOnlyPaths, 'plan reportOnlyPaths');
+    assertSortedPaths(plan.entries.map((e) => normalizeRel(e.path)), 'plan entries');
+
+    const manifestReportOnly = (manifest.cleanup.reportOnly || []).map((e) => normalizeRel(e.path));
+    assert.ok(manifestReportOnly.includes('.sdw/state/00002-arch.gate-record.json'),
+      'NS12: out-of-scope disposable must appear in manifest.cleanup.reportOnly');
+    assertSortedPaths(manifestReportOnly, 'manifest.cleanup.reportOnly');
+    const archivedRow = (manifest.cleanup.reportOnly || [])
+      .find((e) => normalizeRel(e.path) === '.sdw/state/00002-arch.gate-record.json');
+    assert.equal(archivedRow.category, 'disposable',
+      'report-only out-of-scope disposable must retain its disposable classification');
+    const readmeRow = (plan.reportEntries || []).find((e) => normalizeRel(e.path) === 'README.md');
+    assert.equal(readmeRow.category, 'needs-commit',
+      'NS10: modified tracked file must be recorded as needs-commit in the plan');
+    assert.match(res.stdout, /report-only \.sdw\/state\/00002-arch\.gate-record\.json \(disposable\)/,
+      'AC13: batch summary must print the report-only out-of-scope disposable');
+    assert.match(res.stdout, new RegExp(`cleanup plan ${planId}`),
+      'AC13: batch summary must print the plan id');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('AC13/INV10: batch cleanup hook failure is recorded on manifest and printed without changing item outcomes or exit code', () => {
+  const { root, batchId, manifestPath, disposable } = createBatchFixture(true);
+  try {
+    const manifestBefore = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const itemsBefore = JSON.stringify(manifestBefore.queue);
+    // A regular file at the plan directory path deterministically fails writePlan
+    // before any mutation, even for privileged test runners.
+    const plansFile = path.join(root, '.sdw', 'state', 'cleanup-plans');
+    fs.writeFileSync(plansFile, 'blocked by fixture\n');
+
+    const res = finishBatch(root, batchId);
+    assert.equal(res.status, 0,
+      `INV10: a cleanup hook failure must not change the completed batch exit code: ${cliOutput(res)}`);
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    assert.equal(manifest.status, 'completed', 'INV10: batch status stays terminal completed');
+    assert.equal(JSON.stringify(manifest.queue), itemsBefore,
+      'INV10: hook failure must not rewrite item statuses or outcomes');
+    assert.ok(manifest.cleanup && typeof manifest.cleanup.error === 'string'
+      && manifest.cleanup.error.trim(),
+      `INV10: hook failure must be recorded on manifest.cleanup.error: ${JSON.stringify(manifest.cleanup)}`);
+    assert.match(res.stdout, /cleanup error:/,
+      `INV10: hook failure must be printed in the batch summary: ${res.stdout}`);
+    assert.equal(fs.readFileSync(disposable, 'utf8'), '{"gate":"pass"}\n',
+      'a failed cleanup hook must leave disposable artifacts untouched');
+    assert.equal(fs.readFileSync(plansFile, 'utf8'), 'blocked by fixture\n',
+      'failed plan writing must not overwrite existing state');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('AC13/INV11/INV14: batch cleanup evidence uses only permitted producers and old mtimes never classify disposable', () => {
+  const { root, batchId, manifestPath, outOfScope, legacyUnknown } = createBatchFixture(true);
+  try {
+    const old = new Date(Date.UTC(2012, 0, 1));
+    const oldLegacy = path.join(root, '.sdw', 'state', 'legacy-old-mtime.bin');
+    fs.writeFileSync(oldLegacy, 'old unknown bytes\n');
+    fs.utimesSync(oldLegacy, old, old);
+    fs.utimesSync(legacyUnknown, old, old);
+
+    const res = finishBatch(root, batchId);
+    assert.equal(res.status, 0, `batch finish must succeed: ${cliOutput(res)}`);
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const plan = batchPlanArtifact(root, manifest.cleanup.planId);
+    const scanned = scan(root);
+    const byPath = new Map(scanned.entries.map((e) => [normalizeRel(e.path), e]));
+
+    for (const rel of ['.sdw/state/legacy-old-mtime.bin', '.sdw/state/legacy-unknown.bin']) {
+      const classified = byPath.get(rel);
+      assert.ok(classified, `missing classification for ${rel}`);
+      assert.equal(classified.category, 'warn',
+        `INV11: old filesystem mtime must never produce a disposable verdict for ${rel}`);
+      assert.match(JSON.stringify(classified.evidence), EVIDENCE_PRODUCERS,
+        `INV11: evidence for ${rel} must name a permitted producer`);
+      assert.ok(!/mtime|timestamp|age/i.test(`${classified.reason} ${JSON.stringify(classified.evidence)}`),
+        `INV11: classification for ${rel} must not rely on filesystem timestamps`);
+    }
+    assert.deepEqual(plan.entries.map((e) => normalizeRel(e.path)),
+      ['.sdw/state/00001-done.gate-record.json', '.sdw/state/run-1-done.state.json'],
+      'INV11: only registry/run-state evidence enters the batch deletable plan');
+    assert.match(JSON.stringify(plan.entries[0].evidence), /index\.specs\.md|registry|completed/i,
+      'INV11: disposable evidence must cite the specification registry');
+    assert.equal(fs.readFileSync(outOfScope, 'utf8'), '{"gate":"archived"}\n',
+      'NS12: out-of-scope disposable must survive');
+    assert.equal(fs.readFileSync(oldLegacy, 'utf8'), 'old unknown bytes\n',
+      'old unknown legacy artifact must survive');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('AC13/INV12: autoCleanUp at completed_with_errors also uses a scoped plan and preserves item outcomes and exit code', () => {
+  const { root, batchId, manifestPath, disposable, outOfScope } = createBatchFixture(true);
+  try {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    manifest.status = 'paused';
+    manifest.currentIndex = 2;
+    manifest.total = 2;
+    manifest.policy.continueOnError = true;
+    manifest.queue = [
+      { index: 0, slug: '00001-done', spec: '.sdw/specs/00001-done.md', runId: 'run-1-done',
+        status: 'failed', error: 'injected failure' },
+      { index: 1, slug: '00003-pending', spec: '.sdw/specs/00003-pending.md', runId: 'run-3-pending',
+        status: 'completed' }
+    ];
+    writeJson(manifestPath, manifest);
+
+    const res = finishBatch(root, batchId);
+    assert.equal(res.status, 1, 'completed_with_errors batch keeps its non-zero exit code');
+    const after = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    assert.equal(after.status, 'completed_with_errors', 'terminal status stays completed_with_errors');
+    assert.equal(after.queue[0].status, 'failed', 'INV10: failed item outcome is unchanged');
+    assert.equal(after.queue[1].status, 'completed', 'INV10: completed item outcome is unchanged');
+    assert.ok(after.cleanup && after.cleanup.planId,
+      'AC13: autoCleanUp must also run at the completed_with_errors terminal transition');
+    const plan = batchPlanArtifact(root, after.cleanup.planId);
+    const plannedPaths = plan.entries.map((e) => normalizeRel(e.path));
+    const touched = [batchId, ...plan.scope.specSlugs, ...plan.scope.runIds];
+    assert.deepEqual(plannedPaths,
+      ['.sdw/state/00001-done.gate-record.json', '.sdw/state/run-1-done.state.json'],
+      'AC13: completed_with_errors plan is still confined to the batch touched set');
+    for (const p of plannedPaths) {
+      assert.ok(touched.some((token) => p.includes(token)),
+        `completed_with_errors planned path ${p} must belong to the batch touched set`);
+    }
+    assert.ok(!fs.existsSync(disposable), 'touched disposable must be deleted');
+    assert.equal(fs.readFileSync(outOfScope, 'utf8'), '{"gate":"archived"}\n',
+      'NS12: out-of-scope disposable survives completed_with_errors cleanup');
+    assert.equal(sha256(git(root, 'stash', 'list')), sha256(''),
+      'automatic cleanup must not touch the stash list');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('AC14: destructive branches --apply writes a plan artifact before deleting a named merged branch', () => {
+  const root = createFixture({ config: { workBranch: 'develop', integrationBranch: 'main' } });
+  try {
+    git(root, 'branch', 'main');
+    git(root, 'branch', 'develop');
+    git(root, 'checkout', '-q', 'develop');
+    git(root, 'checkout', '-q', '-b', 'feature/merged');
+    fs.writeFileSync(path.join(root, 'merged.txt'), 'merged work\n');
+    git(root, 'add', 'merged.txt');
+    git(root, 'commit', '-qm', 'merged work');
+    git(root, 'checkout', '-q', 'develop');
+    git(root, 'merge', '-q', '--no-ff', 'feature/merged', '-m', 'merge feature/merged');
+
+    const planId = 'plan-branch-apply';
+    runCli(['branches', '--root', root, '--plan', planId], root);
+    const variants = [
+      ['branches', '--root', root, '--apply', '--branch', 'feature/merged', '--plan', planId, '--yes'],
+      ['branches', '--root', root, '--apply', '--plan', planId, '--yes', '--branch', 'feature/merged'],
+      ...branchesApplyVariants(root, ['feature/merged'])
+    ];
+    const applied = firstSuccess(variants, root);
+    assert.equal(applied.res.status, 0, `branches --apply must delete the named merged branch: ${applied.output}`);
+    assert.equal(git(root, 'branch', '--list', 'feature/merged').trim(), '',
+      'named merged branch must be deleted');
+
+    const artifacts = planFiles(root).map((name) =>
+      JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'state', 'cleanup-plans', name), 'utf8')));
+    assert.ok(artifacts.length > 0,
+      'AC14: destructive branches --apply must write a cleanup plan artifact before mutating');
+    const evidence = JSON.stringify(artifacts);
+    assert.match(evidence, /feature\/merged/,
+      'AC14: the plan artifact written before branch deletion must name the branch');
+    assert.match(evidence, /"(hash|entryHash|planHash)"/i,
+      'AC14: the branch-deletion plan must carry an entry hash for confirmation binding');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('INV16/INV1: plan artifacts never list sibling plans as disposable and plan writing mutates nothing else', () => {
+  const { root, disposable } = createJsonFixture();
+  try {
+    const before = coreDigest(root);
+    assert.ok(scan(root).entries.length > 0, 'fixture must have scannable status entries');
+    assert.deepEqual(coreDigest(root), before, 'INV1: scan must not mutate tree, index, stash, branches, or files');
+    const planA = ensurePlan(root, 'plan-sibling-a');
+    const planB = ensurePlan(root, 'plan-sibling-b');
+    assert.deepEqual(coreDigest(root), before,
+      'INV1: writing plans must not mutate anything outside stateDir/cleanup-plans/');
+
+    const aPath = '.sdw/state/cleanup-plans/plan-sibling-a.json';
+    const bPath = '.sdw/state/cleanup-plans/plan-sibling-b.json';
+    for (const [plan, self] of [[planA.plan, aPath], [planB.plan, bPath]]) {
+      const deletable = [...(plan.entries || []).map((e) => normalizeRel(e.path)),
+        ...(plan.disposablePaths || []).map(normalizeRel)];
+      assert.ok(!deletable.includes(self), `INV16: plan must not list its own artifact ${self} as disposable`);
+      assert.ok(!deletable.some((p) => p.startsWith('.sdw/state/cleanup-plans/')),
+        'INV16: plan must never list any cleanup-plans artifact as disposable');
+    }
+    const afterPlans = scan(root);
+    assert.equal(entryFor(afterPlans.entries, aPath)?.category, 'keep',
+      'INV16: sibling plan artifact must classify keep, not disposable');
+    const siblingBefore = fs.readFileSync(path.join(root, bPath));
+
+    const applied = runCli(['clean', '--root', root, '--plan', planA.planId, '--yes'], root);
+    assert.equal(applied.status, 0, `confirmed apply must succeed: ${cliOutput(applied)}`);
+    assert.ok(!fs.existsSync(disposable), 'planned disposable entry must be deleted');
+    assert.ok(fs.existsSync(path.join(root, bPath)), 'INV16: sibling plan artifact file must exist');
+    assert.deepEqual(fs.readFileSync(path.join(root, bPath)), siblingBefore,
+      'INV16: sibling plan artifact must survive the apply byte-identical');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('AC14/INV13/INV15: fresh-scan divergence refuses the old plan until re-planned and partial-apply replay reports per-entry results', () => {
+  const root = createFixture();
+  try {
+    const done = path.join(root, '.sdw', 'state', '00001-done.gate-record.json');
+    const arch = path.join(root, '.sdw', 'state', '00002-arch.gate-record.json');
+    fs.writeFileSync(done, '{"gate":"pass"}\n');
+    fs.writeFileSync(arch, '{"gate":"pass"}\n');
+    const planned = ensurePlan(root, 'plan-divergence');
+    const before = coreDigest(root);
+
+    // Divergence not visible in planned disposable entries: a new untracked
+    // path appears after the plan was written.
+    fs.writeFileSync(path.join(root, '.sdw', 'state', '00001-done.gate-record-2.json'), '{"gate":"pass"}\n');
+    const stale = runCli(['clean', '--root', root, '--plan', planned.planId, '--yes', '--json'], root);
+    assert.notEqual(stale.status, 0, 'AC14: apply must refuse when a fresh re-scan differs from the plan');
+    assert.match(cliOutput(stale), /stale|hash|re-scan|rescan/i,
+      `stale-plan refusal must name revalidation: ${cliOutput(stale)}`);
+    assert.deepEqual(coreDigest(root).replace(/\|[^\|]*$/, ''), before.replace(/\|[^\|]*$/, ''),
+      'a refused apply must not mutate tree, index, stash, or branches');
+    assert.equal(fs.readFileSync(done, 'utf8'), '{"gate":"pass"}\n',
+      'refused stale apply must leave planned disposable entries untouched');
+
+    const replanned = ensurePlan(root, 'plan-divergence-fresh');
+    assert.notEqual(replanned.planId, planned.planId, 'a new plan must be written after re-scan');
+    fs.rmSync(arch, { force: true }); // simulate a partial apply before replay
+    const replay = runCli(['clean', '--root', root, '--plan', replanned.planId, '--yes', '--json'], root);
+    assert.equal(replay.status, 0, `INV15: replay after partial apply must report per-entry results: ${cliOutput(replay)}`);
+    let results = null;
+    try { results = JSON.parse(replay.stdout); } catch (_) {}
+    assert.ok(results && Array.isArray(results.results),
+      `INV15: replay must emit structured per-entry results: ${replay.stdout}`);
+    assert.ok(results.results.some((r) => normalizeRel(r.path) === '.sdw/state/00002-arch.gate-record.json'
+      && r.status === 'skipped'), 'INV15: already-deleted partial-apply path must be reported skipped');
+    assert.ok(results.results.some((r) => normalizeRel(r.path) === '.sdw/state/00001-done.gate-record.json'
+      && r.status === 'deleted'), 'INV15: remaining disposable path must be reported deleted');
+    assert.ok(!fs.existsSync(done), 'remaining disposable path must actually be deleted');
+    assert.ok(!fs.existsSync(path.join(root, '.sdw/state/00001-done.gate-record-2.json')),
+      'new disposable path must actually be deleted by the fresh plan');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('AC15/INV2/INV12: sdw-run sandbox clean delegates removal to cleanup_core applyPlan with a plan artifact and keeps metadata', () => {
+  const root = createFixture();
+  const runId = 'run-1-00001-done';
+  try {
+    const sandboxRoot = path.join(root, '.sdw', 'sandbox', runId);
+    const cloneRoot = path.join(sandboxRoot, 'repo');
+    fs.mkdirSync(cloneRoot, { recursive: true });
+    fs.writeFileSync(path.join(cloneRoot, 'README.md'), '# sandbox clone\n');
+    git(cloneRoot, 'init', '-q');
+    git(cloneRoot, 'add', 'README.md');
+    git(cloneRoot, 'commit', '-qm', 'sandbox clone');
+    writeJson(path.join(sandboxRoot, 'sandbox.json'), {
+      runId, slug: '00001-done', sourceRoot: root,
+      root: '.sdw/sandbox/run-1-00001-done/repo',
+      branch: `sdw-sandbox/${runId}`, status: 'active'
+    });
+    fs.writeFileSync(path.join(sandboxRoot, 'report.md'), '# sandbox report\n');
+
+    const res = runNode(SDW_RUN_SCRIPT, ['sandbox', 'clean', '--run-id', runId, '--root', root], root);
+    assert.equal(res.status, 0, `sandbox clean must succeed: ${cliOutput(res)}`);
+    assert.ok(!fs.existsSync(cloneRoot), 'sandbox clone must be removed by the shared core');
+    assert.ok(fs.existsSync(path.join(sandboxRoot, 'sandbox.json')), 'sandbox.json must be kept');
+    assert.ok(fs.existsSync(path.join(sandboxRoot, 'report.md')), 'report.md must be kept');
+
+    const artifacts = planFiles(root).map((name) =>
+      JSON.parse(fs.readFileSync(path.join(root, '.sdw', 'state', 'cleanup-plans', name), 'utf8')));
+    assert.ok(artifacts.length > 0,
+      'AC15/INV12: sdw-run sandbox clean must write a cleanup plan artifact through cleanup_core');
+    const evidence = JSON.stringify(artifacts);
+    assert.match(evidence, /\.sdw\/sandbox\/run-1-00001-done\/repo/,
+      'AC15: sandbox plan artifact must name the removed clone subtree');
+    for (const plan of artifacts) {
+      const deletable = [...(plan.entries || []).map((e) => normalizeRel(e.path)),
+        ...(plan.disposablePaths || []).map(normalizeRel)];
+      assert.ok(!deletable.includes('.sdw/sandbox/run-1-00001-done/sandbox.json'),
+        'AC15: sandbox plan must keep sandbox.json');
+      assert.ok(!deletable.includes('.sdw/sandbox/run-1-00001-done/report.md'),
+        'AC15: sandbox plan must keep report.md');
+    }
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('AC15/INV2/INV12: sdw-cleanup, sdw-batch, sdw-run sandbox, and implementation_runner all consume one cleanup_core removal site', () => {
+  const consumers = [
+    [CLI, 'sdw-cleanup'],
+    [BATCH_CORE_SCRIPT, 'sdw-batch finish hook'],
+    [SANDBOX_SCRIPT, 'sdw-run sandbox teardown'],
+    [IMPLEMENTATION_RUNNER_SCRIPT, 'sdw-run worktree cleanup']
+  ];
+  for (const [file, label] of consumers) {
+    const src = fs.readFileSync(file, 'utf8');
+    assert.match(src, /require\([^)]*cleanup_core\.cjs['"]\)/,
+      `AC15: ${label} must require cleanup_core.cjs`);
+    assert.match(src, /\bwritePlan\b/, `AC15: ${label} must write plans through cleanup_core.writePlan`);
+    assert.match(src, /\bapplyPlan\b/, `AC15: ${label} must remove through cleanup_core.applyPlan`);
+  }
+  const sandboxSrc = fs.readFileSync(SANDBOX_SCRIPT, 'utf8');
+  assert.ok(!/function\s+removeTree\b/.test(sandboxSrc),
+    'AC15/INV2: sandbox.cjs must not carry its own removeTree deletion implementation');
+  assert.ok(!/fs\.rmSync\(\s*(?:dir|cloneRoot|sandboxDir|orphanDir)\b/.test(sandboxSrc),
+    'AC15/INV2: sandbox.cjs must not delete sandbox directories outside cleanup_core.applyPlan');
+  const runnerSrc = fs.readFileSync(IMPLEMENTATION_RUNNER_SCRIPT, 'utf8');
+  assert.ok(!/spawnSync\(\s*'git'\s*,\s*\[\s*'worktree'\s*,\s*'remove'/.test(runnerSrc),
+    'AC15/INV2: implementation_runner.cjs must not run its own worktree removal outside cleanup_core.applyPlan');
+  const coreSrc = fs.readFileSync(CORE_PATH, 'utf8');
+  assert.equal((coreSrc.match(/function\s+applyPlan\b/g) || []).length, 1,
+    'INV2: applyPlan must be implemented exactly once in cleanup_core.cjs');
+});
