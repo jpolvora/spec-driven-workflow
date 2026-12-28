@@ -663,7 +663,9 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
       'INV3: effort "max" must be listed in effortVariants for opencode-go/muse-ember-1.1'
     );
 
-    // INV3: preserve every other role in profiles.opencode-agy and every other profile entry.
+    // INV3: preserve every other role in profiles.opencode-agy (except the
+    // deliberately updated reviewer and the maintainer-approved fixer from
+    // chore commit ae9c6ab4) and every other profile entry.
     assert.deepEqual(Object.keys(rawConfig.profiles), [
       'default',
       'opencode',
@@ -675,12 +677,26 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
     assert.deepEqual(rawConfig.profiles['opencode-agy'].implement, { model: 'opencode-go/muse-ember-1.1', effort: 'max', agent: 'opencode' });
     assert.deepEqual(rawConfig.profiles['opencode-agy'].test, { model: 'gemini-helium-high', effort: 'high', agent: 'antigravity' });
     assert.deepEqual(rawConfig.profiles['opencode-agy'].judge, { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max', agent: 'opencode' });
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].fixer, { model: 'opencode-go/muse-ember-1.1', effort: 'max', agent: 'opencode' });
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].fixer, { model: 'gemini-helium-xhigh', effort: 'xhigh', agent: 'antigravity' }, 'CR-001 maintainer decision: profiles.opencode-agy.fixer stays at gemini-helium-xhigh xhigh antigravity (ae9c6ab4)');
+    assert.ok(rawConfig.availableModels.includes('gemini-helium-xhigh'), 'CR-001: fixer model must exist in availableModels');
+    assert.deepEqual(
+      { agent: parsed.llmConfig.fixer.agent, model: parsed.llmConfig.fixer.model, effort: parsed.llmConfig.fixer.effort },
+      { agent: 'antigravity', model: 'gemini-helium-xhigh', effort: 'xhigh' },
+      'CR-001: sdw-config check llmConfig.fixer must resolve to antigravity / gemini-helium-xhigh / xhigh'
+    );
+    const resolvedFixer = harnessCheck.resolvedRoles.find((r) => r.role === 'fixer');
+    assert.deepEqual(
+      resolvedFixer && { agent: resolvedFixer.agent, model: resolvedFixer.model, effort: resolvedFixer.effort },
+      { agent: 'antigravity', model: 'gemini-helium-xhigh', effort: 'xhigh' },
+      'CR-001: llm_profile_harness resolvedRoles.fixer must match antigravity / gemini-helium-xhigh / xhigh'
+    );
     assert.deepEqual(rawConfig.profiles['opencode-agy'].ship, { model: 'gemini-helium-medium', effort: 'medium', agent: 'antigravity' });
     assert.deepEqual(rawConfig.profiles['opencode-agy'].retro, { model: 'gemini-helium-medium', effort: 'medium', agent: 'antigravity' });
     assert.deepEqual(rawConfig.profiles['opencode-agy'].refine, { model: 'gemini-helium-medium', effort: 'medium', agent: 'antigravity' });
     assert.equal(rawConfig.profiles.default.reviewer, 'current', 'INV3: default profile reviewer preserved');
+    assert.equal(rawConfig.profiles.default.fixer, 'current', 'INV3: default profile fixer preserved');
     assert.equal(rawConfig.profiles.opencode.reviewer.model, 'opencode-go/beam-contributor', 'INV3: opencode profile reviewer preserved');
+    assert.equal(rawConfig.profiles.opencode.fixer.model, 'opencode-go/muse-ember-1.1', 'INV3: opencode profile fixer preserved');
   });
 
   // CR-001 (review round 1): probe enforcement fails closed when
