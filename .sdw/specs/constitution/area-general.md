@@ -1,7 +1,7 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 253 -->
+<!-- synthesized-through: 254 -->
 ## Current state
 
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
@@ -23,7 +23,11 @@ dispatch, and model configuration.
   marker cannot break the suite while regressions below the bound still fail (00505).
   PR CI unit tests run without `GITHUB_TOKEN`, paired with a narrow auth-independent
   guard in `tests/sdw_config.test.cjs` that flags live-root `sdw_config.cjs check`
-  invocations before merge (00516).
+  invocations before merge (00516). `sdw-verify` locates merged PR context via the
+  configured SCM provider, reads threads/comments read-only, classifies findings
+  (`still-open`, `resolved-in-pr`, `intentional-decision`, `duplicate`,
+  `inconclusive`), and suppresses cited non-`still-open` findings from follow-up
+  suggestions while keeping history compatibility (00518).
 - Checkpoint commits verify the checked-out branch equals the run feature branch
   recorded in run state before committing, so accepted task work cannot land on the
   wrong branch when a shared checkout switches.
@@ -746,4 +750,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00500 | bug(consumer-install): Quickstart install fails verification — skillsRoot default, missing specs index, sdw-release broken link, skills.sh audit block |
 | 00505 | fix(tests): Replace brittle exact synthesized-through equality checks in sdw_site_interactions.test.cjs with monotonic lower-bound checks |
 | 00516 | fix(tests): Make PR CI catch live-root sdw_config check invocations before merge |
+| 00518 | feat(sdw-verify): Use merged PR threads and comments as context to adjudicate verification findings |
 <!-- /sdw-constitution:managed -->

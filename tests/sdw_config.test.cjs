@@ -326,6 +326,599 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     assert.match(protocol, /Persisting verification history/, 'protocol has the persistence section');
   });
 
+  await t.test('00518 AC1/AC2/AC3/NS1/INV1/INV4: verify_history validates optional prContext and findingDispositions while keeping writes restricted to verifyDir', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const specFile = path.join(root, 'spec.md');
+      fs.writeFileSync(specFile, 'inspected spec bytes\n', 'utf8');
+
+      // Valid entry carrying optional prContext and evidence-cited findingDispositions persists round-trip.
+      const valid = makeEntry00471({
+        prContext: {
+          provider: 'github',
+          status: 'matched',
+          prNumber: 514,
+          prUrl: 'https://github.com/jpolvora/spec-driven-workflow/pull/514',
+          mergeSha: 'deadbeef',
+          threadCount: 2,
+          commentCount: 4
+        },
+        findingDispositions: [
+          {
+            finding: 'config guardrail change',
+            disposition: 'intentional-decision',
+            evidence: 'https://github.com/jpolvora/spec-driven-workflow/pull/514#discussion_r123456'
+          },
+          {
+            finding: 'missing retry check',
+            disposition: 'still-open',
+            evidence: 'probe output reproduced timeout'
+          }
+        ]
+      });
+      const saved = verifyHistory.appendCompletedEntry(verifyDir, valid, { planApproved: true, probesExecuted: true });
+      assert.equal(saved.recorded, true, 'entry with valid prContext and findingDispositions records');
+      const loaded = verifyHistory.findCompleted(verifyDir, valid.specSlug, {
+        specContentHash: valid.specContentHash,
+        headSha: valid.headSha
+      });
+      assert.equal(loaded.found, true, 'entry with PR context is findable');
+      assert.deepEqual(loaded.entry.prContext, valid.prContext, 'prContext round-trips verbatim');
+      assert.deepEqual(loaded.entry.findingDispositions, valid.findingDispositions, 'findingDispositions round-trip verbatim');
+
+      // INV1: inspected spec remains unchanged and helper performs no git/subprocess mutations.
+      assert.equal(fs.readFileSync(specFile, 'utf8'), 'inspected spec bytes\n', 'history append leaves inspected spec unchanged');
+      const source = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'scripts', 'verify_history.cjs'), 'utf8');
+      assert.ok(!/git\s+(commit|push|add)\b/.test(source), 'verify_history.cjs never stages or commits');
+      assert.ok(!source.includes('child_process'), 'verify_history.cjs spawns no subprocesses');
+
+      // Invalid prContext shapes fail validation.
+      for (const badPrContext of ['not-an-object', 42, ['bad']]) {
+        const errors = verifyHistory.validateEntry(makeEntry00471({ prContext: badPrContext }));
+        assert.ok(errors.some((e) => e.includes('prContext')), `prContext ${JSON.stringify(badPrContext)} must fail validation; got ${JSON.stringify(errors)}`);
+      }
+
+      // Invalid findingDispositions container fails validation.
+      for (const badList of ['still-open', 42, {}]) {
+        const errors = verifyHistory.validateEntry(makeEntry00471({ findingDispositions: badList }));
+        assert.ok(errors.some((e) => e.includes('findingDispositions')), `findingDispositions ${JSON.stringify(badList)} must fail validation; got ${JSON.stringify(errors)}`);
+      }
+
+      // Invalid disposition enum fails validation.
+      const badDispErrors = verifyHistory.validateEntry(makeEntry00471({
+        findingDispositions: [{ finding: 'F1', disposition: 'wontfix', evidence: 'https://example.com/pr/1#r1' }]
+      }));
+      assert.ok(
+        badDispErrors.some((e) => /disposition|findingDispositions/i.test(e)),
+        `unknown disposition must fail validation; got ${JSON.stringify(badDispErrors)}`
+      );
+
+      // Non-object entry inside findingDispositions fails validation.
+      const nonObjErrors = verifyHistory.validateEntry(makeEntry00471({
+        findingDispositions: ['intentional-decision']
+      }));
+      assert.ok(
+        nonObjErrors.some((e) => /findingDispositions/i.test(e)),
+        `non-object findingDispositions item must fail validation; got ${JSON.stringify(nonObjErrors)}`
+      );
+
+      // INV4: suppressing dispositions without an evidence citation fail validation.
+      for (const suppressing of ['intentional-decision', 'resolved-in-pr', 'duplicate']) {
+        const uncited = verifyHistory.validateEntry(makeEntry00471({
+          findingDispositions: [{ finding: 'F1', disposition: suppressing }]
+        }));
+        assert.ok(
+          uncited.some((e) => /evidence|reference/i.test(e)),
+          `uncited ${suppressing} must fail validation; got ${JSON.stringify(uncited)}`
+        );
+        const blank = verifyHistory.validateEntry(makeEntry00471({
+          findingDispositions: [{ finding: 'F1', disposition: suppressing, evidence: '   ' }]
+        }));
+        assert.ok(
+          blank.some((e) => /evidence|reference/i.test(e)),
+          `blank-evidence ${suppressing} must fail validation; got ${JSON.stringify(blank)}`
+        );
+      }
+      const rejected = makeEntry00471({
+        findingDispositions: [{ finding: 'F1', disposition: 'intentional-decision' }]
+      });
+      assert.throws(
+        () => verifyHistory.appendCompletedEntry(verifyDir, rejected, { planApproved: true, probesExecuted: true }),
+        /Invalid verify history entry/,
+        'uncited intentional-decision is not persisted'
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00518 AC1/AC2/NS2/NS7/INV1/INV3/INV7: SKILL.md and verify_protocol.md specify merged PR lookup, fallback, read-only gathering, provider contract, and chronological ordering', () => {
+    const skill = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
+    const protocol = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
+    const both = `${skill}\n${protocol}`;
+
+    assert.ok(skill.split('\n').length <= 120, 'sdw-verify SKILL.md stays within the 120-line budget');
+
+    // AC1: merged-PR step sits between history check and adversarial plan in SKILL.md.
+    const historyIdx = skill.indexOf('Check History for Duplicate Verification');
+    const planIdx = skill.indexOf('Generate a Fresh Adversarial Plan');
+    assert.ok(historyIdx >= 0 && planIdx > historyIdx, 'SKILL.md keeps history check before adversarial plan');
+    const betweenHistoryAndPlan = skill.slice(historyIdx, planIdx);
+    assert.match(betweenHistoryAndPlan, /merged\s+PR|merged\s+pull\s+request/i, 'SKILL.md inserts merged PR lookup between history check and adversarial plan');
+
+    // AC1 & INV7: lookup priority checks sourceIssue/sourceRepo closing references before slug/path fallback.
+    assert.match(both, /sourceIssue/, 'docs specify sourceIssue matching');
+    assert.match(both, /sourceRepo/, 'docs specify sourceRepo matching');
+    assert.match(both, /fallback/i, 'docs specify slug/path fallback');
+    assert.match(both, /slug/i, 'docs specify spec slug fallback matching');
+    assert.match(both, /path|filename/i, 'docs specify spec path/filename fallback matching');
+    const issuePos = protocol.indexOf('sourceIssue');
+    const fallbackPos = protocol.search(/fallback/i);
+    assert.ok(issuePos >= 0 && fallbackPos > issuePos, 'protocol lists sourceIssue/sourceRepo lookup before fallback');
+
+    // NS2: exact fallback string for local-only spec or unmerged branch.
+    assert.ok(both.includes('no merged PR found'), 'docs pin the exact fallback phrase "no merged PR found"');
+
+    // NS7: PR without closing reference falls back to slug/path or records explicit no-match.
+    assert.match(both, /closing reference/i, 'docs handle PRs without a closing reference');
+    assert.match(both, /no[- ]match|not[- ]found/i, 'docs record an explicit no-match/not-found reason');
+
+    // AC2: read-only gathering of all required PR context artifacts.
+    assert.match(both, /description|body/i, 'docs require reading PR description/body');
+    assert.match(both, /review threads/i, 'docs require reading review threads');
+    assert.match(both, /review comments/i, 'docs require reading review comments');
+    assert.match(both, /\breviews\b/i, 'docs require reading reviews');
+    assert.match(both, /changed files/i, 'docs require reading changed files');
+    assert.match(both, /\bcommits\b/i, 'docs require reading commits');
+
+    // INV1: PR lookups and comment reads remain read-only; only write is verifyDir.
+    assert.match(both, /read-only/i, 'docs specify read-only PR lookups and comment reads');
+    assert.match(both, /verifyDir/, 'docs confirm only write remains under verifyDir');
+
+    // INV3: configured SCM provider contract; never hardcodes GitHub for Azure DevOps consumers.
+    assert.match(both, /scmProvider/, 'docs reference configured scmProvider');
+    assert.match(both, /github/i, 'docs cover github provider');
+    assert.match(both, /azure-devops/i, 'docs cover azure-devops provider');
+    assert.match(both, /scm_contract\.md/, 'docs reference the SCM provider contract');
+
+    // INV7: SCM provider contract is sole producer and threads/comments are ordered chronologically.
+    assert.match(both, /chronological/i, 'docs require chronological ordering of threads/comments');
+  });
+
+  await t.test('00518 AC4/AC5/AC6/NS3/NS4/NS6/INV3/INV6/INV8: verify_history preserves degraded PR context, duplicate dispositions, Azure DevOps provider, and prior still-open probe outcomes across retries', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const schema = JSON.parse(fs.readFileSync(path.join(repoRoot00471, '.sdw', 'config.schema.json'), 'utf8'));
+      assert.ok(
+        schema.properties && schema.properties.scmProvider && schema.properties.scmProvider.enum.includes('none'),
+        'config.schema.json declares scmProvider "none" for disabled SCM'
+      );
+
+      // Legacy entry without prContext or findingDispositions stays valid alongside 00518 entries.
+      const legacy = makeEntry00471({ headSha: 'sha-legacy', timestamp: '2026-12-28T00:00:00.000Z' });
+      assert.deepEqual(verifyHistory.validateEntry(legacy), [], 'legacy entry without PR context stays valid');
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, legacy, { planApproved: true, probesExecuted: true }).recorded, true);
+
+      // NS6 / AC4: duplicate disposition linked to existing issue #N round-trips verbatim; uncited duplicate fails closed.
+      const duplicateEntry = makeEntry00471({
+        headSha: 'sha-dup',
+        timestamp: '2026-12-28T00:01:00.000Z',
+        prContext: {
+          provider: 'github',
+          status: 'matched',
+          prNumber: 514,
+          prUrl: 'https://github.com/jpolvora/spec-driven-workflow/pull/514',
+          mergeSha: 'deadbeef'
+        },
+        findingDispositions: [
+          {
+            finding: 'same defect as existing issue',
+            disposition: 'duplicate',
+            evidence: 'https://github.com/jpolvora/spec-driven-workflow/issues/500'
+          }
+        ]
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, duplicateEntry, { planApproved: true, probesExecuted: true }).recorded, true);
+      const dupLoaded = verifyHistory.findCompleted(verifyDir, duplicateEntry.specSlug, {
+        specContentHash: duplicateEntry.specContentHash,
+        headSha: 'sha-dup'
+      });
+      assert.equal(dupLoaded.found, true);
+      assert.equal(dupLoaded.entry.findingDispositions[0].disposition, 'duplicate');
+      assert.equal(dupLoaded.entry.findingDispositions[0].evidence, 'https://github.com/jpolvora/spec-driven-workflow/issues/500');
+      const uncitedDupErrors = verifyHistory.validateEntry(makeEntry00471({
+        findingDispositions: [{ finding: 'dup without issue ref', disposition: 'duplicate' }]
+      }));
+      assert.ok(uncitedDupErrors.some((e) => e.includes('"duplicate"') && /evidence/i.test(e)), `uncited duplicate must fail naming disposition and evidence; got ${JSON.stringify(uncitedDupErrors)}`);
+
+      // INV3: Azure DevOps provider is preserved verbatim and never rewritten to GitHub.
+      const adoEntry = makeEntry00471({
+        headSha: 'sha-ado',
+        timestamp: '2026-12-28T00:02:00.000Z',
+        prContext: {
+          provider: 'azure-devops',
+          status: 'matched',
+          prNumber: 77,
+          prUrl: 'https://dev.azure.com/org/proj/_git/repo/pullrequest/77',
+          mergeSha: 'cafe1234'
+        }
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, adoEntry, { planApproved: true, probesExecuted: true }).recorded, true);
+      const adoLoaded = verifyHistory.findCompleted(verifyDir, adoEntry.specSlug, {
+        specContentHash: adoEntry.specContentHash,
+        headSha: 'sha-ado'
+      });
+      assert.equal(adoLoaded.entry.prContext.provider, 'azure-devops', 'azure-devops provider must never be rewritten to github');
+      const helperSource = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'scripts', 'verify_history.cjs'), 'utf8');
+      assert.ok(!/\bgithub\b/i.test(helperSource) && !/\bgh\s+pr\b/.test(helperSource), 'verify_history.cjs must not hardcode GitHub provider logic');
+
+      // NS3 / AC5: scmProvider: none and unauthenticated gh CLI persist exact skipped fallback and reason.
+      const skippedNone = makeEntry00471({
+        headSha: 'sha-skip-none',
+        timestamp: '2026-12-28T00:03:00.000Z',
+        prContext: { provider: 'none', status: 'skipped', reason: 'scmProvider is none' }
+      });
+      const skippedUnauth = makeEntry00471({
+        headSha: 'sha-skip-unauth',
+        timestamp: '2026-12-28T00:04:00.000Z',
+        prContext: { provider: 'github', status: 'skipped', reason: 'gh CLI is unauthenticated' }
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, skippedNone, { planApproved: true, probesExecuted: true }).recorded, true);
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, skippedUnauth, { planApproved: true, probesExecuted: true }).recorded, true);
+      assert.deepEqual(
+        verifyHistory.findCompleted(verifyDir, skippedNone.specSlug, { specContentHash: skippedNone.specContentHash, headSha: 'sha-skip-none' }).entry.prContext,
+        { provider: 'none', status: 'skipped', reason: 'scmProvider is none' }
+      );
+      assert.deepEqual(
+        verifyHistory.findCompleted(verifyDir, skippedUnauth.specSlug, { specContentHash: skippedUnauth.specContentHash, headSha: 'sha-skip-unauth' }).entry.prContext,
+        { provider: 'github', status: 'skipped', reason: 'gh CLI is unauthenticated' }
+      );
+
+      // INV8 (multi-attempt / failure-after-success): prior still-open probe outcome is never overwritten
+      // or converted into resolved-in-pr when subsequent PR fetches fail with distinct errors (timeout, HTTP 502).
+      const attempt1 = makeEntry00471({
+        headSha: 'sha-inv8-1',
+        timestamp: '2026-12-28T00:05:00.000Z',
+        verdict: 'findings',
+        probeResults: ['probe-retry-bug: exit 1 (reproduced)'],
+        prContext: {
+          provider: 'github',
+          status: 'matched',
+          prNumber: 514,
+          prUrl: 'https://github.com/jpolvora/spec-driven-workflow/pull/514',
+          mergeSha: 'deadbeef'
+        },
+        findingDispositions: [
+          {
+            finding: 'retry-bug',
+            disposition: 'still-open',
+            evidence: 'https://github.com/jpolvora/spec-driven-workflow/pull/514#discussion_r1; probe-retry-bug exit 1'
+          }
+        ]
+      });
+      // NS4 / AC6: transient fetch timeout and HTTP 502 recorded as exact 'unverified' status.
+      const attempt2 = makeEntry00471({
+        headSha: 'sha-inv8-1',
+        timestamp: '2026-12-28T00:06:00.000Z',
+        verdict: 'findings',
+        probeResults: ['probe-retry-bug: exit 1 (reproduced)'],
+        prContext: { provider: 'github', status: 'unverified', reason: 'PR API call timed out' },
+        findingDispositions: [{ finding: 'retry-bug', disposition: 'inconclusive', evidence: 'PR API call timed out' }]
+      });
+      const attempt3 = makeEntry00471({
+        headSha: 'sha-inv8-1',
+        timestamp: '2026-12-28T00:07:00.000Z',
+        verdict: 'findings',
+        probeResults: ['probe-retry-bug: exit 1 (reproduced)'],
+        prContext: { provider: 'github', status: 'unverified', reason: 'HTTP 502 Bad Gateway' },
+        findingDispositions: [{ finding: 'retry-bug', disposition: 'still-open', evidence: 'probe-retry-bug exit 1' }]
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, attempt1, { planApproved: true, probesExecuted: true }).recorded, true);
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, attempt2, { planApproved: true, probesExecuted: true }).recorded, true);
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, attempt3, { planApproved: true, probesExecuted: true }).recorded, true);
+
+      const historyPath = verifyHistory.historyFilePath(verifyDir, attempt1.specSlug);
+      const bytesBefore = fs.readFileSync(historyPath, 'utf8');
+
+      // Declined retry and invalid uncited resolved-in-pr retry leave prior history byte-for-byte unchanged.
+      assert.deepEqual(
+        verifyHistory.appendCompletedEntry(verifyDir, attempt1, { planApproved: false, probesExecuted: true }),
+        { recorded: false, reason: 'plan-not-approved' }
+      );
+      assert.throws(
+        () => verifyHistory.appendCompletedEntry(
+          verifyDir,
+          makeEntry00471({
+            headSha: 'sha-inv8-1',
+            timestamp: '2026-12-28T00:08:00.000Z',
+            findingDispositions: [{ finding: 'retry-bug', disposition: 'resolved-in-pr' }]
+          }),
+          { planApproved: true, probesExecuted: true }
+        ),
+        /Invalid verify history entry/
+      );
+      assert.equal(fs.readFileSync(historyPath, 'utf8'), bytesBefore, 'rejected retries must not mutate existing history bytes');
+
+      // Read-only lookup preserves exact bytes and keeps attempt1 still-open + probe outcome intact.
+      const loadedAll = verifyHistory.loadHistory(verifyDir, attempt1.specSlug);
+      assert.equal(loadedAll.errors.length, 0);
+      const inv8Entries = loadedAll.entries.filter((e) => e.headSha === 'sha-inv8-1');
+      assert.equal(inv8Entries.length, 3, 'all three attempts persist append-only');
+      assert.deepEqual(inv8Entries[0].probeResults, ['probe-retry-bug: exit 1 (reproduced)']);
+      assert.equal(inv8Entries[0].findingDispositions[0].disposition, 'still-open', 'attempt1 still-open disposition is never overwritten');
+      assert.equal(inv8Entries[1].prContext.status, 'unverified');
+      assert.equal(inv8Entries[1].prContext.reason, 'PR API call timed out');
+      assert.equal(inv8Entries[2].prContext.status, 'unverified');
+      assert.equal(inv8Entries[2].prContext.reason, 'HTTP 502 Bad Gateway');
+      assert.ok(inv8Entries.every((e) => e.findingDispositions[0].disposition !== 'resolved-in-pr'), 'transient fetch failures never convert still-open into resolved-in-pr');
+      assert.equal(fs.readFileSync(historyPath, 'utf8'), bytesBefore, 'history lookup is strictly read-only');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00518 AC5/AC6/NS3/NS4/INV3/INV6/INV8: SKILL.md and verify_protocol.md define SCM skip reasons, timeout unverified handling, no pass/fail conversion, and retry preservation', () => {
+    const skill = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
+    const protocol = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
+    const scmContract = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-spec', 'references', 'scm_contract.md'), 'utf8');
+    const both = `${skill}\n${protocol}`;
+
+    // Derive configured provider set from external contract (scm_contract.md).
+    const factoryLine = scmContract.split('\n').find((line) => line.includes('createScmProvider')) || '';
+    for (const provider of ['github', 'azure-devops', 'none']) {
+      assert.match(factoryLine, new RegExp(`\`${provider}\``), `scm_contract.md declares ${provider}`);
+    }
+
+    // AC5 / NS3: disabled (none), unsupported, missing CLI, and unauthenticated skip with a recorded reason and no login flow.
+    const step2aStart = skill.indexOf('2a. **Locate the Merged Pull Request');
+    const step3Start = skill.indexOf('3. **Inspect the Current Branch Read-Only**');
+    assert.ok(step2aStart >= 0 && step3Start > step2aStart, 'SKILL.md defines step 2a before step 3');
+    const step2a = skill.slice(step2aStart, step3Start);
+    assert.match(both, /\bnone\b/i, 'docs name scmProvider none');
+    assert.match(both, /unsupported/i, 'docs cover unsupported scmProvider');
+    assert.match(both, /missing.*CLI/i, 'docs cover missing SCM CLI');
+    assert.match(both, /unauthenticated/i, 'docs cover unauthenticated SCM CLI');
+    assert.match(both, /skip/i, 'docs record a skip reason when SCM is disabled/unavailable/unauthenticated');
+    assert.match(both, /login\s+(flow|prompt)/i, 'docs prohibit starting a login flow/prompt');
+    assert.match(step2a, /skip|unavailable/i, 'SKILL.md step 2a covers skipping degraded SCM lookup');
+    assert.match(step2a, /login/i, 'SKILL.md step 2a prohibits starting a login flow');
+
+    // AC6 / NS4: PR lookup or thread retrieval failure/timeout records an unverified context item and continues without blocking.
+    assert.match(protocol, /timeout|timed\s+out/i, 'protocol covers PR lookup/retrieval timeouts');
+    assert.match(protocol, /unverified context item/i, 'protocol records lookup/retrieval failure as an unverified context item');
+    assert.match(protocol, /continue/i, 'protocol continues verification after PR lookup/retrieval failure');
+    assert.match(step2a, /timeout|failure/i, 'SKILL.md step 2a covers PR lookup/retrieval failure or timeout');
+    assert.match(step2a, /unverified/i, 'SKILL.md step 2a records failure as unverified context');
+
+    // INV3: provider CLI resolution maps github -> gh and azure-devops -> az without hardcoding GitHub.
+    assert.match(protocol, /`gh`\s+for\s+`github`/, 'protocol binds gh CLI to github provider');
+    assert.match(protocol, /`az`\s+for\s+`azure-devops`/, 'protocol binds az CLI to azure-devops provider');
+
+    // INV6: missing or errored PR context never converts into a pass or failure of acceptance criteria.
+    assert.match(
+      both,
+      /missing\s+or\s+errored\s+PR\s+context[\s\S]{0,80}(never|does\s+not)\s+convert[\s\S]{0,80}pass\s+or\s+fail/i,
+      'sdw-verify docs must state missing or errored PR context never converts into a pass or failure of acceptance criteria (INV6)'
+    );
+
+    // INV8: repeated or retried PR context fetches never overwrite an earlier recorded probe outcome
+    // or convert a previously verified still-open finding into resolved-in-pr after a transient fetch failure.
+    assert.match(
+      both,
+      /(repeated|retried)[\s\S]{0,100}overwrite[\s\S]{0,100}probe\s+outcome/i,
+      'sdw-verify docs must state repeated/retried PR fetches never overwrite an earlier recorded probe outcome (INV8)'
+    );
+    assert.match(
+      both,
+      /still-open[\s\S]{0,120}resolved-in-pr/i,
+      'sdw-verify docs must state transient fetch failure never converts a previously verified still-open finding into resolved-in-pr (INV8)'
+    );
+  });
+
+  await t.test('00518 AC7/AC8/AC9/NS5/INV1/INV2/INV5/INV8: verify_history CLI records prContext and findingDispositions without mutating repo state, keeps legacy entries readable, preserves approval/probe gates, and retains still-open evidence across retries', () => {
+    const { spawnSync } = require('node:child_process');
+    const helperPath = path.join(repoRoot00471, 'skills', 'sdw-verify', 'scripts', 'verify_history.cjs');
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.NODE_TEST_CONTEXT;
+    const tmpRepo = tmpRoot00471();
+    const externalDir = tmpRoot00471();
+    try {
+      // AC7 / INV1: real temp git repo proves append + lookup leave working tree, spec, and git history unchanged.
+      const git = (args) => {
+        const res = spawnSync('git', args, { cwd: tmpRepo, encoding: 'utf8', env: cleanEnv });
+        assert.equal(res.status, 0, `git ${args.join(' ')} failed: ${res.stderr}`);
+        return res.stdout.trim();
+      };
+      git(['init']);
+      git(['config', 'user.email', 'test@example.com']);
+      git(['config', 'user.name', 'Test User']);
+      const specRel = '.sdw/specs/00518-example.md';
+      const specAbs = path.join(tmpRepo, specRel);
+      fs.mkdirSync(path.dirname(specAbs), { recursive: true });
+      const specBytes = '# Example spec\nAC1: behavior\n';
+      fs.writeFileSync(specAbs, specBytes, 'utf8');
+      fs.writeFileSync(path.join(tmpRepo, 'app.js'), 'module.exports = 1;\n', 'utf8');
+      git(['add', specRel, 'app.js']);
+      git(['commit', '-m', 'init']);
+
+      const headBefore = git(['rev-parse', 'HEAD']);
+      const logBefore = git(['log', '--oneline']);
+      const specHash = verifyHistory.hashSpecContent(specBytes);
+
+      // AC8 / NS5: PR thread claims fixed in commit abc1234, fresh probe still reproduces on verified HEAD.
+      const ns5Evidence = 'PR #514 thread claimed fixed in commit abc1234 (https://github.com/jpolvora/spec-driven-workflow/pull/514#discussion_r99); fresh probe exit 1 reproduced on HEAD ' + headBefore;
+      const cliEntry = makeEntry00471({
+        specPath: specRel,
+        specSlug: '00518-example',
+        specContentHash: specHash,
+        headSha: headBefore,
+        verdict: 'findings',
+        planApproved: true,
+        probesExecuted: true,
+        probeResults: ['probe-ns5: exit 1 (reproduced on ' + headBefore + ')'],
+        findings: ['NS5 defect still reproduces on verified HEAD'],
+        followUpReferences: [],
+        prContext: {
+          provider: 'github',
+          status: 'matched',
+          prNumber: 514,
+          prUrl: 'https://github.com/jpolvora/spec-driven-workflow/pull/514',
+          mergeSha: 'deadbeef',
+          threadCount: 2,
+          commentCount: 3
+        },
+        findingDispositions: [
+          {
+            finding: 'NS5 defect still reproduces on verified HEAD',
+            disposition: 'still-open',
+            evidence: ns5Evidence
+          }
+        ],
+        report: 'Merged PR #514 context recorded; finding remains still-open with thread claim and probe evidence.'
+      });
+      const entryFile = path.join(externalDir, 'entry.json');
+      fs.writeFileSync(entryFile, JSON.stringify(cliEntry), 'utf8');
+
+      const appendProc = spawnSync(
+        process.execPath,
+        [helperPath, 'append', '--root', tmpRepo, '--entry-file', entryFile],
+        { cwd: repoRoot00471, encoding: 'utf8', env: cleanEnv }
+      );
+      assert.equal(appendProc.status, 0, `verify_history append failed: ${appendProc.stderr}`);
+      const appendOut = JSON.parse(appendProc.stdout);
+      assert.equal(appendOut.recorded, true, 'CLI append records the completed entry');
+
+      // INV1: only write inside tmpRepo is under .sdw/verify/; spec, tracked files, index, and git history stay unchanged.
+      assert.equal(git(['rev-parse', 'HEAD']), headBefore, 'HEAD SHA is unchanged after append');
+      assert.equal(git(['log', '--oneline']), logBefore, 'git log is unchanged after append');
+      assert.equal(git(['diff']), '', 'tracked working tree diff is empty');
+      assert.equal(git(['diff', '--cached']), '', 'git index diff is empty');
+      assert.equal(fs.readFileSync(specAbs, 'utf8'), specBytes, 'specification bytes are unchanged');
+      const statusLines = git(['status', '--porcelain']).split('\n').filter(Boolean);
+      assert.deepEqual(statusLines, ['?? .sdw/verify/'], `only .sdw/verify/ may be written; got ${JSON.stringify(statusLines)}`);
+
+      const lookupProc = spawnSync(
+        process.execPath,
+        [helperPath, 'lookup', '--root', tmpRepo, '--slug', '00518-example', '--spec-hash', specHash, '--head-sha', headBefore],
+        { cwd: repoRoot00471, encoding: 'utf8', env: cleanEnv }
+      );
+      assert.equal(lookupProc.status, 0, `verify_history lookup failed: ${lookupProc.stderr}`);
+      const lookupOut = JSON.parse(lookupProc.stdout);
+      assert.equal(lookupOut.found, true, 'CLI lookup finds the appended entry');
+      assert.deepEqual(lookupOut.errors, [], 'CLI lookup reports zero parse errors');
+      assert.deepEqual(lookupOut.entry.prContext, cliEntry.prContext, 'prContext persists verbatim via CLI');
+      assert.deepEqual(lookupOut.entry.findingDispositions, cliEntry.findingDispositions, 'findingDispositions persist verbatim via CLI');
+      assert.equal(lookupOut.entry.findingDispositions[0].disposition, 'still-open', 'NS5 finding remains still-open');
+      assert.equal(lookupOut.entry.findingDispositions[0].evidence, ns5Evidence, 'NS5 cites both thread claim and reproducing probe evidence');
+      assert.deepEqual(lookupOut.entry.followUpReferences, [], 'AC9: explicit none recorded with no automatic follow-up');
+      assert.deepEqual(git(['status', '--porcelain']).split('\n').filter(Boolean), ['?? .sdw/verify/'], 'CLI lookup is strictly read-only');
+
+      // INV2: legacy verification history entry without prContext or findingDispositions stays valid and readable (alone and mixed).
+      const verifyDir = verifyHistory.resolveVerifyDir({}, tmpRepo);
+      const legacyEntry = makeEntry00471({
+        specPath: specRel,
+        specSlug: '00518-legacy',
+        specContentHash: specHash,
+        headSha: 'legacy-sha-1',
+        timestamp: '2026-12-20T00:00:00.000Z'
+      });
+      assert.ok(!('prContext' in legacyEntry) && !('findingDispositions' in legacyEntry), 'legacy fixture omits PR context fields');
+      assert.deepEqual(verifyHistory.validateEntry(legacyEntry), [], 'legacy entry without PR context passes validateEntry');
+      const legacyFile = verifyHistory.historyFilePath(verifyDir, '00518-legacy');
+      fs.writeFileSync(legacyFile, `${JSON.stringify(legacyEntry)}\n`, 'utf8');
+
+      const legacyLookupProc = spawnSync(
+        process.execPath,
+        [helperPath, 'lookup', '--root', tmpRepo, '--slug', '00518-legacy', '--spec-hash', specHash, '--head-sha', 'legacy-sha-1'],
+        { cwd: repoRoot00471, encoding: 'utf8', env: cleanEnv }
+      );
+      assert.equal(legacyLookupProc.status, 0, `legacy lookup failed: ${legacyLookupProc.stderr}`);
+      const legacyLookup = JSON.parse(legacyLookupProc.stdout);
+      assert.equal(legacyLookup.found, true, 'legacy entry is findable via CLI');
+      assert.deepEqual(legacyLookup.errors, [], 'legacy entry loads with zero errors');
+      assert.equal(legacyLookup.entry.prContext, undefined, 'legacy entry does not synthesize prContext');
+      assert.equal(legacyLookup.entry.findingDispositions, undefined, 'legacy entry does not synthesize findingDispositions');
+
+      // Mixed file: append a 00518 entry after legacy line and verify both remain readable by exact hash+HEAD.
+      const mixedNew = makeEntry00471({
+        specPath: specRel,
+        specSlug: '00518-legacy',
+        specContentHash: specHash,
+        headSha: 'new-sha-2',
+        timestamp: '2026-12-28T09:00:00.000Z',
+        prContext: { provider: 'github', status: 'matched', prNumber: 518 },
+        findingDispositions: [{ finding: 'F1', disposition: 'still-open', evidence: 'probe exit 1' }]
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, mixedNew, { planApproved: true, probesExecuted: true }).recorded, true);
+      const mixedLoaded = verifyHistory.loadHistory(verifyDir, '00518-legacy');
+      assert.deepEqual(mixedLoaded.errors, [], 'mixed legacy + 00518 history loads cleanly');
+      assert.equal(mixedLoaded.entries.length, 2, 'both legacy and new entries coexist');
+      assert.equal(verifyHistory.findCompleted(verifyDir, '00518-legacy', { specContentHash: specHash, headSha: 'legacy-sha-1' }).entry.timestamp, legacyEntry.timestamp);
+      assert.equal(verifyHistory.findCompleted(verifyDir, '00518-legacy', { specContentHash: specHash, headSha: 'new-sha-2' }).entry.prContext.prNumber, 518);
+
+      // INV8: multi-attempt / failure-after-success preserves earlier still-open probe outcome verbatim.
+      const exampleHistoryPath = verifyHistory.historyFilePath(verifyDir, '00518-example');
+      const retryTimeout = makeEntry00471({
+        specPath: specRel,
+        specSlug: '00518-example',
+        specContentHash: specHash,
+        headSha: headBefore,
+        timestamp: '2026-12-28T10:00:00.000Z',
+        verdict: 'findings',
+        probeResults: ['probe-ns5: exit 1 (reproduced on ' + headBefore + ')'],
+        prContext: { provider: 'github', status: 'unverified', reason: 'ETIMEDOUT fetching PR threads' },
+        findingDispositions: [{ finding: 'NS5 defect still reproduces on verified HEAD', disposition: 'inconclusive', evidence: 'ETIMEDOUT fetching PR threads' }]
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, retryTimeout, { planApproved: true, probesExecuted: true }).recorded, true);
+      const bytesAfterRetry = fs.readFileSync(exampleHistoryPath, 'utf8');
+      assert.throws(
+        () => verifyHistory.appendCompletedEntry(
+          verifyDir,
+          makeEntry00471({
+            specPath: specRel,
+            specSlug: '00518-example',
+            specContentHash: specHash,
+            headSha: headBefore,
+            timestamp: '2026-12-28T10:01:00.000Z',
+            findingDispositions: [{ finding: 'NS5 defect still reproduces on verified HEAD', disposition: 'resolved-in-pr', evidence: '   ' }]
+          }),
+          { planApproved: true, probesExecuted: true }
+        ),
+        /Invalid verify history entry/,
+        'uncited resolved-in-pr retry must fail closed'
+      );
+      assert.deepEqual(
+        verifyHistory.appendCompletedEntry(verifyDir, cliEntry, { planApproved: false, probesExecuted: true }),
+        { recorded: false, reason: 'plan-not-approved' },
+        'INV5: unapproved retry writes nothing'
+      );
+      assert.deepEqual(
+        verifyHistory.appendCompletedEntry(verifyDir, cliEntry, { planApproved: true, probesExecuted: [] }),
+        { recorded: false, reason: 'no-probes-executed' },
+        'INV5: zero-probe retry writes nothing'
+      );
+      assert.equal(fs.readFileSync(exampleHistoryPath, 'utf8'), bytesAfterRetry, 'rejected/unapproved retries never alter existing history bytes');
+      const allExample = verifyHistory.loadHistory(verifyDir, '00518-example').entries;
+      assert.equal(allExample.length, 2, 'initial NS5 entry and timeout retry both persist append-only');
+      assert.equal(allExample[0].findingDispositions[0].disposition, 'still-open', 'initial still-open outcome is never overwritten');
+      assert.equal(allExample[0].findingDispositions[0].evidence, ns5Evidence, 'initial dual evidence reference is preserved');
+      assert.ok(allExample.every((e) => e.findingDispositions[0].disposition !== 'resolved-in-pr'), 'transient failure never converts still-open into resolved-in-pr');
+
+      // AC9 / INV5: verify_history never runs SCM/spec-creation commands; named consumer sdw-watch-verify keeps /tmp isolation.
+      const helperSource = fs.readFileSync(helperPath, 'utf8');
+      assert.ok(!/\b(gh|az)\s+(issue|pr|repos)\b/.test(helperSource), 'verify_history.cjs never invokes SCM CLIs');
+      assert.ok(!/sdw[_-]spec/.test(helperSource), 'verify_history.cjs never invokes sdw-spec to create specs');
+      const watchVerifySkill = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-watch-verify', 'SKILL.md'), 'utf8');
+      assert.match(watchVerifySkill, /mktemp -d \/tmp\/sdw-verify-/, 'named consumer sdw-watch-verify isolates probes under /tmp');
+      assert.match(watchVerifySkill, /Never edit, stage, commit, checkout, stash, or mutate the repository working tree/, 'named consumer sdw-watch-verify preserves repo read-only invariant');
+    } finally {
+      fs.rmSync(tmpRepo, { recursive: true, force: true });
+      fs.rmSync(externalDir, { recursive: true, force: true });
+    }
+  });
+
   // Spec 00500: consumer-local Quickstart install verification (AC1-AC3, NS1-NS2).
   // Kept as subtests of this existing block to stay within the spec 00434 corpus ceiling.
   const { spawnSync: spawnSync00500 } = require('node:child_process');
