@@ -661,8 +661,15 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       const text = stripGuardRegion00510(String(source), fileName);
       const violations = [];
       let invocations = 0;
-      const assignments00510 = [...text.matchAll(/\b([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+)/g)]
-        .map((m) => [m[1], m[2].trim()]);
+      const assignments00510 = [
+        ...[...text.matchAll(/\b([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+)/g)].map((m) => [m[1], m[2].trim()]),
+        ...[...text.matchAll(/\b([A-Za-z_$][\w$]*)\s*=\s*(path\.(?:join|resolve|normalize)\s*\([^;]*?\))/gs)]
+          .map((m) => [m[1], m[2].replace(/\s+/g, ' ').trim()])
+      ];
+      const checkAliases00510 = [...text.matchAll(/\b([A-Za-z_$][\w$]*)\s*=\s*['"]check['"]/g)].map((m) => m[1]);
+      const checkTokens00510 = checkAliases00510.length
+        ? new RegExp(`['"]check['"]|\\b(?:${checkAliases00510.join('|')})\\b`, 'g')
+        : /['"]check['"]/g;
       const isDirectLiveRootRhs00510 = (rhs, knownSet) => {
         if (isLiveRootToken00510(rhs)) return true;
         const bareId = rhs.match(/^([A-Za-z_$][\w$]*)$/)
@@ -694,7 +701,7 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       for (const m of text.matchAll(/([A-Za-z_$][\w$]*)\s*=\s*[^;\n]*(?:\n[^;\n]*){0,3}?sdw_config\.cjs/g)) {
         scriptVars.add(m[1]);
       }
-      for (const m of text.matchAll(/['"]check['"]/g)) {
+      for (const m of text.matchAll(checkTokens00510)) {
         const idx = m.index;
         const before = text.slice(Math.max(0, idx - 500), idx);
         const after = text.slice(idx, idx + 300);
@@ -733,10 +740,12 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
         }
       }
       const helperNames = new Set();
-      for (const m of text.matchAll(/function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{([\s\S]{0,600}?)\n\s*\}/g)) {
-        if ((/runCheck|runConfigCheck|checkConfig/.test(m[1]) || /sdw_config\.cjs/.test(m[2]))
-          && (/sdw_config\.cjs/.test(m[2]) || m[2].includes("'check'") || m[2].includes('"check"'))) {
-          helperNames.add(m[1]);
+      for (const m of text.matchAll(/(?:function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{([\s\S]{0,600}?)\n\s*\}|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*\([^)]*\)\s*=>\s*([^\n;]+))/g)) {
+        const name = m[1] || m[3];
+        const body = m[2] || m[4];
+        if ((/runCheck|runConfigCheck|checkConfig/.test(name) || /sdw_config\.cjs/.test(body))
+          && (/sdw_config\.cjs/.test(body) || /['"]check['"]/.test(body))) {
+          helperNames.add(name);
         }
       }
       for (const name of helperNames) {
@@ -760,6 +769,14 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
         const checkedRoot = m[1] || (body.match(/['"]--root['"]\s*,\s*([A-Za-z_$][\w$]*|process\.cwd\(\))/) || [])[1];
         if (checkedRoot && isBoundLiveRoot(checkedRoot)) {
           violations.push({ kind: 'run-check', root: checkedRoot });
+        }
+      }
+      if (/sdw_config\.cjs/.test(text) && /['"]check['"]/.test(text)) {
+        for (const m of text.matchAll(/['"]--root['"]\s*,\s*(path\.[A-Za-z]+\([^;]*?\)|process\.cwd\(\)|['"]\.[^'"]*['"]|[A-Za-z_$][\w$]*)/gs)) {
+          const arr = text.slice(Math.max(0, m.index - 120), m.index).match(/\b([A-Za-z_$][\w$]*)\s*=\s*\[[^\]]*$/);
+          if (arr && isBoundLiveRoot(m[1]) && new RegExp(`\\.\\.\\.${arr[1]}\\b`).test(text)) {
+            violations.push({ kind: 'spread-root', root: m[1] });
+          }
         }
       }
       return { violations, invocations };
@@ -816,6 +833,22 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
         'other.test.cjs'
       ).violations.length > 0,
       'NS1: guard markers must not suppress violations in other test files'
+    );
+    assert.ok(
+      findLiveConfigChecks00510("const runCheck = (root) => spawnSync(process.execPath, [CONFIG_CLI, 'check', '--root', root, '--json']);\nrunCheck(REPO_ROOT);").violations.length > 0,
+      'NS1: arrow helper bound to REPO_ROOT must be flagged'
+    );
+    assert.ok(
+      findLiveConfigChecks00510("const sub = 'check';\nspawnSync(process.execPath, [CONFIG_CLI, sub, '--root', repoRoot, '--json']);").violations.length > 0,
+      "NS1: aliased 'check' subcommand must be flagged"
+    );
+    assert.ok(
+      findLiveConfigChecks00510("const root = path.join(\n  __dirname,\n  '..'\n);\nspawnSync(process.execPath, [CONFIG_CLI, 'check', '--root', root, '--json']);").violations.length > 0,
+      'NS1: multi-line live-root assignment must be flagged'
+    );
+    assert.ok(
+      findLiveConfigChecks00510("const flags = ['--root', repoRoot, '--json'];\nspawnSync(process.execPath, [sdwConfigPath, 'sdw_config.cjs', 'check', ...flags]);").violations.length > 0,
+      'NS1: spread --root flags array must be flagged'
     );
     // NS2: temp copy with scmProvider none must pass.
     const ns2 = [
