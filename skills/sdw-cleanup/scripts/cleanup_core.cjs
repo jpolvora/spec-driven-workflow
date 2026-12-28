@@ -358,8 +358,21 @@ function escapesRoot(rootAbs, rootReal, absPath) {
   return !isInside(rootReal, rp);
 }
 
+// Stable per-category risk (AC9): deterministic across runs and distinct
+// between disposable evidence and uncommitted tracked work.
+const RISK_BY_CATEGORY = {
+  'needs-commit': 'high: uncommitted tracked work',
+  disposable: 'low: disposable with positive evidence',
+  keep: 'none: protected by active or pending evidence',
+  warn: 'medium: unknown shape, manual review required'
+};
+
+function riskForCategory(category) {
+  return RISK_BY_CATEGORY[category] || RISK_BY_CATEGORY.warn;
+}
+
 function makeEntry(p, category, reason, evidence, action) {
-  return { path: p, category, reason, evidence, action, proposedAction: action };
+  return { path: p, category, reason, evidence, action, proposedAction: action, risk: riskForCategory(category) };
 }
 
 function slugFromSandboxSegment(segment, registry) {
@@ -482,10 +495,10 @@ function classifyEntry(entry, ctx) {
       'git status porcelain untracked entry; git worktree list porcelain inventories this worktree subtree',
       'keep in place; no action proposed');
   }
-  return makeEntry(relPath, 'keep',
+  return makeEntry(relPath, 'warn',
     'untracked path matches no known disposable pattern',
     'git status porcelain untracked entry; no specification registry or run state evidence names a disposable pattern',
-    'keep in place; no action proposed');
+    'review manually; no deletion proposed');
 }
 
 function classifyWorktree(worktree, ctx) {
@@ -632,16 +645,37 @@ function computePlanHash(entries) {
 }
 
 function buildPlan(data, planId, scope) {
+  // A scoped plan (for example the sdw-batch finish hook) carries only the
+  // in-scope disposable paths as deletable entries; every other classified
+  // path stays in reportEntries as report-only evidence.
+  const scopePaths = scope && Array.isArray(scope.paths)
+    ? new Set(scope.paths.map((p) => normalizeRel(String(p))))
+    : null;
   const entries = (data.entries || [])
     .filter((e) => e.category === 'disposable')
+    .filter((e) => !scopePaths || scopePaths.has(normalizeRel(e.path)))
     .map((e) => ({
       path: normalizeRel(e.path),
       category: e.category,
       reason: e.reason,
       evidence: e.evidence,
-      action: e.action || e.proposedAction
+      action: e.action || e.proposedAction,
+      proposedAction: e.action || e.proposedAction,
+      risk: e.risk || riskForCategory(e.category)
     }))
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const reportEntries = (data.entries || [])
+    .map((e) => ({
+      path: normalizeRel(e.path),
+      category: e.category,
+      reason: e.reason,
+      evidence: e.evidence,
+      action: e.action || e.proposedAction,
+      proposedAction: e.action || e.proposedAction,
+      risk: e.risk || riskForCategory(e.category)
+    }))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const entryPaths = new Set(entries.map((e) => e.path));
   const hash = computePlanHash(entries);
   const id = String(planId || `plan-${hash.slice(0, 12)}`);
   return {
@@ -654,6 +688,8 @@ function buildPlan(data, planId, scope) {
     confirmation: { required: '--plan <id> --yes', confirmed: false },
     confirmed: false,
     entries,
+    reportEntries,
+    reportOnlyPaths: reportEntries.filter((e) => !entryPaths.has(e.path)).map((e) => e.path),
     disposablePaths: entries.map((e) => e.path),
     // Full scan snapshot paths at plan time: a fresh re-scan entry absent
     // from this set (and not a cleanup-plans artifact) makes the plan stale.
@@ -892,5 +928,6 @@ module.exports = {
   parseRegistry,
   runGit,
   isInside,
-  normalizeRel
+  normalizeRel,
+  riskForCategory
 };

@@ -32,6 +32,7 @@
   "scmCodeReviewEnabled": true,
   "pushDelivery": true,
   "autoCleanUpFeatureBranchesAfterMergedPR": true,
+  "autoCleanUp": false,
   "automation": {
     "autoShip": true,
     "autoMerge": true

@@ -21,9 +21,9 @@ Path tokens resolve through the existing config rules (`stateDir`, `specsDir`, `
 
 ## Plan Artifact and Report Schemas
 
-`scan --json` emits sorted entries carrying `path`, `category`, `reason`, `evidence`, `action`, plus `worktrees` and `sandbox` inventory rows and `disposablePaths`. Ordering is the project-relative path with forward slashes.
+`scan --json` emits sorted entries carrying `path`, `category`, `reason`, `evidence`, `action`, and a stable per-category `risk` field, plus `worktrees` and `sandbox` inventory rows and `disposablePaths`. Ordering is the project-relative path with forward slashes; output is byte-identical across runs on an unchanged tree.
 
-Destructive flows write a plan artifact under `{stateDir}/cleanup-plans/<planId>.json` before mutating. The artifact carries `planId`/`id`, `hash` (also `entryHash` and `planHash`), `scope`, `confirmation` state, the disposable `entries`, `disposablePaths`, and `snapshotPaths` (every scan path at plan time). Plan artifacts are evidence records: a plan never lists its own artifact or a sibling plan as disposable.
+Destructive flows write a plan artifact under `{stateDir}/cleanup-plans/<planId>.json` before mutating. The artifact carries `planId`/`id`, `hash` (also `entryHash` and `planHash`), `scope`, `confirmation` state, the disposable `entries` (in-scope paths only for a scoped plan), `reportEntries` (the full classified scan at plan time) with `reportOnlyPaths` naming the entries not proposed for deletion, `disposablePaths`, and `snapshotPaths` (every scan path at plan time). Plan artifacts are evidence records: a plan never lists its own artifact or a sibling plan as disposable.
 
 ## Subcommand Contract
 

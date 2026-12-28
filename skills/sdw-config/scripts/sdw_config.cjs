@@ -523,6 +523,7 @@ const DEFAULT_CONFIG = {
   scmCodeReviewEnabled: false,
   pushDelivery: false,
   autoCleanUpFeatureBranchesAfterMergedPR: false,
+  autoCleanUp: false,
   automation: {
     autoShip: false,
     autoMerge: false
@@ -818,6 +819,11 @@ const DEFAULT_SCHEMA = {
     "autoCleanUpFeatureBranchesAfterMergedPR": {
       "type": "boolean",
       "description": "When true, delete the PR head feature branch (remote and local) after the PR is observed MERGED and the post-merge branch sync succeeded. Protected branches are never deleted.",
+      "default": false
+    },
+    "autoCleanUp": {
+      "type": "boolean",
+      "description": "When true, a finishing sdw-batch run automatically invokes sdw-cleanup on disposable artifacts belonging to specifications and runs that batch touched. Absent or false keeps cleanup manual and adhoc only.",
       "default": false
     },
     "changelogEnabled": {
@@ -2236,6 +2242,13 @@ function validateConfigSchema(config, projectRoot) {
   if ('autoCleanUpFeatureBranchesAfterMergedPR' in config) {
     if (typeof config.autoCleanUpFeatureBranchesAfterMergedPR !== 'boolean') {
       errors.push('Property "autoCleanUpFeatureBranchesAfterMergedPR" must be a boolean.');
+    }
+  }
+
+  // autoCleanUp (00531 AC12/INV9): absent keys keep the schema default false.
+  if ('autoCleanUp' in config) {
+    if (typeof config.autoCleanUp !== 'boolean') {
+      errors.push('Property "autoCleanUp" must be a boolean.');
     }
   }
 
