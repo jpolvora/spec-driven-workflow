@@ -416,10 +416,10 @@ function classifyStatePath(relState, relPath, ctx) {
         'review manually; no deletion proposed');
     }
   } else {
-    return makeEntry(relPath, 'warn',
-      'state artifact matches no known disposable pattern',
-      'git status porcelain untracked entry under stateDir; no registry or run state evidence names a disposable pattern',
-      'review manually; no deletion proposed');
+    return makeEntry(relPath, 'keep',
+      `specification "${segments[0]}" is not present in the registry; multi-segment state subtree falls back to keep`,
+      'git status porcelain untracked entry under stateDir; specification registry index.specs.md has no row for this subtree',
+      'keep in place; no action proposed');
   }
   const status = ctx.registry.get(slug) || '';
   const blocked = ctx.blockingSlugs.has(slug)
@@ -857,26 +857,29 @@ function applyPlan(plan, confirmation, options) {
       if (confined) throw confined;
       validated.push({ displayPath: entry.path, abs, entry, isWorktree: Boolean(wtRow) });
     }
-    const freshDisposable = (fresh.entries || []).filter((e) => e.category === 'disposable');
-    for (const entry of freshDisposable) {
+  }
+
+  // AC14: enforce fresh-scan stale-plan divergence validation for both full-plan
+  // and --path-targeted applies.
+  const freshDisposable = (fresh.entries || []).filter((e) => e.category === 'disposable');
+  for (const entry of freshDisposable) {
+    const abs = path.resolve(rootAbs, entry.path);
+    if (plannedByAbs.has(abs)) continue;
+    if (kind === 'worktrees' && !findEntry(fresh.worktrees || [], rootAbs, entry.path)) continue;
+    throw new Error(`refused: fresh re-scan found disposable path ${entry.path} that is not in cleanup plan "${planId}"; plan hash ${computePlanHash(freshDisposable)} differs from planned hash ${expectedHash} (stale plan), write a new plan and confirm it again; nothing deleted`);
+  }
+  if (Array.isArray(plan.snapshotPaths)) {
+    let stateDirAbs = null;
+    try { stateDirAbs = path.resolve(opts.stateDir || resolveProjectDirs(rootAbs).stateDir); } catch (_) { stateDirAbs = null; }
+    const snapshotAbs = new Set(plan.snapshotPaths.map((p) => path.resolve(rootAbs, normalizeRel(String(p)))));
+    for (const entry of fresh.entries || []) {
       const abs = path.resolve(rootAbs, entry.path);
-      if (plannedByAbs.has(abs)) continue;
-      if (kind === 'worktrees' && !findEntry(fresh.worktrees || [], rootAbs, entry.path)) continue;
-      throw new Error(`refused: fresh re-scan found disposable path ${entry.path} that is not in cleanup plan "${planId}"; plan hash ${computePlanHash(freshDisposable)} differs from planned hash ${expectedHash} (stale plan), write a new plan and confirm it again; nothing deleted`);
-    }
-    if (Array.isArray(plan.snapshotPaths)) {
-      let stateDirAbs = null;
-      try { stateDirAbs = path.resolve(opts.stateDir || resolveProjectDirs(rootAbs).stateDir); } catch (_) { stateDirAbs = null; }
-      const snapshotAbs = new Set(plan.snapshotPaths.map((p) => path.resolve(rootAbs, normalizeRel(String(p)))));
-      for (const entry of fresh.entries || []) {
-        const abs = path.resolve(rootAbs, entry.path);
-        if (snapshotAbs.has(abs)) continue;
-        if (stateDirAbs) {
-          const relState = relPosix(stateDirAbs, abs);
-          if (relState === 'cleanup-plans' || relState.startsWith('cleanup-plans/')) continue;
-        }
-        throw new Error(`refused: fresh re-scan found entry ${entry.path} (${entry.category}) that is not in cleanup plan "${planId}"; the planned entry hash ${expectedHash} is stale against the re-scan, write a new plan and confirm it again; nothing deleted`);
+      if (snapshotAbs.has(abs)) continue;
+      if (stateDirAbs) {
+        const relState = relPosix(stateDirAbs, abs);
+        if (relState === 'cleanup-plans' || relState.startsWith('cleanup-plans/')) continue;
       }
+      throw new Error(`refused: fresh re-scan found entry ${entry.path} (${entry.category}) that is not in cleanup plan "${planId}"; the planned entry hash ${expectedHash} is stale against the re-scan, write a new plan and confirm it again; nothing deleted`);
     }
   }
 
