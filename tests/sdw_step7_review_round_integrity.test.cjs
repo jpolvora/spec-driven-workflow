@@ -624,10 +624,42 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
     const rawConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
 
-    const res = spawnSync(process.execPath, [configScript, 'check', '--root', repoRoot, '--json'], {
-      cwd: repoRoot,
-      encoding: 'utf8'
-    });
+    // Validate the repository config without depending on host SCM credentials:
+    // copy the config into a temp project with scmProvider "none" so the check
+    // stays deterministic in CI where the SCM CLI is unauthenticated (mirrors
+    // 00224/00377).
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00504-config-'));
+    let res;
+    try {
+      const tmpSdw = path.join(tmpRoot, '.sdw');
+      fs.mkdirSync(path.join(tmpSdw, 'specs'), { recursive: true });
+      fs.copyFileSync(
+        path.join(repoRoot, '.sdw', 'config.schema.json'),
+        path.join(tmpSdw, 'config.schema.json')
+      );
+      fs.copyFileSync(
+        path.join(repoRoot, '.sdw', 'directory-structure.md'),
+        path.join(tmpSdw, 'directory-structure.md')
+      );
+      const configForCheck = JSON.parse(JSON.stringify(rawConfig));
+      configForCheck.scmProvider = 'none';
+      fs.writeFileSync(path.join(tmpSdw, 'config.json'), JSON.stringify(configForCheck, null, 2), 'utf8');
+
+      res = spawnSync(process.execPath, [
+        configScript,
+        'check',
+        '--root',
+        tmpRoot,
+        '--skills-root',
+        path.join(repoRoot, 'skills'),
+        '--json'
+      ], {
+        cwd: repoRoot,
+        encoding: 'utf8'
+      });
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
     assert.equal(res.status, 0, `sdw-config check must exit 0:\nstdout: ${res.stdout}\nstderr: ${res.stderr}`);
 
     const parsed = JSON.parse(res.stdout);

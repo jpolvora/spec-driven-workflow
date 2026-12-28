@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-28 01:33] Agent: agent
+- **Prompt**: Fix the release validation test's SCM auth dependency after the v0.26.0 tag workflow failed, then retry release as v0.26.1
+- **Done**: Updated 00504 AC4/INV3 in tests/sdw_step7_review_round_integrity.test.cjs to validate a temporary config copy with scmProvider none (mirroring 00224/00377) so release CI no longer requires gh auth; bumped package.json, package-lock.json, and README.md to 0.26.1 and rebuilt docs/index.html. The v0.26.0 tag workflow (run 52218343373) failed before publishing, so no GitHub Release exists for v0.26.0; this retries via v0.26.1.
+- **Result**: PASS: 00504 AC4/INV3 passes locally (13/13) with a clean unauthenticated HOME; release v0.26.1
+
 ### [2026-12-27 23:31] Agent: agent
 - **Prompt**: sdw-release
 - **Done**: Bumped version to 0.26.0 and recorded the release since v0.25.0 (PR #502: consumer-install quickstart fix and security-checks excludeStateDir; PR #503: dual status/progress tables for sdw-batch, sdw-run, and sdw-router; PR #506: Step 7 adversarial runtime probes with probes[] schema enforcement, reviewer upgraded to muse-ember-1.1 max, fixer set to gemini-helium-xhigh xhigh, and blocking Step 8 constitution drift gate; PR #507: monotonic synthesized-through lower-bound assertions in sdw_site_interactions.test.cjs)
