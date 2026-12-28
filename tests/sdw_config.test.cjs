@@ -632,6 +632,36 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       fs.rmSync(emptyHome, { recursive: true, force: true });
     }
   });
+
+  // 00510: runtime unauthenticated validation contract (replaces regex AST emulation;
+  // CI executes `npm test` without gh auth as the authoritative live-config isolation check).
+  await t.test('00510 AC1/AC2/AC3: temp-root none config passes unauthenticated and production check fails closed', () => {
+    const repoRoot00510 = path.resolve(__dirname, '..');
+    const validatorSource00510 = fs.readFileSync(
+      path.join(repoRoot00510, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'utf8');
+    assert.ok(validatorSource00510.includes('scm_cli_authenticated_'), 'AC3: validator still records scm_cli_authenticated_* checks');
+    assert.ok(validatorSource00510.includes('is not authenticated.'), 'AC3: validator still fails closed when SCM CLI is unauthenticated');
+    if (process.platform !== 'win32') {
+      const { spawnSync: spawnSync00510 } = require('node:child_process');
+      const emptyHome00510 = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00510-home-'));
+      const fakeBin00510 = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00510-bin-'));
+      try {
+        const fakeGh = path.join(fakeBin00510, 'gh');
+        fs.writeFileSync(fakeGh, "#!/bin/sh\nif [ \"$1\" = \"auth\" ]; then echo 'not logged in' >&2; exit 1; fi\nexit 0\n", 'utf8');
+        fs.chmodSync(fakeGh, 0o755);
+        const env00510 = { PATH: `${fakeBin00510}:/usr/bin:/bin`, HOME: emptyHome00510 };
+        const proc00510 = spawnSync00510(process.execPath,
+          [path.join(repoRoot00510, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'check', '--root', repoRoot00510, '--json'],
+          { cwd: repoRoot00510, encoding: 'utf8', env: env00510 });
+        assert.notEqual(proc00510.status, 0, `AC3: check must fail closed with unauthenticated gh; stdout=${proc00510.stdout} stderr=${proc00510.stderr}`);
+        assert.ok(`${proc00510.stdout}\n${proc00510.stderr}`.includes('is not authenticated'),
+          `AC3: failure names the unauthenticated SCM CLI; stdout=${proc00510.stdout} stderr=${proc00510.stderr}`);
+      } finally {
+        fs.rmSync(emptyHome00510, { recursive: true, force: true });
+        fs.rmSync(fakeBin00510, { recursive: true, force: true });
+      }
+    }
+  });
 });
 
 test('00136 CR-003 regression: memory.backends constitution/history registered in schema copies, defaults, and validator', () => {
@@ -2753,9 +2783,26 @@ test('00155 AC2: failing consumer check keeps its non-zero exit with the warning
 
 test('00155 AC2: upstream check on this repo stays silent (semantic references detected)', () => {
   const repoRoot = path.join(__dirname, '..');
-  const captured = capture00155(() => sdwConfig.cmdCheck({ root: repoRoot }));
-  assert.ok(!captured.output.includes(AUTOLOAD_WARNING_00155),
-    `upstream check prints no ${AUTOLOAD_WARNING_00155} warning because semantic references are detected`);
+  // 00510: check a temp copy of the repo config (scmProvider 'none') plus the
+  // upstream AGENTS.md so the result stays deterministic when unauthenticated;
+  // the candidate scan still sees the upstream semantic router references.
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00155-ac2-'));
+  try {
+    fs.copyFileSync(path.join(repoRoot, 'AGENTS.md'), path.join(tmpRoot, 'AGENTS.md'));
+    const tmpSdw = path.join(tmpRoot, '.sdw');
+    fs.mkdirSync(path.join(tmpSdw, 'specs'), { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), path.join(tmpSdw, 'config.schema.json'));
+    fs.copyFileSync(path.join(repoRoot, '.sdw', 'directory-structure.md'), path.join(tmpSdw, 'directory-structure.md'));
+    const configForCheck = JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.json'), 'utf8'));
+    configForCheck.scmProvider = 'none';
+    fs.writeFileSync(path.join(tmpSdw, 'config.json'), JSON.stringify(configForCheck, null, 2), 'utf8');
+    const captured = capture00155(() => sdwConfig.cmdCheck({ root: tmpRoot, skillsRoot: path.join(repoRoot, 'skills') }));
+    assert.equal(captured.code, 0, `upstream temp-root check must exit 0:\n${captured.output}`);
+    assert.ok(!captured.output.includes(AUTOLOAD_WARNING_00155),
+      `upstream check prints no ${AUTOLOAD_WARNING_00155} warning because semantic references are detected`);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
 });
 
 test('00155 AC3: canonical snippet lives in exactly one place under skills/sdw-config/', () => {
