@@ -286,6 +286,8 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00490 | 00490-us-490-sync-area-sdw-spec-constitution | Sync area-sdw-spec constitution marker after 00459 fold reintroduces drift | pending | mid | github | 2026-12-27 | PASS | - |
 | 00500 | 00500-us-500-bug-consumer-install-quickstart | bug(consumer-install): Quickstart install fails verification — skillsRoot default, missing specs index, sdw-release broken link, skills.sh audit block | completed | mid | github | 2026-12-27 | PASS | - |
 | 00501 | 00501-us-501-feat-sdw-batch-sdw-run-sdw-route | feat(sdw-batch,sdw-run,sdw-router): Dual status/progress tables for sdw-batch and sdw-run sessions | completed | mid | github | 2026-12-27 | PASS | - |
+| 00504 | 00504-us-504-feat-sdw-run-sdw-ship-pr-sdw-con | feat(sdw-run,sdw-ship-pr,sdw-config): Enforce Step 7 adversarial probes, upgrade reviewer model to muse-ember-1.1 max, and block Step 8 on constitution drift | completed | mid | github | 2026-12-28 | PASS | - |
+| 00505 | 00505-us-505-fix-tests-replace-brittle-exact | fix(tests): Replace brittle exact synthesized-through equality checks in sdw_site_interactions.test.cjs with monotonic lower-bound checks | pending | high | github | 2026-12-28 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.

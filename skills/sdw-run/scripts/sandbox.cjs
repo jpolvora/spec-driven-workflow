@@ -323,10 +323,10 @@ function readRunState(cloneRoot, runId) {
 function gitFacts(cloneRoot, baseCommit) {
   const facts = { commits: '', diffStat: '' };
   try {
-    facts.commits = runGit(cloneRoot, ['log', '--oneline', `${baseCommit}..HEAD`]);
+    facts.commits = runGit(cloneRoot, ['log', '--oneline', '--end-of-options', `${baseCommit}..HEAD`]);
   } catch (e) {}
   try {
-    facts.diffStat = runGit(cloneRoot, ['diff', '--stat', baseCommit, 'HEAD']);
+    facts.diffStat = runGit(cloneRoot, ['diff', '--stat', '--end-of-options', baseCommit, 'HEAD']);
   } catch (e) {}
   return facts;
 }
@@ -552,22 +552,33 @@ function tryGit(cwd, args) {
   return String(proc.stdout || '').trim();
 }
 
+function tryGitZ(cwd, args) {
+  const proc = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  if (proc.error || proc.status !== 0) return null;
+  return String(proc.stdout || '');
+}
+
+function parseNameOnlyZ(out) {
+  return out ? String(out).split('\0').filter(Boolean).map(normalizePath) : [];
+}
+
 function isAncestorCommit(cwd, ancestor, descendant) {
   if (!ancestor || !descendant) return false;
-  const proc = spawnSync('git', ['merge-base', '--is-ancestor', ancestor, descendant], { cwd, encoding: 'utf8' });
+  const proc = spawnSync('git', ['merge-base', '--is-ancestor', '--end-of-options', ancestor, descendant], { cwd, encoding: 'utf8' });
   return !proc.error && proc.status === 0;
 }
 
 function parsePorcelainFiles(porcelain) {
-  return String(porcelain || '')
-    .split(/\r?\n/)
-    .filter((line) => line.trim())
-    .map((line) => {
-      let file = line.slice(3).trim().replace(/^"(.*)"$/, '$1');
-      if (file.includes(' -> ')) file = file.split(' -> ').pop().trim().replace(/^"(.*)"$/, '$1');
-      return normalizePath(file);
-    })
-    .filter(Boolean);
+  const tokens = String(porcelain || '').split('\0');
+  const files = [];
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (!token || token.length < 4) continue;
+    const file = normalizePath(token.slice(3));
+    if (file) files.push(file);
+    if ((token.slice(0, 2).includes('R') || token.slice(0, 2).includes('C')) && tokens[i + 1]) i += 1;
+  }
+  return files;
 }
 
 function isExcludedPromotePath(filePath) {
@@ -754,9 +765,9 @@ function evaluatePromotedResult(ctx) {
     }
     let changed = null;
     if (ctx.prePromoteTip) {
-      const diffOut = tryGit(sourceRoot, ['diff', '--name-only', ctx.prePromoteTip]);
+      const diffOut = tryGitZ(sourceRoot, ['diff', '--name-only', '-z', '--end-of-options', ctx.prePromoteTip]);
       if (diffOut === null) { result.fallbackReason = 'selector-error'; return result; }
-      changed = diffOut ? diffOut.split(/\r?\n/).map(line => normalizePath(line.trim())).filter(Boolean) : [];
+      changed = parseNameOnlyZ(diffOut);
     }
     const selectorStart = Date.now();
     const selection = selector.selectAffectedTests({
@@ -1223,7 +1234,7 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
   const sandboxBranch = metadata.branch || `sdw-sandbox/${runId}`;
   const rescueCommand = `git fetch ${normalizePath(cloneRoot)} ${sandboxBranch}:refs/heads/${sandboxBranch}`;
 
-  const commitsOut = tryGit(cloneRoot, ['log', '--oneline', `${baseCommit}..HEAD`]);
+  const commitsOut = tryGit(cloneRoot, ['log', '--oneline', '--end-of-options', `${baseCommit}..HEAD`]);
   if (commitsOut === null) {
     refuse(`cannot read commit range ${baseCommit}..HEAD in the sandbox clone. Manual rescue: ${rescueCommand}`);
   }
@@ -1232,8 +1243,8 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
     refuse(`nothing to promote: commit range ${baseCommit}..HEAD is empty for run "${runId}".`);
   }
 
-  const changedFilesOut = tryGit(cloneRoot, ['diff', '--name-only', `${baseCommit}..HEAD`]);
-  const changedFiles = changedFilesOut ? changedFilesOut.split(/\r?\n/).filter((line) => line.trim()).map(normalizePath) : [];
+  const changedFilesOut = tryGitZ(cloneRoot, ['diff', '--name-only', '-z', '--end-of-options', `${baseCommit}..HEAD`]);
+  const changedFiles = parseNameOnlyZ(changedFilesOut);
   const excluded = changedFiles.filter(isExcludedPromotePath);
   if (excluded.length > 0) {
     refuse(`sandbox commit range contains excluded path "${excluded[0]}"${excluded.length > 1 ? ` (also: ${excluded.slice(1).join(', ')})` : ''}; excluded paths under .sdw/state/, .sdw/sandbox/, .sandbox-marker.json, or node_modules are never promoted.`);
@@ -1243,7 +1254,7 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
   if (!originalBranch) {
     refuse('real workspace HEAD is detached (detached HEAD); promotion refused with the real workspace unchanged.');
   }
-  const porcelain = tryGit(sourceRoot, ['status', '--porcelain']);
+  const porcelain = tryGitZ(sourceRoot, ['status', '--porcelain', '-z']);
   if (porcelain === null) {
     refuse('cannot read the real workspace git status; promotion refused.');
   }
@@ -1488,8 +1499,8 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
 
     const mergeProc = runGitCapture(sourceRoot, ['merge', '--no-edit', '-m', `promote(${slug}): sandbox run ${runId}`, `refs/heads/${sandboxBranch}`]);
     if (mergeProc.status !== 0) {
-      const conflictsOut = tryGit(sourceRoot, ['diff', '--name-only', '--diff-filter=U']) || '';
-      const conflicts = conflictsOut.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      const conflictsOut = tryGitZ(sourceRoot, ['diff', '--name-only', '-z', '--diff-filter=U']);
+      const conflicts = parseNameOnlyZ(conflictsOut);
       if (fs.existsSync(path.join(sourceRoot, '.git', 'MERGE_HEAD')) || conflicts.length > 0) {
         runGitCapture(sourceRoot, ['merge', '--abort']);
       }
@@ -1591,6 +1602,9 @@ function cleanSandbox(sourceRoot, runId, sandboxDir) {
 }
 
 module.exports = {
+  tryGitZ,
+  parseNameOnlyZ,
+  parsePorcelainFiles,
   normalizePath,
   isGitRepo,
   isDirty,

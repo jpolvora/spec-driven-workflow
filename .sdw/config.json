@@ -187,14 +187,14 @@
         "agent": "opencode"
       },
       "reviewer": {
-        "model": "opencode-go/hy4-flash",
-        "effort": "high",
-        "agent": "opencode"
-      },
-      "fixer": {
         "model": "opencode-go/muse-ember-1.1",
         "effort": "max",
         "agent": "opencode"
+      },
+      "fixer": {
+        "model": "gemini-helium-xhigh",
+        "effort": "xhigh",
+        "agent": "antigravity"
       },
       "ship": {
         "model": "gemini-helium-medium",
