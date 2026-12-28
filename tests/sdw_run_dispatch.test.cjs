@@ -4406,7 +4406,11 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
   });
 
   await t.test('AC6 / INV4 / INV6: host-subagent dispatch writes native_dispatched record without PID and matching finish closes only its dispatchId', () => {
-    const hostVars = ['OPENCODE_SESSION_ID', 'OPENCODE_SESSION', 'ANTIGRAVITY_SESSION_ID', 'ANTIGRAVITY_AGENT', 'CLAUDECODE', 'CLAUDE_CODE_SESSION', 'CURSOR_TRACE_ID', 'MUSE_SESSION_ID', 'DSH_SESSION_ID'];
+    const hostVars = [...new Set([
+      'OPENCODE_SESSION_ID', 'OPENCODE_SESSION', 'ANTIGRAVITY_SESSION_ID', 'ANTIGRAVITY_AGENT',
+      'CLAUDECODE', 'CLAUDE_CODE_SESSION', 'CURSOR_TRACE_ID', 'MUSE_SESSION_ID', 'DSH_SESSION_ID',
+      ...Object.keys(process.env).filter((k) => /^(?:ANTIGRAVITY_|AGY_|OPENCODE_|CLAUDE_|CURSOR_|GROK_|MUSE_|DSH_)/.test(k))
+    ])];
     const savedEnv = {};
     for (const key of hostVars) {
       savedEnv[key] = process.env[key];
@@ -4750,7 +4754,11 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
   });
 
   await t.test('AC9 / NS5 / INV6: host-subagent invalid evidence fails closed across task, judge, reviewer, and fixer with no sdw_runner.cjs retry', () => {
-    const hostVars = ['OPENCODE_SESSION_ID', 'OPENCODE_SESSION', 'ANTIGRAVITY_SESSION_ID', 'ANTIGRAVITY_AGENT', 'CLAUDECODE', 'CLAUDE_CODE_SESSION', 'CURSOR_TRACE_ID', 'MUSE_SESSION_ID', 'DSH_SESSION_ID'];
+    const hostVars = [...new Set([
+      'OPENCODE_SESSION_ID', 'OPENCODE_SESSION', 'ANTIGRAVITY_SESSION_ID', 'ANTIGRAVITY_AGENT',
+      'CLAUDECODE', 'CLAUDE_CODE_SESSION', 'CURSOR_TRACE_ID', 'MUSE_SESSION_ID', 'DSH_SESSION_ID',
+      ...Object.keys(process.env).filter((k) => /^(?:ANTIGRAVITY_|AGY_|OPENCODE_|CLAUDE_|CURSOR_|GROK_|MUSE_|DSH_)/.test(k))
+    ])];
     const savedEnv = {};
     for (const key of hostVars) {
       savedEnv[key] = process.env[key];
@@ -5029,7 +5037,11 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
   });
 
   await t.test('AC10: enableMultiAgent false preserves existing subagent and CLI dispatch behavior with no host-subagent routing and no native dispatch records', () => {
-    const hostVars = ['OPENCODE_SESSION_ID', 'OPENCODE_SESSION', 'ANTIGRAVITY_SESSION_ID', 'ANTIGRAVITY_AGENT', 'CLAUDECODE', 'CLAUDE_CODE_SESSION', 'CURSOR_TRACE_ID', 'MUSE_SESSION_ID', 'DSH_SESSION_ID'];
+    const hostVars = [...new Set([
+      'OPENCODE_SESSION_ID', 'OPENCODE_SESSION', 'ANTIGRAVITY_SESSION_ID', 'ANTIGRAVITY_AGENT',
+      'CLAUDECODE', 'CLAUDE_CODE_SESSION', 'CURSOR_TRACE_ID', 'MUSE_SESSION_ID', 'DSH_SESSION_ID',
+      ...Object.keys(process.env).filter((k) => /^(?:ANTIGRAVITY_|AGY_|OPENCODE_|CLAUDE_|CURSOR_|GROK_|MUSE_|DSH_)/.test(k))
+    ])];
     const savedEnv = {};
     for (const key of hostVars) {
       savedEnv[key] = process.env[key];
