@@ -557,4 +557,25 @@ test('00515 AC3/AC4 / NS1-NS3: sdw-config check enforces dispatchChannel and fai
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  await t.test('AC10: enableMultiAgent false skips host-subagent routing in sdw-config check', () => {
+    const tmpDir = makeCheckableProject();
+    try {
+      writeConfig(tmpDir, configWith('default', {
+        enableMultiAgent: false,
+        llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+      }));
+      const { res, data } = runConfigCheck(tmpDir, cleanEnv(tmpDir, { OPENCODE_SESSION_ID: 'ses-oc' }));
+      assert.ok(data, `check --json must emit JSON, got: ${res.stdout}${res.stderr}`);
+      assert.equal(res.status, 0, `AC10: check must pass with enableMultiAgent false: ${(data.errors || []).join('; ')}`);
+      const harnessCheck = (data.checks || []).find((c) => c.name === 'llm_profile_harness');
+      const roles = (harnessCheck && Array.isArray(harnessCheck.resolvedRoles)) ? harnessCheck.resolvedRoles : [];
+      for (const roleEntry of roles) {
+        assert.notEqual(roleEntry.dispatchChannel, 'host-subagent',
+          `AC10: no role may route host-subagent while enableMultiAgent is false; got ${JSON.stringify(roleEntry)}`);
+      }
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

@@ -6016,4 +6016,48 @@ test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, session-eviden
       assert.ok(ch.error.includes(tc.host), `${tc.label}: error must name host "${tc.host}": ${ch.error}`);
     }
   });
+
+  await t.test('AC10: enableMultiAgent false preserves cli-runner fallback with no host-subagent routing', () => {
+    const cases = [
+      {
+        label: 'opencode session with matching model',
+        config: {
+          enableMultiAgent: false,
+          harness: { adapter: 'auto' },
+          llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+        },
+        role: 'implement',
+        env: { OPENCODE_SESSION_ID: 'oc-1' }
+      },
+      {
+        label: 'antigravity session with matching model',
+        config: {
+          enableMultiAgent: false,
+          harness: { adapter: 'auto' },
+          llmConfig: { judge: { model: 'gemini-helium-medium', effort: 'medium' } }
+        },
+        role: 'judge',
+        env: { ANTIGRAVITY_CONVERSATION_ID: 'agy-1' }
+      },
+      {
+        label: 'opencode session with incompatible model while multi-agent is off',
+        config: {
+          enableMultiAgent: false,
+          harness: { adapter: 'auto' },
+          llmConfig: { implement: { model: 'gemini-helium-medium', effort: 'medium' } }
+        },
+        role: 'implement',
+        env: { OPENCODE_SESSION_ID: 'oc-1' }
+      }
+    ];
+    for (const tc of cases) {
+      const resolved = llmConfig.resolveRoleConfig(tc.config, tc.role, { env: tc.env });
+      assert.equal(resolved.dispatchChannel, 'cli-runner',
+        `${tc.label}: resolveRoleConfig.dispatchChannel must stay cli-runner while enableMultiAgent is false`);
+      const ch = invokeChannel(tc.config, tc.role, { env: tc.env });
+      assert.equal(ch.ok, true, `${tc.label}: must not fail closed while enableMultiAgent is false: ${ch.error}`);
+      assert.equal(ch.channel, 'cli-runner',
+        `${tc.label}: resolveDispatchChannel must return exact cli-runner while enableMultiAgent is false`);
+    }
+  });
 });

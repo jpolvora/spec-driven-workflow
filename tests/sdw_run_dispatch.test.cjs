@@ -4750,4 +4750,468 @@ test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing across envelo
       fs.rmSync(ws.tmpDir, { recursive: true, force: true });
     }
   });
+
+  await t.test('AC9 / NS5 / INV6: host-subagent invalid evidence fails closed across task, judge, reviewer, and fixer with no sdw_runner.cjs retry', () => {
+    const hostVars = ['OPENCODE_SESSION_ID', 'OPENCODE_SESSION', 'ANTIGRAVITY_SESSION_ID', 'ANTIGRAVITY_AGENT', 'CLAUDECODE', 'CLAUDE_CODE_SESSION', 'CURSOR_TRACE_ID', 'MUSE_SESSION_ID', 'DSH_SESSION_ID'];
+    const savedEnv = {};
+    for (const key of hostVars) {
+      savedEnv[key] = process.env[key];
+      delete process.env[key];
+    }
+    const root = setupRepo({ git: true });
+    try {
+      const stateDir = path.join(root, '.sdw', 'state');
+      const runnerDir = path.join(stateDir, 'runner');
+      fs.mkdirSync(runnerDir, { recursive: true });
+      const configPath = path.join(root, '.sdw', 'config.json');
+      const baseConfig = fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath, 'utf8')) : {};
+      const config = {
+        ...baseConfig,
+        specsDir: '.sdw/specs',
+        stateDir: '{projectRoot}/.sdw/state',
+        enableMultiAgent: true,
+        harness: { adapter: 'auto' },
+        worktrees: { enabled: false },
+        llmConfig: {
+          implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          test: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          judge: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          reviewer: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          fixer: { model: 'opencode-go/beam-contributor', effort: 'high' }
+        }
+      };
+      fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+      process.env.OPENCODE_SESSION_ID = 'ses-oc-ac9';
+
+      const readAllRecords = () => fs.readdirSync(runnerDir)
+        .filter((f) => f.endsWith('.json'))
+        .sort()
+        .map((f) => ({ file: f, data: JSON.parse(fs.readFileSync(path.join(runnerDir, f), 'utf8')) }));
+      const readRec = (dispatchId) => JSON.parse(fs.readFileSync(path.join(runnerDir, `${dispatchId}.json`), 'utf8'));
+
+      // 1. Task-1 completes cleanly; task-2 submits invalid evidence (NS5).
+      assert.equal(pauseAtDispatch(root), 4);
+      const state1 = stateManager.findLatestRunState(root);
+      const task1 = state1.steps[4].dispatch.activeTaskId;
+      const task1DispatchId = state1.steps[4].tasks[task1].nativeDispatchId;
+      assert.ok(task1DispatchId, 'AC9 setup: task-1 must have a nativeDispatchId');
+      const ev1 = submitEvidence(root, task1);
+      assert.equal(sdwRun.cmdTaskFinish({ root, runId: state1.runId, taskId: task1, evidencePath: ev1.evidencePath }), 0);
+      assert.equal(readRec(task1DispatchId).status, 'completed');
+
+      // Adversarial INV6: failure-after-completion on a closed dispatchId is rejected and leaves record completed.
+      assert.equal(
+        sdwRunner.closeNativeDispatchRecord({ stateDir, dispatchId: task1DispatchId, status: 'failed' }),
+        null,
+        'INV6: closing an already completed native record as failed must be a no-op'
+      );
+      assert.equal(readRec(task1DispatchId).status, 'completed',
+        'INV6: failure-after-completion must preserve completed status');
+      assert.equal(
+        sdwRunner.closeNativeDispatchRecord({ stateDir, dispatchId: 'nonexistent-dispatch-id', status: 'failed' }),
+        null,
+        'INV6: closing an unknown dispatchId must return null'
+      );
+
+      // Task-2 submits schema-invalid evidence (missing required fields / wrong taskId).
+      assert.equal(sdwRun.cmdTaskNext({ root, runId: state1.runId }), 0);
+      const state2 = stateManager.loadRunState(root, state1.runId);
+      const task2 = state2.steps[4].dispatch.activeTaskId;
+      const task2DispatchId = state2.steps[4].tasks[task2].nativeDispatchId;
+      assert.ok(task2DispatchId && task2DispatchId !== task1DispatchId);
+      const countBeforeInvalidTask = readAllRecords().length;
+
+      const invalidEvPath = path.join(root, `${task2}.invalid.evidence.json`);
+      fs.writeFileSync(invalidEvPath, JSON.stringify({ taskId: 'wrong-task', bad: true }), 'utf8');
+      assert.notEqual(
+        sdwRun.cmdTaskFinish({ root, runId: state1.runId, taskId: task2, evidencePath: invalidEvPath }),
+        0,
+        'AC9 / NS5: invalid task evidence must fail closed'
+      );
+      assert.equal(readRec(task2DispatchId).status, 'failed',
+        'AC9 / NS5: invalid task evidence must close matching native record as failed');
+      assert.equal(readRec(task2DispatchId).pid ?? null, null,
+        'INV4: failed native task record must have no pid');
+      assert.equal(readRec(task1DispatchId).status, 'completed',
+        'INV6: invalid finish on task-2 must not alter completed task-1 record');
+      assert.equal(readAllRecords().length, countBeforeInvalidTask,
+        'AC9 / NS5: invalid task evidence must trigger zero sdw_runner.cjs fallback records');
+
+      // 2. Judge submit with invalid verdict schema AND malformed JSON closes native record failed with no retry.
+      for (const tc of [
+        { suffix: 'schema', content: JSON.stringify({ score: 'bad', verdicts: [] }) },
+        { suffix: 'malformed', content: '{not-valid-json' }
+      ]) {
+        const judgeRunId = `run-ac9-judge-${tc.suffix}`;
+        const judgeEnv = scoreEval.buildJudgeEnvelope({
+          targetRoot: root,
+          stateDir,
+          slug: 'dispatch-demo',
+          runId: judgeRunId,
+          config,
+          skillsRoot: path.resolve(__dirname, '..', 'skills'),
+          env: makeTempEnv({ HOME: root, OPENCODE_SESSION_ID: 'ses-oc-ac9' })
+        });
+        assert.ok(judgeEnv.dispatchId, `AC9 setup: judge (${tc.suffix}) must have dispatchId`);
+        stateManager.saveRunState(root, {
+          runId: judgeRunId,
+          specSlug: 'dispatch-demo',
+          specPath: '.sdw/specs/dispatch-demo.md',
+          baseCommit: gitOut(root, 'rev-parse HEAD'),
+          status: 'paused',
+          step: 5,
+          steps: {
+            5: {
+              name: 'scoring',
+              status: 'awaiting_judgment',
+              output: { judgeResolution: 'subagent', envelope: judgeEnv }
+            }
+          }
+        });
+        const countBefore = readAllRecords().length;
+        const badVerdictPath = path.join(root, `verdict-${tc.suffix}.json`);
+        fs.writeFileSync(badVerdictPath, tc.content, 'utf8');
+        assert.notEqual(
+          sdwRun.cmdScoreSubmit({ root, runId: judgeRunId, verdictPath: badVerdictPath }),
+          0,
+          `AC9 / NS5: judge (${tc.suffix}) invalid verdict must fail closed`
+        );
+        assert.equal(readRec(judgeEnv.dispatchId).status, 'failed',
+          `AC9 / NS5: judge (${tc.suffix}) invalid verdict must close native record as failed`);
+        assert.equal(readAllRecords().length, countBefore,
+          `AC9 / NS5: judge (${tc.suffix}) must create zero sdw_runner.cjs fallback records`);
+      }
+
+      // 3. Reviewer submit with schema-invalid AND malformed JSON closes native record failed with no retry.
+      for (const tc of [
+        { suffix: 'schema', content: JSON.stringify({ passed: 'nope' }) },
+        { suffix: 'malformed', content: '{not-valid-json' }
+      ]) {
+        const revRunId = `run-ac9-rev-${tc.suffix}`;
+        const revRec = sdwRunner.writeNativeDispatchRecord({
+          stateDir, role: 'reviewer', agent: 'opencode',
+          model: 'opencode-go/beam-contributor', effort: 'high',
+          runId: revRunId, step: 7, timeoutMs: 60000
+        });
+        stateManager.saveRunState(root, {
+          runId: revRunId,
+          specSlug: 'dispatch-demo',
+          specPath: '.sdw/specs/dispatch-demo.md',
+          baseCommit: gitOut(root, 'rev-parse HEAD'),
+          status: 'paused',
+          step: 7,
+          steps: {
+            7: {
+              name: 'review',
+              status: 'awaiting_review',
+              output: { envelope: { dispatchId: revRec.dispatchId, dispatchChannel: 'host-subagent' } }
+            }
+          }
+        });
+        const countBefore = readAllRecords().length;
+        const badReportPath = path.join(root, `review-${tc.suffix}.json`);
+        fs.writeFileSync(badReportPath, tc.content, 'utf8');
+        assert.notEqual(
+          sdwRun.cmdReviewSubmit({ root, runId: revRunId, reportPath: badReportPath }),
+          0,
+          `AC9 / NS5: reviewer (${tc.suffix}) invalid report must fail closed`
+        );
+        assert.equal(readRec(revRec.dispatchId).status, 'failed',
+          `AC9 / NS5: reviewer (${tc.suffix}) invalid report must close native record as failed`);
+        assert.equal(readAllRecords().length, countBefore,
+          `AC9 / NS5: reviewer (${tc.suffix}) must create zero sdw_runner.cjs fallback records`);
+      }
+
+      // 4. Fixer finish with non-passing verification AND malformed JSON closes native record failed with no retry.
+      for (const tc of [
+        { suffix: 'failed-verification', content: JSON.stringify({ verification: { passed: false } }) },
+        { suffix: 'malformed', content: '{not-valid-json' }
+      ]) {
+        const fixRunId = `run-ac9-fix-${tc.suffix}`;
+        const fixRec = sdwRunner.writeNativeDispatchRecord({
+          stateDir, role: 'fixer', agent: 'opencode',
+          model: 'opencode-go/beam-contributor', effort: 'high',
+          runId: fixRunId, step: 7, timeoutMs: 60000
+        });
+        stateManager.saveRunState(root, {
+          runId: fixRunId,
+          specSlug: 'dispatch-demo',
+          specPath: '.sdw/specs/dispatch-demo.md',
+          baseCommit: gitOut(root, 'rev-parse HEAD'),
+          status: 'paused',
+          step: 7,
+          steps: {
+            7: {
+              name: 'review',
+              status: 'awaiting_review_fix',
+              output: { fixerEnvelope: { dispatchId: fixRec.dispatchId, dispatchChannel: 'host-subagent' } }
+            }
+          }
+        });
+        const countBefore = readAllRecords().length;
+        const badFixPath = path.join(root, `fix-${tc.suffix}.json`);
+        fs.writeFileSync(badFixPath, tc.content, 'utf8');
+        assert.notEqual(
+          sdwRun.cmdReviewFixFinish({ root, runId: fixRunId, evidencePath: badFixPath }),
+          0,
+          `AC9 / NS5: fixer (${tc.suffix}) invalid evidence must fail closed`
+        );
+        assert.equal(readRec(fixRec.dispatchId).status, 'failed',
+          `AC9 / NS5: fixer (${tc.suffix}) invalid evidence must close native record as failed`);
+        assert.equal(readAllRecords().length, countBefore,
+          `AC9 / NS5: fixer (${tc.suffix}) must create zero sdw_runner.cjs fallback records`);
+      }
+    } finally {
+      for (const key of hostVars) {
+        if (savedEnv[key] === undefined) delete process.env[key];
+        else process.env[key] = savedEnv[key];
+      }
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('INV3: cli-runner classifyDispatchOutcome watchdog retry, timeout, and recovery semantics remain unchanged', () => {
+    const cases = [
+      {
+        label: 'completed',
+        outcome: { kind: 'completed' },
+        context: { role: 'implement', attempt: 1, maxRetries: 2 },
+        expected: { failureClass: null, recoveryAction: null, status: 'completed', ok: true }
+      },
+      {
+        label: 'completed_unterminated harvests and continues',
+        outcome: { kind: 'completed_unterminated' },
+        context: { role: 'implement', attempt: 1, maxRetries: 2 },
+        expected: { failureClass: 'completed_unterminated', recoveryAction: 'harvest_and_continue', status: 'completed_recovered', ok: true }
+      },
+      {
+        label: 'fatal_non_retryable stops immediately',
+        outcome: { kind: 'fatal_non_retryable' },
+        context: { role: 'implement', attempt: 1, maxRetries: 2 },
+        expected: { failureClass: 'fatal_non_retryable', recoveryAction: 'stop', status: 'failed', ok: false }
+      },
+      {
+        label: 'unexpected_exit_transient retries while attempt <= maxRetries',
+        outcome: { kind: 'unexpected_exit_transient' },
+        context: { role: 'implement', attempt: 1, maxRetries: 2 },
+        expected: { failureClass: 'unexpected_exit_transient', recoveryAction: 'retry', status: 'failed', ok: false }
+      },
+      {
+        label: 'unexpected_exit_transient stops mandatory role after maxRetries',
+        outcome: { kind: 'unexpected_exit_transient' },
+        context: { role: 'implement', attempt: 3, maxRetries: 2, advisorySkipRoles: ['retro'] },
+        expected: { failureClass: 'unexpected_exit_transient', recoveryAction: 'stop', status: 'failed', ok: false }
+      },
+      {
+        label: 'unexpected_exit_transient skips advisory role after maxRetries',
+        outcome: { kind: 'unexpected_exit_transient' },
+        context: { role: 'retro', attempt: 3, maxRetries: 2, advisorySkipRoles: ['retro'] },
+        expected: { failureClass: 'unexpected_exit_transient', recoveryAction: 'skip', status: 'skipped_stale', ok: true }
+      },
+      {
+        label: 'wall_timeout_partial_progress recontinues while attempt <= maxRetries',
+        outcome: { kind: 'wall_timeout_partial_progress' },
+        context: { role: 'implement', attempt: 1, maxRetries: 2 },
+        expected: { failureClass: 'wall_timeout_partial_progress', recoveryAction: 'recontinue', status: 'failed', ok: false }
+      },
+      {
+        label: 'wall_timeout_partial_progress stops after maxRetries',
+        outcome: { kind: 'wall_timeout_partial_progress' },
+        context: { role: 'implement', attempt: 3, maxRetries: 2 },
+        expected: { failureClass: 'wall_timeout_partial_progress', recoveryAction: 'stop', status: 'failed', ok: false }
+      }
+    ];
+    for (const tc of cases) {
+      assert.deepEqual(
+        sdwRunner.classifyDispatchOutcome(tc.outcome, tc.context),
+        tc.expected,
+        `INV3: ${tc.label}`
+      );
+    }
+  });
+
+  await t.test('AC10: enableMultiAgent false preserves existing subagent and CLI dispatch behavior with no host-subagent routing and no native dispatch records', () => {
+    const hostVars = ['OPENCODE_SESSION_ID', 'OPENCODE_SESSION', 'ANTIGRAVITY_SESSION_ID', 'ANTIGRAVITY_AGENT', 'CLAUDECODE', 'CLAUDE_CODE_SESSION', 'CURSOR_TRACE_ID', 'MUSE_SESSION_ID', 'DSH_SESSION_ID'];
+    const savedEnv = {};
+    for (const key of hostVars) {
+      savedEnv[key] = process.env[key];
+      delete process.env[key];
+    }
+    const root = setupRepo({ git: true });
+    try {
+      const stateDir = path.join(root, '.sdw', 'state');
+      const runnerDir = path.join(stateDir, 'runner');
+      const configPath = path.join(root, '.sdw', 'config.json');
+      const baseConfig = fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath, 'utf8')) : {};
+      const config = {
+        ...baseConfig,
+        specsDir: '.sdw/specs',
+        stateDir: '{projectRoot}/.sdw/state',
+        enableMultiAgent: false,
+        harness: { adapter: 'auto' },
+        worktrees: { enabled: false },
+        llmConfig: {
+          implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          judge: { model: 'opencode-go/beam-contributor', effort: 'high' },
+          reviewer: { model: 'opencode-go/beam-contributor', effort: 'high' }
+        }
+      };
+      fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+      process.env.OPENCODE_SESSION_ID = 'ses-oc-ac10';
+      const env = makeTempEnv({ HOME: root, OPENCODE_SESSION_ID: 'ses-oc-ac10' });
+      const promptFile = path.join(stateDir, 'ac10.prompt.md');
+      fs.mkdirSync(stateDir, { recursive: true });
+      fs.writeFileSync(promptFile, '# AC10\n', 'utf8');
+
+      assert.equal(sdwRun.multiAgentDispatchForRole({
+        config, targetRoot: root, role: 'implement', promptFile, cwd: root, env
+      }), null, 'AC10: multiAgentDispatchForRole must remain null while enableMultiAgent is false');
+
+      assert.equal(reviewRunner.buildReviewerRunnerCommand({
+        config, projectRoot: root, promptFile, cwd: root, env
+      }), null, 'AC10: buildReviewerRunnerCommand must remain null while enableMultiAgent is false');
+
+      const preflight = sdwRunner.runPreflight({ root, config, env, roles: ['implement', 'judge'] });
+      assert.deepEqual(preflight, {
+        ok: true, skipped: true, enableMultiAgent: false, checked: [], failures: []
+      }, 'AC10: runPreflight must skip cleanly while enableMultiAgent is false');
+
+      const task = { id: 'task-1-impl', title: 'Impl', role: 'implementation', coveredAcs: ['AC10'], targetFiles: ['app.cjs'], dependencies: [] };
+      const rendered = implRunner.renderTaskPrompt({
+        targetRoot: root,
+        specSlug: 'dispatch-demo',
+        specPath: '.sdw/specs/dispatch-demo.md',
+        runId: 'run-ac10',
+        stateDir,
+        task,
+        specAcs: [{ id: 'AC10', text: 'preserve legacy dispatch' }],
+        config,
+        env
+      });
+      const promptText = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+      assert.ok(!promptText.includes('## Multi-Agent Dispatch'),
+        `AC10: prompt must omit Multi-Agent Dispatch section while enableMultiAgent is false:\n${promptText}`);
+      assert.ok(!promptText.includes('host-subagent'),
+        `AC10: prompt must not mention host-subagent while enableMultiAgent is false:\n${promptText}`);
+      assert.ok(!promptText.includes('sdw_runner.cjs dispatch'),
+        `AC10: prompt must omit sdw_runner.cjs dispatch while enableMultiAgent is false:\n${promptText}`);
+
+      const judgeEnv = scoreEval.buildJudgeEnvelope({
+        targetRoot: root,
+        stateDir,
+        slug: 'dispatch-demo',
+        runId: 'run-ac10',
+        config,
+        skillsRoot: path.resolve(__dirname, '..', 'skills'),
+        env
+      });
+      assert.notEqual(judgeEnv.dispatchChannel, 'host-subagent', 'AC10: judge must not route host-subagent');
+      assert.equal(judgeEnv.runnerCommand, undefined, 'AC10: judge must omit runnerCommand');
+      assert.equal(judgeEnv.dispatchId, undefined, 'AC10: judge must omit native dispatchId');
+
+      assert.equal(pauseAtDispatch(root), 4);
+      const state = stateManager.findLatestRunState(root);
+      const firstTask = state.steps[4].dispatch.activeTaskId;
+      const taskRecord = state.steps[4].tasks[firstTask];
+      assert.equal(taskRecord.dispatchChannel, undefined, 'AC10: task state must not record host-subagent channel');
+      assert.equal(taskRecord.nativeDispatchId, undefined, 'AC10: task state must not record nativeDispatchId');
+      const runnerFiles = fs.existsSync(runnerDir)
+        ? fs.readdirSync(runnerDir).filter((n) => n.endsWith('.json'))
+        : [];
+      assert.deepEqual(runnerFiles, [], 'AC10: zero native dispatch records may be written while enableMultiAgent is false');
+    } finally {
+      for (const key of hostVars) {
+        if (savedEnv[key] === undefined) delete process.env[key];
+        else process.env[key] = savedEnv[key];
+      }
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('AC11: rendered host-subagent prompts include concrete opencode and antigravity instruction blocks naming model and effort, with generic fallback for other matched hosts', () => {
+    const extractDispatchBlock = (promptText) => {
+      const idx = promptText.indexOf('## Multi-Agent Dispatch');
+      assert.ok(idx >= 0, `AC11: prompt must contain ## Multi-Agent Dispatch section:\n${promptText}`);
+      const rest = promptText.slice(idx);
+      const nextHeading = rest.indexOf('\n## ', 1);
+      return (nextHeading >= 0 ? rest.slice(0, nextHeading) : rest).trim();
+    };
+    const normalizeBlock = (text, host, model, effort) => String(text || '')
+      .split(host).join('<HOST>')
+      .split(model).join('<MODEL>')
+      .split(effort).join('<EFFORT>')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const cases = [
+      {
+        label: 'opencode',
+        host: 'opencode',
+        env: { OPENCODE_SESSION_ID: 'ses-oc-ac11' },
+        model: 'opencode-go/beam-contributor',
+        effort: 'high'
+      },
+      {
+        label: 'antigravity',
+        host: 'antigravity',
+        env: { ANTIGRAVITY_CONVERSATION_ID: 'agy-ac11' },
+        model: 'gemini-helium-medium',
+        effort: 'medium'
+      },
+      {
+        label: 'antigravity-current',
+        host: 'antigravity',
+        env: { ANTIGRAVITY_CONVERSATION_ID: 'agy-ac11-cur' },
+        model: 'current',
+        effort: 'high'
+      },
+      {
+        label: 'claude-code-fallback',
+        host: 'claude-code',
+        env: { CLAUDE_CODE: '1' },
+        model: 'claude-sonnet-4',
+        effort: 'high'
+      }
+    ];
+
+    const blocks = {};
+    for (const tc of cases) {
+      const ws = makeWorkspace({
+        enableMultiAgent: true,
+        harness: { adapter: 'auto' },
+        worktrees: { enabled: false },
+        llmConfig: { implement: { model: tc.model, effort: tc.effort } }
+      });
+      try {
+        const task = { id: 'task-1-impl', title: 'Impl', role: 'implementation', coveredAcs: ['AC11'], targetFiles: ['app.cjs'], dependencies: [] };
+        const rendered = implRunner.renderTaskPrompt({
+          targetRoot: ws.tmpDir,
+          specSlug: '00515-demo',
+          specPath: '.sdw/specs/00515-demo.md',
+          runId: `run-ac11-${tc.label}`,
+          stateDir: ws.stateDir,
+          task,
+          specAcs: [{ id: 'AC11', text: 'host-native prompt block' }],
+          config: ws.config,
+          env: makeTempEnv({ HOME: ws.tmpDir, ...tc.env })
+        });
+        const promptText = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+        const block = extractDispatchBlock(promptText);
+        assert.ok(block.includes('host-subagent'), `${tc.label}: block must declare host-subagent:\n${block}`);
+        assert.ok(!block.includes('sdw_runner.cjs dispatch'), `${tc.label}: block must omit sdw_runner.cjs dispatch:\n${block}`);
+        assert.ok(block.includes(tc.model), `${tc.label}: block must name resolved model "${tc.model}":\n${block}`);
+        assert.ok(block.includes(tc.effort), `${tc.label}: block must name resolved effort "${tc.effort}":\n${block}`);
+        blocks[tc.label] = normalizeBlock(block, tc.host, tc.model, tc.effort);
+      } finally {
+        fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+      }
+    }
+
+    assert.notEqual(blocks.opencode, blocks.antigravity,
+      `AC11: opencode and antigravity prompts must emit distinct concrete native subagent instruction blocks.\nopencode: ${blocks.opencode}\nantigravity: ${blocks.antigravity}`);
+    assert.notEqual(blocks.opencode, blocks['claude-code-fallback'],
+      `AC11: opencode prompt must emit a concrete block distinct from the generic fallback.\nopencode: ${blocks.opencode}\nfallback: ${blocks['claude-code-fallback']}`);
+    assert.notEqual(blocks.antigravity, blocks['claude-code-fallback'],
+      `AC11: antigravity prompt must emit a concrete block distinct from the generic fallback.\nantigravity: ${blocks.antigravity}\nfallback: ${blocks['claude-code-fallback']}`);
+  });
 });

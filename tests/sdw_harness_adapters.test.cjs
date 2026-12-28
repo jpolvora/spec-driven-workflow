@@ -2290,4 +2290,96 @@ test('00515 AC3 / NS3: unified host detection requires direct session evidence',
       assert.equal(llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, tc.env), tc.expected);
     }
   });
+
+  await t.test('AC11: formatHostNativeDispatch renders concrete opencode and antigravity subagent blocks naming model and effort with generic fallback', () => {
+    assert.equal(typeof harnessAdapters.formatHostNativeDispatch, 'function',
+      'AC11: harness_adapters.cjs must export formatHostNativeDispatch');
+
+    const normalizeBlock = (text, host, model, effort) => String(text || '')
+      .split(host).join('<HOST>')
+      .split(model).join('<MODEL>')
+      .split(effort).join('<EFFORT>')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const extractText = (out) => {
+      assert.ok(out && typeof out === 'object', 'formatHostNativeDispatch must return an object');
+      assert.equal(out.dispatchChannel, 'host-subagent', 'AC11: dispatchChannel must be host-subagent');
+      const body = out.instruction || out.block || out.text || '';
+      assert.equal(typeof body, 'string', 'AC11: output must expose instruction/block text');
+      assert.ok(body.length > 0, 'AC11: host-native instruction block must be non-empty');
+      assert.ok(!body.includes('sdw_runner.cjs'), `AC11: host-native block must omit sdw_runner.cjs: ${body}`);
+      return body;
+    };
+
+    const oc = harnessAdapters.formatHostNativeDispatch('opencode', {
+      role: 'implement',
+      model: 'opencode-go/beam-contributor',
+      effort: 'high',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    });
+    const ocText = extractText(oc);
+    assert.equal(oc.harness, 'opencode');
+    assert.equal(oc.model, 'opencode-go/beam-contributor');
+    assert.equal(oc.effort, 'high');
+    assert.ok(ocText.includes('opencode-go/beam-contributor'), `AC11: opencode block must name resolved model: ${ocText}`);
+    assert.ok(ocText.includes('high'), `AC11: opencode block must name resolved effort: ${ocText}`);
+
+    const agy = harnessAdapters.formatHostNativeDispatch('antigravity', {
+      role: 'implement',
+      model: 'gemini-helium-medium',
+      effort: 'medium',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    });
+    const agyText = extractText(agy);
+    assert.equal(agy.harness, 'antigravity');
+    assert.equal(agy.model, 'gemini-helium-medium');
+    assert.equal(agy.effort, 'medium');
+    assert.ok(agyText.includes('gemini-helium-medium'), `AC11: antigravity block must name resolved model: ${agyText}`);
+    assert.ok(agyText.includes('medium'), `AC11: antigravity block must name resolved effort: ${agyText}`);
+
+    const agyCurrent = harnessAdapters.formatHostNativeDispatch('antigravity', {
+      role: 'implement',
+      model: 'current',
+      effort: 'high',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    });
+    const agyCurrentText = extractText(agyCurrent);
+    assert.ok(agyCurrentText.includes('current'), `AC11: block must name resolved model even when "current": ${agyCurrentText}`);
+    assert.ok(agyCurrentText.includes('high'), `AC11: block must name resolved effort even when model is "current": ${agyCurrentText}`);
+
+    const claude = harnessAdapters.formatHostNativeDispatch('claude-code', {
+      role: 'implement',
+      model: 'claude-sonnet-4',
+      effort: 'high',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    });
+    const claudeText = extractText(claude);
+    assert.equal(claude.harness, 'claude-code');
+    assert.equal(claude.model, 'claude-sonnet-4');
+    assert.equal(claude.effort, 'high');
+    assert.ok(claudeText.includes('claude-sonnet-4'), `AC11: generic fallback must name resolved model: ${claudeText}`);
+    assert.ok(claudeText.includes('high'), `AC11: generic fallback must name resolved effort: ${claudeText}`);
+
+    const ocNorm = normalizeBlock(ocText, 'opencode', 'opencode-go/beam-contributor', 'high');
+    const agyNorm = normalizeBlock(agyText, 'antigravity', 'gemini-helium-medium', 'medium');
+    const claudeNorm = normalizeBlock(claudeText, 'claude-code', 'claude-sonnet-4', 'high');
+    assert.notEqual(ocNorm, agyNorm,
+      `AC11: opencode and antigravity must emit distinct concrete instruction blocks, not a shared template.\nopencode: ${ocText}\nantigravity: ${agyText}`);
+    assert.notEqual(ocNorm, claudeNorm,
+      `AC11: opencode must emit a concrete block distinct from the generic fallback.\nopencode: ${ocText}\nfallback: ${claudeText}`);
+    assert.notEqual(agyNorm, claudeNorm,
+      `AC11: antigravity must emit a concrete block distinct from the generic fallback.\nantigravity: ${agyText}\nfallback: ${claudeText}`);
+
+    const generic = harnessAdapters.formatHostNativeDispatch('generic', {
+      role: 'implement',
+      model: 'generic-model',
+      effort: 'low',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    });
+    const genericText = extractText(generic);
+    const genericNorm = normalizeBlock(genericText, 'generic', 'generic-model', 'low');
+    assert.equal(claudeNorm, genericNorm,
+      `AC11: other matched hosts must reuse the generic contract fallback.\nclaude-code: ${claudeText}\ngeneric: ${genericText}`);
+  });
 });

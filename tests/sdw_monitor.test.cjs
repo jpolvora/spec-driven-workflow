@@ -840,4 +840,64 @@ test('CR-006 regression: cache skips re-parsing unchanged files, invalidates on 
       fs.rmSync(monRoot, { recursive: true, force: true });
     }
   });
+
+  t.test('00515 INV6 / AC9: monitor reports failed host-subagent record non-stale and leaves runner records read-only with no fallback records', () => {
+    const monRoot = makeTempProject();
+    try {
+      const stateDir = path.join(monRoot, '.sdw', 'state');
+      const runnerDir = path.join(stateDir, 'runner');
+      fs.mkdirSync(runnerDir, { recursive: true });
+      const nowIso = new Date().toISOString();
+      const pastIso = new Date(Date.now() - 20000).toISOString();
+
+      writeJson(path.join(stateDir, 'run-00515-fail.state.json'), {
+        runId: 'run-00515-fail',
+        status: 'failed',
+        step: 5,
+        updatedAt: nowIso,
+        steps: {
+          4: { status: 'completed', tasks: {} },
+          5: { status: 'reimplementation_needed' }
+        }
+      });
+
+      const failedPath = path.join(runnerDir, 'native-failed.json');
+      writeJson(failedPath, {
+        dispatchId: 'native-failed',
+        dispatchChannel: 'host-subagent',
+        status: 'failed',
+        role: 'judge',
+        agent: 'opencode',
+        runId: 'run-00515-fail',
+        step: 4,
+        startedAt: pastIso,
+        endedAt: pastIso,
+        timeoutMs: 1000
+      });
+      const beforeBytes = fs.readFileSync(failedPath, 'utf8');
+
+      const origKill = process.kill;
+      const killCalls = [];
+      let snap;
+      process.kill = (pid, sig) => {
+        killCalls.push({ pid, sig });
+        return origKill.call(process, pid, sig);
+      };
+      try {
+        snap = monitor.collectSnapshot(monRoot, { stateDir, skipGit: true, skipProcesses: true });
+      } finally {
+        process.kill = origKill;
+      }
+
+      assert.equal(killCalls.length, 0, 'INV6 / AC9: monitor must never call process.kill on failed host-subagent records');
+      assert.equal(snap.runners.length, 1, 'AC9 / INV6: monitor must not synthesize fallback cli-runner records');
+      assert.equal(snap.runners[0].dispatchId, 'native-failed');
+      assert.equal(snap.runners[0].dispatchChannel, 'host-subagent');
+      assert.equal(snap.runners[0].status, 'failed');
+      assert.equal(snap.runners[0].stale, false, 'failed terminal host-subagent record must not be marked stale');
+      assert.equal(fs.readFileSync(failedPath, 'utf8'), beforeBytes, 'monitor must treat runner records as read-only');
+    } finally {
+      fs.rmSync(monRoot, { recursive: true, force: true });
+    }
+  });
 });
