@@ -8395,6 +8395,22 @@ function cmdScoreSubmit(options) {
   return 2;
 }
 
+// CR-001: a baseCommit is probe-enforcement trustworthy only when git can
+// verify it as a commit in targetRoot. Unverifiable shapes (missing,
+// non-string, whitespace/option-like, unknown rev) fail closed via argv
+// spawnSync, never shell interpolation.
+function revParseVerifiable(rev, cwd) {
+  if (!rev || typeof rev !== 'string') return false;
+  const trimmed = rev.trim();
+  if (!trimmed || /\s/.test(trimmed) || trimmed.startsWith('-')) return false;
+  try {
+    const proc = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${trimmed}^{commit}`], { cwd: cwd || process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return proc.status === 0;
+  } catch (_) {
+    return false;
+  }
+}
+
 function cmdReviewSubmit(options) {
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   let state = null;
@@ -8448,12 +8464,15 @@ function cmdReviewSubmit(options) {
   // files from the run diff/state so code-change probe enforcement
   // cannot be silently bypassed; docs-only diffs stay exempt.
   let reviewTouchedFiles = [];
+  let requireProbes = false;
   try {
     reviewTouchedFiles = scoreEvaluator.getTouchedFiles(state.baseCommit, targetRoot);
   } catch (_) {
     reviewTouchedFiles = [];
+    requireProbes = true;
   }
-  const validation = reviewEvaluator.validateReviewReport(rawReport, { risks: reviewRisks, touchedFiles: reviewTouchedFiles });
+  if (!state.baseCommit || !revParseVerifiable(state.baseCommit, targetRoot)) requireProbes = true;
+  const validation = reviewEvaluator.validateReviewReport(rawReport, { risks: reviewRisks, touchedFiles: reviewTouchedFiles, requireProbes });
   if (!validation.valid) {
     console.error('Error: Review report rejected:');
     validation.errors.forEach(e => console.error(`  - ${e}`));

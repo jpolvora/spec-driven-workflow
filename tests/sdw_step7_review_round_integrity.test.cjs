@@ -14,6 +14,7 @@ const path = require('node:path');
 const { execSync, spawnSync } = require('node:child_process');
 
 const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs');
+const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
 const retro = require('../skills/sdw-retro/scripts/retro.cjs');
 
@@ -65,8 +66,12 @@ function reviewDir(repo) {
 
 function writeState(repo, codeReview, status = 'awaiting_review') {
   const statePath = path.join(repo, '.sdw', 'state', `${RUN_ID}.state.json`);
+  // CR-001: production runs always carry a verifiable baseCommit; fixtures
+  // mirror that so a missing/invalid base fails closed on probes instead.
+  const baseCommit = execSync('git rev-parse HEAD', { cwd: repo, encoding: 'utf8' }).trim();
   const state = {
     runId: RUN_ID,
+    baseCommit,
     specSlug: SPEC_SLUG,
     specPath: `.sdw/specs/${SPEC_SLUG}.md`,
     status: 'paused',
@@ -301,7 +306,12 @@ test('AC4: verified fix advances exactly one round and preserves every earlier e
   assert.ok(fs.existsSync(path.join(dir, 'step-7-review-round-2.prompt.md')), 'round 2 prompt must be written unsuffixed');
 
   const round2Path = path.join(dir, 'step-7-review-round-2.report.json');
-  const round2Bytes = `${JSON.stringify(passingReport(), null, 2)}\n`;
+  // Round 2 diff vs the baseline baseCommit touches src/alpha.cjs, so the
+  // passed report must carry a passing probe (00504 AC2/CR-001).
+  const round2Bytes = `${JSON.stringify({
+    ...passingReport(),
+    probes: [{ hypothesis: 'alpha exports the fixed value', command: 'node -e "process.exit(0)"', outcome: 'pass' }]
+  }, null, 2)}\n`;
   fs.writeFileSync(round2Path, round2Bytes, 'utf8');
   const submit2 = captureConsole(() => sdwRun.cmdReviewSubmit({ root: repo, runId: RUN_ID, reportPath: round2Path }));
   assert.equal(submit2.result, 0, `round 2 passing submit must complete Step 7:\n${submit2.output}`);
@@ -649,5 +659,97 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
     assert.deepEqual(rawConfig.profiles['opencode-agy'].refine, { model: 'gemini-helium-medium', effort: 'medium', agent: 'antigravity' });
     assert.equal(rawConfig.profiles.default.reviewer, 'current', 'INV3: default profile reviewer preserved');
     assert.equal(rawConfig.profiles.opencode.reviewer.model, 'opencode-go/beam-contributor', 'INV3: opencode profile reviewer preserved');
+  });
+
+  // CR-001 (review round 1): probe enforcement fails closed when
+  // baseCommit is missing/unverifiable. Folded in as subtests of this
+  // existing block to stay within the spec 00434 corpus ceiling.
+  await t.test('00504 CR-001/INV2: invalid or missing baseCommit fails closed on probe-less passed reports', async (subt) => {
+    const codeReview = { mode: 'subagent', round: 1, attempt: 1, maxIterations: 5, status: 'awaiting_review', rounds: [] };
+    const setupCodeRepo = (tctx) => {
+      const repo = setupRepo(tctx);
+      const base = gitHead(repo);
+      const rel = 'skills/sdw-run/scripts/sdw_run.cjs';
+      const abs = path.join(repo, rel);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, '// fixture code change\n', 'utf8');
+      execSync(`git add "${rel}"`, { cwd: repo, stdio: 'ignore' });
+      execSync('git commit -qm "touch sdw_run.cjs"', { cwd: repo, stdio: 'ignore' });
+      return { repo, base, rel };
+    };
+    const writeCRState = (repo, baseValue) => {
+      const statePath = writeState(repo, { ...codeReview, rounds: [] });
+      const parsed = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+      if (baseValue === undefined) delete parsed.baseCommit;
+      else parsed.baseCommit = baseValue;
+      fs.writeFileSync(statePath, JSON.stringify(parsed, null, 2), 'utf8');
+      return statePath;
+    };
+    const submitCR = (repo, report) => {
+      const reportPath = path.join(repo, '.sdw', 'state', 'cr001.report.json');
+      fs.writeFileSync(reportPath, JSON.stringify(report), 'utf8');
+      return captureConsole(() => sdwRun.cmdReviewSubmit({ root: repo, runId: RUN_ID, reportPath }));
+    };
+
+    for (const [label, baseValue] of [['invalid sha', 'invalid-base-sha-xyz'], ['missing baseCommit', undefined], ['empty baseCommit', '']]) {
+      const { repo } = setupCodeRepo(subt);
+      const statePath = writeCRState(repo, baseValue);
+      const stateBefore = fs.readFileSync(statePath, 'utf8');
+      const headBefore = gitHead(repo);
+      const res = submitCR(repo, passingReport());
+      assert.equal(res.result, 1, `${label}: probe-less passed report must be rejected:\n${res.output}`);
+      assert.match(res.output, /probes/i, `${label}: error must name probes:\n${res.output}`);
+      assert.equal(fs.readFileSync(statePath, 'utf8'), stateBefore, `${label}: rejected submit must not mutate run state`);
+      assert.equal(gitHead(repo), headBefore, `${label}: rejected submit must not mutate HEAD`);
+    }
+
+    for (const [label, baseValue] of [['invalid sha', 'invalid-base-sha-xyz'], ['missing baseCommit', undefined]]) {
+      const { repo } = setupCodeRepo(subt);
+      writeCRState(repo, baseValue);
+      const res = submitCR(repo, { ...passingReport(), probes: [validPassProbe] });
+      assert.equal(res.result, 0, `${label}: passed report with a passing probe must succeed:\n${res.output}`);
+      assert.equal(readState(repo).steps[7].status, 'completed', `${label}: Step 7 must complete`);
+      assert.deepEqual(readState(repo).steps[7].output.codeReview.rounds[0].report.probes, [validPassProbe]);
+    }
+
+    {
+      const { repo } = setupCodeRepo(subt);
+      const marker = path.join(repo, 'pwned-marker.txt');
+      writeCRState(repo, `HEAD; touch "${marker}"`);
+      const res = submitCR(repo, passingReport());
+      assert.equal(res.result, 1, `metachar baseCommit must fail closed:\n${res.output}`);
+      assert.match(res.output, /probes/i);
+      assert.equal(fs.existsSync(marker), false, 'baseCommit must never reach a shell');
+    }
+
+    {
+      const { repo } = setupCodeRepo(subt);
+      writeCRState(repo, 'invalid-base-sha-xyz');
+      const res = submitCR(repo, blockingReport());
+      assert.equal(res.result, 0, `blocking report must route to fixer:\n${res.output}`);
+      assert.equal(readState(repo).steps[7].status, 'awaiting_review_fix');
+    }
+
+    {
+      const { repo, base, rel } = setupCodeRepo(subt);
+      fs.writeFileSync(path.join(repo, rel), '// uncommitted edit\n', 'utf8');
+      assert.ok(scoreEvaluator.getTouchedFiles('invalid-base-sha-xyz', repo).includes(rel),
+        'invalid base must not abort before git status');
+      assert.ok(scoreEvaluator.getTouchedFiles(base, repo).includes(rel),
+        'valid base must still report the touched code file');
+      assert.ok(scoreEvaluator.getTouchedFiles(`bad; touch "${path.join(repo, 'pwned2.txt')}"`, repo).includes(rel),
+        'metachar base must fail the diff probe only, not status or shell execution');
+      assert.equal(fs.existsSync(path.join(repo, 'pwned2.txt')), false);
+    }
+
+    {
+      const { repo, base, rel } = setupCodeRepo(subt);
+      const marker = path.join(repo, 'pwned3.txt');
+      const bad = scoreEvaluator.collectDiff(repo, `HEAD; touch "${marker}"`);
+      assert.deepEqual(bad.files, [], 'unverifiable base must yield no diff files');
+      assert.equal(fs.existsSync(marker), false, 'collectDiff must never reach a shell');
+      const good = scoreEvaluator.collectDiff(repo, base);
+      assert.ok(good.files.includes(rel), 'valid base must still collect the committed code diff');
+    }
   });
 });

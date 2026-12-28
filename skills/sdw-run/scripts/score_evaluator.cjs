@@ -76,22 +76,32 @@ function stripStateDiffSections(text, excludedFiles) {
 function getTouchedFiles(baseCommit, projectRoot) {
   const cwd = projectRoot || process.cwd();
   const fileSet = new Set();
-  try {
-    if (baseCommit) {
-      const diffUncommitted = execSync(`git diff --name-only ${baseCommit}`, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      diffUncommitted.split('\n').map(l => l.trim()).filter(Boolean).forEach(f => fileSet.add(normalizePath(f)));
-
-      const diffCommitted = execSync(`git diff --name-only ${baseCommit} HEAD`, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      diffCommitted.split('\n').map(l => l.trim()).filter(Boolean).forEach(f => fileSet.add(normalizePath(f)));
+  // CR-001: each git probe runs isolated with an argv array (no shell
+  // interpolation of baseCommit). A failing diff (invalid/missing base)
+  // must not abort the remaining probes: working-tree status still
+  // reports uncommitted files instead of silently returning [].
+  const runGit = (args) => {
+    try {
+      const proc = spawnSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      return proc.status === 0 ? String(proc.stdout || '') : null;
+    } catch (err) {
+      return null;
     }
-
-    const statusOut = execSync('git status --porcelain', { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  };
+  const addLines = (out) => {
+    if (out === null) return;
+    out.split('\n').map(l => l.trim()).filter(Boolean).forEach(f => fileSet.add(normalizePath(f)));
+  };
+  if (baseCommit) {
+    addLines(runGit(['diff', '--name-only', String(baseCommit)]));
+    addLines(runGit(['diff', '--name-only', String(baseCommit), 'HEAD']));
+  }
+  const statusOut = runGit(['status', '--porcelain']);
+  if (statusOut !== null) {
     statusOut.split('\n')
       .map(l => l.trim().replace(/^[A-Z?]{1,2}\s+/, '').trim())
       .filter(Boolean)
       .forEach(f => fileSet.add(normalizePath(f)));
-  } catch (err) {
-    // Git errors are ignored: a non-git workspace simply reports no touched files.
   }
   const stateRel = resolveStateRel(cwd);
   return Array.from(fileSet).filter(f => !isUnderStateRel(f, stateRel));
@@ -424,22 +434,28 @@ function collectRawDiff(targetRoot, baseCommit) {
   const cwd = targetRoot || process.cwd();
   let text = '';
   let files = [];
+  // CR-001 sibling shape: argv spawnSync, never shell interpolation of
+  // baseCommit; an unverifiable base yields empty diff/files, no execution.
+  const diffArgs = baseCommit ? ['diff', String(baseCommit)] : ['diff', 'HEAD'];
   try {
-    text = execSync(baseCommit ? `git diff ${baseCommit}` : 'git diff HEAD', {
+    const proc = spawnSync('git', diffArgs, {
       cwd,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
       maxBuffer: 64 * 1024 * 1024
     });
+    text = proc.status === 0 ? String(proc.stdout || '') : '';
   } catch (e) {
     text = '';
   }
   try {
-    const names = execSync(baseCommit ? `git diff --name-only ${baseCommit}` : 'git diff --name-only HEAD', {
+    const nameArgs = baseCommit ? ['diff', '--name-only', String(baseCommit)] : ['diff', '--name-only', 'HEAD'];
+    const proc = spawnSync('git', nameArgs, {
       cwd,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore']
     });
+    const names = proc.status === 0 ? String(proc.stdout || '') : '';
     files = names.split('\n').map(l => normalizePath(l.trim())).filter(Boolean);
   } catch (e) {
     files = [];
