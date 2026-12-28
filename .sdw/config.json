@@ -183,7 +183,7 @@
       },
       "judge": {
         "model": "opencode-go/deepseek-v4.1-flash",
-        "effort": "max",
+        "effort": "default",
         "agent": "opencode"
       },
       "reviewer": {
