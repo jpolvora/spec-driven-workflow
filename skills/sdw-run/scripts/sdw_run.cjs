@@ -7421,7 +7421,6 @@ function runTaskFinishUnlocked(options) {
         writeSetViolations: writeSetCheck.violations
       };
       stateManager.saveRunState(targetRoot, state);
-      closeNativeTaskRecord('failed');
       console.error(`Error: Task "${taskId}" modified files outside its task write set: ${writeSetCheck.violations.join(', ')}. The task stays dispatched; revert the out-of-set path(s) and resubmit evidence limited to: ${writeSet.join(', ')}.`);
       return 1;
     }
@@ -7478,7 +7477,6 @@ function runTaskFinishUnlocked(options) {
         }))
       };
       stateManager.saveRunState(targetRoot, state);
-      closeNativeTaskRecord('failed');
       console.error(`Error: Task "${taskId}" left Exact-files path(s) inside its write set unaddressed: ${unaddressedExactFiles.join(', ')}. Change each path in this task or record a waiver with a non-empty reason (exactFileWaivers), then resubmit; the task stays dispatched.`);
       return 1;
     }
@@ -7522,7 +7520,6 @@ function runTaskFinishUnlocked(options) {
       ? implementationRunner.hasWorktreeChanges(taskWorktreeAbs, targetRoot, worktreeNoChangeBaseCommit)
       : implementationRunner.hasNewTrackedChanges(targetRoot, dispatch.baseline);
     if (unattributedChanges) {
-      closeNativeTaskRecord('failed');
       console.error(`Error: Task "${taskId}" claims no change, but the ${effectiveUseWorktrees ? 'task working tree' : 'primary working tree'} contains tracked changes made since dispatch. The task stays dispatched; list the changed files in "filesChanged" and retry, or revert the changes and retry the no-change completion.`);
       return 1;
     }
@@ -7537,7 +7534,6 @@ function runTaskFinishUnlocked(options) {
   );
 
   if (!hasChanges) {
-    closeNativeTaskRecord('failed');
     const errMsg = effectiveUseWorktrees
       ? `Task working tree for ${taskId} contains no changes.`
       : `None of the files listed in filesChanged changed since this task was dispatched.`;
@@ -7553,7 +7549,6 @@ function runTaskFinishUnlocked(options) {
     const scanRoot = effectiveUseWorktrees ? taskWorktreeAbs : targetRoot;
     const scanResult = runSecurityGate(scanRoot, { staged: false });
     if (scanResult.exitCode !== 0) {
-      closeNativeTaskRecord('failed');
       console.error(`Error: Task "${taskId}" blocked by pre-commit security checks (exit code ${scanResult.exitCode}). No commit, cherry-pick, or tag was created.`);
       state.steps[4].securityGate = {
         bypassed: false,
@@ -9066,7 +9061,6 @@ function cmdReviewFixFinish(options) {
     testPatterns: config.implementation && config.implementation.testPatterns
   });
   if (!scopeValidation.allowed) {
-    closeNativeFixerRecord('failed');
     console.error(`Error: Fixer modified files outside target scope fence:`);
     scopeValidation.violations.forEach(v => console.error(`  - ${v}`));
     return 1;
@@ -9076,7 +9070,6 @@ function cmdReviewFixFinish(options) {
     console.log(`[Step 7: Security Gate] Running pre-commit leak scan before review fix commit...`);
     const scanResult = runSecurityGate(targetRoot, { staged: false });
     if (scanResult.exitCode !== 0) {
-      closeNativeFixerRecord('failed');
       console.error(`[Step 7: Security Gate] Review-fix commit blocked by security checks gate (exit code ${scanResult.exitCode}).`);
       return 1;
     }
@@ -9086,7 +9079,6 @@ function cmdReviewFixFinish(options) {
   // itself before committing; a red suite (or a selector failure widening
   // to full and going red) refuses the commit and leaves the round retryable.
   if (!runReviewFixVerification(targetRoot, config, options, state, modifiedFiles)) {
-    closeNativeFixerRecord('failed');
     return 1;
   }
 
@@ -9103,13 +9095,11 @@ function cmdReviewFixFinish(options) {
     try {
       commitResult = stageAndCommitOnly(targetRoot, modifiedFiles, commitMsg) || commitResult;
     } catch (err) {
-      closeNativeFixerRecord('failed');
       console.error(`Error committing fix modifications: ${err.message}`);
       return 1;
     }
   }
   if (!commitResult.committed) {
-    closeNativeFixerRecord('failed');
     console.error(`Error: Refusing to advance the review round: no fix commit was created containing any listed modified file (modifiedFiles: ${modifiedFiles.map(normalizeRel).join(', ') || 'none'}). The listed files may be unchanged; leave the working tree intact and retry after changing a listed file.`);
     return 1;
   }

@@ -3427,7 +3427,7 @@ function cmdCheck(options) {
     const resolvedRoles = multiAgent
       ? LLM_ROLES.map((role) => {
           const r = resolveLlmConfig(parsedConfig, role, activeHarness || undefined);
-          return { role, agent: r.agent || null, model: r.model, effort: r.effort || null, source: r.source, dispatchChannel: r.dispatchChannel || 'cli-runner' };
+          return { role, agent: r.agent || null, model: r.model, effort: r.effort || null, source: r.source, dispatchChannel: r.dispatchChannel === undefined ? null : r.dispatchChannel };
         })
       : undefined;
     checks.push({
