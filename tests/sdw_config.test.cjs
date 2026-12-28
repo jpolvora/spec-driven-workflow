@@ -701,6 +701,7 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       for (const m of text.matchAll(/([A-Za-z_$][\w$]*)\s*=\s*[^;\n]*(?:\n[^;\n]*){0,3}?sdw_config\.cjs/g)) {
         scriptVars.add(m[1]);
       }
+      const unwrapRoot = (val) => (val || '').replace(/^`\$\{([A-Za-z_$][\w$]*)\}`$/, '$1');
       for (const m of text.matchAll(checkTokens00510)) {
         const idx = m.index;
         const before = text.slice(Math.max(0, idx - 500), idx);
@@ -713,30 +714,34 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
           || (firstElem && /^(CONFIG|SDW_CONFIG|CFG)/.test(firstElem));
         if (!isConfigScript) continue;
         invocations += 1;
-        const rootMatch = after.match(/['"]--root['"]\s*,\s*(path\.[A-Za-z]+\((?:[^()]|\([^()]*\))*\)|process\.cwd\(\)|['"]\.[^'"]*['"]|[A-Za-z_$][\w$]*)/s)
-          || after.match(/['"]--root=([A-Za-z_$][\w$]*|[^'"\s,\]]+)/);
-        if (rootMatch && isBoundLiveRoot(rootMatch[1])) {
-          violations.push({ kind: 'cli', root: rootMatch[1] });
+        const rootMatch = after.match(/['"`]--root['"`]\s*,\s*(`[^`]*`|path\.[A-Za-z]+\((?:[^()]|\([^()]*\))*\)|process\.cwd\(\)|['"]\.[^'"]*['"]|[A-Za-z_$][\w$]*)/s)
+          || after.match(/['"`]--root=(`[^`]*`|[A-Za-z_$][\w$]*|[^'"\s,\]]+)/);
+        if (rootMatch) {
+          if (isBoundLiveRoot(unwrapRoot(rootMatch[1]))) {
+            violations.push({ kind: 'cli', root: rootMatch[1] });
+          }
           continue;
         }
-        if (!rootMatch) {
-          const cwdLive = after.match(/cwd\s*:\s*(path\.[A-Za-z]+\((?:[^()]|\([^()]*\))*\)|process\.cwd\(\)|[A-Za-z_$][\w$]*)/s);
-          if (cwdLive && isBoundLiveRoot(cwdLive[1])) {
-            violations.push({ kind: 'cli-cwd', root: cwdLive[1] });
-          }
+        const cwdLive = after.match(/cwd\s*:\s*(path\.[A-Za-z]+\((?:[^()]|\([^()]*\))*\)|process\.cwd\(\)|[A-Za-z_$][\w$]*)/s);
+        const optsRef = after.match(/,\s*([A-Za-z_$][\w$]*)\s*\)/);
+        const optDef = optsRef && text.match(new RegExp('\\b' + optsRef[1] + '\\s*=\\s*\\{([^}]*)\\bcwd\\s*:\\s*([^,}]+)'));
+        const cwdExpr = cwdLive ? cwdLive[1] : (optDef ? optDef[2].trim() : null);
+        if (isBoundLiveRoot(unwrapRoot(cwdExpr))) {
+          violations.push({ kind: 'cli-cwd', root: cwdExpr });
+        } else if (!cwdExpr) {
+          violations.push({ kind: 'cli-default-live-root', root: 'process.cwd()' });
         }
       }
-      for (const m of text.matchAll(/\bcmdCheck\(\s*(?:\{([^}]*)\}|([A-Za-z_$][\w$]*))\s*\)/g)) {
+      for (const m of text.matchAll(/\bcmdCheck\(\s*(?:\{([^}]*)\}|([A-Za-z_$][\w$]*))?\s*\)/g)) {
         let arg = (m[1] || '').trim();
         if (!m[1] && m[2]) {
           const optDef = text.match(new RegExp('\\b' + m[2] + '\\s*=\\s*\\{([^}]*)\\}'));
           arg = optDef ? optDef[1].trim() : '';
         }
         const root = (arg.match(/\broot\s*:\s*([^,}]+)/) || [])[1] || null;
-        if (!root) continue;
         invocations += 1;
-        if (isBoundLiveRoot(root.trim())) {
-          violations.push({ kind: 'cmdCheck', root: root.trim() });
+        if (!root || isBoundLiveRoot(unwrapRoot(root.trim()))) {
+          violations.push({ kind: 'cmdCheck', root: root ? root.trim() : 'process.cwd()' });
         }
       }
       const helperNames = new Set();
@@ -857,6 +862,16 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       "const check = spawnNode([CONFIG_CLI_PATH, 'check', '--root', tmpRoot, '--json']);"
     ].join('\n');
     assert.deepEqual(findLiveConfigChecks00510(ns2).violations, [], 'NS2: temp-root none copy must pass the guard');
+    assert.ok(findLiveConfigChecks00510('sdwConfig.cmdCheck()').violations.length > 0,
+      'NS1: implicit-cwd cmdCheck must be flagged');
+    assert.ok(findLiveConfigChecks00510('sdwConfig.cmdCheck({ json: true })').violations.length > 0,
+      'NS1: cmdCheck without root must be flagged');
+    assert.ok(findLiveConfigChecks00510("const opts = { cwd: REPO_ROOT }; spawnSync(process.execPath, [CONFIG_CLI, 'check', '--json'], opts);").violations.length > 0,
+      'NS1: cwd bound in options variable must be flagged');
+    assert.ok(findLiveConfigChecks00510("spawnSync(process.execPath, [CONFIG_CLI, 'check', '--json']);").violations.length > 0,
+      'NS1: CLI check with no root or cwd must be flagged');
+    assert.ok(findLiveConfigChecks00510("spawnSync(process.execPath, [CONFIG_CLI, 'check', '--root', `${repoRoot}`]);").violations.length > 0,
+      'NS1: template-literal live root must be flagged');
 
     // AC1/AC2: every top-level test file in the live corpus must be clean,
     // and the scan must actually see sdw_config check invocations.
