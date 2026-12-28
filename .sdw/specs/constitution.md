@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-28 · Specs folded: 250 · Areas: 16
+- Updated: 2026-12-28 · Specs folded: 251 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 250 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 251 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -30,7 +30,7 @@ The product is currently delivered by 250 implemented specification(s) across 16
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 14 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 15 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
-| sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 5 | [area-sdw-config.md](constitution/area-sdw-config.md) |
+| sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 6 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
 ## Implemented specs
 
@@ -286,6 +286,7 @@ The product is currently delivered by 250 implemented specification(s) across 16
 | 248 | 00501 | 00501-us-501-feat-sdw-batch-sdw-run-sdw-route | feat(sdw-batch,sdw-run,sdw-router): Dual status/progress tables for sdw-batch and sdw-run sessions | sdw-batch |
 | 249 | 00504 | 00504-us-504-feat-sdw-run-sdw-ship-pr-sdw-con | feat(sdw-run,sdw-ship-pr,sdw-config): Enforce Step 7 adversarial probes, upgrade reviewer model to muse-ember-1.1 max, and block Step 8 on constitution drift | sdw-run |
 | 250 | 00505 | 00505-us-505-fix-tests-replace-brittle-exact | fix(tests): Replace brittle exact synthesized-through equality checks in sdw_site_interactions.test.cjs with monotonic lower-bound checks | general |
+| 251 | 00510 | 00510-us-510-fix-tests-guard-unit-tests-from | fix(tests): Guard unit tests from calling sdw-config check against live scmProvider github/ado | sdw-config |
 
 ## Delivered features
 
@@ -541,4 +542,5 @@ The product is currently delivered by 250 implemented specification(s) across 16
 | 00501-us-501-feat-sdw-batch-sdw-run-sdw-route | 00501 | feat(sdw-batch,sdw-run,sdw-router): Dual status/progress tables for sdw-batch and sdw-run sessions |
 | 00504-us-504-feat-sdw-run-sdw-ship-pr-sdw-con | 00504 | feat(sdw-run,sdw-ship-pr,sdw-config): Enforce Step 7 adversarial probes, upgrade reviewer model to muse-ember-1.1 max, and block Step 8 on constitution drift |
 | 00505-us-505-fix-tests-replace-brittle-exact | 00505 | fix(tests): Replace brittle exact synthesized-through equality checks in sdw_site_interactions.test.cjs with monotonic lower-bound checks |
+| 00510-us-510-fix-tests-guard-unit-tests-from | 00510 | fix(tests): Guard unit tests from calling sdw-config check against live scmProvider github/ado |
 <!-- /sdw-constitution:managed -->

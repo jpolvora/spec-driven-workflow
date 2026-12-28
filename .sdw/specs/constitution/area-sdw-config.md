@@ -1,12 +1,13 @@
 # Area — sdw-config
 <!-- sdw-constitution:managed area:sdw-config -->
 <!-- sdw-constitution:agent-state area:sdw-config -->
-<!-- synthesized-through: 209 -->
+<!-- synthesized-through: 251 -->
 ## Current state
 
 Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.
 
 - `sdw-config check` warns when the retro candidate keys are absent from a workspace config until `sync` materializes them; a config that already sets them keeps its values and exits cleanly.
+- Subsequent deliveries added `includeStateArtifacts` (`00223`), `strictMode` (`00225`), removed stale `orch` role examples from reference docs (`00415`), and added a durable static guard in `tests/sdw_config.test.cjs` prohibiting unit tests from invoking `sdw_config.cjs check` against the live repository config without a temp-copy `scmProvider: "none"` override (`00510`).
 
 ## Architecture & stack
 
@@ -61,4 +62,5 @@ Config reference validation is a durable product test: every fenced JSON configu
 | 00223 | feat(sdw-config,sdw-ship-pr,sdw-run): add includeStateArtifacts config key for delivery commits and PRs |
 | 00225 | feat(sdw-config,sdw-run,sdw-spec): add strictMode spec-readiness guardrail and sdw-spec grill/refine interview mode |
 | 00415 | Remove stale orch role examples from sdw-config reference docs |
+| 00510 | fix(tests): Guard unit tests from calling sdw-config check against live scmProvider github/ado |
 <!-- /sdw-constitution:managed -->
