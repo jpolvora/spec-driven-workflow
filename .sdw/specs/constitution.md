@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-28 · Specs folded: 255 · Areas: 16
+- Updated: 2026-12-28 · Specs folded: 256 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 255 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 256 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 255 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 64 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 65 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 14 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 6 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -291,6 +291,7 @@ The product is currently delivered by 255 implemented specification(s) across 16
 | 253 | 00516 | 00516-us-516-fix-tests-make-pr-ci-catch-live | fix(tests): Make PR CI catch live-root sdw_config check invocations before merge | general |
 | 254 | 00518 | 00518-us-518-feat-sdw-verify-use-merged-pr-th | feat(sdw-verify): Use merged PR threads and comments as context to adjudicate verification findings | general |
 | 255 | 00521 | 00521-us-521-fix-tests-close-derived-root-and | fix(tests): Close derived-root and fail-closed gaps in the 00516 live-root guard | general |
+| 256 | 00511 | 00511-us-511-fix-sdw-run-stamp-startedat-and | fix(sdw-run): Stamp startedAt and completedAt on Step 7 code_review state | sdw-run |
 
 ## Delivered features
 
@@ -551,4 +552,5 @@ The product is currently delivered by 255 implemented specification(s) across 16
 | 00516-us-516-fix-tests-make-pr-ci-catch-live | 00516 | fix(tests): Make PR CI catch live-root sdw_config check invocations before merge |
 | 00518-us-518-feat-sdw-verify-use-merged-pr-th | 00518 | feat(sdw-verify): Use merged PR threads and comments as context to adjudicate verification findings |
 | 00521-us-521-fix-tests-close-derived-root-and | 00521 | fix(tests): Close derived-root and fail-closed gaps in the 00516 live-root guard |
+| 00511-us-511-fix-sdw-run-stamp-startedat-and | 00511 | fix(sdw-run): Stamp startedAt and completedAt on Step 7 code_review state |
 <!-- /sdw-constitution:managed -->
