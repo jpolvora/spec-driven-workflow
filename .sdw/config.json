@@ -192,9 +192,9 @@
         "agent": "opencode"
       },
       "fixer": {
-        "model": "opencode-go/muse-ember-1.1",
-        "effort": "max",
-        "agent": "opencode"
+        "model": "gemini-helium-xhigh",
+        "effort": "xhigh",
+        "agent": "antigravity"
       },
       "ship": {
         "model": "gemini-helium-medium",
