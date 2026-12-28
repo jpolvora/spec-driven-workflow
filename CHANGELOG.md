@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-28 12:23] Agent: agent
+- **Prompt**: sdw-release
+- **Done**: Bumped version to 0.27.0 and recorded the release since v0.26.1 (PR #514 / 00510: guard unit tests from live sdw-config check auth dependencies; PR #519 / 00515: dispatch host-owned roles natively via host-subagent while routing external roles through cli-runner; PR #520 / 00516: catch live-root sdw_config check invocations in PR CI; PR #522 / 00518: use merged PR threads and comments in sdw-verify; PR #523 / 00521: close derived-root and fail-closed gaps in the live-root guard; PR #524 / 00511: stamp startedAt and completedAt on Step 7 code review records; PR #525 / 00513: exclude scratch draft files from sdw-retro find_session; PR #526 / 00512: deduplicate repeated same-round entries in sdw-retro; plus config updates for turbo auto mode guardrails and opencode-agy judge effort default).
+- **Result**: Release v0.27.0 prepared for promotion from develop to master
+
 ### [2026-12-28 01:33] Agent: agent
 - **Prompt**: Fix the release validation test's SCM auth dependency after the v0.26.0 tag workflow failed, then retry release as v0.26.1
 - **Done**: Updated 00504 AC4/INV3 in tests/sdw_step7_review_round_integrity.test.cjs to validate a temporary config copy with scmProvider none (mirroring 00224/00377) so release CI no longer requires gh auth; bumped package.json, package-lock.json, and README.md to 0.26.1 and rebuilt docs/index.html. The v0.26.0 tag workflow (run 52218343373) failed before publishing, so no GitHub Release exists for v0.26.0; this retries via v0.26.1.
