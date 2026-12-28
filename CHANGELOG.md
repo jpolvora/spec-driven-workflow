@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-28 13:34] Agent: agent
+- **Prompt**: sdw-release
+- **Done**: Bumped version to 0.29.0 and recorded the release since v0.28.0 (PR #532: shared render_constitution.cjs renderer, sdw-project render-html for consumer projects, constitution.strict config key making the sdw-ship-pr constitution hook run check --strict, and reader-first constitution guidance in sdw-run, sdw-ship-pr, and sdw-project update).
+- **Result**: Release v0.29.0 prepared for promotion from develop to master
+
 ### [2026-12-28 13:12] Agent: agent
 - **Prompt**: sdw-release
 - **Done**: Bumped version to 0.28.0 and recorded the release since v0.27.1 (PR #529: added proseHygieneWarnings() in sdw-project check to flag raw ACn:/Criterion n: bullets and duplicate bullets inside agent-state blocks, updated constitution_format.md and sdw-project SKILL.md to a reader-first template without raw AC dumps, rewrote all 16 .sdw/specs/constitution/area-*.md files into concise present-tense prose from 3,527 down to 1,542 lines with 0 raw AC bullets and 0 duplicates, and regenerated docs/constitution.html and docs/index.html).

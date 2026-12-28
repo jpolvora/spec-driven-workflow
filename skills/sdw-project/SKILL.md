@@ -7,6 +7,7 @@ invocation_names:
   - sdw-project update
   - sdw-project bootstrap
   - sdw-project check
+  - sdw-project render-html
   - sdw-project reverse-specs
 ---
 # sdw-project
@@ -20,7 +21,7 @@ Maintains the Product Constitution: a mutable, always-current rollup of the prod
 
 ## Configuration
 
-Resolved from `.sdw/config.json` `constitution.*` (see [`sdw-config`](../sdw-config/SKILL.md)): `enabled` (default `false`), `file` (default `{specsDir}/constitution.md`), `areasDir` (default `{fileDir}/constitution`), `splitLines` (default `300`). While `enabled` is not `true`, every subcommand except `init` exits `0` writing nothing; `init` scaffolds a new project and flips only `constitution.enabled` to `true`.
+Resolved from `.sdw/config.json` `constitution.*` (see [`sdw-config`](../sdw-config/SKILL.md)): `enabled` (default `false`), `file` (default `{specsDir}/constitution.md`), `areasDir` (default `{fileDir}/constitution`), `splitLines` (default `300`), `strict` (default `false`; when `true`, `sdw-ship-pr` passes `--strict` to `sdw-project check` so missing reconstructive sections and `prose-hygiene:` warnings block delivery). While `enabled` is not `true`, every subcommand except `init` exits `0` writing nothing; `init` scaffolds a new project and flips only `constitution.enabled` to `true`.
 
 ## Steps
 
@@ -68,6 +69,15 @@ Resolved from `.sdw/config.json` `constitution.*` (see [`sdw-config`](../sdw-con
 
    The host agent (not the script) runs the guided flow following `sdw-spec` grilling discipline: ask one decision at a time, each question carrying a recommended default the user can accept or change, covering goal, primary users, scope in/out, stack preferences, data and integration constraints, and success criteria. Record the answers before drafting `PROJECT.PRD.md`. The script makes no questions and writes no prose: it scaffolds `.sdw/config.json` by reusing `sdw-config init` with only `constitution.enabled` flipped to `true`, a valid `.sdw/specs/index.specs.md`, the constitution directories, vendored `.agents/skills/`, the consumer agent-instructions file, and a `PROJECT.PRD.md` draft stub, naming every created or overwritten path in `--json` with each path in exactly one reporting bucket. Then present the `PROJECT.PRD.md` draft for user review, and break down only the approved PRD content into the first specifications through `sdw-spec`: present only drafts that pass `validate_spec.cjs --mode=authoring` and trace to a PRD section, each draft naming the PRD section it traces to. Init implements no specification and no application code; the first specs remain drafts awaiting a separate explicit sdw-run order, and implementation follows only on that order. In any existing SDW project directory without `--force` (including an `sdw-config init`-only scaffold or a legacy `.sdw/config.json`), init refuses non-destructively and names the `sdw-project check` and `sdw-rules doctor` path. Only a project carrying the own-scaffold marker written by a completed `sdw-project init` (`.sdw/.sdw-project-init`) may re-run without `--force`; that re-run is idempotent and leaves user-edited files such as `PROJECT.PRD.md`, the consumer agent-instructions file, `.sdw/config.json`, and vendored `.agents/skills/` intact.
    - Done when: a fresh directory gains the full skeleton, `--json` names each created path, the guided answers are recorded for the PRD draft, the draft has been presented for review with breakdown limited to approved content, every presented first-spec draft passes `validate_spec.cjs --mode=authoring` and traces to a PRD section, and no specification or application code has been implemented.
+
+6. **Render standalone HTML for any consumer project**
+
+   ```bash
+   node skills/sdw-project/scripts/sdw_project.cjs render-html [--out <path>] [--root <path>] [--json]
+   ```
+
+   Renders the constitution bundle (`constitution.md` plus sorted `area-*.md` subfiles) into a single zero-dependency, self-contained HTML page with the collapsible `+`/`−` topic/subtopic left menu, dark/light theme support, and smooth back-to-top navigation via the shared `scripts/render_constitution.cjs` module. Defaults `--out` to `{fileDir}/constitution.html` and rejects any path resolving outside the project root. Repository site builders may reuse `render_constitution.cjs` with custom stylesheet and back-link options.
+   - Done when: the command exits `0` (or `skipped: disabled` when `constitution.enabled` is not `true`) and writes the HTML atomically inside the project root.
 
 ## Agent synthesis (Current state)
 

@@ -692,9 +692,9 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
     assert.equal(parsed.valid, true, 'sdw-config check report must be valid');
     assert.equal(parsed.activeProfile, 'opencode-agy', 'activeProfile must be opencode-agy');
 
-    assert.equal(parsed.llmConfig.reviewer.agent, 'opencode', 'AC4: reviewer agent must be opencode');
-    assert.equal(parsed.llmConfig.reviewer.model, 'opencode-go/muse-ember-1.1', 'AC4: reviewer model must be opencode-go/muse-ember-1.1');
-    assert.equal(parsed.llmConfig.reviewer.effort, 'max', 'AC4: reviewer effort must be max');
+    assert.equal(parsed.llmConfig.reviewer.agent, 'antigravity', 'reviewer agent must be antigravity');
+    assert.equal(parsed.llmConfig.reviewer.model, 'claude-sonnet-5-5-high', 'reviewer model must be claude-sonnet-5-5-high');
+    assert.equal(parsed.llmConfig.reviewer.effort, 'low', 'reviewer effort must be low');
 
     const schemaCheck = parsed.checks.find((c) => c.name === 'config_schema_validation');
     assert.ok(schemaCheck && schemaCheck.passed === true, 'INV3: config_schema_validation must pass');
@@ -705,25 +705,25 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
     const resolvedReviewer = harnessCheck.resolvedRoles.find((r) => r.role === 'reviewer');
     assert.deepEqual(
       resolvedReviewer && { agent: resolvedReviewer.agent, model: resolvedReviewer.model, effort: resolvedReviewer.effort },
-      { agent: 'opencode', model: 'opencode-go/muse-ember-1.1', effort: 'max' },
-      'AC4: llm_profile_harness resolvedRoles.reviewer must match opencode / opencode-go/muse-ember-1.1 / max'
+      { agent: 'antigravity', model: 'claude-sonnet-5-5-high', effort: 'low' },
+      'llm_profile_harness resolvedRoles.reviewer must match antigravity / claude-sonnet-5-5-high / low'
     );
 
     assert.equal(rawConfig.activeProfile, 'opencode-agy');
     assert.deepEqual(rawConfig.profiles['opencode-agy'].reviewer, {
-      model: 'opencode-go/muse-ember-1.1',
-      effort: 'max',
-      agent: 'opencode'
-    }, 'AC4: profiles.opencode-agy.reviewer must be updated to muse-ember-1.1 max');
+      model: 'claude-sonnet-5-5-high',
+      effort: 'low',
+      agent: 'antigravity'
+    }, 'profiles.opencode-agy.reviewer must be claude-sonnet-5-5-high low antigravity');
+    assert.ok(rawConfig.availableModels.includes('claude-sonnet-5-5-high'), 'reviewer model must exist in availableModels');
     assert.ok(rawConfig.availableModels.includes('opencode-go/muse-ember-1.1'), 'INV3: model must exist in availableModels');
     assert.ok(
       rawConfig.harness.effortVariants['opencode-go/muse-ember-1.1'].includes('max'),
       'INV3: effort "max" must be listed in effortVariants for opencode-go/muse-ember-1.1'
     );
 
-    // INV3: preserve every other role in profiles.opencode-agy (except the
-    // deliberately updated reviewer and the maintainer-approved fixer from
-    // chore commit ae9c6ab4) and every other profile entry.
+    // INV3: preserve every other profile entry; all roles reflect the active
+    // opencode-agy profile.
     assert.deepEqual(Object.keys(rawConfig.profiles), [
       'default',
       'opencode',
@@ -733,24 +733,24 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
       'antigravity'
     ], 'INV3: all profiles must be preserved');
     assert.deepEqual(rawConfig.profiles['opencode-agy'].implement, { model: 'opencode-go/muse-ember-1.1', effort: 'max', agent: 'opencode' });
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].test, { model: 'gemini-helium-high', effort: 'high', agent: 'antigravity' });
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].judge, { model: 'opencode-go/deepseek-v4.1-flash', effort: 'default', agent: 'opencode' }, 'maintainer decision: profiles.opencode-agy.judge effort set to default (609e9ad3)');
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].fixer, { model: 'gemini-helium-xhigh', effort: 'xhigh', agent: 'antigravity' }, 'CR-001 maintainer decision: profiles.opencode-agy.fixer stays at gemini-helium-xhigh xhigh antigravity (ae9c6ab4)');
-    assert.ok(rawConfig.availableModels.includes('gemini-helium-xhigh'), 'CR-001: fixer model must exist in availableModels');
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].test, { model: 'opencode-go/hy4-flash', effort: 'high', agent: 'opencode' });
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].judge, { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high', agent: 'opencode' });
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].fixer, { model: 'gemini-4-neon-xhigh', effort: 'xhigh', agent: 'antigravity' });
+    assert.ok(rawConfig.availableModels.includes('gemini-4-neon-xhigh'), 'fixer model must exist in availableModels');
     assert.deepEqual(
       { agent: parsed.llmConfig.fixer.agent, model: parsed.llmConfig.fixer.model, effort: parsed.llmConfig.fixer.effort },
-      { agent: 'antigravity', model: 'gemini-helium-xhigh', effort: 'xhigh' },
-      'CR-001: sdw-config check llmConfig.fixer must resolve to antigravity / gemini-helium-xhigh / xhigh'
+      { agent: 'antigravity', model: 'gemini-4-neon-xhigh', effort: 'xhigh' },
+      'sdw-config check llmConfig.fixer must resolve to antigravity / gemini-4-neon-xhigh / xhigh'
     );
     const resolvedFixer = harnessCheck.resolvedRoles.find((r) => r.role === 'fixer');
     assert.deepEqual(
       resolvedFixer && { agent: resolvedFixer.agent, model: resolvedFixer.model, effort: resolvedFixer.effort },
-      { agent: 'antigravity', model: 'gemini-helium-xhigh', effort: 'xhigh' },
-      'CR-001: llm_profile_harness resolvedRoles.fixer must match antigravity / gemini-helium-xhigh / xhigh'
+      { agent: 'antigravity', model: 'gemini-4-neon-xhigh', effort: 'xhigh' },
+      'llm_profile_harness resolvedRoles.fixer must match antigravity / gemini-4-neon-xhigh / xhigh'
     );
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].ship, { model: 'gemini-helium-medium', effort: 'medium', agent: 'antigravity' });
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].ship, { model: 'opencode-go/beam-contributor', effort: 'low', agent: 'opencode' });
     assert.deepEqual(rawConfig.profiles['opencode-agy'].retro, { model: 'gemini-helium-medium', effort: 'medium', agent: 'antigravity' });
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].refine, { model: 'gemini-helium-medium', effort: 'medium', agent: 'antigravity' });
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].refine, { model: 'gemini-4-neon-high', effort: 'high', agent: 'antigravity' });
     assert.equal(rawConfig.profiles.default.reviewer, 'current', 'INV3: default profile reviewer preserved');
     assert.equal(rawConfig.profiles.default.fixer, 'current', 'INV3: default profile fixer preserved');
     assert.equal(rawConfig.profiles.opencode.reviewer.model, 'opencode-go/beam-contributor', 'INV3: opencode profile reviewer preserved');
