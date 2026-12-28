@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-28 · Specs folded: 249 · Areas: 16
+- Updated: 2026-12-28 · Specs folded: 250 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 249 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 250 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -23,7 +23,7 @@ The product is currently delivered by 249 implemented specification(s) across 16
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 8 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 95 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 96 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -285,6 +285,7 @@ The product is currently delivered by 249 implemented specification(s) across 16
 | 247 | 00500 | 00500-us-500-bug-consumer-install-quickstart | bug(consumer-install): Quickstart install fails verification — skillsRoot default, missing specs index, sdw-release broken link, skills.sh audit block | general |
 | 248 | 00501 | 00501-us-501-feat-sdw-batch-sdw-run-sdw-route | feat(sdw-batch,sdw-run,sdw-router): Dual status/progress tables for sdw-batch and sdw-run sessions | sdw-batch |
 | 249 | 00504 | 00504-us-504-feat-sdw-run-sdw-ship-pr-sdw-con | feat(sdw-run,sdw-ship-pr,sdw-config): Enforce Step 7 adversarial probes, upgrade reviewer model to muse-ember-1.1 max, and block Step 8 on constitution drift | sdw-run |
+| 250 | 00505 | 00505-us-505-fix-tests-replace-brittle-exact | fix(tests): Replace brittle exact synthesized-through equality checks in sdw_site_interactions.test.cjs with monotonic lower-bound checks | general |
 
 ## Delivered features
 
@@ -539,4 +540,5 @@ The product is currently delivered by 249 implemented specification(s) across 16
 | 00500-us-500-bug-consumer-install-quickstart | 00500 | bug(consumer-install): Quickstart install fails verification — skillsRoot default, missing specs index, sdw-release broken link, skills.sh audit block |
 | 00501-us-501-feat-sdw-batch-sdw-run-sdw-route | 00501 | feat(sdw-batch,sdw-run,sdw-router): Dual status/progress tables for sdw-batch and sdw-run sessions |
 | 00504-us-504-feat-sdw-run-sdw-ship-pr-sdw-con | 00504 | feat(sdw-run,sdw-ship-pr,sdw-config): Enforce Step 7 adversarial probes, upgrade reviewer model to muse-ember-1.1 max, and block Step 8 on constitution drift |
+| 00505-us-505-fix-tests-replace-brittle-exact | 00505 | fix(tests): Replace brittle exact synthesized-through equality checks in sdw_site_interactions.test.cjs with monotonic lower-bound checks |
 <!-- /sdw-constitution:managed -->

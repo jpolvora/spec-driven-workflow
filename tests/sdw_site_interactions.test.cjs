@@ -908,14 +908,44 @@ await parent.test('00500 AC6/NS5: offline repo validators exit 0 and fail closed
   // in the same delivery; sdw_project check below is the authoritative gate.
   const constitutionText = readRequired(path.join(repoRoot, '.sdw', 'specs', 'constitution.md'), 'constitution.md (CR-001 ledger)');
   assert.match(constitutionText, /\|\s*247\s*\|\s*00500\s*\|\s*00500-us-500-bug-consumer-install-quickstart\s*\|/, 'CR-001: 00500 must carry ledger order 247 in constitution.md');
+  const parseSynthesizedThrough = (text) => {
+    const match = String(text).match(/<!--\s*synthesized-through:\s*(\d+)\s*-->/);
+    return match ? Number(match[1]) : null;
+  };
+  const assertSynthesizedThroughAtLeast = (text, minimum, label) => {
+    const value = parseSynthesizedThrough(text);
+    assert.ok(value !== null, `CR-001: ${label} synthesized-through marker must be a numeric <!-- synthesized-through: N --> comment`);
+    assert.ok(value >= minimum, `CR-001: ${label} synthesized-through must be >= ${minimum}`);
+  };
   const areaGeneralText = readRequired(path.join(repoRoot, '.sdw', 'specs', 'constitution', 'area-general.md'), 'area-general.md (CR-001 synthesized-through)');
-  assert.ok(areaGeneralText.includes('<!-- synthesized-through: 247 -->'), 'CR-001: area-general synthesized-through must advance to 247');
+  assertSynthesizedThroughAtLeast(areaGeneralText, 247, 'area-general');
   // CR-001 (00501): the delivered 00501 spec must fold into the constitution
   // ledger (order 248, area sdw-batch) in the same delivery; the
   // sdw_project check below is the authoritative gate.
   assert.match(constitutionText, /\|\s*248\s*\|\s*00501\s*\|\s*00501-us-501-feat-sdw-batch-sdw-run-sdw-route\s*\|/, 'CR-001: 00501 must carry ledger order 248 in constitution.md');
   const areaBatchText = readRequired(path.join(repoRoot, '.sdw', 'specs', 'constitution', 'area-sdw-batch.md'), 'area-sdw-batch.md (CR-001 synthesized-through)');
-  assert.ok(areaBatchText.includes('<!-- synthesized-through: 248 -->'), 'CR-001: area-sdw-batch synthesized-through must advance to 248');
+  assertSynthesizedThroughAtLeast(areaBatchText, 248, 'area-sdw-batch');
+  // 00505 boundary checks (NS1/NS2): advanced markers pass; regressed,
+  // missing, or non-numeric markers fail with a clear assertion message.
+  const synthesizedThroughMarker = (order) => `<!-- synthesized-through: ${order} -->`;
+  assertSynthesizedThroughAtLeast(synthesizedThroughMarker(249), 247, 'area-general');
+  assertSynthesizedThroughAtLeast(synthesizedThroughMarker(250), 248, 'area-sdw-batch');
+  assert.throws(
+    () => assertSynthesizedThroughAtLeast(synthesizedThroughMarker(246), 247, 'area-general'),
+    /CR-001: area-general synthesized-through must be >= 247/
+  );
+  assert.throws(
+    () => assertSynthesizedThroughAtLeast(synthesizedThroughMarker(247), 248, 'area-sdw-batch'),
+    /CR-001: area-sdw-batch synthesized-through must be >= 248/
+  );
+  assert.throws(
+    () => assertSynthesizedThroughAtLeast('no marker comment', 247, 'area-general'),
+    /CR-001: area-general synthesized-through marker must be a numeric/
+  );
+  assert.throws(
+    () => assertSynthesizedThroughAtLeast(synthesizedThroughMarker('abc'), 248, 'area-sdw-batch'),
+    /CR-001: area-sdw-batch synthesized-through marker must be a numeric/
+  );
   // CR-002: the Batch Queue Table verbatim-status list must match the
   // batch_queue.cjs producer vocabulary for manifest.queue[].status
   // (pending, in_progress, awaiting_*, completed, already_implemented,
