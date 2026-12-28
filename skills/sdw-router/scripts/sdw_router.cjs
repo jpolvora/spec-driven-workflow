@@ -255,6 +255,11 @@ const INTENT_RULES = {
     secondaryKeywords: ['append changelog', 'changelog entry', 'record delivery', 'changelog.md'],
     recommendedOption: 'Record completed task delivery history in the changelog using sdw-changelog'
   },
+  'sdw-cleanup': {
+    primaryKeywords: ['sdw-cleanup', 'clean up my working tree', 'clean up the working tree', 'clean up working tree', 'working tree cleanup', 'working-tree cleanup', 'working tree hygiene', 'working-tree hygiene'],
+    secondaryKeywords: ['cleanup my working tree', 'hygiene scan', 'disposable artifacts', 'cleanup plan', 'clean up trash', 'working tree clutter'],
+    recommendedOption: 'Scan and confirm-clean the working tree using sdw-cleanup'
+  },
   'sdw-retro': {
     primaryKeywords: ['sdw-retro', 'retrospective', 'retro run'],
     secondaryKeywords: ['retro', 'friction signals', 'transcript command slips', 'improvement candidates', 'leftover_run'],

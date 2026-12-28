@@ -431,6 +431,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `scmCodeReviewEnabled` | `boolean` | `false` | Whether remote PR comment polling and automated fix resolution loop is active |
 | `pushDelivery` | `boolean` | `false` | Whether to automatically push delivery commits to remote origin |
 | `autoCleanUpFeatureBranchesAfterMergedPR` | `boolean` | `false` | When `true`, delete the PR head feature branch (remote and local) after the PR is observed `MERGED` and the post-merge branch sync succeeded. Protected branches (`develop`, `main`, `master`, `staging`, configured work/integration branches, `release/*`, `hotfix/*`) are never deleted |
+| `autoCleanUp` | `boolean` | `false` | When `true`, a finishing `sdw-batch` run automatically invokes `sdw-cleanup` on disposable artifacts belonging to specifications and runs that batch touched. Absent or `false` keeps cleanup manual and adhoc only; a non-boolean value fails `sdw-config check` naming `autoCleanUp` |
 | `changelogEnabled` | `boolean` | `true` | Enable appending delivery records to the project changelog; `false` skips the append with exit `0` and writes nothing |
 | `changelogFile` | `string` | `"{projectRoot}/CHANGELOG.md"` | Changelog path; supports `{projectRoot}` and must resolve inside the project root |
 | `constitution.enabled` | `boolean` | `false` | Master toggle for the optional Product Constitution (`sdw-project`). When `false` or absent, `sdw-project update`/`bootstrap`/`check` and the delivery hook exit `0` writing nothing |
@@ -513,6 +514,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
   "scmCodeReviewEnabled": false,
   "pushDelivery": false,
   "autoCleanUpFeatureBranchesAfterMergedPR": false,
+  "autoCleanUp": false,
   "changelogEnabled": true,
   "changelogFile": "{projectRoot}/CHANGELOG.md",
   "constitution": {

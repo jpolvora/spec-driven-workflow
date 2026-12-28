@@ -38,7 +38,7 @@ const constitutionPagePath = path.join(docsDir, 'constitution.html');
 const SKILL_GROUPS = {
   Foundation: ['sdw-router', 'sdw-rules'],
   'Spec and config': ['sdw-spec', 'sdw-config', 'sdw-doctor', 'sdw-project'],
-  Orchestration: ['sdw-run', 'sdw-batch', 'sdw-retro', 'sdw-monitor', 'sdw-watch-verify', 'sdw-yolo'],
+  Orchestration: ['sdw-run', 'sdw-batch', 'sdw-retro', 'sdw-monitor', 'sdw-watch-verify', 'sdw-yolo', 'sdw-cleanup'],
   Quality: ['sdw-code-review', 'sdw-fixer', 'sdw-security-checks', 'sdw-verify'],
   Delivery: ['sdw-ship-pr', 'sdw-changelog'],
   Knowledge: ['sdw-memory']
@@ -298,7 +298,7 @@ test('AC3: hero install terminal has Project/Global scope tabs, a copy button, a
   assert.match(hero, /copy/i, 'install terminal must have a copy button (text or aria-label)');
   assert.match(hero, /npx\s+skills/, 'install terminal must show the npx skills command');
   assert.match(hero, /8[-\s]step/i, 'metrics strip must carry the 8-step pipeline stat');
-  assert.match(hero, /19\s+skills/i, 'metrics strip must carry the 19-skills stat');
+  assert.match(hero, /20\s+skills/i, 'metrics strip must carry the 20-skills stat');
   assert.match(hero, /9\/10/, 'metrics strip must carry the conformance gate stat (9/10)');
   assert.match(hero, /zero runtime/i, 'metrics strip must carry the zero-runtime-dependencies stat');
 });
@@ -418,7 +418,7 @@ test('AC7: light theme block overrides color tokens and layout collapses at mobi
 test('AC8: committed catalog cards carry every skill frontmatter name, description, invocation, and group', async (t) => {
   const html = readRequired(indexPath, 'docs/index.html (AC8 catalog)');
   const onDisk = skillsOnDisk();
-  assert.equal(onDisk.length, 19, `repo must ship 19 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
+  assert.equal(onDisk.length, 20, `repo must ship 20 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
   for (const dirName of onDisk) {
     const fm = parseFrontmatter(fs.readFileSync(path.join(skillsDir, dirName, 'SKILL.md'), 'utf8'));
     assert.ok(fm.name, `${dirName}/SKILL.md frontmatter must declare name`);
@@ -437,7 +437,7 @@ test('AC8: committed catalog cards carry every skill frontmatter name, descripti
 
   await t.test('00456 NS4: no stale 18-skill count, missing catalog card, or stale skills-data island for sdw-watch-verify', () => {
     assert.doesNotMatch(html, /\b18\s+skills\b/i, 'docs/index.html must not retain a stale 18-skill count');
-    assert.match(html, /<strong[^>]*\bid=["']visible-skills-count["'][^>]*>19<\/strong>/, 'visible-skills-count must read 19');
+    assert.match(html, /<strong[^>]*\bid=["']visible-skills-count["'][^>]*>20<\/strong>/, 'visible-skills-count must read 20');
     assert.match(
       html,
       /<article\s+class="skill-card"[^>]*data-name="sdw-watch-verify"[^>]*data-group="Orchestration"/,
@@ -446,7 +446,7 @@ test('AC8: committed catalog cards carry every skill frontmatter name, descripti
     const islandMatch = html.match(/<script[^>]*type=["']application\/json["'][^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
     assert.ok(islandMatch, 'docs/index.html must include the skills-data JSON island');
     const island = JSON.parse(islandMatch[1].trim());
-    assert.equal(Object.keys(island).length, 19, `skills-data island must hold 19 skills, found ${Object.keys(island).length}`);
+    assert.equal(Object.keys(island).length, 20, `skills-data island must hold 20 skills, found ${Object.keys(island).length}`);
     assert.equal(
       island['sdw-watch-verify'],
       fs.readFileSync(path.join(skillsDir, 'sdw-watch-verify', 'SKILL.md'), 'utf8'),
@@ -1924,7 +1924,7 @@ test('00147 AC6: repository preserves zero runtime dependencies and deterministi
 
   const skillDirs = fs.readdirSync(skillsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(skillsDir, entry.name, 'SKILL.md')));
-  assert.equal(skillDirs.length, 19, `repo must ship 19 skills, found ${skillDirs.length}`);
+  assert.equal(skillDirs.length, 20, `repo must ship 20 skills, found ${skillDirs.length}`);
   // Spec 00471 gave sdw-verify its deterministic verify_history.cjs CLI anchor;
   // spec 00456 ships sdw-watch-verify as an LLM-only skill with no .cjs CLI anchor script.
   const LLM_ONLY_SKILLS = new Set(['sdw-watch-verify']);

@@ -8,10 +8,9 @@ sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/531
 priority: mid
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-28
 ---
-
 # feat(sdw-cleanup): Add working-tree hygiene scan with confirmed, reversible cleanup actions
 
 **Priority:** mid
@@ -61,7 +60,7 @@ specDate: 2026-12-28
 - `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `skills/sdw-config/scripts/sdw_config.cjs` (embedded schema and boolean validation), `skills/sdw-config/references/config_spec.md`, `.sdw/config.json`: `autoCleanUp` boolean with schema default `false`, mirroring `autoCleanUpFeatureBranchesAfterMergedPR` validation, plus the supported-properties row and the repository baseline value.
 - `skills/sdw-batch/scripts/batch_queue.cjs`, `skills/sdw-batch/SKILL.md`: after the terminal `manifest.status` transition to `completed` or `completed_with_errors`, invoke the shared core when `autoCleanUp` is true with a scope limited to the manifest touched set (`batchId`, item spec slugs, item run ids), record the outcome on the manifest (`cleanup` field), and print it in the batch summary.
 - `skills/sdw-run/scripts/sandbox.cjs`, `skills/sdw-run/scripts/implementation_runner.cjs`: replace `removeTree` and the local worktree-removal flow with core `writePlan`/`applyPlan` calls, preserving recorded outcomes (`state.parallelDag.worktreeCleanup`, sandbox keep of `sandbox.json` plus `report.md`) through core policy options.
-- `skills/sdw-router/SKILL.md`: one routing-matrix row mapping hygiene and cleanup intent to `sdw-cleanup`.
+- `skills/sdw-router/SKILL.md`, `skills/sdw-router/references/routing_table.md`, `skills/sdw-router/scripts/sdw_router.cjs`: one routing-matrix row, routing-table entry, and `INTENT_RULES` entry mapping hygiene and cleanup intent to `sdw-cleanup`.
 - `FEATURES.md`, `docs/index.html`: one-line capability copy; regenerate the skills-data island with `node scripts/build-site.cjs` (never hand-edit the island).
 - `tests/conformance/00531-us-531-feat-sdw-cleanup-add-working-tre/sdw_cleanup.test.cjs` (new): temp-git-repository fixtures proving classification, worktree states, plan gating, refusal cases, stash/restore round-trips, the batch touched-scope hook, and sandbox/worktree consumer delegation; durable promotion into `tests/` only with an equal audit disposition.
 

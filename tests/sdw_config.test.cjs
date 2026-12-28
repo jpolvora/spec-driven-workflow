@@ -1098,21 +1098,21 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     }
   });
 
-  await t.test('00500 AC3/NS2: consumer skill discovery exposes only the 19 shipped sdw-* skills plus ws-memo and excludes sdw-release', () => {
+  await t.test('00500 AC3/NS2: consumer skill discovery exposes only the 20 shipped sdw-* skills plus ws-memo and excludes sdw-release', () => {
     const canonicalSkills = listDiscoverableSkills00500(path.join(repoRoot00500, 'skills'));
     const repoAgentsSkills = listDiscoverableSkills00500(path.join(repoRoot00500, '.agents', 'skills'));
     const expectedSorted = [...EXPECTED_SKILLS_00500].sort();
 
-    assert.equal(expectedSorted.length, 19, 'expected shipped sdw-* count is 19');
-    assert.deepEqual(canonicalSkills, expectedSorted, 'skills/ contains exactly the 19 shipped sdw-* skills');
+    assert.equal(expectedSorted.length, 20, 'expected shipped sdw-* count is 20');
+    assert.deepEqual(canonicalSkills, expectedSorted, 'skills/ contains exactly the 20 shipped sdw-* skills');
     assert.ok(repoAgentsSkills.includes('ws-memo'), '.agents/skills/ exposes ws-memo');
     assert.equal(repoAgentsSkills.includes('sdw-release'), false, 'NS2: .agents/skills/ must not expose repository-local sdw-release');
 
     const discoveredAll = [...new Set([...canonicalSkills, ...repoAgentsSkills])].sort();
     const discoveredSdw = discoveredAll.filter((name) => name.startsWith('sdw-'));
-    assert.equal(discoveredSdw.length, 19, 'NS2: discoverable sdw-* count must be 19, never 20');
+    assert.equal(discoveredSdw.length, 20, 'NS2: discoverable sdw-* count must be 20, never 21');
     assert.deepEqual(discoveredSdw, expectedSorted, 'discoverable sdw-* set matches EXPECTED_SKILLS exactly');
-    assert.deepEqual(discoveredAll, [...expectedSorted, 'ws-memo'].sort(), 'AC3: discoverable consumer skills are exactly the 19 sdw-* skills plus ws-memo');
+    assert.deepEqual(discoveredAll, [...expectedSorted, 'ws-memo'].sort(), 'AC3: discoverable consumer skills are exactly the 20 sdw-* skills plus ws-memo');
 
     const agentsMd = fs.readFileSync(path.join(repoRoot00500, 'AGENTS.md'), 'utf8');
     assert.equal(/\.agents\/skills\/sdw-release\/SKILL\.md/.test(agentsMd), false, 'AGENTS.md must not point /sdw-release at .agents/skills/sdw-release/SKILL.md');
