@@ -870,14 +870,12 @@ function applyPlan(plan, confirmation, options) {
     ? new Set(plan.scope.paths.map((p) => path.resolve(rootAbs, normalizeRel(String(p)))))
     : null;
   const isInPlanScope = (entryPath, abs) => {
+    if (!scopeTokens || scopeTokens.length === 0) return true;
     if (scopePathsSet && scopePathsSet.size > 0) {
       return scopePathsSet.has(abs);
     }
-    if (scopeTokens && scopeTokens.length > 0) {
-      const norm = normalizeRel(entryPath);
-      return scopeTokens.some((token) => norm.includes(token));
-    }
-    return true;
+    const norm = normalizeRel(entryPath);
+    return scopeTokens.some((token) => norm.includes(token));
   };
   const freshDisposable = (fresh.entries || []).filter((e) => e.category === 'disposable');
   for (const entry of freshDisposable) {
