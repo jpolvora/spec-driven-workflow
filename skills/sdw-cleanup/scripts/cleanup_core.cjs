@@ -788,12 +788,27 @@ function applyPlan(plan, confirmation, options) {
   const plannedByAbs = new Map();
   for (const e of plannedEntries) plannedByAbs.set(path.resolve(rootAbs, e.path), e);
 
+  // Consumers with a configured subtree outside the project root (the
+  // sdw-run sandbox root) pass that root explicitly; confinement then
+  // accepts the project root or any declared allowed root, and nothing else.
+  const allowedRoots = (Array.isArray(opts.allowedRoots) ? opts.allowedRoots : [])
+    .filter((p) => typeof p === 'string' && p.trim())
+    .map((p) => path.resolve(p));
+  const allowedReals = allowedRoots.map((abs) => {
+    try { return fs.realpathSync(abs); } catch (_) { return abs; }
+  });
   const confinementError = (display, abs, wtRow) => {
-    if (!isInside(rootAbs, abs) && !wtRow) {
+    const insideAllowed = isInside(rootAbs, abs) || allowedRoots.some((allowed) => isInside(allowed, abs));
+    if (!insideAllowed && !wtRow) {
       return new Error(`refused: ${display} resolves outside the project root (confinement); nothing deleted`);
     }
-    if (pathExists(abs) && escapesRoot(rootAbs, rootReal, abs)) {
-      return new Error(`refused: ${display} is a symlink escaping the project root (outside confinement); nothing deleted`);
+    if (pathExists(abs)) {
+      let real = abs;
+      try { real = fs.realpathSync(abs); } catch (_) {}
+      const insideReal = isInside(rootReal, real) || allowedReals.some((allowed) => isInside(allowed, real));
+      if (!insideReal) {
+        return new Error(`refused: ${display} is a symlink escaping the project root (outside confinement); nothing deleted`);
+      }
     }
     return null;
   };

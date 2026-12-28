@@ -400,6 +400,27 @@ function cmdRestore(opts) {
   }
 }
 
+function branchPlanEntries(names, listing) {
+  const byName = new Map((listing.branches || []).map((row) => [row.path, row]));
+  return names.map((name) => {
+    const row = byName.get(name);
+    return {
+      path: name,
+      category: 'disposable',
+      reason: row ? row.reason : `local branch is fully merged into ${listing.targetBranch}`,
+      evidence: row ? row.evidence : `git branch --merged ${listing.targetBranch} lists ${name}; local branch merge state`,
+      action: row ? (row.action || row.proposedAction) : 'delete after confirmed branches --apply',
+      proposedAction: row ? (row.action || row.proposedAction) : 'delete after confirmed branches --apply',
+      risk: row ? row.risk : core.riskForCategory('disposable')
+    };
+  });
+}
+
+function writeBranchPlan(dirs, entries, planId, scopeExtra) {
+  const scope = { root: '.', kind: 'branches', branches: entries.map((e) => e.path), ...(scopeExtra || {}) };
+  return core.writePlan(core.buildPlan({ entries }, planId || undefined, scope), dirs.stateDir);
+}
+
 function cmdBranches(opts) {
   const rootAbs = path.resolve(opts.root || process.cwd());
   const dirs = dirsOrFail(rootAbs);
@@ -410,16 +431,30 @@ function cmdBranches(opts) {
     fail(err.message);
   }
   if (!opts.apply) {
+    // A bare listing writes nothing; --plan/--write-plan persists the branch
+    // plan artifact first so a later --apply --plan <id> --yes is bound to it.
+    let plan = null;
+    if (opts.plan || opts.writePlan) {
+      const listedNames = (listing.branches || []).map((row) => row.path);
+      try {
+        plan = writeBranchPlan(dirs, branchPlanEntries(listedNames, listing), opts.plan || undefined);
+      } catch (err) {
+        fail(err.message);
+      }
+    }
     if (opts.json) {
-      console.log(JSON.stringify({
+      const out = {
         targetBranch: listing.targetBranch, currentBranch: listing.currentBranch,
         branches: listing.branches, entries: listing.branches
-      }, null, 2));
+      };
+      if (plan) { out.planId = plan.planId; out.hash = plan.hash; out.entryHash = plan.entryHash; }
+      console.log(JSON.stringify(out, null, 2));
     } else {
       for (const row of listing.branches) {
         console.log(`${row.path} - ${row.reason} [${row.action}]`);
       }
       if (listing.branches.length === 0) console.log(`no merged local branches into ${listing.targetBranch || '(unresolved)'}`);
+      if (plan) console.log(`cleanup plan ${plan.planId} written under stateDir/cleanup-plans/; confirm with: branches --apply --branch <name> --plan ${plan.planId} --yes`);
     }
     return;
   }
@@ -451,6 +486,45 @@ function cmdBranches(opts) {
   if (problems.length > 0) {
     fail(`refused: branches --apply refuses ${problems.join('; ')}; nothing deleted`);
   }
+  // Plan gate (AC14): the branch-deletion plan artifact is written before
+  // any mutation. A supplied --plan <id> --yes binds deletion to that exact
+  // artifact (hash-checked, entries must still name the requested branches);
+  // otherwise --apply itself writes the plan for the named branches first.
+  const planEntries = branchPlanEntries(names, listing);
+  let plan = null;
+  if (opts.plan && opts.yes) {
+    let existing = null;
+    try {
+      existing = core.loadPlan(dirs.stateDir, opts.plan);
+    } catch (err) {
+      fail(err.message);
+    }
+    if (existing) {
+      const expectedHash = core.computePlanHash(existing.entries || []);
+      const declaredHash = existing.hash || existing.entryHash || existing.planHash || null;
+      if (declaredHash && declaredHash !== expectedHash) {
+        fail(`refused: cleanup plan "${opts.plan}" hash mismatch (stale plan hash ${declaredHash} != entry hash ${expectedHash}); write a new plan and confirm it again; nothing deleted`);
+      }
+      const plannedNames = (existing.entries || [])
+        .filter((e) => e && e.category === 'disposable' && typeof e.path === 'string')
+        .map((e) => core.normalizeRel(e.path));
+      const missing = names.filter((name) => !plannedNames.includes(core.normalizeRel(name)));
+      if (missing.length > 0) {
+        fail(`refused: cleanup plan "${opts.plan}" does not list ${missing.join(', ')}; the plan hash ${expectedHash} is stale against the fresh branch scan, write a new plan and confirm it again; nothing deleted`);
+      }
+      plan = existing;
+    }
+  }
+  if (!plan) {
+    try {
+      plan = writeBranchPlan(dirs, planEntries, opts.plan || undefined);
+    } catch (err) {
+      fail(err.message);
+    }
+  }
+  if (!opts.json) {
+    console.log(`cleanup plan ${plan.planId} written under stateDir/cleanup-plans/ before branch deletion`);
+  }
   const deleted = [];
   for (const name of names) {
     const res = core.runGit(rootAbs, ['branch', '-d', name]);
@@ -460,7 +534,10 @@ function cmdBranches(opts) {
     deleted.push(name);
   }
   if (opts.json) {
-    console.log(JSON.stringify({ targetBranch: listing.targetBranch, deleted }, null, 2));
+    console.log(JSON.stringify({
+      targetBranch: listing.targetBranch, deleted,
+      planId: plan.planId, hash: plan.hash || plan.entryHash, entryHash: plan.entryHash || plan.hash
+    }, null, 2));
   } else {
     for (const name of deleted) console.log(`deleted branch ${name}`);
   }

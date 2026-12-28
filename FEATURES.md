@@ -352,6 +352,16 @@
 - **Validated Issue Filing:** Manual mode (default) presents numbered findings and files nothing without explicit per-finding approval; `--auto` mode files one validated issue per confirmed defect. Unverified and advisory-only observations are never filed.
 - **Companion to `sdw-batch --loop`:** Filed issues are picked up by a parallel `sdw-batch --loop` session at its next iteration boundary, so defects found on merged PRs re-enter the queue while the batch is still running.
 
+### 24. 🧹 `sdw-cleanup` — Working-Tree Hygiene Scan & Confirmed Cleanup
+
+*One centralized cleanup authority that classifies every dirty path first, writes the plan, and mutates only after confirmation bound to that plan.*
+
+- **Read-Only Scan & Classification:** `scan` classifies every `git status` entry plus worktree and sandbox subtrees into exactly one of `needs-commit`, `disposable`, `keep`, or `warn` with path, reason, evidence, and proposed action, writing no file; modified tracked files stay `needs-commit` byte-identical and unknown shapes fall back to `keep` or `warn`.
+- **Plan-Gated Deletion:** `clean`, `worktrees --apply`, and `branches --apply` write a plan artifact under `stateDir/cleanup-plans/` before mutating; confirmed applies re-scan, refuse stale plans whose entry hash differs, delete only revalidated disposable entries inside the project root, and report already-deleted paths as skipped on replay.
+- **Reversible Stash Flow:** `stash` creates one named `sdw-cleanup` stash from explicitly listed tracked paths, and `restore` applies it without dropping unless `--drop` follows a successful apply; a conflicting restore leaves the stash entry intact and names the stash reference.
+- **Shared Core, Single Removal Site:** Classification, plan writing, path confinement, worktree cleanliness, and removal live once in `skills/sdw-cleanup/scripts/cleanup_core.cjs` (`scanProject`, `classifyEntry`, `classifyWorktree`, `writePlan`, `applyPlan`), consumed by the `sdw-cleanup` CLI, the `sdw-batch` finish hook, and `sdw-run` sandbox and worktree teardown with no duplicate removal implementation in consuming scripts; sandbox cleanup keeps `sandbox.json` and `report.md`.
+- **Opt-In Batch Auto-Cleanup:** The `autoCleanUp` config key defaults to `false` (manual, adhoc only); with `true`, a finishing `sdw-batch` run invokes the shared core scoped to the batch touched set (batch id, item spec slugs, item run ids), deletes only in-scope disposable artifacts, records the plan and outcome on the manifest and in the summary, and leaves every other entry untouched.
+
 ---
 
 ## 🗺️ Product Roadmap & Upcoming Horizons

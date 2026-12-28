@@ -7,6 +7,7 @@ const { spawnSync, execSync } = require('child_process');
 const stateManager = require('./state_manager.cjs');
 const { WORKER_ENVIRONMENT_BLOCK } = require('./worker_environment.cjs');
 const { renderTemplate, resolveDispatchIdentity, prependRoleBrief } = require('./prompt_templates.cjs');
+const cleanupCore = require('../../sdw-cleanup/scripts/cleanup_core.cjs');
 
 function normalizePath(p) {
   return p.replace(/\\/g, '/');
@@ -1148,15 +1149,44 @@ function integrateTaskWorktree(options) {
     worktreeClean = true;
   }
   if (worktreeClean) {
-    const rmProc = spawnSync('git', ['worktree', 'remove', taskWorktreeRel], {
-      cwd: root,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe']
-    });
-    if (rmProc.status === 0) {
-      cleanup.worktreeRemoved = true;
-    } else {
-      cleanup.reason = String(rmProc.stderr || '').trim() || 'git worktree remove refused';
+    // Removal delegates to the shared cleanup core (00531 AC15): the clean,
+    // cherry-pick-integrated worktree is planned as disposable and removed
+    // through cleanupCore.applyPlan. A dirty worktree never reaches this
+    // plan and stays preserved above.
+    try {
+      const dirs = cleanupCore.resolveProjectDirs(root);
+      const wtRel = cleanupCore.normalizeRel(String(taskWorktreeRel).replace(/\/+$/, ''));
+      const wtEntry = {
+        path: wtRel,
+        category: 'disposable',
+        reason: 'task worktree integrated via cherry-pick and verified clean',
+        evidence: 'git worktree list --porcelain lists this worktree; git status porcelain inside it is clean; the task commit was cherry-picked into the primary tree',
+        action: 'delete after confirmed cleanup plan',
+        proposedAction: 'delete after confirmed cleanup plan',
+        risk: cleanupCore.riskForCategory('disposable')
+      };
+      const safeTask = String(taskId || 'task').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[._-]+/, '') || 'task';
+      const planId = `worktree-cleanup-${safeTask}`;
+      const plan = cleanupCore.writePlan(
+        cleanupCore.buildPlan({ entries: [wtEntry] }, planId, { root: '.', kind: 'worktrees', taskId, worktree: wtRel, commitSha: taskCommitSha }),
+        dirs.stateDir
+      );
+      const applyResult = cleanupCore.applyPlan(plan, { yes: true, planId: plan.planId }, {
+        root,
+        stateDir: dirs.stateDir,
+        paths: [wtRel],
+        kind: 'worktrees',
+        scan: { entries: [wtEntry], worktrees: [wtEntry] }
+      });
+      if (applyResult.ok && applyResult.deleted.includes(wtRel)) {
+        cleanup.worktreeRemoved = true;
+      } else {
+        cleanup.reason = (applyResult.results || []).map((row) => row.reason).filter(Boolean).join('; ')
+          || applyResult.failed.join(', ')
+          || 'cleanup plan apply refused the task worktree';
+      }
+    } catch (err) {
+      cleanup.reason = String((err && err.message) || err) || 'cleanup plan apply refused the task worktree';
     }
   }
   if (cleanup.worktreeRemoved) {
