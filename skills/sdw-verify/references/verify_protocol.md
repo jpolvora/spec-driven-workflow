@@ -106,7 +106,7 @@ the specification, the registry, and git history unchanged.
 - If a mutating probe is requested without an isolated temporary copy or
   worktree, refuse it or isolate it before execution; never run the mutating
   probe against the inspected branch.
-- The inspected branch must never be mutated. Discard the isolated temporary
+- Never mutate the inspected branch. Discard the isolated temporary
   copy or worktree when probing ends; it is disposable and never part of the
   deliverable.
 - A run with no executed probes writes no completed history entry
@@ -156,6 +156,8 @@ Before follow-up routing, cross-check each candidate finding against the merged 
 - `duplicate`: the PR context links it to an existing issue;
 - `inconclusive`: evidence is missing, ambiguous, or retrieval failed.
 
+When a PR thread claims a finding was fixed but a fresh probe still reproduces it on the verified branch, keep it `still-open` and cite both the thread claim and the reproducing probe evidence.
+
 Omit `resolved-in-pr`, `intentional-decision`, and `duplicate` findings from new follow-up suggestions (suppress them; only `still-open` findings are offered) and state the suppressing evidence in the report. An uncited or ambiguous decision does not suppress a finding: an intentional decision must be evidence-cited, otherwise classify the finding `inconclusive` or `still-open` as the evidence supports.
 
 ## 8. Interactive follow-up routing
@@ -181,8 +183,7 @@ local specification authored through `sdw-spec`.
   never invent a marker or frontmatter value when none is set.
 - If the user selects no findings or chooses to create nothing, create no SCM
   issue, no local specification, no commit, no push, and no pull request.
-- Never create SCM issues, local specifications, commits, pushes, or pull
-  requests automatically.
+- Never create SCM issues, local specifications, commits, pushes, or pull requests automatically.
 - If a follow-up handoff fails, report the failure; do not retry or create
   partial follow-up work automatically.
 - Record each resulting issue link/number or local specification id for the

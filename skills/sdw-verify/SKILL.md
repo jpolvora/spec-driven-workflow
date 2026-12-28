@@ -37,7 +37,7 @@ Manually invoked, LLM-driven adversarial verification skill. It relies on LLM re
    - Done when: the plan is ready to present.
 
 5. **Wait for Explicit Approval**
-   Present the plan to the user and wait for explicit approval before executing any probe; allow the user to approve, adjust, trim, or decline it. If the user declines, ignores, or ambiguously replies to the approval prompt, execute no probes, report that verification did not run, and write no completed history entry.
+   Present the plan to the user and wait for explicit approval before executing any probe; allow the user to approve, adjust, trim, or decline it. If the user declines, ignores, or ambiguously replies to the approval prompt, execute no probes, report that verification did not run, and the run writes no completed history entry.
    - Done when: the user explicitly approves the plan or the run stops without probes.
 
 6. **Execute Only Approved Probes**
@@ -49,7 +49,7 @@ Manually invoked, LLM-driven adversarial verification skill. It relies on LLM re
    - Done when: the report is complete and readable by the user.
 
 7a. **Cross-Check Findings Against Merged PR Context**
-   Before follow-up routing, cross-check each candidate finding against the merged PR context and classify it `still-open`, `resolved-in-pr`, `intentional-decision`, `duplicate`, or `inconclusive`, citing a thread, comment, commit, or issue reference (URL where available). Omit `resolved-in-pr`, `intentional-decision`, and `duplicate` findings from follow-up suggestions (suppress them; only `still-open` findings are offered), citing the suppressing evidence, for example the thread comment URL for an intentional-decision. An uncited or ambiguous decision does not suppress a finding.
+   Before follow-up routing, cross-check each candidate finding against the merged PR context and classify it `still-open`, `resolved-in-pr`, `intentional-decision`, `duplicate`, or `inconclusive`, citing a thread, comment, commit, or issue reference (URL where available). Omit `resolved-in-pr`, `intentional-decision`, and `duplicate` findings from follow-up suggestions (suppress them; only `still-open` findings are offered), citing the suppressing evidence, for example the thread comment URL for an intentional-decision. An uncited or ambiguous decision does not suppress a finding. When a PR thread claims a finding was fixed but a fresh probe still reproduces it on the verified branch, keep it `still-open` and cite both the thread claim and the reproducing probe evidence.
    - Done when: every candidate finding has a disposition with an evidence reference, or is classified `inconclusive`.
 
 8. **Offer Interactive Follow-Up Routing**
