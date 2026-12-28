@@ -641,6 +641,7 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       path.join(repoRoot00510, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'utf8');
     assert.ok(validatorSource00510.includes('scm_cli_authenticated_'), 'AC3: validator still records scm_cli_authenticated_* checks');
     assert.ok(validatorSource00510.includes('is not authenticated.'), 'AC3: validator still fails closed when SCM CLI is unauthenticated');
+    // 00516-ALLOW-FAIL-CLOSED-BEGIN deliberate fail-closed probe, not an isolation offender
     if (process.platform !== 'win32') {
       const { spawnSync: spawnSync00510 } = require('node:child_process');
       const emptyHome00510 = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00510-home-'));
@@ -661,7 +662,129 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
         fs.rmSync(fakeBin00510, { recursive: true, force: true });
       }
     }
+    // 00516-ALLOW-FAIL-CLOSED-END
   });
+
+  // 00516-GUARD-BEGIN
+  await t.test('00516 AC1/AC2/NS1/NS2/INV2: live-root sdw_config check is flagged even with GITHUB_TOKEN present, corpus is clean, and PR CI npm test step carries no token', () => {
+    const repoRoot00516 = path.resolve(__dirname, '..');
+    const testsDir00516 = path.join(repoRoot00516, 'tests');
+    const stripRegion00516 = (source, begin, end) => {
+      let text = String(source);
+      for (;;) {
+        const start = text.indexOf(begin);
+        if (start === -1) return text;
+        const stop = text.indexOf(end, start + begin.length);
+        if (stop === -1) return text;
+        text = text.slice(0, start) + text.slice(stop + end.length);
+      }
+    };
+    // Deliberately narrow guard (not a JS parser): flag an explicit
+    // sdw_config.cjs 'check' invocation whose --root argument is a live-root
+    // variable (derived from __dirname/parent) or a cmdCheck({ root }) with
+    // one. Implicit-cwd forms are left to the unauthenticated PR CI step,
+    // which fails them closed at runtime; this guard exists so detection
+    // does not depend on authentication state alone (INV2).
+    const findLiveRootConfigChecks00516 = (source) => {
+      let text = stripRegion00516(source, '// 00516-GUARD-' + 'BEGIN', '// 00516-GUARD-' + 'END');
+      text = stripRegion00516(text, '// 00516-ALLOW-FAIL-CLOSED-' + 'BEGIN', '// 00516-ALLOW-FAIL-CLOSED-' + 'END');
+      const liveVars00516 = new Set();
+      for (const m of text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*path\.(?:resolve|join)\s*\([^;\n]*?__dirname[^;\n]*?['"]\.\.\/?['"]/g)) {
+        liveVars00516.add(m[1]);
+      }
+      const isLiveToken00516 = (token) => {
+        if (!token) return false;
+        const bare = token.replace(/^['"`]|['"`]$/g, '');
+        return liveVars00516.has(token) || Boolean(/^(repoRoot|REPO_ROOT)/.exec(token)) || bare === '..' || bare === '../' || bare === '.';
+      };
+      const scriptVars00516 = [...text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*[^;\n]*sdw_config\.cjs/g)].map((m) => m[1]);
+      const refPattern00516 = scriptVars00516.length
+        ? new RegExp(`sdw_config\\.cjs|\\b(?:${scriptVars00516.join('|')})\\b`, 'g')
+        : /sdw_config\.cjs/g;
+      const violations00516 = [];
+      for (const ref of text.matchAll(refPattern00516)) {
+        const windowText = text.slice(ref.index, ref.index + 400);
+        if (!windowText.includes("'check'") && !windowText.includes('"check"')) continue;
+        const rootMatch = /--root['"`]\s*,\s*([A-Za-z_$][\w$]*|'[^']*'|"[^"]*")/.exec(windowText)
+          || /--root=([A-Za-z_$][\w$]*|'[^']*'|"[^"]*")/.exec(windowText);
+        if (!rootMatch || !isLiveToken00516(rootMatch[1])) continue;
+        const before = text.slice(Math.max(0, ref.index - 160), ref.index);
+        if (!/spawnSync|execFileSync|execSync/.exec(before) && !/spawnSync|execFileSync|execSync/.exec(windowText.slice(0, rootMatch.index))) continue;
+        violations00516.push(`${text.slice(0, ref.index).split('\n').length}: --root ${rootMatch[1]}`);
+      }
+      for (const m of text.matchAll(/\bcmdCheck\s*\(\s*\{([^}]*)\}/g)) {
+        const rootMatch = /root\s*:\s*([A-Za-z_$][\w$]*)/.exec(m[1]);
+        if (rootMatch && isLiveToken00516(rootMatch[1])) {
+          violations00516.push(`${text.slice(0, m.index).split('\n').length}: cmdCheck root ${rootMatch[1]}`);
+        }
+      }
+      return violations00516;
+    };
+    const offender00516 = [
+      "const repoRoot = path.resolve(__dirname, '..');",
+      "const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');",
+      "const { spawnSync } = require('node:child_process');",
+      "spawnSync(process.execPath, [configScript, 'check', '--root', repoRoot, '--json']);"
+    ].join('\n');
+    const isolated00516 = [
+      "const repoRoot = path.resolve(__dirname, '..');",
+      "const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00516-'));",
+      "fs.writeFileSync(path.join(tmpDir, '.sdw', 'config.json'), JSON.stringify({ scmProvider: 'none' }));",
+      "const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');",
+      "spawnSync(process.execPath, [configScript, 'check', '--root', tmpDir, '--json']);"
+    ].join('\n');
+    const priorToken00516 = process.env.GITHUB_TOKEN;
+    process.env.GITHUB_TOKEN = 'dummy';
+    try {
+      assert.ok(findLiveRootConfigChecks00516(offender00516).length > 0, 'NS1/INV2: canonical live-root spawnSync check must be flagged even when GITHUB_TOKEN is present');
+    } finally {
+      if (priorToken00516 === undefined) delete process.env.GITHUB_TOKEN;
+      else process.env.GITHUB_TOKEN = priorToken00516;
+    }
+    assert.deepEqual(findLiveRootConfigChecks00516(isolated00516), [], 'NS2: temp-root copy with scmProvider none isolation must not be flagged');
+    if (process.platform !== 'win32') {
+      const { spawnSync: spawnSync00516 } = require('node:child_process');
+      const emptyHome00516 = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00516-home-'));
+      const fakeBin00516 = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00516-bin-'));
+      try {
+        fs.writeFileSync(path.join(fakeBin00516, 'gh'), '#!/bin/sh\nexit 0\n', 'utf8');
+        fs.chmodSync(path.join(fakeBin00516, 'gh'), 0o755);
+        const proc00516 = spawnSync00516(process.execPath,
+          [path.join(repoRoot00516, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'check', '--root', repoRoot00516, '--json'],
+          { cwd: repoRoot00516, encoding: 'utf8', env: { PATH: `${fakeBin00516}:/usr/bin:/bin`, HOME: emptyHome00516, GITHUB_TOKEN: 'dummy' } });
+        assert.ok(!`${proc00516.stdout}\n${proc00516.stderr}`.includes('is not authenticated'),
+          `NS1: with GITHUB_TOKEN present and an authenticated gh the live check does not fail on auth, so only the guard above fails the offender; stdout=${proc00516.stdout} stderr=${proc00516.stderr}`);
+      } finally {
+        fs.rmSync(emptyHome00516, { recursive: true, force: true });
+        fs.rmSync(fakeBin00516, { recursive: true, force: true });
+      }
+    }
+    const workflowStep00516 = (relativePath) => {
+      const source = fs.readFileSync(path.join(repoRoot00516, relativePath), 'utf8');
+      const start = source.indexOf('- name: Run unit test suite');
+      assert.ok(start !== -1, `workflow ${relativePath} keeps a Run unit test suite step`);
+      let end = source.indexOf('\n      - name:', start + 1);
+      if (end === -1) end = source.length;
+      return source.slice(start, end);
+    };
+    const ciStep00516 = workflowStep00516(path.join('.github', 'workflows', 'ci.yml'));
+    assert.ok(ciStep00516.includes('npm test'), 'AC1/AC2: PR CI unit step still runs npm test');
+    assert.equal(ciStep00516.includes('GITHUB_TOKEN'), false, 'AC1/INV2: PR CI unit step must not carry GITHUB_TOKEN');
+    assert.equal(ciStep00516.includes('GH_TOKEN'), false, 'AC1/INV2: PR CI unit step must not carry GH_TOKEN');
+    const releaseStep00516 = workflowStep00516(path.join('.github', 'workflows', 'release.yml'));
+    assert.ok(releaseStep00516.includes('npm test'), 'AC2: release workflow still runs npm test');
+    assert.equal(releaseStep00516.includes('GITHUB_TOKEN'), false, 'AC2: release workflow npm test step stays unauthenticated');
+    const corpusFiles00516 = fs.readdirSync(testsDir00516).filter((n) => n.endsWith('.test.cjs')).sort();
+    assert.ok(corpusFiles00516.includes('sdw_config.test.cjs'), 'AC4: guard lives in the existing sdw_config.test.cjs, no new top-level test file');
+    const corpusViolations00516 = [];
+    for (const name of corpusFiles00516) {
+      for (const violation of findLiveRootConfigChecks00516(fs.readFileSync(path.join(testsDir00516, name), 'utf8'))) {
+        corpusViolations00516.push(`${name}:${violation}`);
+      }
+    }
+    assert.deepEqual(corpusViolations00516, [], `AC1: no test file may invoke sdw_config check against the live root without isolation; got ${corpusViolations00516.join('; ')}`);
+  });
+  // 00516-GUARD-END
 });
 
 test('00136 CR-003 regression: memory.backends constitution/history registered in schema copies, defaults, and validator', () => {

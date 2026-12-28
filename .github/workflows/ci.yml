@@ -57,9 +57,10 @@ jobs:
           done
           echo "Validated $count changed specification(s) successfully."
 
+      # 00516: no SCM token on this step. PR npm test must run unauthenticated
+      # so a test invoking sdw_config.cjs check against the live root fails
+      # closed here instead of passing only to fail the release workflow.
       - name: Run unit test suite
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm test
 
       - name: Verify skill packaging (when present)
