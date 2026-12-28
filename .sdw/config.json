@@ -187,8 +187,8 @@
         "agent": "opencode"
       },
       "reviewer": {
-        "model": "opencode-go/hy4-flash",
-        "effort": "high",
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "max",
         "agent": "opencode"
       },
       "fixer": {
