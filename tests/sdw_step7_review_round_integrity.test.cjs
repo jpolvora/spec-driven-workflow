@@ -692,9 +692,9 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
     assert.equal(parsed.valid, true, 'sdw-config check report must be valid');
     assert.equal(parsed.activeProfile, 'opencode-agy', 'activeProfile must be opencode-agy');
 
-    assert.equal(parsed.llmConfig.reviewer.agent, 'antigravity', 'reviewer agent must be antigravity');
-    assert.equal(parsed.llmConfig.reviewer.model, 'claude-sonnet-5-5-high', 'reviewer model must be claude-sonnet-5-5-high');
-    assert.equal(parsed.llmConfig.reviewer.effort, 'low', 'reviewer effort must be low');
+    assert.equal(parsed.llmConfig.reviewer.agent, 'opencode', 'reviewer agent must be opencode');
+    assert.equal(parsed.llmConfig.reviewer.model, 'opencode-go/hy4-flash', 'reviewer model must be opencode-go/hy4-flash');
+    assert.equal(parsed.llmConfig.reviewer.effort, 'high', 'reviewer effort must be high');
 
     const schemaCheck = parsed.checks.find((c) => c.name === 'config_schema_validation');
     assert.ok(schemaCheck && schemaCheck.passed === true, 'INV3: config_schema_validation must pass');
@@ -705,17 +705,21 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
     const resolvedReviewer = harnessCheck.resolvedRoles.find((r) => r.role === 'reviewer');
     assert.deepEqual(
       resolvedReviewer && { agent: resolvedReviewer.agent, model: resolvedReviewer.model, effort: resolvedReviewer.effort },
-      { agent: 'antigravity', model: 'claude-sonnet-5-5-high', effort: 'low' },
-      'llm_profile_harness resolvedRoles.reviewer must match antigravity / claude-sonnet-5-5-high / low'
+      { agent: 'opencode', model: 'opencode-go/hy4-flash', effort: 'high' },
+      'llm_profile_harness resolvedRoles.reviewer must match opencode / opencode-go/hy4-flash / high'
     );
 
     assert.equal(rawConfig.activeProfile, 'opencode-agy');
     assert.deepEqual(rawConfig.profiles['opencode-agy'].reviewer, {
-      model: 'claude-sonnet-5-5-high',
-      effort: 'low',
-      agent: 'antigravity'
-    }, 'profiles.opencode-agy.reviewer must be claude-sonnet-5-5-high low antigravity');
-    assert.ok(rawConfig.availableModels.includes('claude-sonnet-5-5-high'), 'reviewer model must exist in availableModels');
+      model: 'opencode-go/hy4-flash',
+      effort: 'high',
+      agent: 'opencode'
+    }, 'profiles.opencode-agy.reviewer must be opencode-go/hy4-flash high opencode');
+    assert.ok(rawConfig.availableModels.includes('opencode-go/hy4-flash'), 'reviewer model must exist in availableModels');
+    assert.ok(
+      rawConfig.harness.effortVariants['opencode-go/hy4-flash'].includes('high'),
+      'effort "high" must be listed in effortVariants for opencode-go/hy4-flash'
+    );
     assert.ok(rawConfig.availableModels.includes('opencode-go/muse-ember-1.1'), 'INV3: model must exist in availableModels');
     assert.ok(
       rawConfig.harness.effortVariants['opencode-go/muse-ember-1.1'].includes('max'),

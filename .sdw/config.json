@@ -189,9 +189,9 @@
         "agent": "opencode"
       },
       "reviewer": {
-        "model": "claude-sonnet-5-5-high",
-        "effort": "low",
-        "agent": "antigravity"
+        "model": "opencode-go/hy4-flash",
+        "effort": "high",
+        "agent": "opencode"
       },
       "fixer": {
         "model": "gemini-4-neon-xhigh",
