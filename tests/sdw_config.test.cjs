@@ -2790,13 +2790,14 @@ test('00155 AC2: upstream check on this repo stays silent (semantic references d
   try {
     fs.copyFileSync(path.join(repoRoot, 'AGENTS.md'), path.join(tmpRoot, 'AGENTS.md'));
     const tmpSdw = path.join(tmpRoot, '.sdw');
-    fs.mkdirSync(tmpSdw, { recursive: true });
+    fs.mkdirSync(path.join(tmpSdw, 'specs'), { recursive: true });
     fs.copyFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), path.join(tmpSdw, 'config.schema.json'));
     fs.copyFileSync(path.join(repoRoot, '.sdw', 'directory-structure.md'), path.join(tmpSdw, 'directory-structure.md'));
     const configForCheck = JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.json'), 'utf8'));
     configForCheck.scmProvider = 'none';
     fs.writeFileSync(path.join(tmpSdw, 'config.json'), JSON.stringify(configForCheck, null, 2), 'utf8');
-    const captured = capture00155(() => sdwConfig.cmdCheck({ root: tmpRoot }));
+    const captured = capture00155(() => sdwConfig.cmdCheck({ root: tmpRoot, skillsRoot: path.join(repoRoot, 'skills') }));
+    assert.equal(captured.code, 0, `upstream temp-root check must exit 0:\n${captured.output}`);
     assert.ok(!captured.output.includes(AUTOLOAD_WARNING_00155),
       `upstream check prints no ${AUTOLOAD_WARNING_00155} warning because semantic references are detected`);
   } finally {
