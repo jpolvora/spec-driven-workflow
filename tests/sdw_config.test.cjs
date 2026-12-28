@@ -1259,7 +1259,7 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
   });
 
   // 00516-GUARD-BEGIN
-  await t.test('00516 AC1/AC2/NS1/NS2/INV2: live-root sdw_config check is flagged even with GITHUB_TOKEN present, corpus is clean, and PR CI npm test step carries no token', () => {
+  await t.test('00516/00521 AC1/AC2/NS1/NS2/INV2: live-root sdw_config check is flagged even with GITHUB_TOKEN present, corpus is clean, and PR CI npm test step carries no token', () => {
     const repoRoot00516 = path.resolve(__dirname, '..');
     const testsDir00516 = path.join(repoRoot00516, 'tests');
     const stripRegion00516 = (source, begin, end) => {
@@ -1282,13 +1282,98 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       let text = stripRegion00516(source, '// 00516-GUARD-' + 'BEGIN', '// 00516-GUARD-' + 'END');
       text = stripRegion00516(text, '// 00516-ALLOW-FAIL-CLOSED-' + 'BEGIN', '// 00516-ALLOW-FAIL-CLOSED-' + 'END');
       const liveVars00516 = new Set();
-      for (const m of text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*path\.(?:resolve|join)\s*\([^;\n]*?__dirname[^;\n]*?['"]\.\.\/?['"]/g)) {
-        liveVars00516.add(m[1]);
+      const dirVars00516 = new Set();
+      const unwrapExpr00516 = (expr) => {
+        let e = String(expr).trim().replace(/;$/, '').replace(/\s*\/\/.*$/, '').trim();
+        for (let i = 0; i < 3 && e.startsWith('(') && e.endsWith(')'); i++) e = e.slice(1, -1).trim();
+        return e;
+      };
+      const isLiveDerived00516 = (expr) => {
+        if (!expr) return false;
+        const e = unwrapExpr00516(expr);
+        if (liveVars00516.has(e)) return true;
+        if (/^path\.dirname\(\s*__dirname\s*\)$/.test(e)) return true;
+        if (/^path\.dirname\(\s*path\.dirname\(\s*__filename\s*\)\s*\)$/.test(e)) return true;
+        if (/^path\.(?:resolve|join)\(\s*__dirname\s*,\s*['"]\.\.[\\/]?['"]\s*(?:,\s*['"]\.['"]\s*)?\)$/.test(e)) return true;
+        if (/^path\.(?:resolve|join)\(\s*path\.dirname\(\s*__filename\s*\)\s*,\s*['"]\.\.[\\/]?['"]\s*(?:,\s*['"]\.['"]\s*)?\)$/.test(e)) return true;
+        const viaVar00516 = /^path\.(?:resolve|join)\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*['"]\.['"]\s*)?\)$/.exec(e);
+        if (viaVar00516 && liveVars00516.has(viaVar00516[1])) return true;
+        const viaDir00516 = /^path\.dirname\(\s*([A-Za-z_$][\w$]*)\s*\)$/.exec(e);
+        if (viaDir00516 && dirVars00516.has(viaDir00516[1])) return true;
+        const upFromDir00516 = /^path\.(?:resolve|join)\(\s*([A-Za-z_$][\w$]*)\s*,\s*['"]\.\.[\\/]?['"]\s*(?:,\s*['"]\.['"]\s*)?\)$/.exec(e);
+        return Boolean(upFromDir00516 && dirVars00516.has(upFromDir00516[1]));
+      };
+      const isDirDerived00516 = (expr) => {
+        if (!expr) return false;
+        const e = unwrapExpr00516(expr);
+        if (e === '__dirname' || dirVars00516.has(e)) return true;
+        if (/^path\.dirname\(\s*__filename\s*\)$/.test(e)) return true;
+        if (/^path\.(?:resolve|join)\(\s*__dirname\s*(?:,\s*['"]\.['"]\s*)?\)$/.test(e)) return true;
+        const viaDir00516 = /^path\.(?:resolve|join)\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*['"]\.['"]\s*)?\)$/.exec(e);
+        return Boolean(viaDir00516 && dirVars00516.has(viaDir00516[1]));
+      };
+      // 00521: resolve derived roots transitively through simple alias chains.
+      let changed00516 = true;
+      while (changed00516) {
+        changed00516 = false;
+        for (const m of text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+)/g)) {
+          if (!liveVars00516.has(m[1]) && isLiveDerived00516(m[2])) {
+            liveVars00516.add(m[1]);
+            changed00516 = true;
+          }
+          if (!dirVars00516.has(m[1]) && isDirDerived00516(m[2])) {
+            dirVars00516.add(m[1]);
+            changed00516 = true;
+          }
+        }
+        for (const m of text.matchAll(/(?:^|[;\n{}])\s*([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+)/g)) {
+          if (!liveVars00516.has(m[1]) && isLiveDerived00516(m[2])) {
+            liveVars00516.add(m[1]);
+            changed00516 = true;
+          }
+          if (!dirVars00516.has(m[1]) && isDirDerived00516(m[2])) {
+            dirVars00516.add(m[1]);
+            changed00516 = true;
+          }
+        }
       }
       const isLiveToken00516 = (token) => {
         if (!token) return false;
         const bare = token.replace(/^['"`]|['"`]$/g, '');
         return liveVars00516.has(token) || Boolean(/^(repoRoot|REPO_ROOT)/.exec(token)) || bare === '..' || bare === '../' || bare === '.';
+      };
+      const isLiveRootExpr00516 = (expr) => isLiveToken00516(expr) || isLiveDerived00516(expr);
+      const parseLeadingExpr00516 = (rest) => {
+        const s = String(rest).replace(/^\s+/, '');
+        if (s.startsWith('path.') || s.startsWith('(')) {
+          const start = s.startsWith('path.') ? s.indexOf('(') : 0;
+          if (start === -1) return null;
+          let depth = 0;
+          for (let i = start; i < s.length; i++) {
+            if (s[i] === '(') depth++;
+            else if (s[i] === ')') {
+              depth--;
+              if (depth === 0) return s.slice(0, i + 1);
+            }
+          }
+          return null;
+        }
+        const quoted00516 = /^('[^']*'|"[^"]*"|`[^`]*`)/.exec(s);
+        if (quoted00516) {
+          const templ00516 = /^\$\{\s*([^}]+?)\s*\}$/.exec(quoted00516[1].slice(1, -1).trim().replace(/^--root=/, ''));
+          return templ00516 ? templ00516[1].trim() : quoted00516[1];
+        }
+        const ident00516 = /^([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)/.exec(s);
+        return ident00516 ? ident00516[1] : null;
+      };
+      const parseRootArg00516 = (fromRootFlag) => {
+        let s = String(fromRootFlag).replace(/^--root\b/, '').replace(/^\s+/, '');
+        if (s.startsWith('=')) s = s.slice(1);
+        else if (/^['"`]\s*,/.test(s)) s = s.replace(/^['"`]\s*,\s*/, '');
+        else if (s.startsWith(',')) s = s.replace(/^,\s*/, '');
+        else return null;
+        s = s.replace(/^['"`]\s*\+\s*/, '');
+        return parseLeadingExpr00516(s);
       };
       const scriptVars00516 = [...text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*[^;\n]*sdw_config\.cjs/g)].map((m) => m[1]);
       const refPattern00516 = scriptVars00516.length
@@ -1298,17 +1383,30 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       for (const ref of text.matchAll(refPattern00516)) {
         const windowText = text.slice(ref.index, ref.index + 400);
         if (!windowText.includes("'check'") && !windowText.includes('"check"')) continue;
-        const rootMatch = /--root['"`]\s*,\s*([A-Za-z_$][\w$]*|'[^']*'|"[^"]*")/.exec(windowText)
-          || /--root=([A-Za-z_$][\w$]*|'[^']*'|"[^"]*")/.exec(windowText);
-        if (!rootMatch || !isLiveToken00516(rootMatch[1])) continue;
+        let flaggedRoot00516 = null;
+        let flaggedIndex00516 = -1;
+        for (const rm of windowText.matchAll(/--root\b/g)) {
+          const expr00516 = parseRootArg00516(windowText.slice(rm.index));
+          if (expr00516 && isLiveRootExpr00516(expr00516)) {
+            flaggedRoot00516 = expr00516;
+            flaggedIndex00516 = rm.index;
+            break;
+          }
+        }
+        if (!flaggedRoot00516) continue;
         const before = text.slice(Math.max(0, ref.index - 160), ref.index);
-        if (!/spawnSync|execFileSync|execSync/.exec(before) && !/spawnSync|execFileSync|execSync/.exec(windowText.slice(0, rootMatch.index))) continue;
-        violations00516.push(`${text.slice(0, ref.index).split('\n').length}: --root ${rootMatch[1]}`);
+        if (!/spawnSync|execFileSync|execSync/.exec(before) && !/spawnSync|execFileSync|execSync/.exec(windowText.slice(0, flaggedIndex00516))) continue;
+        violations00516.push(`${text.slice(0, ref.index).split('\n').length}: --root ${flaggedRoot00516}`);
       }
       for (const m of text.matchAll(/\bcmdCheck\s*\(\s*\{([^}]*)\}/g)) {
-        const rootMatch = /root\s*:\s*([A-Za-z_$][\w$]*)/.exec(m[1]);
-        if (rootMatch && isLiveToken00516(rootMatch[1])) {
-          violations00516.push(`${text.slice(0, m.index).split('\n').length}: cmdCheck root ${rootMatch[1]}`);
+        const rootLabel00516 = /root\s*:\s*/.exec(m[1]);
+        if (rootLabel00516) {
+          const expr00516 = parseLeadingExpr00516(m[1].slice(rootLabel00516.index + rootLabel00516[0].length));
+          if (expr00516 && isLiveRootExpr00516(expr00516)) {
+            violations00516.push(`${text.slice(0, m.index).split('\n').length}: cmdCheck root ${expr00516}`);
+          }
+        } else if (/\broot\b/.test(m[1]) && liveVars00516.has('root')) {
+          violations00516.push(`${text.slice(0, m.index).split('\n').length}: cmdCheck root root`);
         }
       }
       return violations00516;
@@ -1335,6 +1433,53 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       else process.env.GITHUB_TOKEN = priorToken00516;
     }
     assert.deepEqual(findLiveRootConfigChecks00516(isolated00516), [], 'NS2: temp-root copy with scmProvider none isolation must not be flagged');
+    const derivedSpawn00521 = [
+      "const here = path.dirname(__dirname);",
+      "const configScript = path.join(here, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');",
+      "const { spawnSync } = require('node:child_process');",
+      "spawnSync(process.execPath, [configScript, 'check', '--root', here, '--json'], { cwd: here });"
+    ].join('\n');
+    const derivedCmdCheck00521 = [
+      "const here = path.dirname(__dirname);",
+      "sdwConfig.cmdCheck({ root: here });"
+    ].join('\n');
+    const derivedAlias00521 = [
+      "const here = path.dirname(__dirname);",
+      "const alias = here;",
+      "const configScript = path.join(alias, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');",
+      "spawnSync(process.execPath, [configScript, 'check', '--root', alias, '--json']);"
+    ].join('\n');
+    const derivedDirect00521 = [
+      "const { spawnSync } = require('node:child_process');",
+      "spawnSync(process.execPath, ['/repo/skills/sdw-config/scripts/sdw_config.cjs', 'check', '--root', path.dirname(__dirname), '--json']);"
+    ].join('\n');
+    const derivedFilename00521 = [
+      "const here = path.dirname(path.dirname(__filename));",
+      "sdwConfig.cmdCheck({ root: here });"
+    ].join('\n');
+    const isolatedCmdCheck00521 = [
+      "const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00521-'));",
+      "fs.writeFileSync(path.join(tmpDir, '.sdw', 'config.json'), JSON.stringify({ scmProvider: 'none' }));",
+      "sdwConfig.cmdCheck({ root: tmpDir });"
+    ].join('\n');
+    assert.ok(findLiveRootConfigChecks00516(derivedSpawn00521).length > 0, '00521 NS1/AC1: derived-root spawnSync via path.dirname(__dirname) must be flagged');
+    assert.ok(findLiveRootConfigChecks00516(derivedCmdCheck00521).length > 0, '00521 NS2/AC2: derived-root cmdCheck({ root: here }) must be flagged');
+    assert.ok(findLiveRootConfigChecks00516(derivedAlias00521).length > 0, '00521 AC2: transitive alias of a derived root must be flagged');
+    assert.ok(findLiveRootConfigChecks00516(derivedDirect00521).length > 0, '00521 AC1/AC2: direct path.dirname(__dirname) --root expression must be flagged');
+    assert.ok(findLiveRootConfigChecks00516(derivedFilename00521).length > 0, '00521 AC2: path.dirname(path.dirname(__filename)) root must be flagged');
+    assert.deepEqual(findLiveRootConfigChecks00516(isolatedCmdCheck00521), [], '00521 NS3/INV2: temp-root cmdCheck with scmProvider none must not be flagged');
+    const derivedViaDir00521 = [
+      "const testDir = __dirname;",
+      "const here = path.dirname(testDir);",
+      "sdwConfig.cmdCheck({ root: here });"
+    ].join('\n');
+    const derivedEquals00521 = [
+      "const here = path.dirname(__dirname);",
+      "const configScript = path.join(here, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');",
+      "spawnSync(process.execPath, [configScript, 'check', '--root=' + here, '--json']);"
+    ].join('\n');
+    assert.ok(findLiveRootConfigChecks00516(derivedViaDir00521).length > 0, '00521 AC2: path.dirname(alias of __dirname) root must be flagged');
+    assert.ok(findLiveRootConfigChecks00516(derivedEquals00521).length > 0, '00521 AC2: --root= derived root must be flagged');
     if (process.platform !== 'win32') {
       const { spawnSync: spawnSync00516 } = require('node:child_process');
       const emptyHome00516 = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00516-home-'));
