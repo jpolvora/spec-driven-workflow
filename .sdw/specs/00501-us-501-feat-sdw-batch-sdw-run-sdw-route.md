@@ -98,7 +98,7 @@ Shows every spec in the batch queue in execution order, its current status and s
 
 3. Resolution rules:
    - Keep queue order strictly from `manifest.queue` (`index` ascending).
-   - Use recorded item statuses verbatim (`pending`, `awaiting_implementation`, `awaiting_judgment`, `awaiting_merge`, `running`, `blocked`, `completed`, `skipped`, `failed`).
+   - Use recorded `manifest.queue[].status` verbatim (`pending`, `in_progress`, `awaiting_implementation`, `awaiting_judgment`, `awaiting_merge`, `completed`, `already_implemented`, `failed`); never remap an unknown recorded status.
    - Show the active `sdw-runner` dispatch's `agent / role` and `model (effort)` when running; otherwise map the item's current step to its resolved role/agent/model from `sdw-config check --json`, or `-` for queued/completed items with no active role.
    - Render UTC timestamps (`YYYY-MM-DD HH:MMZ`) and human-readable durations (`7ms`, `12.8s`, `2m07s`, `4m38s`).
    - Follow immediately with **Table 2 (Run Progress & Model Table)** for the current/active delegated `sdw-run`.
@@ -126,7 +126,7 @@ If a command fails or a file is missing, record `-` for that column and note the
 - **Role-to-step mapping:** `refine` -> Step 2, `test` and `implement` -> Step 4, `judge` -> Step 5, `reviewer` and `fixer` -> Step 7, `ship` -> Step 8, `retro` -> retro follow-up. If a configured role has no active step, add a trailing row labeled `Follow-up / unassigned (<role>)` so all eight configured roles appear exactly once across the table.
 - **Agent / harness CLI column:** use `<agent> / <binary>` from preflight (for example `opencode / opencode`, `antigravity / agy`). Do not include machine-specific absolute binary paths.
 - **Timings:** render all timestamps in UTC (`YYYY-MM-DDTHH:MM:SSZ` for step precision, `YYYY-MM-DD HH:MMZ` for coarse status), and durations human-readably (`7ms`, `12.8s`, `2m07s`, `4m38s`). When a step or worker is still running, show its last heartbeat or last event and mark it elapsed-as-of a stated timestamp.
-- **Statuses:** use the recorded status verbatim (`skipped`, `completed`, `pending`, `awaiting_implementation`, `awaiting_judgment`, `awaiting_merge`, `running`, `blocked`, `failed`). When a worker finished but `task finish` is blocked by a gate, state that explicitly in the status cell.
+- **Statuses:** use the recorded status verbatim (`skipped`, `completed`, `pending`, `in_progress`, `awaiting_implementation`, `awaiting_judgment`, `awaiting_merge`, `running`, `blocked`, `failed`); never remap an unknown recorded status. When a worker finished but `task finish` is blocked by a gate, state that explicitly in the status cell.
 - **No active run:** if no batch or run is active, still emit the table with a single `No active batch / run` row, then list the effective role configuration rows so the model matrix remains available.
 
 #### Output contract

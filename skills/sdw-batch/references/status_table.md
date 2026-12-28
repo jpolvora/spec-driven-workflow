@@ -25,7 +25,7 @@ When evidence collection fails or a state file is absent, emit `-` in the affect
 
 3. Resolution rules:
    - Keep queue order strictly from `manifest.queue` (`index` ascending).
-   - Use recorded item statuses verbatim (`pending`, `awaiting_implementation`, `awaiting_judgment`, `awaiting_merge`, `running`, `blocked`, `completed`, `skipped`, `failed`).
+   - Use recorded `manifest.queue[].status` verbatim (`pending`, `in_progress`, `awaiting_implementation`, `awaiting_judgment`, `awaiting_merge`, `completed`, `already_implemented`, `failed`); never remap an unknown recorded status.
    - Show the active `sdw-runner` dispatch's `agent / role` and `model (effort)` when running; otherwise map the item's current step to its resolved role/agent/model from `sdw-config check --json`, or `-` for queued/completed items with no active role.
    - Render UTC timestamps (`YYYY-MM-DD HH:MMZ`) and human-readable durations (`7ms`, `12.8s`, `2m07s`, `4m38s`).
    - Follow immediately with **Table 2 (Run Progress & Model Table)** for the current/active delegated `sdw-run`, per [`../../sdw-run/references/status_table.md`](../../sdw-run/references/status_table.md).

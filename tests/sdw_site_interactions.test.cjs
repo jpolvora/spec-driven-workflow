@@ -910,6 +910,25 @@ await parent.test('00500 AC6/NS5: offline repo validators exit 0 and fail closed
   assert.match(constitutionText, /\|\s*247\s*\|\s*00500\s*\|\s*00500-us-500-bug-consumer-install-quickstart\s*\|/, 'CR-001: 00500 must carry ledger order 247 in constitution.md');
   const areaGeneralText = readRequired(path.join(repoRoot, '.sdw', 'specs', 'constitution', 'area-general.md'), 'area-general.md (CR-001 synthesized-through)');
   assert.ok(areaGeneralText.includes('<!-- synthesized-through: 247 -->'), 'CR-001: area-general synthesized-through must advance to 247');
+  // CR-001 (00501): the delivered 00501 spec must fold into the constitution
+  // ledger (order 248, area sdw-batch) in the same delivery; the
+  // sdw_project check below is the authoritative gate.
+  assert.match(constitutionText, /\|\s*248\s*\|\s*00501\s*\|\s*00501-us-501-feat-sdw-batch-sdw-run-sdw-route\s*\|/, 'CR-001: 00501 must carry ledger order 248 in constitution.md');
+  const areaBatchText = readRequired(path.join(repoRoot, '.sdw', 'specs', 'constitution', 'area-sdw-batch.md'), 'area-sdw-batch.md (CR-001 synthesized-through)');
+  assert.ok(areaBatchText.includes('<!-- synthesized-through: 248 -->'), 'CR-001: area-sdw-batch synthesized-through must advance to 248');
+  // CR-002: the Batch Queue Table verbatim-status list must match the
+  // batch_queue.cjs producer vocabulary for manifest.queue[].status
+  // (pending, in_progress, awaiting_*, completed, already_implemented,
+  // failed), never remap an unknown recorded status, and carry no
+  // run-step-only statuses (running/blocked/skipped) in that rule.
+  const batchStatusTable = readRequired(path.join(repoRoot, 'skills', 'sdw-batch', 'references', 'status_table.md'), 'sdw-batch status_table.md (CR-002)');
+  assert.ok(batchStatusTable.includes('Use recorded `manifest.queue[].status` verbatim (`pending`, `in_progress`, `awaiting_implementation`, `awaiting_judgment`, `awaiting_merge`, `completed`, `already_implemented`, `failed`); never remap an unknown recorded status.'), 'CR-002: batch status_table must use the producer manifest.queue[].status vocabulary verbatim');
+  const batchStatusLine = batchStatusTable.split('\n').find((line) => line.includes('manifest.queue[].status'));
+  assert.ok(batchStatusLine && !batchStatusLine.includes('`running`') && !batchStatusLine.includes('`blocked`') && !batchStatusLine.includes('`skipped`'), 'CR-002: batch status rule must not list run-step-only statuses');
+  const spec00501Text = readRequired(path.join(repoRoot, '.sdw', 'specs', '00501-us-501-feat-sdw-batch-sdw-run-sdw-route.md'), '00501 spec (CR-002 mirror)');
+  assert.ok(spec00501Text.includes('Use recorded `manifest.queue[].status` verbatim (`pending`, `in_progress`'), 'CR-002: 00501 spec Table 1 mirror must carry the corrected batch status list');
+  const runStatusTable = readRequired(path.join(repoRoot, 'skills', 'sdw-run', 'references', 'status_table.md'), 'sdw-run status_table.md (CR-002 sweep)');
+  assert.ok(runStatusTable.includes('`in_progress`') && runStatusTable.includes('never remap an unknown recorded status'), 'CR-002 sweep: run status_table must include in_progress and never remap an unknown recorded status');
   const passingChecks = [
     ['validate_spec authoring', [path.join(repoRoot, 'skills', 'sdw-spec', 'scripts', 'validate_spec.cjs'), '--mode=authoring', specRel]],
     ['sdw_doctor check', [path.join(repoRoot, 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs'), 'check', '--root', repoRoot]],
