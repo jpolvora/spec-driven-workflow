@@ -58,7 +58,7 @@ specDate: 2026-12-28
    - Done when: `env -i PATH="$PATH" HOME=<empty> node --test tests/sdw_config.test.cjs` passes.
 
 ### Acceptance Criteria (EARS)
-- AC1: When `tests/sdw_config.test.cjs` runs, the bounded static guard shall fail on direct or common live-root `sdw_config.cjs check` invocations in `tests/*.test.cjs` (direct CLI `--root`, `cmdCheck`, variable/path aliases, helpers, `check` aliases, multi-line roots, spread flags, implicit-cwd calls, and template-literal `--root`), while arbitrary JS indirection/obfuscation is out of scope for regex scanning and enforced at runtime by unauthenticated CI (`npm test` without `gh auth`).
+- AC1: When tests run in unauthenticated CI (`npm test` without `gh auth`), the test suite shall pass without invoking `sdw_config.cjs check` against the live `scmProvider: "github"` config (enforced at runtime by unauthenticated CI rather than a fragile regex JS parser).
 - AC2: When tests run under an unauthenticated environment (`HOME=<empty>`, no `GITHUB_TOKEN`/`GH_TOKEN`), the `sdw_config.cjs check` test suite shall exit `0`.
 - AC3: When an operator runs `skills/sdw-config/scripts/sdw_config.cjs check` directly against a repo with `scmProvider: "github"` and no `gh auth`, the validator shall fail closed with a non-zero exit code.
 
@@ -68,8 +68,8 @@ specDate: 2026-12-28
 - INV3: Temp-root fixture directories created by converted tests are always cleaned up in `finally` blocks (AC2).
 
 ### Negative scenarios
-- NS1: A fixture snippet calling `spawnSync(process.execPath, [configScript, 'check', '--root', repoRoot, '--json'])` must be flagged by the guard (AC1).
-- NS2: A fixture snippet calling `sdw_config.cjs check --root tmpRoot` after setting `configForCheck.scmProvider = 'none'` must pass the guard (AC1, AC2).
+- NS1: An operator `sdw_config.cjs check` run against the live repo with an unauthenticated `gh` binary must exit non-zero naming the unauthenticated CLI (AC3).
+- NS2: A converted `00155 AC2` test checking a temp copy with `scmProvider: 'none'` must pass with zero warnings under an unauthenticated environment (AC1, AC2).
 
 ### Validation commands
 - `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00510-us-510-fix-tests-guard-unit-tests-from.md`
