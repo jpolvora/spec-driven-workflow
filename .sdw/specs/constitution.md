@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-28 · Specs folded: 257 · Areas: 16
+- Updated: 2026-12-28 · Specs folded: 258 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 257 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 258 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -28,7 +28,7 @@ The product is currently delivered by 257 implemented specification(s) across 16
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 14 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
-| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 16 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
+| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 17 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 6 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
@@ -293,6 +293,7 @@ The product is currently delivered by 257 implemented specification(s) across 16
 | 255 | 00521 | 00521-us-521-fix-tests-close-derived-root-and | fix(tests): Close derived-root and fail-closed gaps in the 00516 live-root guard | general |
 | 256 | 00511 | 00511-us-511-fix-sdw-run-stamp-startedat-and | fix(sdw-run): Stamp startedAt and completedAt on Step 7 code_review state | sdw-run |
 | 257 | 00513 | 00513-us-513-fix-sdw-retro-exclude-scratch-dr | fix(sdw-retro): Exclude scratch draft files from find_session_transcript.cjs discovery | sdw-retro |
+| 258 | 00512 | 00512-us-512-fix-sdw-retro-deduplicate-repeat | fix(sdw-retro): Deduplicate repeated same-round entries in Review Findings | sdw-retro |
 
 ## Delivered features
 
@@ -555,4 +556,5 @@ The product is currently delivered by 257 implemented specification(s) across 16
 | 00521-us-521-fix-tests-close-derived-root-and | 00521 | fix(tests): Close derived-root and fail-closed gaps in the 00516 live-root guard |
 | 00511-us-511-fix-sdw-run-stamp-startedat-and | 00511 | fix(sdw-run): Stamp startedAt and completedAt on Step 7 code_review state |
 | 00513-us-513-fix-sdw-retro-exclude-scratch-dr | 00513 | fix(sdw-retro): Exclude scratch draft files from find_session_transcript.cjs discovery |
+| 00512-us-512-fix-sdw-retro-deduplicate-repeat | 00512 | fix(sdw-retro): Deduplicate repeated same-round entries in Review Findings |
 <!-- /sdw-constitution:managed -->
