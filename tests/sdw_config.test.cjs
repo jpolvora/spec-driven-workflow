@@ -326,6 +326,166 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     assert.match(protocol, /Persisting verification history/, 'protocol has the persistence section');
   });
 
+  await t.test('00518 AC1/AC2/AC3/NS1/INV1/INV4: verify_history validates optional prContext and findingDispositions while keeping writes restricted to verifyDir', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const specFile = path.join(root, 'spec.md');
+      fs.writeFileSync(specFile, 'inspected spec bytes\n', 'utf8');
+
+      // Valid entry carrying optional prContext and evidence-cited findingDispositions persists round-trip.
+      const valid = makeEntry00471({
+        prContext: {
+          provider: 'github',
+          status: 'matched',
+          prNumber: 514,
+          prUrl: 'https://github.com/jpolvora/spec-driven-workflow/pull/514',
+          mergeSha: 'deadbeef',
+          threadCount: 2,
+          commentCount: 4
+        },
+        findingDispositions: [
+          {
+            finding: 'config guardrail change',
+            disposition: 'intentional-decision',
+            evidence: 'https://github.com/jpolvora/spec-driven-workflow/pull/514#discussion_r123456'
+          },
+          {
+            finding: 'missing retry check',
+            disposition: 'still-open',
+            evidence: 'probe output reproduced timeout'
+          }
+        ]
+      });
+      const saved = verifyHistory.appendCompletedEntry(verifyDir, valid, { planApproved: true, probesExecuted: true });
+      assert.equal(saved.recorded, true, 'entry with valid prContext and findingDispositions records');
+      const loaded = verifyHistory.findCompleted(verifyDir, valid.specSlug, {
+        specContentHash: valid.specContentHash,
+        headSha: valid.headSha
+      });
+      assert.equal(loaded.found, true, 'entry with PR context is findable');
+      assert.deepEqual(loaded.entry.prContext, valid.prContext, 'prContext round-trips verbatim');
+      assert.deepEqual(loaded.entry.findingDispositions, valid.findingDispositions, 'findingDispositions round-trip verbatim');
+
+      // INV1: inspected spec remains unchanged and helper performs no git/subprocess mutations.
+      assert.equal(fs.readFileSync(specFile, 'utf8'), 'inspected spec bytes\n', 'history append leaves inspected spec unchanged');
+      const source = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'scripts', 'verify_history.cjs'), 'utf8');
+      assert.ok(!/git\s+(commit|push|add)\b/.test(source), 'verify_history.cjs never stages or commits');
+      assert.ok(!source.includes('child_process'), 'verify_history.cjs spawns no subprocesses');
+
+      // Invalid prContext shapes fail validation.
+      for (const badPrContext of ['not-an-object', 42, ['bad']]) {
+        const errors = verifyHistory.validateEntry(makeEntry00471({ prContext: badPrContext }));
+        assert.ok(errors.some((e) => e.includes('prContext')), `prContext ${JSON.stringify(badPrContext)} must fail validation; got ${JSON.stringify(errors)}`);
+      }
+
+      // Invalid findingDispositions container fails validation.
+      for (const badList of ['still-open', 42, {}]) {
+        const errors = verifyHistory.validateEntry(makeEntry00471({ findingDispositions: badList }));
+        assert.ok(errors.some((e) => e.includes('findingDispositions')), `findingDispositions ${JSON.stringify(badList)} must fail validation; got ${JSON.stringify(errors)}`);
+      }
+
+      // Invalid disposition enum fails validation.
+      const badDispErrors = verifyHistory.validateEntry(makeEntry00471({
+        findingDispositions: [{ finding: 'F1', disposition: 'wontfix', evidence: 'https://example.com/pr/1#r1' }]
+      }));
+      assert.ok(
+        badDispErrors.some((e) => /disposition|findingDispositions/i.test(e)),
+        `unknown disposition must fail validation; got ${JSON.stringify(badDispErrors)}`
+      );
+
+      // Non-object entry inside findingDispositions fails validation.
+      const nonObjErrors = verifyHistory.validateEntry(makeEntry00471({
+        findingDispositions: ['intentional-decision']
+      }));
+      assert.ok(
+        nonObjErrors.some((e) => /findingDispositions/i.test(e)),
+        `non-object findingDispositions item must fail validation; got ${JSON.stringify(nonObjErrors)}`
+      );
+
+      // INV4: suppressing dispositions without an evidence citation fail validation.
+      for (const suppressing of ['intentional-decision', 'resolved-in-pr', 'duplicate']) {
+        const uncited = verifyHistory.validateEntry(makeEntry00471({
+          findingDispositions: [{ finding: 'F1', disposition: suppressing }]
+        }));
+        assert.ok(
+          uncited.some((e) => /evidence|reference/i.test(e)),
+          `uncited ${suppressing} must fail validation; got ${JSON.stringify(uncited)}`
+        );
+        const blank = verifyHistory.validateEntry(makeEntry00471({
+          findingDispositions: [{ finding: 'F1', disposition: suppressing, evidence: '   ' }]
+        }));
+        assert.ok(
+          blank.some((e) => /evidence|reference/i.test(e)),
+          `blank-evidence ${suppressing} must fail validation; got ${JSON.stringify(blank)}`
+        );
+      }
+      const rejected = makeEntry00471({
+        findingDispositions: [{ finding: 'F1', disposition: 'intentional-decision' }]
+      });
+      assert.throws(
+        () => verifyHistory.appendCompletedEntry(verifyDir, rejected, { planApproved: true, probesExecuted: true }),
+        /Invalid verify history entry/,
+        'uncited intentional-decision is not persisted'
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00518 AC1/AC2/NS2/NS7/INV1/INV3/INV7: SKILL.md and verify_protocol.md specify merged PR lookup, fallback, read-only gathering, provider contract, and chronological ordering', () => {
+    const skill = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
+    const protocol = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
+    const both = `${skill}\n${protocol}`;
+
+    assert.ok(skill.split('\n').length <= 120, 'sdw-verify SKILL.md stays within the 120-line budget');
+
+    // AC1: merged-PR step sits between history check and adversarial plan in SKILL.md.
+    const historyIdx = skill.indexOf('Check History for Duplicate Verification');
+    const planIdx = skill.indexOf('Generate a Fresh Adversarial Plan');
+    assert.ok(historyIdx >= 0 && planIdx > historyIdx, 'SKILL.md keeps history check before adversarial plan');
+    const betweenHistoryAndPlan = skill.slice(historyIdx, planIdx);
+    assert.match(betweenHistoryAndPlan, /merged\s+PR|merged\s+pull\s+request/i, 'SKILL.md inserts merged PR lookup between history check and adversarial plan');
+
+    // AC1 & INV7: lookup priority checks sourceIssue/sourceRepo closing references before slug/path fallback.
+    assert.match(both, /sourceIssue/, 'docs specify sourceIssue matching');
+    assert.match(both, /sourceRepo/, 'docs specify sourceRepo matching');
+    assert.match(both, /fallback/i, 'docs specify slug/path fallback');
+    assert.match(both, /slug/i, 'docs specify spec slug fallback matching');
+    assert.match(both, /path|filename/i, 'docs specify spec path/filename fallback matching');
+    const issuePos = protocol.indexOf('sourceIssue');
+    const fallbackPos = protocol.search(/fallback/i);
+    assert.ok(issuePos >= 0 && fallbackPos > issuePos, 'protocol lists sourceIssue/sourceRepo lookup before fallback');
+
+    // NS2: exact fallback string for local-only spec or unmerged branch.
+    assert.ok(both.includes('no merged PR found'), 'docs pin the exact fallback phrase "no merged PR found"');
+
+    // NS7: PR without closing reference falls back to slug/path or records explicit no-match.
+    assert.match(both, /closing reference/i, 'docs handle PRs without a closing reference');
+    assert.match(both, /no[- ]match|not[- ]found/i, 'docs record an explicit no-match/not-found reason');
+
+    // AC2: read-only gathering of all required PR context artifacts.
+    assert.match(both, /description|body/i, 'docs require reading PR description/body');
+    assert.match(both, /review threads/i, 'docs require reading review threads');
+    assert.match(both, /review comments/i, 'docs require reading review comments');
+    assert.match(both, /\breviews\b/i, 'docs require reading reviews');
+    assert.match(both, /changed files/i, 'docs require reading changed files');
+    assert.match(both, /\bcommits\b/i, 'docs require reading commits');
+
+    // INV1: PR lookups and comment reads remain read-only; only write is verifyDir.
+    assert.match(both, /read-only/i, 'docs specify read-only PR lookups and comment reads');
+    assert.match(both, /verifyDir/, 'docs confirm only write remains under verifyDir');
+
+    // INV3: configured SCM provider contract; never hardcodes GitHub for Azure DevOps consumers.
+    assert.match(both, /scmProvider/, 'docs reference configured scmProvider');
+    assert.match(both, /github/i, 'docs cover github provider');
+    assert.match(both, /azure-devops/i, 'docs cover azure-devops provider');
+    assert.match(both, /scm_contract\.md/, 'docs reference the SCM provider contract');
+
+    // INV7: SCM provider contract is sole producer and threads/comments are ordered chronologically.
+    assert.match(both, /chronological/i, 'docs require chronological ordering of threads/comments');
+  });
+
   // Spec 00500: consumer-local Quickstart install verification (AC1-AC3, NS1-NS2).
   // Kept as subtests of this existing block to stay within the spec 00434 corpus ceiling.
   const { spawnSync: spawnSync00500 } = require('node:child_process');

@@ -518,5 +518,44 @@ test('AC11, AC12 & AC15: the glossary defines priority and the standard states m
       fs.rmSync(ws.tmpDir, { recursive: true, force: true });
     }
   });
+
+  await t.test('00518 AC3/NS1/INV3/INV4: sdw-verify documents all five finding dispositions, cross-check before follow-up routing, evidence-cited intentional decisions, and scm_contract providers', () => {
+    const verifySkill = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
+    const verifyProtocol = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
+    const scmContract = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-spec', 'references', 'scm_contract.md'), 'utf8');
+    const both = `${verifySkill}\n${verifyProtocol}`;
+
+    // Derive expected non-disabled providers from the named external contract (skills/sdw-spec/references/scm_contract.md).
+    const providerLine = scmContract.split('\n').find((line) => line.includes('createScmProvider')) || '';
+    assert.match(providerLine, /`github`/, 'scm_contract.md declares github provider');
+    assert.match(providerLine, /`azure-devops`/, 'scm_contract.md declares azure-devops provider');
+    for (const provider of ['github', 'azure-devops']) {
+      assert.match(both, new RegExp(`\\b${provider}\\b`, 'i'), `sdw-verify docs must cover configured provider "${provider}" from scm_contract.md`);
+    }
+
+    // AC3: all five finding dispositions appear verbatim.
+    for (const disposition of ['still-open', 'resolved-in-pr', 'intentional-decision', 'duplicate', 'inconclusive']) {
+      assert.match(both, new RegExp(`\`${disposition}\``), `sdw-verify docs must document disposition \`${disposition}\``);
+    }
+
+    // AC3: cross-check against merged PR context happens before follow-up routing in SKILL.md.
+    const crossCheckIdx = verifySkill.search(/cross-check/i);
+    const followUpIdx = verifySkill.indexOf('Offer Interactive Follow-Up Routing');
+    assert.ok(crossCheckIdx >= 0, 'SKILL.md must include finding cross-check against merged PR context');
+    assert.ok(followUpIdx > crossCheckIdx, 'SKILL.md must perform finding cross-check before follow-up routing');
+
+    // AC3: evidence references name thread, comment, commit, or issue.
+    for (const refKind of ['thread', 'comment', 'commit', 'issue']) {
+      assert.match(both, new RegExp(`\\b${refKind}\\b`, 'i'), `sdw-verify docs must cite ${refKind} evidence references`);
+    }
+
+    // NS1: intentional-decision cites comment/thread URL and is omitted from follow-up suggestions.
+    assert.match(both, /URL/i, 'sdw-verify docs must cite thread/comment URLs for dispositions');
+    assert.match(both, /omit|suppress|only\s+`?still-open`?/i, 'sdw-verify docs must suppress non-still-open findings from follow-up suggestions');
+
+    // INV4: uncited or ambiguous decisions do not suppress a finding.
+    assert.match(both, /uncited|ambiguous/i, 'sdw-verify docs must require evidence citations and reject uncited/ambiguous decisions as suppressors');
+    assert.match(both, /does not suppress|never suppress|must not suppress/i, 'sdw-verify docs must state uncited/ambiguous decisions do not suppress findings');
+  });
 });
 
