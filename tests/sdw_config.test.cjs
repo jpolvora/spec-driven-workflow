@@ -670,18 +670,36 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       const checkTokens00510 = checkAliases00510.length
         ? new RegExp(`['"]check['"]|\\b(?:${checkAliases00510.join('|')})\\b`, 'g')
         : /['"]check['"]/g;
+      const pathCallArgs00510 = (expr) => {
+        const m = expr && expr.match(/^path\.[A-Za-z]+\s*\(([\s\S]*)\)$/);
+        if (!m) return null;
+        const args = [];
+        let depth = 0;
+        let start = 0;
+        const inner = m[1];
+        for (let i = 0; i < inner.length; i += 1) {
+          const ch = inner[i];
+          if (ch === '(') depth += 1;
+          else if (ch === ')') depth = Math.max(0, depth - 1);
+          else if (ch === ',' && depth === 0) {
+            args.push(inner.slice(start, i).trim());
+            start = i + 1;
+          }
+        }
+        args.push(inner.slice(start).trim());
+        return args;
+      };
       const isDirectLiveRootRhs00510 = (rhs, knownSet) => {
-        if (isLiveRootToken00510(rhs)) return true;
-        const bareId = rhs.match(/^([A-Za-z_$][\w$]*)$/)
-          || rhs.match(/^path\.(?:resolve|normalize)\s*\(\s*([A-Za-z_$][\w$]*)\s*\)$/);
+        const expr = rhs ? rhs.trim() : '';
+        if (!expr) return false;
+        if (isLiveRootToken00510(expr)) return true;
+        const bareId = expr.match(/^([A-Za-z_$][\w$]*)$/);
         if (bareId) {
           const id = bareId[1];
           return (/repo/i.test(id) && /root/i.test(id)) || knownSet.has(id);
         }
-        const pathArgs = rhs.match(/^path\.(?:join|resolve|normalize)\s*\(([\s\S]*)\)$/);
-        if (!pathArgs) return false;
-        const firstArg = pathArgs[1].split(',')[0].trim();
-        return isLiveRootToken00510(firstArg) || knownSet.has(firstArg);
+        const args = pathCallArgs00510(expr);
+        return Boolean(args && args.some((a) => isDirectLiveRootRhs00510(a, knownSet)));
       };
       const liveRootVars00510 = new Set();
       for (let pass = 0; pass < 4; pass += 1) {
@@ -694,8 +712,8 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
         const expr = token ? token.trim() : '';
         if (!expr) return false;
         if (isLiveRootToken00510(expr) || liveRootVars00510.has(expr)) return true;
-        const pathArgs = expr.match(/^path\.(?:join|resolve|normalize)\s*\(([\s\S]*)\)$/);
-        return Boolean(pathArgs && pathArgs[1].split(',').some((arg) => isBoundLiveRoot(arg)));
+        const args = pathCallArgs00510(expr);
+        return Boolean(args && args.some((arg) => isBoundLiveRoot(arg)));
       };
       const scriptVars = new Set();
       for (const m of text.matchAll(/([A-Za-z_$][\w$]*)\s*=\s*[^;\n]*(?:\n[^;\n]*){0,3}?sdw_config\.cjs/g)) {
@@ -744,12 +762,15 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
           violations.push({ kind: 'cmdCheck', root: root ? root.trim() : 'process.cwd()' });
         }
       }
+      const cliAliases00510 = [...scriptVars].filter((v) => !new RegExp('\\b' + v + '\\s*=\\s*require\\b').test(text));
       const helperNames = new Set();
-      for (const m of text.matchAll(/(?:function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{([\s\S]{0,600}?)\n\s*\}|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*\([^)]*\)\s*=>\s*([^\n;]+))/g)) {
+      for (const m of text.matchAll(/(?:function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{([\s\S]{0,600}?)\n\s*\}|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=?\s*\([^)]*\)\s*=>\s*([^\n;]+))/g)) {
         const name = m[1] || m[3];
         const body = m[2] || m[4];
-        if ((/runCheck|runConfigCheck|checkConfig/.test(name) || /sdw_config\.cjs/.test(body))
-          && (/sdw_config\.cjs/.test(body) || /['"]check['"]/.test(body))) {
+        const usesCli = /sdw_config\.cjs/.test(body)
+          || /runCheck|runConfigCheck|checkConfig/.test(name)
+          || cliAliases00510.some((v) => new RegExp('\\b' + v + '\\b').test(body));
+        if (usesCli && new RegExp(checkTokens00510.source).test(body)) {
           helperNames.add(name);
         }
       }
@@ -872,6 +893,16 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       'NS1: CLI check with no root or cwd must be flagged');
     assert.ok(findLiveConfigChecks00510("spawnSync(process.execPath, [CONFIG_CLI, 'check', '--root', `${repoRoot}`]);").violations.length > 0,
       'NS1: template-literal live root must be flagged');
+    assert.ok(findLiveConfigChecks00510([
+      "const CONFIG_CLI = path.join(REPO_ROOT, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');",
+      'function invokeCheck(rootDir) {',
+      "  return spawnSync(process.execPath, [CONFIG_CLI, 'check', '--root', rootDir]);",
+      '}',
+      'invokeCheck(repoRoot);'
+    ].join('\n')).violations.length > 0, 'NS1: generic helper with CLI alias must be flagged');
+    assert.ok(findLiveConfigChecks00510(
+      "const root = path.dirname(path.join(REPO_ROOT, '.sdw'));\nspawnSync(process.execPath, [CONFIG_CLI, 'check', '--root', root]);"
+    ).violations.length > 0, 'NS1: path.dirname-derived live root must be flagged');
 
     // AC1/AC2: every top-level test file in the live corpus must be clean,
     // and the scan must actually see sdw_config check invocations.
