@@ -925,6 +925,7 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
     let blockingSum = 0;
     let hasRoundBlockingCount = false;
     const seenFindings = new Map();
+    const countedBlockingKeys = new Set();
     const isBlockingSeverity = (severity) => severity === 'critical' || severity === 'warning';
     localRounds.forEach((roundEntry, roundIndex) => {
       if (!roundEntry || typeof roundEntry !== 'object' || Array.isArray(roundEntry)) return;
@@ -937,11 +938,8 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
         ? roundReport.blockingCount
         : null;
       if (roundBlockingCount !== null) hasRoundBlockingCount = true;
-      const priorBlockingKeys = new Set();
-      for (const [k, entry] of seenFindings.entries()) {
-        if (isBlockingSeverity(entry.severity)) priorBlockingKeys.add(k);
-      }
       const blockingDuplicateKeys = new Set();
+      const roundBlockingKeys = new Set();
       toArray(roundReport.findings).forEach((finding, findingIndex) => {
         if (!finding || typeof finding !== 'object' || Array.isArray(finding)) return;
         const normalized = {
@@ -955,21 +953,22 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
         };
         // Spec 00512: collapse exact (round, id, file, line) retries; latest wins.
         const key = JSON.stringify([normalized.round, normalized.id, normalized.path, normalized.line]);
-        const existing = seenFindings.get(key);
-        if (existing !== undefined) {
-          findings[existing.index] = normalized;
+        if (isBlockingSeverity(normalized.severity)) roundBlockingKeys.add(key);
+        const existingIndex = seenFindings.get(key);
+        if (existingIndex !== undefined) {
+          findings[existingIndex] = normalized;
           duplicatesCollapsed += 1;
-          seenFindings.set(key, { index: existing.index, severity: normalized.severity });
-          if (priorBlockingKeys.has(key) && isBlockingSeverity(normalized.severity)) {
+          if (countedBlockingKeys.has(key) && isBlockingSeverity(normalized.severity)) {
             blockingDuplicateKeys.add(key);
           }
         } else {
-          seenFindings.set(key, { index: findings.length, severity: normalized.severity });
+          seenFindings.set(key, findings.length);
           findings.push(normalized);
         }
       });
       if (roundBlockingCount !== null) {
         blockingSum += Math.max(0, roundBlockingCount - blockingDuplicateKeys.size);
+        for (const key of roundBlockingKeys) countedBlockingKeys.add(key);
       }
     });
     blockingCount = hasRoundBlockingCount

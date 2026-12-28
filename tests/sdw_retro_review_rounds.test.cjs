@@ -339,5 +339,20 @@ test('AC5: malformed or missing round reports are skipped without throwing', asy
       }
     });
     assert.equal(collect(intraRepeatBlocking).reviewFindings.blockingCount, 2, 'repeated blocking key inside retry entry subtracts once');
+
+    const mixedLegacyState = baseState({
+      findings: [],
+      blockingCount: 0,
+      codeReview: {
+        rounds: [
+          { round: 5, report: { findings: [finding('CR-001', 'skills/a.cjs', 10, 'warning')] } },
+          { round: 5, report: { blockingCount: 1, findings: [finding('CR-001', 'skills/a.cjs', 10, 'warning')] } }
+        ]
+      }
+    });
+    const mixedLegacySignals = collect(mixedLegacyState);
+    assert.equal(mixedLegacySignals.reviewFindings.total, 1);
+    assert.equal(mixedLegacySignals.reviewFindings.duplicatesCollapsed, 1);
+    assert.equal(mixedLegacySignals.reviewFindings.blockingCount, 1, 'prior entry without numeric blockingCount must not subtract retry blockingCount');
   });
 });
