@@ -4,88 +4,59 @@
 <!-- synthesized-through: 193 -->
 ## Current state
 
-`sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for
-secrets, credentials, and PII, run before delivery and review-fix commits when enabled.
+`sdw-security-checks` is a deterministic, standard-library-only scanner for secrets, credentials, and PII leaks. It runs automatically before delivery commits (Step 6) and review-fix commits (Step 7) when `securityChecksEnabled` is `true`, and can also be run manually at any time regardless of configuration.
 
-- Configuration reads `securityChecksEnabled` from `.sdw/config.json` (default `false`);
-  while disabled, automated gates bypass the scan, and manual audits still run at any
-  time.
-- `scan` inventories the working tree ignore-aware, excluding `node_modules` and `.git`;
-  `scan --staged` scans only added lines of the staged diff; `--json` emits a
-  machine-readable report.
-- Exit `0` means clean or warnings only and the commit may proceed; exit `1` reports
-  blocking findings; exit `2` is a scanner failure that fails closed and blocks the
-  commit.
-- HIGH findings block commits: private keys, AWS access keys, GitHub and Slack tokens,
-  `sk-...` API keys, database connection strings with passwords, and unencrypted
-  sensitive files such as `.env`, `credentials.json`, and `id_rsa`.
-- MEDIUM findings are advisory warnings, covering bearer tokens and `.pem`/`.key`
-  certificate files, and block only when `--fail-on medium` is specified.
-- Gitignore advisories flag tracked or untracked repositories missing recommended
-  patterns for `.env`, `*.pem`, and `credentials.json`.
-- Reports name file path, line number, pattern type, and severity without exposing raw
-  secret values.
-- Legitimate false positives in fixtures or examples carry a `# pragma: allowlist
-  secret` suppression on the line; hardcoded secrets are replaced with environment
-  variables or configuration references, and an operator bypass via `--skip-security` is
-  recorded in run state.
+The scanner inspects working-tree files (ignore-aware, excluding `node_modules` and `.git`), staged diff additions (`--staged`), commit ranges (`--range`), or pull-request metadata (`--branch-name`, `--pr-title`, `--pr-body`). Findings classify into blocking HIGH severity and advisory MEDIUM severity, upgrading machine and PII findings to HIGH on public repositories without extra configuration. Reports identify file path, line number, pattern type, and severity without ever printing raw secret values.
 
-## Acceptance criteria
-
-- AC2: When the `sdw-security-checks` skill is loaded, the system shall output "sdw-security-checks loaded."
-- AC3: The system shall support an optional `securityChecksEnabled` boolean property in `.sdw/config.json` that defaults to `false`.
-- AC4: If `securityChecksEnabled` holds a non-boolean value, then the system shall fail configuration validation with a non-zero exit code.
-- AC5: While `securityChecksEnabled` is `false`, the system shall skip the pre-commit security gate without interrupting the workflow.
-- AC7: When the orchestrator creates a review-fix commit while `securityChecksEnabled` is `true`, the system shall run the leak scan before staging or committing.
-- AC8: If the leak scan reports HIGH severity findings, then the system shall block the commit and return a non-zero exit code.
-- AC9: If the leak scanner cannot execute, then the system shall block the commit instead of reporting a clean result.
-- AC10: When the leak scan reports MEDIUM severity findings, the system shall print them as warnings and allow the commit.
-- AC11: The system shall implement the scanner using Node.js 22.20+ standard library modules only, excluding external binaries such as ripgrep.
-- AC12: Where `--skip-security` is supplied to the orchestrator, the system shall bypass the pre-commit security gate and record the bypass in the run state file.
-- AC13: The system shall report each finding with file path, line number, pattern type, and severity without printing raw secret values.
-- AC14: The system shall provide reference documentation cataloging secret patterns, sensitive file types, PII patterns, and the `allowlist secret` suppression pragma.
-- AC15: Where the scan runs in staged mode, the system shall restrict detection to content staged for commit.
-- AC16: The system shall register the `securityChecksEnabled` key in `.sdw/config.schema.json` and the configuration reference documentation.
-- AC17: Where `--json` is supplied to the scanner, the system shall emit a machine-readable report of findings and exit status.
-- AC18: Where the tracked repository omits recommended secret ignore patterns from `.gitignore`, the system shall emit advisory warnings without blocking.
+Neighboring areas rely on its strict exit-code boundary: `sdw-config` validates `securityChecksEnabled`, `sdw-run` invokes the scanner as a pre-commit gate and records any `--skip-security` operator bypass in run state, and `sdw-ship-pr` invokes range and metadata leak checks before pushing or opening pull requests.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
-- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+- **Binding observable contracts:** the `sdw_security_checks.cjs scan` CLI surface and flags, `securityChecksEnabled` config key, exit codes (`0`, `1`, `2`), secret-redacted finding schema, `# pragma: allowlist secret` suppression syntax, and fail-closed scanner error behavior must remain observable across rebuilds.
+- Current stack choice: Node.js >=22.20.0 (replaceable); implemented using CommonJS `.cjs` modules and standard-library regex scanning over git inventories with no external binaries such as `ripgrep`.
 
 ## Business rules
 
-Security scans fail closed on detected secrets or leaks and name the offending file without printing secret values.
-Disabled security checks skip scanning and report the skip without changing unrelated workflow behavior.
-Scans respect git-tracked and explicitly configured paths inside the project root.
+- Security checks fail closed: blocking findings exit `1`, and any scanner execution failure exits `2` and blocks the commit rather than reporting clean.
+- When `securityChecksEnabled` is `false`, automated workflow gates skip the scan without interrupting execution; manual scans still run.
+- Reports never print raw secret values—only file path, line number, pattern type, and severity.
+- On public repositories (reported by SCM or via `--visibility public` / `--public-repo`), MEDIUM machine and PII findings automatically upgrade to HIGH and block.
+- Gitignore advisories warn without blocking when `.env`, `*.pem`, or `credentials.json` patterns are missing.
+- Legitimate false positives in fixtures or examples may carry `# pragma: allowlist secret` on the line; emergency bypass via `--skip-security` is recorded in run state.
 
 ## Features / behavior
 
-Provides a deterministic standard-library-only pre-commit scanner for secrets and sensitive leaks.
-Runs as a configurable gate before task acceptance or delivery.
+- **Scan scopes:** supports ignore-aware worktree scanning, optional `--exclude-state-dir` for tracked pipeline state, `--staged` added-line diff scanning, `--range <base..head>` scanning (including added-then-deleted paths) with `--metadata`, and direct scanning of branch names and PR titles/bodies.
+- **HIGH severity detection:** catches private keys, AWS access keys, GitHub and Slack tokens, `sk-...` API keys, database connection strings with passwords, npm/PyPI/GCP tokens, Luhn-valid credit-card numbers, absolute home paths, and unencrypted sensitive files (`.env`, `credentials.json`, `id_rsa`, `.npmrc`, `.netrc`, `.pypirc`, kubeconfig, `*.tfstate`, service-account JSON).
+- **MEDIUM severity detection:** flags bearer tokens, generic credential assignments, `.pem`/`.key` certificate files, and machine/PII details on private repositories (private IPs, MAC addresses, hostnames, usernames, local git identity, email, phone, CPF/CNPJ); blocks only with `--fail-on medium` or public-repository upgrade.
+- **Machine-readable output:** `--json` emits structured findings and exit status for automated gates.
 
 ## Data & state
 
-Scans staged diffs and repository paths in memory; persists no security findings state, and honors `securityChecksEnabled` in `.sdw/config.json`.
+- Scans working-tree files, staged diffs, git ranges, and PR metadata in memory; persists no findings database.
+- Reads `securityChecksEnabled` from `.sdw/config.json`; bypasses via `--skip-security` are persisted by `sdw-run` in run state.
 
 ## Configuration
 
-`securityChecksEnabled` boolean in `.sdw/config.json`; `--skip-security` bypasses the gate for an explicit run.
+- `securityChecksEnabled`: optional boolean in `.sdw/config.json` (default `false`); non-boolean values fail `sdw-config check` with a non-zero exit code.
+- `--skip-security`: operator flag bypassing the orchestrator gate and recording the bypass in run state.
+- `--fail-on medium`, `--visibility public`, `--public-repo`: CLI policy controls tightening advisory findings to blocking.
 
 ## Interfaces
 
-`node skills/sdw-security-checks/scripts/sdw_security_checks.cjs` CLI used by the sdw-run security gate.
+- `node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan [--staged] [--exclude-state-dir] [--range <base..head>] [--metadata] [--branch-name <name>] [--pr-title <title>] [--pr-body <body>] [--fail-on medium] [--visibility public] [--public-repo] [--json]`
+- Exit codes: `0` (clean or warnings only), `1` (blocking findings), `2` (scanner failure, fail closed).
 
 ## Constraints
 
-Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
-Scanning never transmits repository contents off the machine.
+- Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only; zero external binaries or runtime npm dependencies.
+- Scanning runs entirely locally and never transmits repository contents off the machine.
 
 ## Vocabulary
 
-- **Security check**: deterministic pre-commit scan for secrets and leaks.
-- **Security gate**: refusal path that blocks acceptance or delivery when checks fail.
+- **Security check**: deterministic pre-commit or pre-push scan for secrets, credentials, and PII.
+- **Security gate**: fail-closed refusal path blocking commits or pushes on exit `1` or `2`.
+- **Suppression pragma**: inline `# pragma: allowlist secret` marker exempting a verified false positive.
 
 <!-- /sdw-constitution:agent-state -->
 

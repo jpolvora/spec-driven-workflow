@@ -4,74 +4,53 @@
 <!-- synthesized-through: 23 -->
 ## Current state
 
-`sdw-changelog` appends delivery records to the project changelog: one prompt, work, and
-result entry per completed task, kept as inspectable project history.
+`sdw-changelog` maintains an append-only delivery log for completed tasks, recording what was requested (`--prompt`), what work was performed (`--done`), and what outcome was achieved (`--result`). It resolves `.sdw/config.json` from the project root and honors `changelogEnabled`: when disabled, the writer exits `0` with `skipped: disabled` without creating or modifying any file.
 
-- It resolves `.sdw/config.json` from the project root; while `changelogEnabled` is
-  `false`, it exits `0` with `skipped: disabled` and touches no file.
-- `changelogFile` selects the target path and defaults to `{projectRoot}/CHANGELOG.md`;
-  the file and any missing parent directory are created on append.
-- Each entry inserts directly below the `# Changelog` heading, and existing entries stay
-  byte-identical across appends.
-- Prompt, done, and result values must all be non-empty, and an identical
-  prompt/done/result block is skipped with `skipped: duplicate-block` instead of being
-  appended twice.
-- Entries are project delivery history, not agent memory: the writer never calls host
-  memory systems and never writes to an external vault.
-- Unrelated changelog history is preserved exactly; only the new entry block is
-  inserted.
-
-## Acceptance criteria
-
-- AC1: The system shall provide an `sdw-changelog` skill whose `SKILL.md` references `sdw-rules`.
-- AC2: The system shall provide `scripts/append_changelog.cjs` accepting `--prompt`, `--done`, `--result`, and optional `--agent`, `--date`, `--root`, and `--json`.
-- AC3: While `changelogEnabled` is false, the system shall exit `0` with `skipped: disabled` without creating or changing files.
-- AC4: The system shall resolve the changelog path from `changelogFile` in `.sdw/config.json`.
-- AC5: Where `changelogFile` is absent, the system shall default to `{projectRoot}/CHANGELOG.md`.
-- AC6: When the resolved file or parent directory is missing, the system shall create it.
-- AC7: If the file already contains an identical Prompt/Done/Result block, then the system shall skip the append and exit `0`.
-- AC8: The system shall preserve every existing entry byte-identical when appending a new one.
-- AC9: If a required argument is missing, then the system shall exit `1` with a usage message naming the missing flag.
-- AC10: The system shall reject empty or whitespace-only required values.
-- AC11: If the resolved path is absolute or escapes the project root, then the system shall exit `1` without writing.
-- AC12: The system shall document `changelogEnabled` and `changelogFile` in `.sdw/config.schema.json`, `.sdw/config.json`, and `skills/sdw-config/references/config_spec.md`.
+When enabled, `changelogFile` selects the target Markdown path and defaults to `{projectRoot}/CHANGELOG.md`, creating missing parent directories and the file as needed. Each new entry is inserted directly below the `# Changelog` heading while leaving all existing entries byte-identical, and duplicate Prompt/Done/Result blocks are skipped cleanly with `skipped: duplicate-block`. Delivery records are human-inspectable project history and stay strictly separate from agent memory: the skill never invokes host memory tools or external vaults.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
-- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+- **Binding observable contracts:** CLI flags, config key semantics, entry Markdown layout, duplicate-detection rule, path-confinement validation, and exit codes must stay observable across any rebuild.
+- Current stack choice: Node.js >=22.20.0 (replaceable) with CommonJS `.cjs` scripts and standard-library APIs only (with `@opencode/cli` listed as a package dependency); an equivalent stack may replace this runtime without changing the contracts above.
 
 ## Business rules
 
-Changelog entries preserve the supplied prompt, work, result, agent, and date verbatim.
-While `changelogEnabled` is false, the command exits 0 with `skipped: disabled` and writes no files.
-Entries append in delivery order without rewriting prior records.
+- Prompt, done, and result values must all be present and non-whitespace; missing or blank required inputs exit `1` with a diagnostic naming the missing flag.
+- When `changelogEnabled` is `false`, the command exits `0` with `skipped: disabled` and touches no file.
+- An identical Prompt/Done/Result block already present in the file is skipped with `skipped: duplicate-block` and exit `0`.
+- Existing changelog entries remain byte-identical across every append; new entries insert directly below `# Changelog`.
+- Absolute paths or paths that escape the project root are rejected with exit `1` and no writes.
+- Changelog records are project delivery history, never agent memory, and never write to an external vault.
 
 ## Features / behavior
 
-Appends one delivery record per prompt/work/result entry to the project changelog.
-Supports optional agent/date/root/json arguments for deterministic automation.
+- Appends one formatted delivery record per completed task with supplied prompt, work, result, and optional agent identifier and date.
+- Creates missing parent directories and initializes the target changelog file automatically when enabled.
+- Supports `--root` for monorepo or consumer targeting and `--json` for deterministic machine-readable output.
 
 ## Data & state
 
-Appends to the project changelog file under the project root; keeps no separate changelog state.
+- Reads `.sdw/config.json` and the resolved changelog file under the project root.
+- Appends atomically to the configured changelog file; maintains no separate state artifact.
 
 ## Configuration
 
-`changelogEnabled` boolean in `.sdw/config.json` controls whether entries are written.
+- `changelogEnabled`: boolean in `.sdw/config.json` controlling whether delivery records are written.
+- `changelogFile`: relative path in `.sdw/config.json` selecting the target file; defaults to `{projectRoot}/CHANGELOG.md` when absent.
 
 ## Interfaces
 
-`node skills/sdw-changelog/scripts/append_changelog.cjs --prompt <text> --done <text> --result <text> [--agent <name>] [--date <date>] [--root <path>] [--json]`
+- `node skills/sdw-changelog/scripts/append_changelog.cjs --prompt <text> --done <text> --result <text> [--agent <id>] [--date "YYYY-MM-DD HH:MM"] [--root <path>] [--json]`
+- Exit code `0` indicates appended or cleanly skipped (`skipped: disabled` / `skipped: duplicate-block`); exit code `1` indicates missing/blank arguments or an out-of-root path.
 
 ## Constraints
 
-Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
-Writes stay inside the project root and append atomically.
+- Zero runtime npm dependencies; implemented with Node.js >=22.20.0 standard-library APIs only.
+- All file writes remain confined inside the project root and preserve prior content atomically.
 
 ## Vocabulary
 
-- **Delivery record**: one appended changelog entry describing prompt, work, and result.
+- **Delivery record**: one append-only changelog entry capturing prompt, work performed, and result for a completed task.
 
 <!-- /sdw-constitution:agent-state -->
 
