@@ -7,10 +7,9 @@ sourceIssue: 501
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/501
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-27
 ---
-
 # feat(sdw-batch,sdw-run,sdw-router): Dual status/progress tables for sdw-batch and sdw-run sessions
 
 **Goal:** Standardize read-only status/progress reporting with **two complementary tables**—a **Batch Queue Table** (`sdw-batch`) and a **Run Progress & Model Table** (`sdw-run`)—and update `sdw-batch`, `sdw-run`, `sdw-router`, and related skills so the right table(s) render automatically based on execution context.
