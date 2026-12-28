@@ -3989,3 +3989,357 @@ test('00475 AC1-AC3: sdw_yolo plan CLI discloses state-dir, evidence, and watchd
   }
 });
 }
+
+test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing across envelopes, prompts, and fail-closed host mismatch', async (t) => {
+  const implRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
+  const scoreEval = require('../skills/sdw-run/scripts/score_evaluator.cjs');
+  const reviewRunner = require('../skills/sdw-run/scripts/review_runner.cjs');
+  const sdwRunner = require('../skills/sdw-run/scripts/sdw_runner.cjs');
+  const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
+
+  const makeTempEnv = (extra = {}) => ({
+    PATH: process.env.PATH,
+    HOME: extra.HOME || os.tmpdir(),
+    ...extra
+  });
+
+  const makeWorkspace = (config) => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00515-dispatch-'));
+    const sdwDir = path.join(tmpDir, '.sdw');
+    const stateDir = path.join(sdwDir, 'state');
+    const specsDir = path.join(sdwDir, 'specs');
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.mkdirSync(specsDir, { recursive: true });
+    const specPath = path.join(specsDir, '00515-demo.md');
+    fs.writeFileSync(specPath, '# Demo\n', 'utf8');
+    const fullConfig = { specsDir: '.sdw/specs', stateDir, ...config };
+    fs.writeFileSync(path.join(sdwDir, 'config.json'), JSON.stringify(fullConfig, null, 2), 'utf8');
+    return { tmpDir, stateDir, specPath, config: fullConfig };
+  };
+
+  await t.test('AC1 / INV2: host-subagent matching host omits sdw_runner.cjs across envelopes and prompts', () => {
+    const ws = makeWorkspace({
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      worktrees: { enabled: false },
+      llmConfig: {
+        implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
+        judge: { model: 'opencode-go/beam-contributor', effort: 'high' },
+        reviewer: { model: 'opencode-go/beam-contributor', effort: 'high' }
+      }
+    });
+    try {
+      const env = makeTempEnv({ HOME: ws.tmpDir, OPENCODE_SESSION_ID: 'ses-oc' });
+      const promptFile = path.join(ws.stateDir, 'sample.prompt.md');
+      const evidenceFile = path.join(ws.stateDir, 'sample.evidence.json');
+      fs.writeFileSync(promptFile, '# prompt\n', 'utf8');
+
+      const multi = sdwRun.multiAgentDispatchForRole({
+        config: ws.config,
+        targetRoot: ws.tmpDir,
+        role: 'implement',
+        promptFile,
+        evidenceFile,
+        cwd: ws.tmpDir,
+        env
+      });
+      assert.ok(multi, 'multiAgentDispatchForRole must return descriptor when enableMultiAgent is true');
+      assert.equal(multi.dispatchChannel, 'host-subagent', 'AC1: matching host role must be host-subagent');
+      assert.equal(multi.agent, 'opencode');
+      assert.equal(multi.model, 'opencode-go/beam-contributor');
+      assert.equal(multi.effort, 'high');
+      assert.ok(!multi.command, `AC1: host-subagent must omit runner command, got: ${multi.command}`);
+
+      const task = { id: 'task-1-impl', title: 'Impl', role: 'implementation', coveredAcs: ['AC1'], targetFiles: ['app.cjs'], dependencies: [] };
+      const rendered = implRunner.renderTaskPrompt({
+        targetRoot: ws.tmpDir,
+        specSlug: '00515-demo',
+        specPath: '.sdw/specs/00515-demo.md',
+        runId: 'run-ac1',
+        stateDir: ws.stateDir,
+        task,
+        specAcs: [{ id: 'AC1', text: 'host-subagent routing' }],
+        config: ws.config,
+        env
+      });
+      const promptText = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+      assert.ok(!promptText.includes('sdw_runner.cjs dispatch'),
+        `AC1: host-subagent prompt must omit sdw_runner.cjs dispatch command:\n${promptText}`);
+      assert.ok(/host-subagent/.test(promptText),
+        `AC1: host-subagent prompt must identify host-subagent channel:\n${promptText}`);
+
+      const judgeEnv = scoreEval.buildJudgeEnvelope({
+        targetRoot: ws.tmpDir,
+        stateDir: ws.stateDir,
+        slug: '00515-demo',
+        runId: 'run-ac1',
+        config: ws.config,
+        skillsRoot: path.resolve(__dirname, '..', 'skills'),
+        env
+      });
+      assert.equal(judgeEnv.dispatchChannel, 'host-subagent', 'AC1: judge envelope must mark host-subagent');
+      assert.ok(!judgeEnv.runnerCommand, `AC1: judge envelope must omit runnerCommand: ${judgeEnv.runnerCommand}`);
+
+      const revCmd = reviewRunner.buildReviewerRunnerCommand({
+        config: ws.config,
+        projectRoot: ws.tmpDir,
+        promptFile,
+        evidenceFile,
+        cwd: ws.tmpDir,
+        env
+      });
+      assert.equal(revCmd, null, `AC1: host-subagent reviewer must omit sdw_runner.cjs command, got: ${revCmd}`);
+
+      const state = {
+        runId: 'run-ac1-next',
+        specSlug: '00515-demo',
+        specPath: ws.specPath,
+        steps: { 4: { status: 'pending', tasks: {} } }
+      };
+      const dispatched = sdwRun.dispatchNextTask({
+        targetRoot: ws.tmpDir,
+        state,
+        dagPlan: { tasks: [task] },
+        specAcs: [{ id: 'AC1', text: 'host-subagent routing' }],
+        specSlug: '00515-demo',
+        specPath: ws.specPath,
+        config: ws.config,
+        options: { env }
+      });
+      assert.ok(dispatched.ok, `dispatchNextTask failed: ${dispatched.reason}`);
+      assert.equal(dispatched.envelope.dispatchChannel, 'host-subagent',
+        `AC1: task envelope must mark host-subagent: ${JSON.stringify(dispatched.envelope.dispatchChannel)}`);
+      assert.ok(!dispatched.envelope.runnerCommand,
+        `AC1: task envelope must omit runnerCommand: ${dispatched.envelope.runnerCommand}`);
+      assert.ok(!dispatched.envelope.subagentBrief.includes('sdw_runner.cjs'),
+        `AC1: host-subagent brief must omit sdw_runner.cjs: ${dispatched.envelope.subagentBrief}`);
+      const runnerDir = path.join(ws.stateDir, 'runner');
+      if (fs.existsSync(runnerDir)) {
+        for (const f of fs.readdirSync(runnerDir).filter((n) => n.endsWith('.json'))) {
+          const rec = JSON.parse(fs.readFileSync(path.join(runnerDir, f), 'utf8'));
+          assert.equal(rec.pid, undefined, `INV2: host-subagent dispatch must not spawn a CLI PID: ${JSON.stringify(rec)}`);
+        }
+      }
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('AC2 / NS1: opencode host with explicit antigravity agent routes cli-runner and emits sdw_runner.cjs command for agy', () => {
+    const ws = makeWorkspace({
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      worktrees: { enabled: false },
+      llmConfig: {
+        implement: { agent: 'antigravity', model: 'gemini-helium-medium', effort: 'medium' },
+        judge: { agent: 'antigravity', model: 'gemini-helium-medium', effort: 'medium' },
+        reviewer: { agent: 'antigravity', model: 'gemini-helium-medium', effort: 'medium' }
+      }
+    });
+    try {
+      const env = makeTempEnv({ HOME: ws.tmpDir, OPENCODE_SESSION_ID: 'ses-oc' });
+      const promptFile = path.join(ws.stateDir, 'ns1.prompt.md');
+      const evidenceFile = path.join(ws.stateDir, 'ns1.evidence.json');
+      fs.writeFileSync(promptFile, '# prompt\n', 'utf8');
+
+      assert.equal(sdwRunner.agentBinaryFor('antigravity'), 'agy', 'NS1: antigravity CLI binary must be agy');
+      const assertAgyRunnerCmd = (cmd, label) => {
+        assert.equal(typeof cmd, 'string', `${label}: expected command string`);
+        assert.ok(cmd.includes('sdw_runner.cjs') && cmd.includes('dispatch'), `${label}: missing sdw_runner.cjs dispatch in ${cmd}`);
+        assert.ok(/--agent\s+"?(?:antigravity|agy)"?/.test(cmd), `${label}: must name antigravity/agy in ${cmd}`);
+        assert.ok(cmd.includes('gemini-helium-medium'), `${label}: must carry model gemini-helium-medium in ${cmd}`);
+      };
+
+      const multi = sdwRun.multiAgentDispatchForRole({
+        config: ws.config,
+        targetRoot: ws.tmpDir,
+        role: 'implement',
+        promptFile,
+        evidenceFile,
+        cwd: ws.tmpDir,
+        env
+      });
+      assert.equal(multi.dispatchChannel, 'cli-runner', 'NS1: external agent must be cli-runner');
+      assert.equal(multi.agent, 'antigravity');
+      assertAgyRunnerCmd(multi.command, 'multiAgentDispatchForRole');
+
+      const task = { id: 'task-1-impl', title: 'Impl', role: 'implementation', coveredAcs: ['AC2'], targetFiles: ['app.cjs'], dependencies: [] };
+      const rendered = implRunner.renderTaskPrompt({
+        targetRoot: ws.tmpDir,
+        specSlug: '00515-demo',
+        specPath: '.sdw/specs/00515-demo.md',
+        runId: 'run-ns1',
+        stateDir: ws.stateDir,
+        task,
+        specAcs: [{ id: 'AC2', text: 'cli-runner routing' }],
+        config: ws.config,
+        env
+      });
+      const promptText = fs.readFileSync(rendered.promptFileAbs, 'utf8');
+      assertAgyRunnerCmd(promptText, 'renderTaskPrompt');
+
+      const judgeEnv = scoreEval.buildJudgeEnvelope({
+        targetRoot: ws.tmpDir,
+        stateDir: ws.stateDir,
+        slug: '00515-demo',
+        runId: 'run-ns1',
+        config: ws.config,
+        skillsRoot: path.resolve(__dirname, '..', 'skills'),
+        env
+      });
+      assert.equal(judgeEnv.dispatchChannel, 'cli-runner', 'NS1: judge envelope must mark cli-runner');
+      assertAgyRunnerCmd(judgeEnv.runnerCommand, 'buildJudgeEnvelope');
+
+      const revCmd = reviewRunner.buildReviewerRunnerCommand({
+        config: ws.config,
+        projectRoot: ws.tmpDir,
+        promptFile,
+        evidenceFile,
+        cwd: ws.tmpDir,
+        env
+      });
+      assertAgyRunnerCmd(revCmd, 'buildReviewerRunnerCommand');
+
+      const state = {
+        runId: 'run-ns1-next',
+        specSlug: '00515-demo',
+        specPath: ws.specPath,
+        steps: { 4: { status: 'pending', tasks: {} } }
+      };
+      const dispatched = sdwRun.dispatchNextTask({
+        targetRoot: ws.tmpDir,
+        state,
+        dagPlan: { tasks: [task] },
+        specAcs: [{ id: 'AC2', text: 'cli-runner routing' }],
+        specSlug: '00515-demo',
+        specPath: ws.specPath,
+        config: ws.config,
+        options: { env }
+      });
+      assert.ok(dispatched.ok, `dispatchNextTask failed: ${dispatched.reason}`);
+      assert.equal(dispatched.envelope.dispatchChannel, 'cli-runner', 'NS1: task envelope must mark cli-runner');
+      assertAgyRunnerCmd(dispatched.envelope.runnerCommand, 'dispatchNextTask');
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('AC3 / NS3: ambient-only OPENCODE_CONFIG falls back to generic and cli-runner in dispatch', () => {
+    const ws = makeWorkspace({
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+    });
+    try {
+      const env = makeTempEnv({ HOME: ws.tmpDir, OPENCODE_CONFIG: '/tmp/opencode.json' });
+      const promptFile = path.join(ws.stateDir, 'ns3.prompt.md');
+      fs.writeFileSync(promptFile, '# prompt\n', 'utf8');
+      const multi = sdwRun.multiAgentDispatchForRole({
+        config: ws.config,
+        targetRoot: ws.tmpDir,
+        role: 'implement',
+        promptFile,
+        cwd: ws.tmpDir,
+        env
+      });
+      assert.equal(multi.agent, 'generic', 'NS3: ambient OPENCODE_CONFIG must resolve generic');
+      assert.equal(multi.dispatchChannel, 'cli-runner', 'NS3: generic host must route cli-runner');
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('AC4 / NS2: incompatible host and model fails closed before prompt writes', () => {
+    const ws = makeWorkspace({
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      worktrees: { enabled: false },
+      llmConfig: {
+        implement: { model: 'gemini-helium-medium', effort: 'medium' },
+        judge: { model: 'gemini-helium-medium', effort: 'medium' }
+      }
+    });
+    try {
+      const env = makeTempEnv({ HOME: ws.tmpDir, OPENCODE_SESSION_ID: 'ses-oc' });
+      const task = { id: 'task-1-impl', title: 'Impl', role: 'implementation', coveredAcs: ['AC4'], targetFiles: ['app.cjs'], dependencies: [] };
+
+      // 1. dispatchNextTask must refuse and leave zero prompt files.
+      const runDir = path.join(ws.stateDir, '00515-demo', 'run-ns2-next');
+      const state = {
+        runId: 'run-ns2-next',
+        specSlug: '00515-demo',
+        specPath: ws.specPath,
+        steps: { 4: { status: 'pending', tasks: {} } }
+      };
+      const dispatched = sdwRun.dispatchNextTask({
+        targetRoot: ws.tmpDir,
+        state,
+        dagPlan: { tasks: [task] },
+        specAcs: [{ id: 'AC4', text: 'fail closed' }],
+        specSlug: '00515-demo',
+        specPath: ws.specPath,
+        config: ws.config,
+        options: { env }
+      });
+      assert.equal(dispatched.ok, false, 'NS2: dispatchNextTask must fail closed');
+      assert.ok(dispatched.reason.includes('implement'), dispatched.reason);
+      assert.ok(dispatched.reason.includes('opencode'), dispatched.reason);
+      assert.ok(dispatched.reason.includes('gemini-helium-medium'), dispatched.reason);
+      assert.equal(fs.existsSync(runDir), false, 'NS2: no run/prompt directory may be written on mismatch');
+
+      // 2. renderTaskPrompt must throw and write no prompt file.
+      const renderRunDir = path.join(ws.stateDir, '00515-demo', 'run-ns2-render');
+      assert.throws(() => implRunner.renderTaskPrompt({
+        targetRoot: ws.tmpDir,
+        specSlug: '00515-demo',
+        specPath: '.sdw/specs/00515-demo.md',
+        runId: 'run-ns2-render',
+        stateDir: ws.stateDir,
+        task,
+        specAcs: [{ id: 'AC4', text: 'fail closed' }],
+        config: ws.config,
+        env
+      }), (err) => {
+        const msg = String((err && err.message) || err);
+        return msg.includes('implement') && msg.includes('opencode') && msg.includes('gemini-helium-medium');
+      }, 'NS2: renderTaskPrompt must fail closed naming role, agent/host, and model');
+      assert.equal(fs.existsSync(renderRunDir), false, 'NS2: renderTaskPrompt must not write prompt file before failing closed');
+
+      // 3. buildJudgeEnvelope must throw and write no judge prompt file.
+      const judgeRunDir = path.join(ws.stateDir, '00515-demo', 'run-ns2-judge');
+      assert.throws(() => scoreEval.buildJudgeEnvelope({
+        targetRoot: ws.tmpDir,
+        stateDir: ws.stateDir,
+        slug: '00515-demo',
+        runId: 'run-ns2-judge',
+        config: ws.config,
+        skillsRoot: path.resolve(__dirname, '..', 'skills'),
+        env
+      }), (err) => {
+        const msg = String((err && err.message) || err);
+        return msg.includes('judge') && msg.includes('opencode') && msg.includes('gemini-helium-medium');
+      }, 'NS2: buildJudgeEnvelope must fail closed naming role, agent/host, and model');
+      assert.equal(fs.existsSync(judgeRunDir), false, 'NS2: buildJudgeEnvelope must not write prompt file before failing closed');
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('INV1: llm_config.cjs is the sole producer of dispatchChannel', () => {
+    assert.equal(typeof llmConfig.resolveDispatchChannel, 'function',
+      'INV1: llm_config.cjs must define resolveDispatchChannel');
+    const skillFiles = [
+      'skills/sdw-run/scripts/sdw_run.cjs',
+      'skills/sdw-run/scripts/implementation_runner.cjs',
+      'skills/sdw-run/scripts/score_evaluator.cjs',
+      'skills/sdw-run/scripts/review_runner.cjs',
+      'skills/sdw-run/scripts/sdw_runner.cjs',
+      'skills/sdw-monitor/scripts/sdw_monitor.cjs'
+    ];
+    for (const rel of skillFiles) {
+      const src = fs.readFileSync(path.resolve(__dirname, '..', rel), 'utf8');
+      assert.ok(!/function\s+resolveDispatchChannel\b/.test(src),
+        `INV1: ${rel} must not re-implement resolveDispatchChannel outside llm_config.cjs`);
+    }
+  });
+});

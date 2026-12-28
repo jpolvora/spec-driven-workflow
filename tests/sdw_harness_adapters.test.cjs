@@ -2229,3 +2229,65 @@ await parent.test('00414 AC1/AC2/AC3: pinHarness treats marker-only env stubs as
     /unknown harness adapter/, 'marker-only env stub with bogus adapter must throw');
 });
 });
+
+test('00515 AC3 / NS3: unified host detection requires direct session evidence', async (t) => {
+  const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
+  const bareHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00515-bare-home-'));
+  const installHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00515-install-home-'));
+  t.after(() => {
+    fs.rmSync(bareHome, { recursive: true, force: true });
+    fs.rmSync(installHome, { recursive: true, force: true });
+  });
+
+  fs.mkdirSync(path.join(installHome, '.dsh', 'profiles'), { recursive: true });
+  fs.mkdirSync(path.join(installHome, '.gemini', 'antigravity'), { recursive: true });
+  fs.mkdirSync(path.join(installHome, '.config', 'muse'), { recursive: true });
+
+  await t.test('NS3 / AC3: ambient-only env vars resolve generic in both detectHarness and detectHostHarness', () => {
+    const ambientCases = [
+      { label: 'OPENCODE_CONFIG', env: { HOME: bareHome, OPENCODE_CONFIG: '/tmp/opencode.json' } },
+      { label: 'OPENCODE_CONFIG_DIR', env: { HOME: bareHome, OPENCODE_CONFIG_DIR: '/tmp/opencode' } },
+      { label: 'OPENCODE_API_KEY', env: { HOME: bareHome, OPENCODE_API_KEY: 'key-only' } },
+      { label: 'CURSOR_API_KEY', env: { HOME: bareHome, CURSOR_API_KEY: 'key-only' } },
+      { label: 'CLAUDE_CODE_USE_BEDROCK', env: { HOME: bareHome, CLAUDE_CODE_USE_BEDROCK: '1' } },
+      { label: 'MUSE_TOKEN', env: { HOME: bareHome, MUSE_TOKEN: 'tok' } },
+      { label: 'DSH_HOME', env: { HOME: bareHome, DSH_HOME: '/tmp/dsh' } }
+    ];
+    for (const tc of ambientCases) {
+      assert.equal(harnessAdapters.detectHarness(tc.env, { homedir: bareHome }), 'generic',
+        `${tc.label}: detectHarness must return generic without direct session evidence`);
+      assert.equal(llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, tc.env), 'generic',
+        `${tc.label}: detectHostHarness must return generic without direct session evidence`);
+    }
+
+    const dispatch = harnessAdapters.formatDispatch('auto', {
+      taskId: 'task-ns3',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    }, { env: { HOME: bareHome, OPENCODE_CONFIG: '/tmp/opencode.json' }, homedir: bareHome });
+    assert.equal(dispatch.harness, 'generic', 'NS3: auto dispatch with only OPENCODE_CONFIG must fall back to generic');
+    assert.equal(dispatch.mode, 'instruction', 'NS3: generic fallback must remain instruction mode');
+  });
+
+  await t.test('AC3: filesystem install markers alone without session env resolve generic', () => {
+    const env = { HOME: installHome };
+    assert.equal(harnessAdapters.detectHarness(env, { homedir: installHome }), 'generic',
+      'install markers alone must not detect a running host harness');
+    assert.equal(llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, env), 'generic',
+      'llm_config.detectHostHarness must agree and return generic for install markers alone');
+  });
+
+  await t.test('AC3: direct session evidence agrees across detectHarness and detectHostHarness', () => {
+    const sessionCases = [
+      { env: { HOME: installHome, OPENCODE_SESSION_ID: 'oc-1' }, expected: 'opencode' },
+      { env: { HOME: installHome, ANTIGRAVITY_CONVERSATION_ID: 'agy-1' }, expected: 'antigravity' },
+      { env: { HOME: installHome, ANTIGRAVITY_ROOT_CONVERSATION_ID: 'agy-root' }, expected: 'antigravity' },
+      { env: { HOME: installHome, ANTIGRAVITY_TRAJECTORY_ID: 'agy-traj' }, expected: 'antigravity' },
+      { env: { HOME: installHome, ANTIGRAVITY_AGENT: '1' }, expected: 'antigravity' },
+      { env: { HOME: installHome, CURSOR_SDK_SESSION_ID: 'csdk-1' }, expected: 'cursor-sdk' }
+    ];
+    for (const tc of sessionCases) {
+      assert.equal(harnessAdapters.detectHarness(tc.env, { homedir: installHome }), tc.expected);
+      assert.equal(llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, tc.env), tc.expected);
+    }
+  });
+});
