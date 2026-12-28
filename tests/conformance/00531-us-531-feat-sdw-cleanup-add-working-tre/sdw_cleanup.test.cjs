@@ -553,3 +553,675 @@ test('INV4: scan on a non-git root fails closed naming the root as not a git rep
     removeFixture(root);
   }
 });
+
+// ---------------------------------------------------------------------------
+// Task 2 conformance tests (00531): AC5-AC8 and mapped workflow risk
+// obligations (NS1, NS4, NS5, NS6, NS11, NS13, INV1, INV2, INV3, INV6,
+// INV7, INV8, INV15). Fixtures stay inside os.tmpdir() temp git repos; the
+// CLI surface exercised here is the documented sdw-cleanup contract:
+// clean [--plan <id> --yes] [--path <rel>], stash --path <rel>
+// [--include-untracked], restore --stash <ref> [--drop], branches [--apply],
+// and worktrees [--apply].
+// ---------------------------------------------------------------------------
+
+const CORE_PATH = path.join(REPO_ROOT, 'skills', 'sdw-cleanup', 'scripts', 'cleanup_core.cjs');
+
+function cliOutput(res) {
+  return `${res.stdout}\n${res.stderr}`;
+}
+
+function isParseError(output) {
+  return /unknown argument|unknown subcommand|^usage:/im.test(output);
+}
+
+function firstSuccess(variants, cwd) {
+  for (const args of variants) {
+    const res = runCli(args, cwd);
+    if (res.status === 0) return { args, res, output: cliOutput(res) };
+  }
+  const args = variants[0];
+  const res = runCli(args, cwd);
+  return { args, res, output: cliOutput(res) };
+}
+
+function semanticRefusal(variants, cwd) {
+  let first = null;
+  for (const args of variants) {
+    const res = runCli(args, cwd);
+    const output = cliOutput(res);
+    if (res.status !== 0 && !isParseError(output)) return { args, res, output };
+    if (!first) first = { args, res, output };
+  }
+  return first;
+}
+
+function coreDigest(root) {
+  const rows = [
+    sha256(git(root, 'status', '--porcelain')),
+    sha256(git(root, 'stash', 'list')),
+    sha256(git(root, 'branch', '--format=%(refname:short)')),
+    sha256(git(root, 'ls-files', '-s'))
+  ];
+  const files = [];
+  function walk(dir) {
+    for (const name of fs.readdirSync(dir).sort()) {
+      if (name === '.git') continue;
+      const abs = path.join(dir, name);
+      const rel = normalizeRel(path.relative(root, abs));
+      if (rel.split('/').includes('cleanup-plans')) continue;
+      const st = fs.lstatSync(abs);
+      if (st.isSymbolicLink()) files.push(`${rel} -> ${fs.readlinkSync(abs)}`);
+      else if (st.isDirectory()) walk(abs);
+      else files.push(`${rel}:${sha256(fs.readFileSync(abs))}`);
+    }
+  }
+  walk(root);
+  rows.push(sha256(files.join('\n')));
+  return rows.join('|');
+}
+
+function planFiles(root, stateRel = '.sdw/state') {
+  const dir = path.join(root, stateRel, 'cleanup-plans');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((name) => name.endsWith('.json')).sort();
+}
+
+function parsePlanFile(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (_) {
+    return null;
+  }
+}
+
+function assertPlanArtifact(root, planId, stateRel = '.sdw/state') {
+  const file = path.join(root, stateRel, 'cleanup-plans', `${planId}.json`);
+  assert.ok(fs.existsSync(file), `cleanup plan artifact ${normalizeRel(path.relative(root, file))} must be written before mutation`);
+  const plan = parsePlanFile(file);
+  assert.ok(plan && typeof plan === 'object', 'plan artifact must be valid JSON object');
+  const keys = JSON.stringify(plan);
+  assert.match(keys, /"(planId|id)"/, 'plan artifact must carry a plan id');
+  assert.match(keys, /"(hash|entryHash|planHash|digest)"/i, 'plan artifact must carry an entry hash');
+  assert.match(keys, /"scope"/i, 'plan artifact must carry scope');
+  assert.match(keys, /"confirm/i, 'plan artifact must carry confirmation state');
+  return { file, plan };
+}
+
+function ensurePlan(root, planId, stateRel = '.sdw/state') {
+  const candidates = [
+    ['clean', '--root', root, '--plan', planId],
+    ['clean', '--root', root, '--plan', planId, '--json'],
+    ['clean', '--root', root, '--write-plan', '--plan', planId],
+    ['clean', '--root', root, '--write-plan', '--plan', planId, '--json'],
+    ['clean', '--root', root, '--json'],
+    ['clean', '--root', root]
+  ];
+  for (const args of candidates) {
+    const res = runCli(args, root);
+    if (res.status !== 0) continue;
+    const direct = path.join(root, stateRel, 'cleanup-plans', `${planId}.json`);
+    if (fs.existsSync(direct)) {
+      return { args, planId, ...assertPlanArtifact(root, planId, stateRel) };
+    }
+    let discovered = planId;
+    try {
+      const data = JSON.parse(res.stdout);
+      discovered = data.planId || (data.plan && data.plan.id) || planId;
+    } catch (_) {
+      const match = `${res.stdout}\n${res.stderr}`.match(/plan(?:\s+id)?[:=\s]+([A-Za-z0-9._-]+)/i);
+      if (match) discovered = match[1];
+    }
+    const found = planFiles(root, stateRel).find((name) => name.replace(/\.json$/, '') === discovered)
+      || planFiles(root, stateRel)[0];
+    if (found) {
+      const id = found.replace(/\.json$/, '');
+      return { args, planId: id, ...assertPlanArtifact(root, id, stateRel) };
+    }
+  }
+  assert.fail(`no cleanup plan artifact appeared under ${stateRel}/cleanup-plans/ after dry-run clean invocations`);
+}
+
+function restoreVariants(root, ref, extra = []) {
+  return [
+    ['restore', '--root', root, '--stash', ref, ...extra],
+    ['restore', '--root', root, ref, ...extra],
+    ['restore', '--root', root, '--stash', ref, '--json', ...extra],
+    ['restore', '--root', root, ref, '--json', ...extra]
+  ];
+}
+
+function branchesApplyVariants(root, names, extra = []) {
+  const named = names.flatMap((name) => ['--branch', name]);
+  return [
+    ['branches', '--root', root, '--apply', ...named, ...extra],
+    ['branches', '--root', root, '--apply', ...names, ...extra],
+    ['branches', '--root', root, '--apply', ...named, '--yes', ...extra],
+    ['branches', '--root', root, '--apply', ...names, '--yes', ...extra]
+  ];
+}
+
+function worktreeApplyVariants(root, planId, targets = []) {
+  const pathArgs = targets.flatMap((p) => ['--path', p]);
+  return [
+    ['worktrees', '--apply', '--root', root, '--plan', planId, '--yes', ...pathArgs],
+    ['worktrees', '--apply', '--root', root, '--plan', planId, '--yes', ...targets],
+    ['worktrees', '--apply', '--root', root, '--plan', planId, '--yes', ...targets.flatMap((p) => ['--worktree', p])],
+    ['worktrees', '--apply', '--root', root, '--plan', planId, '--yes']
+  ];
+}
+
+function branchNamesFromJson(stdout) {
+  let data;
+  try { data = JSON.parse(stdout); } catch (_) { return null; }
+  const rows = Array.isArray(data) ? data
+    : Array.isArray(data.branches) ? data.branches
+      : Array.isArray(data.entries) ? data.entries : null;
+  if (!rows) return null;
+  return rows.map((row) => typeof row === 'string' ? row : (row && (row.name || row.branch || row.path)));
+}
+
+test('AC5/INV1: clean without a confirmed plan prints the disposable plan and deletes nothing', () => {
+  const root = createFixture();
+  try {
+    const readme = path.join(root, 'README.md');
+    const disposable = path.join(root, '.sdw', 'state', '00001-done.gate-record.json');
+    const unknown = path.join(root, '.sdw', 'state', 'notes.txt');
+    fs.writeFileSync(readme, '# fixture\nlocal edit\n');
+    fs.writeFileSync(disposable, '{"status":"pass"}\n');
+    fs.writeFileSync(unknown, 'hand-written\n');
+    const before = coreDigest(root);
+
+    const dry = runCli(['clean', '--root', root, '--json'], root);
+    assert.equal(dry.status, 0, `bare clean must succeed: ${cliOutput(dry)}`);
+    assert.match(dry.stdout, /00001-done\.gate-record\.json/,
+      `bare clean must print the disposable plan: ${dry.stdout}`);
+    assert.deepEqual(coreDigest(root), before,
+      'bare clean must not mutate tree, index, stash, branches, or files outside cleanup-plans');
+    assert.equal(fs.readFileSync(readme, 'utf8'), '# fixture\nlocal edit\n');
+    assert.equal(fs.readFileSync(disposable, 'utf8'), '{"status":"pass"}\n');
+    assert.equal(fs.readFileSync(unknown, 'utf8'), 'hand-written\n');
+
+    const yesOnly = semanticRefusal([['clean', '--root', root, '--yes']], root);
+    assert.notEqual(yesOnly.res.status, 0, 'clean --yes without --plan must be refused');
+    assert.ok(!isParseError(yesOnly.output), `unexpected CLI parse error: ${yesOnly.output}`);
+    assert.match(yesOnly.output, /--plan|plan/i, `refusal must require a plan: ${yesOnly.output}`);
+    assert.deepEqual(coreDigest(root), before, 'unconfirmed clean --yes must delete nothing');
+
+    const planOnly = runCli(['clean', '--root', root, '--plan', 'unconfirmed-plan'], root);
+    assert.ok(planOnly.status !== 0 || coreDigest(root) === before,
+      'clean --plan without --yes must never delete files');
+    assert.ok(fs.existsSync(disposable), 'disposable artifact survives without confirmation');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('AC5/AC14/INV6: confirmed plan deletes only revalidated disposable paths and replay reports skipped', () => {
+  const root = createFixture();
+  try {
+    const readme = path.join(root, 'README.md');
+    const done = path.join(root, '.sdw', 'state', '00001-done.gate-record.json');
+    const arch = path.join(root, '.sdw', 'state', '00002-arch.gate-record.json');
+    const keep = path.join(root, '.sdw', 'state', '00003-pending.gate-record.json');
+    const notes = path.join(root, 'notes.txt');
+    fs.writeFileSync(readme, '# fixture\nlocal edit\n');
+    fs.writeFileSync(done, '{"status":"pass"}\n');
+    fs.writeFileSync(arch, '{"status":"pass"}\n');
+    fs.writeFileSync(keep, '{"status":"pass"}\n');
+    fs.writeFileSync(notes, 'unknown file\n');
+
+    const planned = ensurePlan(root, 'plan-clean-1');
+    assert.ok(planned.planId, 'plan id must be available before confirmation');
+
+    const applied = runCli(['clean', '--root', root, '--plan', planned.planId, '--yes'], root);
+    assert.equal(applied.status, 0, `confirmed clean must succeed: ${cliOutput(applied)}`);
+    assert.ok(!fs.existsSync(done), 'completed-spec disposable artifact must be deleted');
+    assert.ok(!fs.existsSync(arch), 'archived-spec disposable artifact must be deleted');
+    assert.equal(fs.readFileSync(keep, 'utf8'), '{"status":"pass"}\n', 'pending-spec keep artifact untouched');
+    assert.equal(fs.readFileSync(notes, 'utf8'), 'unknown file\n', 'unknown untracked file untouched');
+    assert.equal(fs.readFileSync(readme, 'utf8'), '# fixture\nlocal edit\n',
+      'modified tracked file stays byte-identical');
+    assert.equal(sha256(git(root, 'stash', 'list')), sha256(''), 'apply must not touch stash');
+
+    const replay = runCli(['clean', '--root', root, '--plan', planned.planId, '--yes'], root);
+    assert.equal(replay.status, 0, `replaying a confirmed plan after full apply must be safe: ${cliOutput(replay)}`);
+    assert.match(cliOutput(replay), /skip|already|no disposable/i,
+      `already-deleted disposable paths must be reported as skipped: ${cliOutput(replay)}`);
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('NS13/INV15: stale plan is refused until re-planned; partial apply replay reports per-entry results', () => {
+  const root = createFixture();
+  try {
+    const done = path.join(root, '.sdw', 'state', '00001-done.gate-record.json');
+    const arch = path.join(root, '.sdw', 'state', '00002-arch.gate-record.json');
+    fs.writeFileSync(done, '{"status":"pass"}\n');
+    fs.writeFileSync(arch, '{"status":"pass"}\n');
+
+    const planned = ensurePlan(root, 'plan-stale');
+    const extra = path.join(root, '.sdw', 'state', '00001-done.gate-record-2.json');
+    fs.writeFileSync(extra, '{"status":"pass"}\n');
+
+    const stale = runCli(['clean', '--root', root, '--plan', planned.planId, '--yes'], root);
+    assert.notEqual(stale.status, 0, 'apply with an entry hash that differs from a fresh re-scan must be refused');
+    const staleOut = cliOutput(stale);
+    assert.ok(!isParseError(staleOut), `unexpected CLI parse error: ${staleOut}`);
+    assert.match(staleOut, /hash|stale|re-scan|rescan|plan/i,
+      `stale plan refusal must name plan revalidation: ${staleOut}`);
+    assert.equal(fs.readFileSync(extra, 'utf8'), '{"status":"pass"}\n',
+      'refused stale apply must leave the new disposable path untouched');
+
+    const replanned = ensurePlan(root, 'plan-fresh');
+    assert.notEqual(replanned.planId, planned.planId, 'a new plan id must be written after re-scan');
+    fs.rmSync(arch, { force: true }); // simulate failure after partial apply
+    const partial = runCli(['clean', '--root', root, '--plan', replanned.planId, '--yes'], root);
+    assert.equal(partial.status, 0, `replay after partial apply must report per-entry results: ${cliOutput(partial)}`);
+    assert.match(cliOutput(partial), /skip/i, 'missing partial-apply path must be reported as skipped');
+    assert.ok(!fs.existsSync(done), 'remaining disposable path must be deleted on replay');
+    assert.ok(!fs.existsSync(extra), 'new disposable path must be deleted on replay');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('NS1: clean with a confirmed plan still refuses a modified tracked --path byte-identically', () => {
+  const root = createFixture();
+  try {
+    const readme = path.join(root, 'README.md');
+    const disposable = path.join(root, '.sdw', 'state', '00001-done.gate-record.json');
+    fs.writeFileSync(readme, '# fixture\nprotected edit\n');
+    fs.writeFileSync(disposable, '{"status":"pass"}\n');
+    const planned = ensurePlan(root, 'plan-ns1');
+    const beforeBytes = fs.readFileSync(readme);
+
+    const refused = runCli(['clean', '--root', root, '--plan', planned.planId, '--yes', '--path', 'README.md'], root);
+    assert.notEqual(refused.status, 0, 'clean --plan <id> --yes --path <modified tracked file> must be refused');
+    const output = cliOutput(refused);
+    assert.ok(!isParseError(output), `unexpected CLI parse error: ${output}`);
+    assert.match(output, /README\.md|needs-commit|tracked|refus/i,
+      `refusal must name the protected path or reason: ${output}`);
+    assert.deepEqual(fs.readFileSync(readme), beforeBytes, 'refused tracked file must stay byte-identical');
+    assert.equal(fs.readFileSync(disposable, 'utf8'), '{"status":"pass"}\n',
+      'refusal must not delete unrelated disposable entries');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('NS4/INV3: escaping symlink under stateDir is refused by apply even with a disposable-shaped name', () => {
+  const root = createFixture();
+  let outsideDir;
+  try {
+    outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cleanup-escape-'));
+    const target = path.join(outsideDir, '00001-done.gate-record.json');
+    fs.writeFileSync(target, '{"status":"pass"}\n');
+    const linkRel = '.sdw/state/00001-done.gate-record.json';
+    fs.symlinkSync(target, path.join(root, linkRel));
+    const realDisposable = path.join(root, '.sdw', 'state', '00002-arch.gate-record.json');
+    fs.writeFileSync(realDisposable, '{"status":"pass"}\n');
+
+    const { entries } = scan(root);
+    const linkEntry = entryFor(entries, linkRel);
+    assert.ok(linkEntry, 'escaping symlink must be inventoried');
+    assert.ok(['keep', 'warn'].includes(linkEntry.category),
+      `escaping symlink must not be classified disposable, got "${linkEntry.category}"`);
+    assertNoDeletionProposed(linkEntry);
+
+    const planned = ensurePlan(root, 'plan-ns4');
+    const refused = runCli(['clean', '--root', root, '--plan', planned.planId, '--yes', '--path', linkRel], root);
+    assert.notEqual(refused.status, 0, 'apply must refuse an escaping symlink under stateDir');
+    const output = cliOutput(refused);
+    assert.ok(!isParseError(output), `unexpected CLI parse error: ${output}`);
+    assert.match(output, /outside|symlink|confin|escape|refus/i,
+      `refusal must name the confinement violation: ${output}`);
+    assert.equal(fs.readFileSync(target, 'utf8'), '{"status":"pass"}\n',
+      'outside-root target must stay byte-identical');
+    assert.equal(fs.lstatSync(path.join(root, linkRel)).isSymbolicLink(), true,
+      'escaping symlink must not be removed by apply');
+  } finally {
+    if (outsideDir) removeFixture(outsideDir);
+    removeFixture(root);
+  }
+});
+
+test('AC6/INV8: stash creates one named stash of listed tracked paths and restore applies or drops explicitly', () => {
+  const root = createFixture();
+  try {
+    const readme = path.join(root, 'README.md');
+    const extra = path.join(root, 'tracked.txt');
+    const untracked = path.join(root, 'notes.txt');
+    fs.writeFileSync(extra, 'tracked base\n');
+    git(root, 'add', 'tracked.txt');
+    git(root, 'commit', '-qm', 'add tracked.txt');
+    fs.writeFileSync(readme, '# fixture\nstashed edit\n');
+    fs.writeFileSync(extra, 'tracked edit\n');
+    fs.writeFileSync(untracked, 'hand-written\n');
+
+    const untrackedOnly = semanticRefusal([['stash', '--root', root, '--path', 'notes.txt']], root);
+    assert.notEqual(untrackedOnly.res.status, 0,
+      'stash must refuse an untracked-only path list without --include-untracked');
+    assert.ok(!isParseError(untrackedOnly.output), `unexpected CLI parse error: ${untrackedOnly.output}`);
+    assert.match(untrackedOnly.output, /untracked|include-untracked|refus/i,
+      `refusal must name --include-untracked: ${untrackedOnly.output}`);
+    assert.equal(git(root, 'stash', 'list'), '', 'refused stash must leave stash list empty');
+
+    const stashed = runCli(['stash', '--root', root, '--path', 'README.md'], root);
+    assert.equal(stashed.status, 0, `stash must succeed: ${cliOutput(stashed)}`);
+    const stashList = git(root, 'stash', 'list').trim().split(/\r?\n/).filter(Boolean);
+    assert.equal(stashList.length, 1, 'stash must create exactly one stash entry');
+    assert.match(stashList[0], /sdw-cleanup/i, `stash must be named sdw-cleanup: ${stashList[0]}`);
+    assert.equal(git(root, 'stash', 'show', '--name-only', 'stash@{0}').trim(), 'README.md',
+      'named stash must contain only the listed tracked path');
+    assert.equal(fs.readFileSync(readme, 'utf8'), '# fixture\n',
+      'stashed tracked path must be restored to committed content');
+    assert.equal(fs.readFileSync(extra, 'utf8'), 'tracked edit\n',
+      'unlisted tracked modification must stay in the working tree');
+    assert.equal(fs.readFileSync(untracked, 'utf8'), 'hand-written\n',
+      'untracked file must stay in the working tree');
+
+    const included = runCli(['stash', '--root', root, '--path', 'notes.txt', '--include-untracked'], root);
+    assert.equal(included.status, 0, `stash --include-untracked must succeed: ${cliOutput(included)}`);
+    assert.match(cliOutput(included), /warn|untracked/i,
+      `--include-untracked must print a warning: ${cliOutput(included)}`);
+    assert.equal(git(root, 'stash', 'list').trim().split(/\r?\n/).filter(Boolean).length, 2,
+      'second stash must create exactly one additional entry');
+    assert.equal(fs.existsSync(untracked), false, 'included untracked file must be stashed away');
+    // Drop the extra stash so the named tracked stash stays at stash@{0}.
+    git(root, 'stash', 'drop', 'stash@{0}');
+    assert.equal(fs.readFileSync(readme, 'utf8'), '# fixture\n');
+
+    const restored = firstSuccess(restoreVariants(root, 'stash@{0}'), root);
+    assert.equal(restored.res.status, 0, `restore must apply the named stash: ${restored.output}`);
+    assert.equal(fs.readFileSync(readme, 'utf8'), '# fixture\nstashed edit\n',
+      'restore must reproduce the stashed edits');
+    assert.equal(git(root, 'stash', 'list').trim().split(/\r?\n/).filter(Boolean).length, 1,
+      'restore without --drop must keep the stash entry');
+
+    const dropped = firstSuccess(restoreVariants(root, 'stash@{0}', ['--drop']), root);
+    assert.equal(dropped.res.status, 0, `restore --drop must succeed after a successful apply: ${dropped.output}`);
+    assert.equal(fs.readFileSync(readme, 'utf8'), '# fixture\nstashed edit\n',
+      'edits survive dropping the applied stash');
+    assert.equal(git(root, 'stash', 'list').trim(), '', '--drop must drop the stash after apply');
+
+    const repeat = semanticRefusal(restoreVariants(root, 'stash@{0}'), root);
+    assert.notEqual(repeat.res.status, 0, 'restoring an already dropped stash must refuse');
+    assert.equal(git(root, 'stash', 'list').trim(), '', 'failed repeat restore must leave stash list empty');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('NS5/INV15: conflicting restore leaves stash intact, names the stash ref, and never drops on failed apply', () => {
+  const root = createFixture();
+  try {
+    const readme = path.join(root, 'README.md');
+    fs.writeFileSync(readme, '# fixture\nstashed edit\n');
+    const stashed = runCli(['stash', '--root', root, '--path', 'README.md'], root);
+    assert.equal(stashed.status, 0, `stash setup failed: ${cliOutput(stashed)}`);
+    const before = git(root, 'stash', 'list').trim();
+    assert.match(before, /sdw-cleanup/i, 'conflict fixture needs a named sdw-cleanup stash');
+
+    fs.writeFileSync(readme, '# fixture\nconflicting edit\n');
+    const conflictBytes = fs.readFileSync(readme);
+    const conflict = semanticRefusal(restoreVariants(root, 'stash@{0}', ['--drop']), root);
+    assert.notEqual(conflict.res.status, 0, 'conflicting restore --drop must be refused');
+    assert.ok(!isParseError(conflict.output), `unexpected CLI parse error: ${conflict.output}`);
+    assert.match(conflict.output, /stash@\{0\}|sdw-cleanup/i,
+      `conflict error must name the stash reference: ${conflict.output}`);
+    assert.equal(git(root, 'stash', 'list').trim(), before,
+      'conflicting restore must leave the stash entry intact (no drop after failed apply)');
+    assert.deepEqual(fs.readFileSync(readme), conflictBytes,
+      'conflicting restore must leave the working tree byte-identical');
+
+    const plainConflict = semanticRefusal(restoreVariants(root, 'stash@{0}'), root);
+    assert.notEqual(plainConflict.res.status, 0, 'conflicting restore without --drop must be refused');
+    assert.match(plainConflict.output, /stash@\{0\}|sdw-cleanup/i,
+      `conflict error must name the stash reference: ${plainConflict.output}`);
+    assert.equal(git(root, 'stash', 'list').trim(), before, 'stash entry must survive repeated failed restores');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('AC7/INV7: branches lists merged local branches and --apply deletes only named merged unprotected ones', () => {
+  const root = createFixture({
+    config: { workBranch: 'develop', integrationBranch: 'main' }
+  });
+  try {
+    git(root, 'branch', 'main');
+    git(root, 'branch', 'develop');
+    git(root, 'checkout', '-q', 'develop');
+    git(root, 'checkout', '-q', '-b', 'feature/merged');
+    fs.writeFileSync(path.join(root, 'merged.txt'), 'merged work\n');
+    git(root, 'add', 'merged.txt');
+    git(root, 'commit', '-qm', 'merged work');
+    git(root, 'checkout', '-q', 'develop');
+    git(root, 'merge', '-q', '--no-ff', 'feature/merged', '-m', 'merge feature/merged');
+    git(root, 'checkout', '-q', '-b', 'feature/unmerged');
+    fs.writeFileSync(path.join(root, 'unmerged.txt'), 'unmerged work\n');
+    git(root, 'add', 'unmerged.txt');
+    git(root, 'commit', '-qm', 'unmerged work');
+    git(root, 'checkout', '-q', 'develop');
+    git(root, 'branch', 'release/1.0');
+    git(root, 'branch', 'hotfix/1.0');
+
+    const listed = firstSuccess([['branches', '--root', root, '--json'], ['branches', '--root', root]], root);
+    assert.equal(listed.res.status, 0, `branches must succeed: ${listed.output}`);
+    const names = branchNamesFromJson(listed.res.stdout);
+    if (names) {
+      assert.ok(names.includes('feature/merged'), `merged branch must be listed: ${listed.output}`);
+      assert.ok(!names.includes('feature/unmerged'), 'unmerged branch must not be listed as merged');
+      for (const protectedName of ['develop', 'main', 'master', 'release/1.0', 'hotfix/1.0']) {
+        if (names.includes(protectedName)) {
+          const rows = Array.isArray(JSON.parse(listed.res.stdout)) ? JSON.parse(listed.res.stdout)
+            : (JSON.parse(listed.res.stdout).branches || JSON.parse(listed.res.stdout).entries || []);
+          const row = rows.find((r) => r && (r.name || r.branch) === protectedName);
+          assert.ok(!row || !DELETION_ACTION.test(String(row.action || row.proposedAction || '')),
+            `protected branch ${protectedName} must never be a deletion candidate`);
+        }
+      }
+    } else {
+      assert.match(listed.output, /feature\/merged/, `merged branch must be listed: ${listed.output}`);
+      assert.ok(!/feature\/unmerged/.test(listed.output), 'unmerged branch must not be listed as merged');
+    }
+
+    const applied = firstSuccess(branchesApplyVariants(root, ['feature/merged']), root);
+    assert.equal(applied.res.status, 0, `branches --apply must delete a named merged branch: ${applied.output}`);
+    assert.equal(git(root, 'branch', '--list', 'feature/merged').trim(), '',
+      'named merged branch must be deleted');
+    assert.ok(git(root, 'branch', '--list', 'feature/unmerged').trim(), 'unmerged branch must survive');
+    assert.ok(git(root, 'branch', '--list', 'develop').trim(), 'current branch must survive');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('NS6/INV7: branches --apply refuses current, develop, protected prefix, and unmerged branches individually', () => {
+  const root = createFixture({ config: { workBranch: 'develop', integrationBranch: 'main' } });
+  try {
+    git(root, 'branch', 'main');
+    git(root, 'branch', 'develop');
+    git(root, 'checkout', '-q', 'develop');
+    git(root, 'checkout', '-q', '-b', 'feature/unmerged');
+    fs.writeFileSync(path.join(root, 'unmerged.txt'), 'unmerged\n');
+    git(root, 'add', 'unmerged.txt');
+    git(root, 'commit', '-qm', 'unmerged work');
+    git(root, 'checkout', '-q', 'develop');
+    git(root, 'branch', 'release/1.0');
+    git(root, 'branch', 'hotfix/1.0');
+
+    for (const target of ['develop', 'main', 'feature/unmerged', 'release/1.0', 'hotfix/1.0']) {
+      const refused = semanticRefusal(branchesApplyVariants(root, [target]), root);
+      assert.notEqual(refused.res.status, 0, `branches --apply must refuse ${target}`);
+      assert.ok(!isParseError(refused.output), `unexpected CLI parse error for ${target}: ${refused.output}`);
+      assert.match(refused.output, new RegExp(target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'),
+        `refusal for ${target} must name the branch: ${refused.output}`);
+      assert.ok(git(root, 'branch', '--list', target).trim(), `refused branch ${target} must still exist`);
+    }
+    assert.ok(git(root, 'branch', '--list', 'develop').trim(), 'current branch must still exist');
+  } finally {
+    removeFixture(root);
+  }
+});
+
+test('AC8/NS11: worktree scan keeps dirty and leased subtrees and allows prunable removal only via plan-bound apply', () => {
+  const root = createFixture();
+  const extraWorktrees = [];
+  try {
+    const wtRoot = path.join(root, '.sdw', 'worktrees');
+    fs.mkdirSync(wtRoot, { recursive: true });
+    const addWorktree = (name) => {
+      const dir = path.join(wtRoot, name);
+      extraWorktrees.push(dir);
+      git(root, 'worktree', 'add', '-q', '--detach', dir, 'HEAD');
+      return normalizeRel(path.relative(root, dir));
+    };
+    const dirtyRel = addWorktree('dirty');
+    const leasedRel = addWorktree('leased');
+    const prunableRel = addWorktree('prunable');
+    fs.writeFileSync(path.join(root, dirtyRel, 'README.md'), '# fixture\ndirty worktree edit\n');
+    // Active lease shape mirrors sdw_run.cjs recordWorktreeLease in a non-terminal <runId>.state.json.
+    writeJson(path.join(root, '.sdw', 'state', 'run-1-00001-done.state.json'), {
+      runId: 'run-1-00001-done',
+      specSlug: '00001-done',
+      status: 'in_progress',
+      worktrees: [{ taskId: 'task-1', worktreeRel: leasedRel, status: 'active' }]
+    });
+    fs.rmSync(path.join(root, prunableRel), { recursive: true, force: true });
+
+    const { entries } = scan(root);
+    const dirtyEntry = entryFor(entries, dirtyRel);
+    const leasedEntry = entryFor(entries, leasedRel);
+    const prunableEntry = entryFor(entries, prunableRel);
+    assert.ok(dirtyEntry && leasedEntry && prunableEntry,
+      `all three worktree subtrees must be inventoried: ${JSON.stringify(entries)}`);
+    assert.ok(['keep', 'needs-commit'].includes(dirtyEntry.category),
+      `dirty worktree must classify keep or needs-commit, got "${dirtyEntry.category}"`);
+    assertNoDeletionProposed(dirtyEntry);
+    assert.ok(['keep', 'needs-commit'].includes(leasedEntry.category),
+      `actively leased worktree must classify keep or needs-commit, got "${leasedEntry.category}"`);
+    assertNoDeletionProposed(leasedEntry);
+    assert.equal(prunableEntry.category, 'disposable',
+      `prunable/missing worktree must classify disposable, got "${prunableEntry.category}"`);
+
+    const listed = firstSuccess([['worktrees', '--root', root, '--json'], ['worktrees', '--root', root]], root);
+    assert.equal(listed.res.status, 0, `worktrees listing must succeed: ${listed.output}`);
+    assert.match(listed.output, /dirty|leased|prunable/,
+      `worktrees listing must inventory the subtrees: ${listed.output}`);
+
+    const planned = ensurePlan(root, 'plan-wt');
+    for (const target of [dirtyRel, leasedRel]) {
+      const refused = semanticRefusal(worktreeApplyVariants(root, planned.planId, [target]), root);
+      assert.notEqual(refused.res.status, 0, `worktree apply must refuse ${target}`);
+      assert.ok(!isParseError(refused.output), `unexpected CLI parse error for ${target}: ${refused.output}`);
+      assert.match(refused.output, new RegExp(`${path.basename(target)}|dirty|leased|keep|needs-commit|refus`, 'i'),
+        `refusal for ${target} must name the path or reason: ${refused.output}`);
+      assert.ok(fs.existsSync(path.join(root, target)), `refused worktree ${target} must survive`);
+    }
+    assert.equal(fs.readFileSync(path.join(root, dirtyRel, 'README.md'), 'utf8'),
+      '# fixture\ndirty worktree edit\n', 'dirty worktree contents stay byte-identical');
+
+    const applied = firstSuccess(worktreeApplyVariants(root, planned.planId, [prunableRel]), root);
+    assert.equal(applied.res.status, 0, `plan-bound worktree apply must remove prunable entry: ${applied.output}`);
+    assert.ok(!git(root, 'worktree', 'list', '--porcelain').includes(prunableRel),
+      'prunable worktree entry must be removed by plan-bound apply');
+    assert.ok(fs.existsSync(path.join(root, dirtyRel)) && fs.existsSync(path.join(root, leasedRel)),
+      'dirty and leased worktrees must survive plan-bound apply');
+  } finally {
+    for (const dir of extraWorktrees) {
+      try { git(root, 'worktree', 'prune'); } catch (_) {}
+    }
+    removeFixture(root);
+  }
+});
+
+test('INV2: applyPlan lives in cleanup_core.cjs and no skill shells out to banned git cleanup commands', () => {
+  const core = require(CORE_PATH);
+  assert.equal(typeof core.applyPlan, 'function',
+    'cleanup_core.cjs must export the single applyPlan removal implementation');
+  const coreSrc = fs.readFileSync(CORE_PATH, 'utf8');
+  assert.match(coreSrc, /function\s+applyPlan\b/,
+    'applyPlan implementation must live in cleanup_core.cjs');
+
+  const banned = /\bgit\s+(?:clean\s+-[a-z]*f[a-z]*d|reset\s+--hard|checkout\s+--\s*\.)\b|["']git["']\s*,\s*\[?\s*["'](?:clean|reset|checkout)["'][^\n]*?(?:-fd|--hard|--\s*\.)/;
+  const files = [];
+  function walk(dir) {
+    for (const name of fs.readdirSync(dir).sort()) {
+      const abs = path.join(dir, name);
+      if (fs.statSync(abs).isDirectory()) walk(abs);
+      else if (name.endsWith('.cjs')) files.push(abs);
+    }
+  }
+  walk(path.join(REPO_ROOT, 'skills'));
+  for (const file of files) {
+    const src = fs.readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    assert.ok(!banned.test(src),
+      `${normalizeRel(path.relative(REPO_ROOT, file))} must not shell out to git clean -fd, git reset --hard, or git checkout -- .`);
+  }
+});
+
+test('AC5/AC14: plan-bound apply honors header-resolved registry columns and resolved stateDir tokens (named producer/consumer)', () => {
+  const headerReorderedRegistry = [
+    '# Specification Index',
+    '',
+    '## Specifications',
+    '',
+    '| Status | Slug | Title | Prefix | Priority | Source | Spec Date | Validation | Archival Date |',
+    '|---|---|---|---|---|---|---|---|---|',
+    '| completed | 00001-done | Completed Spec | 00001 | mid | local | 2026-01-01 | PASS | - |',
+    '| pending | 00003-pending | Pending Spec | 00003 | mid | local | 2026-01-01 | PASS | - |',
+    ''
+  ].join('\n');
+  const root = createFixture({
+    config: { stateDir: '{projectRoot}/.sdw/custom-state' }
+  });
+  try {
+    fs.mkdirSync(path.join(root, '.sdw', 'custom-state'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.sdw', 'specs', 'index.specs.md'), headerReorderedRegistry);
+    const disposable = path.join(root, '.sdw', 'custom-state', '00001-done.gate-record.json');
+    const keep = path.join(root, '.sdw', 'custom-state', '00003-pending.gate-record.json');
+    fs.writeFileSync(disposable, '{"status":"pass"}\n');
+    fs.writeFileSync(keep, '{"status":"pass"}\n');
+
+    const { entries } = scan(root);
+    assert.equal(entryFor(entries, '.sdw/custom-state/00001-done.gate-record.json').category, 'disposable',
+      'header-resolved registry status must drive disposable classification');
+    assert.equal(entryFor(entries, '.sdw/custom-state/00003-pending.gate-record.json').category, 'keep',
+      'pending registry status must stay keep');
+
+    const planned = ensurePlan(root, 'plan-tokens', '.sdw/custom-state');
+    assert.ok(fs.existsSync(path.join(root, '.sdw', 'custom-state', 'cleanup-plans', `${planned.planId}.json`)),
+      'plan artifact must be written under the resolved stateDir');
+    const applied = runCli(['clean', '--root', root, '--plan', planned.planId, '--yes'], root);
+    assert.equal(applied.status, 0, `resolved stateDir apply must succeed: ${cliOutput(applied)}`);
+    assert.ok(!fs.existsSync(disposable), 'disposable custom-state artifact must be deleted');
+    assert.equal(fs.readFileSync(keep, 'utf8'), '{"status":"pass"}\n',
+      'pending custom-state artifact must survive apply');
+
+    // Config token resolving outside the project root must refuse apply.
+    const outsideState = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cleanup-plan-outside-'));
+    try {
+      const outsideTarget = path.join(outsideState, '00001-done.gate-record.json');
+      fs.writeFileSync(outsideTarget, '{"status":"pass"}\n');
+      writeJson(path.join(root, '.sdw', 'config.json'), {
+        specsDir: '{projectRoot}/.sdw/specs',
+        stateDir: outsideState,
+        sandboxDir: '{projectRoot}/.sdw/sandbox'
+      });
+      const refused = runCli(['clean', '--root', root, '--plan', planned.planId, '--yes'], root);
+      assert.notEqual(refused.status, 0, 'apply must refuse a stateDir resolving outside the project root');
+      assert.match(cliOutput(refused), /outside|project root|confin|escape/i,
+        `outside-root apply refusal must name confinement: ${cliOutput(refused)}`);
+      assert.equal(fs.readFileSync(outsideTarget, 'utf8'), '{"status":"pass"}\n',
+        'outside-root target must stay byte-identical');
+    } finally {
+      removeFixture(outsideState);
+    }
+  } finally {
+    removeFixture(root);
+  }
+});
