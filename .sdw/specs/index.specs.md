@@ -292,6 +292,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00515 | 00515-us-515-feat-sdw-run-sdw-config-dispatch | feat(sdw-run,sdw-config): dispatch host-owned roles through native subagents and external models through sdw_runner | completed | high | github | 2026-12-28 | PASS | - |
 | 00516 | 00516-us-516-fix-tests-make-pr-ci-catch-live | fix(tests): Make PR CI catch live-root sdw_config check invocations before merge | completed | high | github | 2026-12-28 | PASS | - |
 | 00518 | 00518-us-518-feat-sdw-verify-use-merged-pr-th | feat(sdw-verify): Use merged PR threads and comments as context to adjudicate verification findings | completed | mid | github | 2026-12-28 | PASS | - |
+| 00521 | 00521-us-521-fix-tests-close-derived-root-and | fix(tests): Close derived-root and fail-closed gaps in the 00516 live-root guard | completed | mid | github | 2026-12-28 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
