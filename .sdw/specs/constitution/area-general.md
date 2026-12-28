@@ -1,7 +1,7 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 255 -->
+<!-- synthesized-through: 259 -->
 ## Current state
 
 `general` collects cross-cutting execution controls that no single `sdw-*` skill owns: branching policy, specification metadata, test discipline, conformance evaluation, harness dispatch, model configuration, skill verification, and shared CI/site hygiene. Together, these contracts govern how specifications are authored, validated, executed across isolated workers, evaluated for quality, and shipped consistently across supported agent harnesses and repositories.
@@ -46,6 +46,7 @@ Surrounding ecosystem areas plug into these shared guarantees: `sdw-verify` loca
 - **Skill evals and packaging verification:** Every product skill directory ships an `evals.json` declaring `skill_name`, at least two consecutive-ID cases starting at `1`, and at least three non-empty assertions per case (plus dispatch-model assertions for subagent-dispatching skills). `scripts/validate_evals.cjs` and `scripts/verify_skills.cjs verify` fail packaging on any eval violation.
 - **Consumer install, autoload, and constitution site:** `sdw-config init` persists `{projectRoot}`-relative `skillsRoot` for local/canonical installs, omits it for global installs, and initializes `.sdw/specs/index.specs.md` when absent. `autoload-plan` detects `marker`, `semantic`, or `none` references, and `autoload-apply` inserts or idempotently updates a single canonical marker block after confirmation. `sdw-config check` warns on `autoload-not-configured` in consumer roots without failing. `sdw-project reverse-specs` converts a constitution bundle into authoring-valid specifications fenced under `{areasDir}/reverse-specs`, and `scripts/build-site.cjs` generates `docs/constitution.html` alongside the skills-data island.
 - **Multi-agent sandboxes and ship ergonomics:** Parallel features run in isolated sandboxes promoted sequentially by a coordinator merge, with an interactive post-promote cleanup prompt defaulting to `no` on `ship-ready` outcomes. Ship convergence falls back to polling on older `gh` versions lacking `pr checks --json`.
+- **Working-tree hygiene (`sdw-cleanup`):** Scans git status, worktrees, and sandboxes read-only, classifying every path as `disposable`, `needs-commit`, `warn`, or `keep` without mutating files. Confirmed cleanup writes a hashed plan artifact and re-scans before deleting, refusing stale plans or newly appearing in-scope paths, while stash/restore and merged-branch deletion remain reversible and protected-branch safe. `sdw-batch`, `sdw-run` sandbox teardown, and worktree cleanup all route deletions through `cleanup_core.cjs`.
 
 ## Data & state
 
@@ -198,4 +199,5 @@ Surrounding ecosystem areas plug into these shared guarantees: `sdw-verify` loca
 | 00516 | fix(tests): Make PR CI catch live-root sdw_config check invocations before merge |
 | 00518 | feat(sdw-verify): Use merged PR threads and comments as context to adjudicate verification findings |
 | 00521 | fix(tests): Close derived-root and fail-closed gaps in the 00516 live-root guard |
+| 00531 | feat(sdw-cleanup): Add working-tree hygiene scan with confirmed, reversible cleanup actions |
 <!-- /sdw-constitution:managed -->
