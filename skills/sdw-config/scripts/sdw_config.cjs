@@ -533,7 +533,8 @@ const DEFAULT_CONFIG = {
     enabled: false,
     file: '{specsDir}/constitution.md',
     areasDir: '{fileDir}/constitution',
-    splitLines: 300
+    splitLines: 300,
+    strict: false
   },
   stateDir: '{projectRoot}/.sdw/state',
   includeStateArtifacts: false,
@@ -852,6 +853,11 @@ const DEFAULT_SCHEMA = {
           "type": "integer",
           "description": "Router line count above which full area content moves to area subfiles and only summaries and links stay in the router.",
           "default": 300
+        },
+        "strict": {
+          "type": "boolean",
+          "description": "When true, the sdw-ship-pr constitution hook runs sdw-project check --strict so missing reconstructive sections and prose-hygiene warnings fail delivery.",
+          "default": false
         }
       },
       "additionalProperties": false
@@ -2262,6 +2268,9 @@ function validateConfigSchema(config, projectRoot) {
       }
       if ('splitLines' in constitution && (!Number.isInteger(constitution.splitLines) || constitution.splitLines < 0)) {
         errors.push('Property "constitution.splitLines" must be a non-negative integer.');
+      }
+      if ('strict' in constitution && typeof constitution.strict !== 'boolean') {
+        errors.push('Property "constitution.strict" must be a boolean.');
       }
       const specsRaw = typeof config.specsDir === 'string' && config.specsDir.trim() ? config.specsDir : '{projectRoot}/.sdw/specs';
       const fileValue = typeof constitution.file === 'string' && constitution.file.trim() ? constitution.file : null;

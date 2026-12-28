@@ -635,4 +635,56 @@ test('AC6/AC7 consumer integration: the enabled sdw-ship-pr constitution hook de
     assert.ok(warningLines(dupCheck).some((line) => /prose-hygiene:.*duplicate bullet/i.test(line)));
     assert.ok(!warningLines(dupCheck).some((line) => /prose-hygiene:.*raw AC bullet/i.test(line)));
   });
+
+  await t.test('render-html: consumer projects render standalone collapsible HTML inside root and reject escapes', () => {
+    const htmlProj = makeRichProject(t, { label: 'render-html', authorArea: true });
+    assert.equal(runProject(htmlProj.root, 'bootstrap').status, 0);
+    const defaultRun = runProject(htmlProj.root, 'render-html');
+    assert.equal(defaultRun.status, 0, `render-html default exits 0: ${output(defaultRun)}`);
+    const defaultHtmlPath = path.join(htmlProj.specsDir, 'constitution.html');
+    assert.ok(fs.existsSync(defaultHtmlPath), 'default output lands at {fileDir}/constitution.html');
+    const html = fs.readFileSync(defaultHtmlPath, 'utf8');
+    assert.match(html, /<title>Product Constitution — constitution-fixture<\/title>/, 'uses package.json name in title');
+    assert.match(html, /prefers-color-scheme:\s*light/, 'standalone HTML ships built-in light/dark defaults');
+    assert.doesNotMatch(html, /assets\/css\/style\.css/, 'standalone HTML does not reference missing site stylesheet');
+    assert.match(html, /class="toc-toggle"/, 'includes hierarchical +/- toggle button');
+    assert.match(html, /class="toc-subtopic"/, 'includes nested subtopic links');
+
+    const escapeRun = runProject(htmlProj.root, 'render-html', ['--out', '../escaped-constitution.html']);
+    assert.equal(escapeRun.status, 1, 'render-html refuses --out outside project root');
+    assert.match(output(escapeRun), /outside the project root/i);
+  });
+
+  await t.test('constitution.strict: sdw-ship-pr hook fails on prose-hygiene warnings when strict is true', async () => {
+    const strictProj = makeRichProject(t, { label: 'strict-hook', authorArea: true });
+    const config = {
+      specsDir: '{projectRoot}/.sdw/specs',
+      scmProvider: 'none',
+      pushDelivery: false,
+      scmCodeReviewEnabled: false,
+      requiredBuild: false,
+      runAllTests: false,
+      securityChecksEnabled: false,
+      constitution: { enabled: true, splitLines: 10, strict: true }
+    };
+    writeJson(path.join(strictProj.root, '.sdw', 'config.json'), config);
+    const areaFile = path.join(strictProj.areasDir, `area-${RICH_AREA}.md`);
+    const areaText = fs.readFileSync(areaFile, 'utf8');
+    const blockMatch = areaText.match(/<!-- synthesized-through:\s*\d+\s*-->\r?\n([\s\S]*?)<!-- \/sdw-constitution:agent-state -->/);
+    assert.ok(blockMatch);
+    injectAgentBlock(areaFile, RICH_AREA, `${blockMatch[1].trim()}\n- AC1: Raw copied bullet must fail strict hook.`, 1);
+
+    await assert.rejects(
+      () => sdwShipPr.runShipPr({
+        projectRoot: strictProj.root,
+        config,
+        head: 'develop',
+        base: 'master',
+        spec: strictProj.spec.slug,
+        json: true
+      }),
+      /prose-hygiene|constitution gate failed/i,
+      'strict constitution hook fails closed on prose-hygiene warning'
+    );
+  });
 });

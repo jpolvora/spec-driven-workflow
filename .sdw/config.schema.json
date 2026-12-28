@@ -314,6 +314,11 @@
           "type": "integer",
           "description": "Router line count above which full area content moves to area subfiles and only summaries and links stay in the router.",
           "default": 300
+        },
+        "strict": {
+          "type": "boolean",
+          "description": "When true, the sdw-ship-pr constitution hook runs sdw-project check --strict so missing reconstructive sections and prose-hygiene warnings fail delivery.",
+          "default": false
         }
       },
       "additionalProperties": false
