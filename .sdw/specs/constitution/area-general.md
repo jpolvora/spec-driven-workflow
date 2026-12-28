@@ -1,7 +1,7 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 250 -->
+<!-- synthesized-through: 253 -->
 ## Current state
 
 `general` collects cross-cutting execution controls that no single `sdw-*` skill token
@@ -21,6 +21,9 @@ dispatch, and model configuration.
   honest without burning tokens. Constitution area `synthesized-through` markers are
   asserted as monotonic lower bounds (never exact equality), so later folds advancing a
   marker cannot break the suite while regressions below the bound still fail (00505).
+  PR CI unit tests run without `GITHUB_TOKEN`, paired with a narrow auth-independent
+  guard in `tests/sdw_config.test.cjs` that flags live-root `sdw_config.cjs check`
+  invocations before merge (00516).
 - Checkpoint commits verify the checked-out branch equals the run feature branch
   recorded in run state before committing, so accepted task work cannot land on the
   wrong branch when a shared checkout switches.
@@ -742,4 +745,5 @@ Delivered batch (00414, 00415, 00418, 00420): conformance discovery (`conformanc
 | 00456 | Promote sdw-watch-verify to a shipped product skill with router, docs, site, and constitution coverage |
 | 00500 | bug(consumer-install): Quickstart install fails verification — skillsRoot default, missing specs index, sdw-release broken link, skills.sh audit block |
 | 00505 | fix(tests): Replace brittle exact synthesized-through equality checks in sdw_site_interactions.test.cjs with monotonic lower-bound checks |
+| 00516 | fix(tests): Make PR CI catch live-root sdw_config check invocations before merge |
 <!-- /sdw-constitution:managed -->
