@@ -623,12 +623,18 @@ function isScopedExcluded(rel, stateDirRel = '.sdw/state') {
 function getStatusFiles(targetRoot, options = {}) {
   const stateDirRel = resolveScopedStateDirRel(targetRoot);
   try {
-    const out = execSync('git status --porcelain', { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    if (!out) return [];
-    return out.split('\n')
-      .map(l => l.trim().replace(/^[A-Z?]{1,2}\s+/, '').trim().replace(/^"(.*)"$/, '$1'))
-      .filter(Boolean)
-      .map(normalizeRel)
+    const proc = spawnSync('git', ['status', '--porcelain', '-z', '--untracked-files=all'], { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    if (proc.error || proc.status !== 0) throw proc.error || new Error('git status failed');
+    const tokens = String(proc.stdout || '').split('\0');
+    const files = [];
+    for (let i = 0; i < tokens.length; i += 1) {
+      const token = tokens[i];
+      if (!token || token.length < 4) continue;
+      const rel = normalizeRel(token.slice(3));
+      if (rel) files.push(rel);
+      if ((token.slice(0, 2).includes('R') || token.slice(0, 2).includes('C')) && tokens[i + 1]) { files.push(normalizeRel(tokens[i + 1])); i += 1; }
+    }
+    return files
       .filter(f => !isScopedExcluded(f, stateDirRel));
   } catch (e) {
     // Fail-closed opt-in: test-scope delta discovery (Step 4 gate) must
@@ -1125,7 +1131,11 @@ function runSecurityGate(targetRoot, options = {}) {
     const scriptPath = resolveSkillScript(targetRoot, 'sdw-security-checks', path.join('scripts', 'sdw_security_checks.cjs'), options);
     const secScanner = scriptPath ? require(scriptPath) : require('../../sdw-security-checks/scripts/sdw_security_checks.cjs');
     if (secScanner && typeof secScanner.scan === 'function') {
-      return secScanner.scan({ root: targetRoot, staged: options.staged !== false });
+      return secScanner.scan({
+        root: targetRoot,
+        staged: options.staged !== false,
+        excludeStateDir: options.staged === false
+      });
     }
   } catch (e) {
     return {
@@ -6066,7 +6076,7 @@ function selectOutOfFenceTestCandidates(input) {
 }
 
 function changedFilesSinceBase(root, baseCommit) {
-  const proc = spawnSync('git', ['diff', '--name-only', `${baseCommit}..HEAD`], {
+  const proc = spawnSync('git', ['diff', '--name-only', '-z', '--end-of-options', `${baseCommit}..HEAD`], {
     cwd: root,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe']
@@ -6076,8 +6086,8 @@ function changedFilesSinceBase(root, baseCommit) {
     throw new Error(String(proc.stderr || '').trim() || `git diff ${baseCommit}..HEAD failed`);
   }
   return String(proc.stdout || '')
-    .split(/\r?\n/)
-    .map(line => normalizeOutOfFenceRel(line.trim()))
+    .split('\0')
+    .map(line => normalizeOutOfFenceRel(line))
     .filter(Boolean);
 }
 
@@ -8391,6 +8401,22 @@ function cmdScoreSubmit(options) {
   return 2;
 }
 
+// CR-001: a baseCommit is probe-enforcement trustworthy only when git can
+// verify it as a commit in targetRoot. Unverifiable shapes (missing,
+// non-string, whitespace/option-like, unknown rev) fail closed via argv
+// spawnSync, never shell interpolation.
+function revParseVerifiable(rev, cwd) {
+  if (!rev || typeof rev !== 'string') return false;
+  const trimmed = rev.trim();
+  if (!trimmed || /\s/.test(trimmed) || trimmed.startsWith('-')) return false;
+  try {
+    const proc = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${trimmed}^{commit}`], { cwd: cwd || process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return proc.status === 0;
+  } catch (_) {
+    return false;
+  }
+}
+
 function cmdReviewSubmit(options) {
   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
   let state = null;
@@ -8440,7 +8466,19 @@ function cmdReviewSubmit(options) {
       reviewRisks = [];
     }
   }
-  const validation = reviewEvaluator.validateReviewReport(rawReport, { risks: reviewRisks });
+  // Spec 00504 AC2/INV2: the production caller always derives touched
+  // files from the run diff/state so code-change probe enforcement
+  // cannot be silently bypassed; docs-only diffs stay exempt.
+  let reviewTouchedFiles = [];
+  let requireProbes = false;
+  try {
+    reviewTouchedFiles = scoreEvaluator.getTouchedFiles(state.baseCommit, targetRoot);
+  } catch (_) {
+    reviewTouchedFiles = [];
+    requireProbes = true;
+  }
+  if (!state.baseCommit || !revParseVerifiable(state.baseCommit, targetRoot)) requireProbes = true;
+  const validation = reviewEvaluator.validateReviewReport(rawReport, { risks: reviewRisks, touchedFiles: reviewTouchedFiles, requireProbes });
   if (!validation.valid) {
     console.error('Error: Review report rejected:');
     validation.errors.forEach(e => console.error(`  - ${e}`));
@@ -8473,13 +8511,23 @@ function cmdReviewSubmit(options) {
 
   const existingRounds = Array.isArray(codeReviewState.rounds) ? codeReviewState.rounds : [];
   const duplicateEntry = existingRounds.find((entry) => entry && Number(entry.round) === Number(currentRound));
-  if (duplicateEntry) {
+  const reportAttempt = parseReviewAttemptFromFileName(path.basename(reportFileAbs));
+  // Raised-ceiling recovery (orchestrator_protocol Step 7): after a
+  // ceiling submit records review_failed, `resume --review-max-iterations`
+  // re-dispatches the same round at a higher attempt. That attempt is a
+  // legitimate new submission, not a duplicate: the recorded state attempt
+  // equals the report attempt, it exceeds the recorded entry attempt, and
+  // the (raised) ceiling is now above the current round.
+  const raisedCeilingRetry = Boolean(duplicateEntry && reportAttempt
+    && Number(codeReviewState.attempt) === Number(reportAttempt)
+    && (reviewAttemptOfEntry(duplicateEntry) || 1) < Number(reportAttempt)
+    && Number(currentRound) < Number(maxIterations));
+  if (duplicateEntry && !raisedCeilingRetry) {
     const existingReportFile = duplicateEntry.reportFile || path.relative(targetRoot, reportFileAbs).replace(/\\/g, '/');
     console.error(`[sdw-run review submit] Refused: review round ${currentRound} is already recorded (existing report: ${existingReportFile}). Duplicate submission for report "${normalizePath(path.relative(targetRoot, reportFileAbs))}" was not recorded; run state and report files are unchanged. Advance the round with review fix-finish or resume with a raised ceiling instead of resubmitting round ${currentRound}.`);
     return 1;
   }
 
-  const reportAttempt = parseReviewAttemptFromFileName(path.basename(reportFileAbs));
   const resolvedAttempt = reportAttempt || currentReviewAttempt(codeReviewState, currentRound);
   codeReviewState.rounds = existingRounds;
   codeReviewState.attempt = resolvedAttempt;
@@ -8880,9 +8928,10 @@ function cmdReviewFixFinish(options) {
   let committedFiles = [];
   if (commitResult.commitSha && /^[0-9a-f]+$/i.test(String(commitResult.commitSha))) {
     try {
-      committedFiles = execSync(`git show --pretty=format: --name-only ${commitResult.commitSha}`, { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-        .split(/\r?\n/)
-        .map((line) => line.trim())
+      const showProc = spawnSync('git', ['show', '--pretty=format:', '--name-only', '-z', String(commitResult.commitSha)], { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      if (showProc.error || showProc.status !== 0) throw showProc.error || new Error('git show failed');
+      committedFiles = String(showProc.stdout || '')
+        .split('\0')
         .filter(Boolean);
     } catch (e) {
       committedFiles = [];
@@ -9357,6 +9406,7 @@ module.exports = {
   cmdTaskNext,
   dispatchNextTask,
   selectOutOfFenceTestCandidates,
+  changedFilesSinceBase,
   buildProjectContextSection,
   cmdTaskAbandon,
   cmdTaskFinish,

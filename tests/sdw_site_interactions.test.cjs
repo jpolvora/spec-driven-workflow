@@ -812,4 +812,184 @@ await parent.test('00207 AC8: interactions suite coverages name the sticky const
     'sidebar must be sticky, viewport-height bounded, and internally scrollable (sticky menu constraints)'
   );
 });
+
+// ---------------------------------------------------------------------------
+// 00500-task-2-test (AC5/NS4, AC6/NS5): kept as subtests of the existing
+// parent block to stay within the spec 00434 corpus ceiling.
+// ---------------------------------------------------------------------------
+
+await parent.test('00500 AC5/NS4: README Quickstart and docs/index.html document audit bypass, per-agent link folders, reconciled skill counts, and reject a hand-edited skills-data island', (t) => {
+  const readme = readRequired(readmePath, 'README.md (00500 AC5 Quickstart)');
+  const html = readRequired(indexPath, 'docs/index.html (00500 AC5 site)');
+
+  const qsStart = readme.search(/^## Quickstart/m);
+  assert.ok(qsStart !== -1, 'README.md must contain ## Quickstart');
+  const qsRest = readme.slice(qsStart);
+  const qsEndRel = qsRest.slice(1).search(/^## /m);
+  const quickstart = qsEndRel === -1 ? qsRest : qsRest.slice(0, 1 + qsEndRel);
+
+  // README §Quickstart required documentation (AC5).
+  assert.match(quickstart, /audit/i, 'README Quickstart must document the skills.sh audit block');
+  assert.match(quickstart, /skills\.sh/i, 'README Quickstart must link or reference skills.sh findings');
+  assert.ok(quickstart.includes('--bypass-audit'), 'README Quickstart must document the --bypass-audit escape hatch');
+  assert.ok(quickstart.includes('--yes'), 'README Quickstart must document the --yes escape hatch');
+  assert.match(quickstart, /per-agent/i, 'README Quickstart must note optional per-agent link folders');
+  assert.ok(quickstart.includes('.claude/skills'), 'README Quickstart must mention an example per-agent link folder (.claude/skills)');
+  assert.match(quickstart, /\b19\s+sdw-\*/, 'README Quickstart must state 19 sdw-* skills');
+  assert.ok(quickstart.includes('ws-memo'), 'README Quickstart must mention ws-memo alongside the 19 sdw-* skills');
+
+  // docs/index.html required documentation (AC5).
+  assert.match(html, /audit/i, 'docs/index.html must document the skills.sh audit block');
+  assert.match(html, /skills\.sh/i, 'docs/index.html must reference skills.sh findings');
+  assert.ok(html.includes('--bypass-audit'), 'docs/index.html must document the --bypass-audit escape hatch');
+  assert.ok(html.includes('--yes'), 'docs/index.html must document the --yes escape hatch');
+  assert.match(html, /per-agent/i, 'docs/index.html must note optional per-agent link folders');
+  assert.ok(html.includes('.claude/skills'), 'docs/index.html must mention an example per-agent link folder (.claude/skills)');
+
+  // CR-003: the .agents/skills/... commands apply to project scope only; a
+  // global install must be given the $HOME/.agents/skills/ equivalents.
+  assert.ok(quickstart.includes('$HOME/.agents/skills/'), 'CR-003: README Quickstart must give the $HOME/.agents/skills/ equivalent for global scope');
+  assert.ok(quickstart.includes('node $HOME/.agents/skills/sdw-config/scripts/sdw_config.cjs init'), 'CR-003: README Quickstart must show the global sdw-config init equivalent');
+  assert.ok(html.includes('apply to project scope'), 'CR-003: docs/index.html must state the workspace commands apply to project scope');
+  assert.ok(html.includes('node $HOME/.agents/skills/sdw-config/scripts/sdw_config.cjs init'), 'CR-003: docs/index.html must show the global sdw-config init equivalent');
+
+  // Reconciled skill counts across README.md and docs/index.html (no stale 18 or 20 sdw-* claims).
+  const staleSdwCountRe = /(?:eighteen|\b18|\b20)\s+(?:[`*]*|<code>)?sdw-\*(?:[`*]*|<\/code>)?\s+skills?/i;
+  assert.doesNotMatch(readme, staleSdwCountRe, 'README.md must not contain stale 18/20 sdw-* skill count claims');
+  assert.doesNotMatch(html, staleSdwCountRe, 'docs/index.html must not contain stale 18/20 sdw-* skill count claims');
+  assert.match(html, /<strong[^>]*\bid=["']visible-skills-count["'][^>]*>19<\/strong>/, 'docs/index.html visible-skills-count must read 19');
+
+  // NS4: committed skills-data island matches skills/*/SKILL.md verbatim and matches fresh build-site.cjs output.
+  const island = parseSkillsData(html, 'docs/index.html (00500 AC5/NS4)');
+  const onDisk = skillsOnDisk();
+  assert.equal(onDisk.length, 19, 'skills/ must contain exactly 19 skills');
+  assert.deepEqual(Object.keys(island).sort(), onDisk, 'skills-data island keys must match the 19 skills on disk');
+  for (const name of onDisk) {
+    assert.equal(island[name], fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8'), `skills-data island entry for ${name} must match skills/${name}/SKILL.md verbatim`);
+  }
+
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00500-site-'));
+  t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+  for (const name of onDisk) {
+    const targetDir = path.join(fixtureRoot, 'skills', name);
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.copyFileSync(path.join(skillsDir, name, 'SKILL.md'), path.join(targetDir, 'SKILL.md'));
+  }
+  fs.mkdirSync(path.join(fixtureRoot, 'docs'), { recursive: true });
+  const fixtureIndex = path.join(fixtureRoot, 'docs', 'index.html');
+  fs.copyFileSync(indexPath, fixtureIndex);
+  fs.copyFileSync(packageJsonPath, path.join(fixtureRoot, 'package.json'));
+
+  const cleanEnv = { ...process.env };
+  delete cleanEnv.NODE_TEST_CONTEXT;
+  const freshRun = spawnSync(process.execPath, [generatorPath, '--root', fixtureRoot], { cwd: fixtureRoot, encoding: 'utf8', env: cleanEnv });
+  assert.equal(freshRun.status, 0, `build-site.cjs exits 0 on fixture copy: ${freshRun.stderr}`);
+  const freshHtml = fs.readFileSync(fixtureIndex, 'utf8');
+  assert.equal(html, freshHtml, 'NS4: committed docs/index.html must match a fresh scripts/build-site.cjs run byte-for-byte');
+
+  // Hand-editing the skills-data island must cause the freshness check to diverge, and regeneration must restore exact output.
+  const tamperedHtml = html.replace('"sdw-rules": "---', '"sdw-rules": "HAND-EDITED ---');
+  assert.notEqual(tamperedHtml, html, 'tamper mutation must alter the skills-data island');
+  assert.notEqual(tamperedHtml, freshHtml, 'NS4: hand-edited skills-data island must fail exact equality against fresh build-site.cjs output');
+  fs.writeFileSync(fixtureIndex, tamperedHtml, 'utf8');
+  const repairRun = spawnSync(process.execPath, [generatorPath, '--root', fixtureRoot], { cwd: fixtureRoot, encoding: 'utf8', env: cleanEnv });
+  assert.equal(repairRun.status, 0, `build-site.cjs exits 0 repairing tampered fixture: ${repairRun.stderr}`);
+  assert.equal(fs.readFileSync(fixtureIndex, 'utf8'), freshHtml, 'build-site.cjs regenerates a tampered skills-data island back to exact canonical output');
+});
+
+await parent.test('00500 AC6/NS5: offline repo validators exit 0 and fail closed (exit 1) on invalid fixtures', (t) => {
+  const cleanEnv = { ...process.env };
+  delete cleanEnv.NODE_TEST_CONTEXT;
+
+  // Positive offline validation checks from AC6 (npm test, site tests, and host-auth-coupled
+  // sdw_config check --root . execute externally in the verification gate to avoid recursion/auth coupling).
+  const specRel = '.sdw/specs/00500-us-500-bug-consumer-install-quickstart.md';
+  // CR-001: an implemented spec must be folded into the constitution ledger
+  // in the same delivery; sdw_project check below is the authoritative gate.
+  const constitutionText = readRequired(path.join(repoRoot, '.sdw', 'specs', 'constitution.md'), 'constitution.md (CR-001 ledger)');
+  assert.match(constitutionText, /\|\s*247\s*\|\s*00500\s*\|\s*00500-us-500-bug-consumer-install-quickstart\s*\|/, 'CR-001: 00500 must carry ledger order 247 in constitution.md');
+  const parseSynthesizedThrough = (text) => {
+    const match = String(text).match(/<!--\s*synthesized-through:\s*(\d+)\s*-->/);
+    return match ? Number(match[1]) : null;
+  };
+  const assertSynthesizedThroughAtLeast = (text, minimum, label) => {
+    const value = parseSynthesizedThrough(text);
+    assert.ok(value !== null, `CR-001: ${label} synthesized-through marker must be a numeric <!-- synthesized-through: N --> comment`);
+    assert.ok(value >= minimum, `CR-001: ${label} synthesized-through must be >= ${minimum}`);
+  };
+  const areaGeneralText = readRequired(path.join(repoRoot, '.sdw', 'specs', 'constitution', 'area-general.md'), 'area-general.md (CR-001 synthesized-through)');
+  assertSynthesizedThroughAtLeast(areaGeneralText, 247, 'area-general');
+  // CR-001 (00501): the delivered 00501 spec must fold into the constitution
+  // ledger (order 248, area sdw-batch) in the same delivery; the
+  // sdw_project check below is the authoritative gate.
+  assert.match(constitutionText, /\|\s*248\s*\|\s*00501\s*\|\s*00501-us-501-feat-sdw-batch-sdw-run-sdw-route\s*\|/, 'CR-001: 00501 must carry ledger order 248 in constitution.md');
+  const areaBatchText = readRequired(path.join(repoRoot, '.sdw', 'specs', 'constitution', 'area-sdw-batch.md'), 'area-sdw-batch.md (CR-001 synthesized-through)');
+  assertSynthesizedThroughAtLeast(areaBatchText, 248, 'area-sdw-batch');
+  // 00505 boundary checks (NS1/NS2): advanced markers pass; regressed,
+  // missing, or non-numeric markers fail with a clear assertion message.
+  const synthesizedThroughMarker = (order) => `<!-- synthesized-through: ${order} -->`;
+  assertSynthesizedThroughAtLeast(synthesizedThroughMarker(249), 247, 'area-general');
+  assertSynthesizedThroughAtLeast(synthesizedThroughMarker(250), 248, 'area-sdw-batch');
+  assert.throws(
+    () => assertSynthesizedThroughAtLeast(synthesizedThroughMarker(246), 247, 'area-general'),
+    /CR-001: area-general synthesized-through must be >= 247/
+  );
+  assert.throws(
+    () => assertSynthesizedThroughAtLeast(synthesizedThroughMarker(247), 248, 'area-sdw-batch'),
+    /CR-001: area-sdw-batch synthesized-through must be >= 248/
+  );
+  assert.throws(
+    () => assertSynthesizedThroughAtLeast('no marker comment', 247, 'area-general'),
+    /CR-001: area-general synthesized-through marker must be a numeric/
+  );
+  assert.throws(
+    () => assertSynthesizedThroughAtLeast(synthesizedThroughMarker('abc'), 248, 'area-sdw-batch'),
+    /CR-001: area-sdw-batch synthesized-through marker must be a numeric/
+  );
+  // CR-002: the Batch Queue Table verbatim-status list must match the
+  // batch_queue.cjs producer vocabulary for manifest.queue[].status
+  // (pending, in_progress, awaiting_*, completed, already_implemented,
+  // failed), never remap an unknown recorded status, and carry no
+  // run-step-only statuses (running/blocked/skipped) in that rule.
+  const batchStatusTable = readRequired(path.join(repoRoot, 'skills', 'sdw-batch', 'references', 'status_table.md'), 'sdw-batch status_table.md (CR-002)');
+  assert.ok(batchStatusTable.includes('Use recorded `manifest.queue[].status` verbatim (`pending`, `in_progress`, `awaiting_implementation`, `awaiting_judgment`, `awaiting_merge`, `completed`, `already_implemented`, `failed`); never remap an unknown recorded status.'), 'CR-002: batch status_table must use the producer manifest.queue[].status vocabulary verbatim');
+  const batchStatusLine = batchStatusTable.split('\n').find((line) => line.includes('manifest.queue[].status'));
+  assert.ok(batchStatusLine && !batchStatusLine.includes('`running`') && !batchStatusLine.includes('`blocked`') && !batchStatusLine.includes('`skipped`'), 'CR-002: batch status rule must not list run-step-only statuses');
+  const spec00501Text = readRequired(path.join(repoRoot, '.sdw', 'specs', '00501-us-501-feat-sdw-batch-sdw-run-sdw-route.md'), '00501 spec (CR-002 mirror)');
+  assert.ok(spec00501Text.includes('Use recorded `manifest.queue[].status` verbatim (`pending`, `in_progress`'), 'CR-002: 00501 spec Table 1 mirror must carry the corrected batch status list');
+  const runStatusTable = readRequired(path.join(repoRoot, 'skills', 'sdw-run', 'references', 'status_table.md'), 'sdw-run status_table.md (CR-002 sweep)');
+  assert.ok(runStatusTable.includes('`in_progress`') && runStatusTable.includes('never remap an unknown recorded status'), 'CR-002 sweep: run status_table must include in_progress and never remap an unknown recorded status');
+  const passingChecks = [
+    ['validate_spec authoring', [path.join(repoRoot, 'skills', 'sdw-spec', 'scripts', 'validate_spec.cjs'), '--mode=authoring', specRel]],
+    ['sdw_doctor check', [path.join(repoRoot, 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs'), 'check', '--root', repoRoot]],
+    ['sdw_rules doctor', [path.join(repoRoot, 'skills', 'sdw-rules', 'scripts', 'sdw_rules.cjs'), 'doctor', '--root', repoRoot]],
+    ['verify_skills verify', [path.join(repoRoot, 'scripts', 'verify_skills.cjs'), 'verify', '--root', repoRoot]],
+    ['sdw_project check', [path.join(repoRoot, 'skills', 'sdw-project', 'scripts', 'sdw_project.cjs'), 'check', '--root', repoRoot]]
+  ];
+  for (const [label, args] of passingChecks) {
+    const res = spawnSync(process.execPath, args, { cwd: repoRoot, encoding: 'utf8', env: cleanEnv });
+    assert.equal(res.status, 0, `AC6: ${label} must exit 0; stdout=${res.stdout} stderr=${res.stderr}`);
+  }
+
+  // NS5: negative fail-closed checks confirm invalid inputs exit non-zero (1).
+  const emptyRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00500-ns5-'));
+  t.after(() => fs.rmSync(emptyRoot, { recursive: true, force: true }));
+  const badSpecPath = path.join(emptyRoot, '00999-invalid.md');
+  fs.writeFileSync(badSpecPath, '# Invalid spec missing frontmatter and ACs\n', 'utf8');
+  const badSkillsDir = path.join(emptyRoot, 'skills', 'sdw-broken');
+  fs.mkdirSync(badSkillsDir, { recursive: true });
+  fs.writeFileSync(path.join(badSkillsDir, 'SKILL.md'), '# Missing frontmatter\n', 'utf8');
+
+  const failingChecks = [
+    ['validate_spec invalid spec', [path.join(repoRoot, 'skills', 'sdw-spec', 'scripts', 'validate_spec.cjs'), '--mode=authoring', badSpecPath]],
+    ['sdw_config check empty root', [path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'check', '--root', emptyRoot]],
+    ['sdw_doctor check empty root', [path.join(repoRoot, 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs'), 'check', '--root', emptyRoot]],
+    ['sdw_rules doctor broken skill', [path.join(repoRoot, 'skills', 'sdw-rules', 'scripts', 'sdw_rules.cjs'), 'doctor', '--root', emptyRoot]],
+    ['verify_skills broken skill', [path.join(repoRoot, 'scripts', 'verify_skills.cjs'), 'verify', '--root', emptyRoot]]
+  ];
+  for (const [label, args] of failingChecks) {
+    const res = spawnSync(process.execPath, args, { cwd: repoRoot, encoding: 'utf8', env: cleanEnv });
+    assert.equal(res.status, 1, `NS5: ${label} must fail closed with exit 1; got ${res.status}; stdout=${res.stdout} stderr=${res.stderr}`);
+  }
+});
 });

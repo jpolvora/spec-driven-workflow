@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-27 23:31] Agent: agent
+- **Prompt**: sdw-release
+- **Done**: Bumped version to 0.26.0 and recorded the release since v0.25.0 (PR #502: consumer-install quickstart fix and security-checks excludeStateDir; PR #503: dual status/progress tables for sdw-batch, sdw-run, and sdw-router; PR #506: Step 7 adversarial runtime probes with probes[] schema enforcement, reviewer upgraded to muse-ember-1.1 max, fixer set to gemini-helium-xhigh xhigh, and blocking Step 8 constitution drift gate; PR #507: monotonic synthesized-through lower-bound assertions in sdw_site_interactions.test.cjs)
+- **Result**: Release v0.26.0 prepared for promotion from develop to master
+
 ### [2026-12-27 11:33] Agent: agent
 - **Prompt**: sdw-release
 - **Done**: Bumped version to 0.25.0 and recorded the release since v0.24.0 (254 commits: multi-agent dispatch watchdog, sdw-verify verifyDir history, four-level priority with loop reordering, sdw-watch-verify promotion to shipped skill, constitution marker syncs)

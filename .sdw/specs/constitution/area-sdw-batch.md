@@ -1,7 +1,7 @@
 # Area — sdw-batch
 <!-- sdw-constitution:managed area:sdw-batch -->
 <!-- sdw-constitution:agent-state area:sdw-batch -->
-<!-- synthesized-through: 240 -->
+<!-- synthesized-through: 248 -->
 ## Current state
 
 `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run`
@@ -28,6 +28,13 @@ outcomes.
   (`YYYY-MM-DD HH:MMZ`, human durations such as `12m20s` or `1h05m`), with `running`
   for in-flight items and `-` for pending or legacy items; legacy manifests fall back
   to the recorded `durationMs` with no migration (00163).
+- Status/progress reporting is read-only and dual-table (00501): in an active
+  `sdw-batch` session the Batch Queue Table renders first, followed by the `sdw-run`
+  Run Progress & Model Table (`skills/sdw-run/references/status_table.md`); standalone
+  or no active batch renders the run table alone. Batch item statuses render verbatim
+  from `manifest.queue[].status` (`pending`, `in_progress`, `awaiting_implementation`,
+  `awaiting_judgment`, `awaiting_merge`, `completed`, `already_implemented`, `failed`)
+  and are never remapped.
 - After an item completes, the retro follow-up stage reads its `state.retro` report
   under `retro.followUp` (default `queue`): `critical` and `high` candidates become
   draft specifications appended after the remaining items, `record` writes one follow-up
@@ -216,4 +223,5 @@ outcomes.
 | 00451 | Fix stale sdw-batch constitution marker so sdw_project check passes |
 | 00440 | Scope sdw-batch --loop import commits to the imported spec and index only |
 | 00458 | Reorder pending sdw-batch --loop queue items by verification priority |
+| 00501 | feat(sdw-batch,sdw-run,sdw-router): Dual status/progress tables for sdw-batch and sdw-run sessions |
 <!-- /sdw-constitution:managed -->

@@ -222,7 +222,8 @@ function parseArgs(args) {
     prBody: null,
     visibility: null,
     publicRepo: false,
-    files: null
+    files: null,
+    excludeStateDir: false
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -275,6 +276,8 @@ function parseArgs(args) {
       result.files = String(args[++i] || '').split(',').map(s => s.trim()).filter(Boolean);
     } else if (arg.startsWith('--files=')) {
       result.files = arg.slice(8).split(',').map(s => s.trim()).filter(Boolean);
+    } else if (arg === '--exclude-state-dir') {
+      result.excludeStateDir = true;
     } else if (arg === '--public-repo' || arg === '--public') {
       result.publicRepo = true;
       result.visibility = 'public';
@@ -407,13 +410,18 @@ function scan(options = {}) {
     // state dir (this run's prompts/state, excluded from delivery while
     // includeStateArtifacts is false): they are generated, never committed,
     // and pre-normalization copies carry absolute developer paths that would
-    // block every checkpoint. Tracked legacy state artifacts stay in scope
-    // and keep being reported (AC7). Staged/range/files modes are unaffected.
+    // block every checkpoint. Tracked legacy state artifacts stay in scope by
+    // default and keep being reported (AC7). Opt-in excludeStateDir (CLI
+    // --exclude-state-dir) additionally skips tracked files under stateDir
+    // for pipeline worktree gates without changing the standalone contract;
+    // staged/range/files modes are unaffected.
     const untrackedFiles = new Set();
+    const excludeStateDir = Boolean(options.excludeStateDir);
     const stateRelDir = resolveStateRelDir(root);
-    const isUntrackedStateArtifact = (f) => {
+    const isStateArtifact = (f) => {
       const n = normalizePath(f);
-      return untrackedFiles.has(n) && stateRelDir && (n === stateRelDir || n.startsWith(stateRelDir + '/'));
+      return stateRelDir && (n === stateRelDir || n.startsWith(stateRelDir + '/'))
+        && (excludeStateDir || untrackedFiles.has(n));
     };
     if (filesMode) {
       fileList = explicitFiles;
@@ -470,7 +478,7 @@ function scan(options = {}) {
     }
 
     for (const f of fileList) {
-      if (isUntrackedStateArtifact(f)) continue;
+      if (isStateArtifact(f)) continue;
       const normF = normalizePath(f);
       for (const pattern of SENSITIVE_FILE_PATTERNS) {
         if (pattern.regex.test(normF)) {
@@ -538,7 +546,7 @@ function scan(options = {}) {
       // Worktree scan
       for (const relFile of fileList) {
         if (findings.length >= maxHits) break;
-        if (isUntrackedStateArtifact(relFile)) continue;
+        if (isStateArtifact(relFile)) continue;
         const ext = path.extname(relFile).toLowerCase();
         const base = path.basename(relFile).toLowerCase();
         const dotfile = ['.env', '.npmrc', '.netrc', '.pypirc', '.gitconfig'].some(p => base.startsWith(p));
@@ -657,6 +665,7 @@ Options:
   --pr-title <text>      Scan PR title input
   --pr-body <text>       Scan PR body input
   --files <a,b,...>      Scan only these project-relative files (task-checkpoint gate)
+  --exclude-state-dir    Skip tracked files under stateDir in worktree scans
   --visibility <public|private>  Repository visibility policy (default private)
   --public-repo          Shorthand for --visibility public
   --json                 Output structured JSON findings report

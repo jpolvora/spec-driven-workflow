@@ -1,7 +1,7 @@
 # Area — sdw-run
 <!-- sdw-constitution:managed area:sdw-run -->
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 207 -->
+<!-- synthesized-through: 249 -->
 ## Current state
 
 `sdw-run` executes exactly one specification through an eight-step, state-backed
@@ -41,7 +41,11 @@ review, and pull-request shipping.
   residual findings recorded when the ceiling is reached.
 - Step 8 delegates pre-PR gates, branch publishing, pull-request creation or reuse,
   review convergence, and spec-state sync in the delivery commit to `sdw-ship-pr`, then
-  records the delivery outcome in run state.
+  records the delivery outcome in run state. The Step 7 reviewer now executes targeted
+  read-only or disposable `/tmp` adversarial runtime probes recorded as `probes[]` in its
+  report; the production `review submit` path enforces them for executable-code diffs and
+  fails closed when `baseCommit` is missing or unverifiable, and `sdw-ship-pr` blocks
+  push/PR creation when the post-fold constitution `check` drifts (00504).
 - Task prompt evidence schemas spell out the required `tests[]` entry shape
   (`name`/`status`), so worker evidence is accepted at first `task finish`.
 - The same schemas now document the full worker-actionable evidence contract:
@@ -700,4 +704,5 @@ Mapped risks gate delivery three times: `riskEvidence` requires a resolvable poi
 | 00391 | fix(sdw-run): preserve the shared wave base commit for parallel rejoin dispatch |
 | 00398 | Enforce configured effort variants in sdw-run dispatch prompts and harness commands |
 | 00411 | Add sdw_runner.cjs per-role CLI dispatcher for sdw-run, sdw-batch, and sdw-yolo |
+| 00504 | feat(sdw-run,sdw-ship-pr,sdw-config): Enforce Step 7 adversarial probes, upgrade reviewer model to muse-ember-1.1 max, and block Step 8 on constitution drift |
 <!-- /sdw-constitution:managed -->

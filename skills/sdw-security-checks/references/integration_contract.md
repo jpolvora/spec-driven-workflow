@@ -17,13 +17,14 @@ node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan [options]
 - `--branch-name <name>`: Scan a branch name as an input line.
 - `--pr-title <text>`, `--pr-body <text>`: Scan pull-request title/body inputs before they are sent.
 - `--files <a,b,...>`: Scan only these project-relative files (explicit list mode for callers that scope a scan to a known change set).
-- Worktree scans skip untracked runtime artifacts under the resolved state dir (`stateDir`, default `.sdw/state`): generated prompt/state files of the current run are excluded from delivery while `includeStateArtifacts` is false and must not block checkpoint commits with pre-normalization absolute paths. Tracked legacy state artifacts remain in scope and keep being reported (AC7), as do all branch-range, commit-metadata, push, and PR gates.
+- Worktree scans skip untracked runtime artifacts under the resolved state dir (`stateDir`, default `.sdw/state`): generated prompt/state files of the current run are excluded from delivery while `includeStateArtifacts` is false and must not block checkpoint commits with pre-normalization absolute paths. Tracked legacy state artifacts remain in scope by default and keep being reported (AC7), as do all branch-range, commit-metadata, push, and PR gates.
+- `--exclude-state-dir` (programmatic `excludeStateDir: true`, default `false`): opt-in worktree-scan exclusion of tracked files under the resolved `stateDir` without changing the standalone scanner contract. `sdw-run` whole-worktree gates and `sdw-ship-pr` worktree-fallback/review-fix gates pass this flag so committed historical state prompts cannot block checkpoint or delivery commits; staged, branch-range, commit-metadata, and PR metadata gates stay unchanged.
 - `--visibility <public|private>`, `--public-repo`: Repository visibility policy. `public` upgrades MEDIUM machine/PII findings (home paths are already HIGH, emails, phones, CPF/CNPJ, private IPs, MACs, hostnames, usernames, git identities) to HIGH without separate consumer configuration.
 - `--json`: Emit machine-readable JSON structure on stdout.
 - `--root <path>`: Project root directory (defaults to auto-detected git or `.sdw` root).
 - `--fail-on <high|medium>`: Severity threshold triggering exit code 1 (default: `high`).
 
-Programmatic use mirrors the flags: `scan({ root, base, head, range, metadata, branchName, prTitle, prBody, visibility, publicRepo })`, plus `scanText(text, source, options)` and the shared `redactText(text)` helper. Findings contain only `file`, `line`, `type`, and `severity`; raw values never appear in reports, logs, state artifacts, or generated PR bodies. The result `root` is reported as the portable `{projectRoot}` token. Unresolvable ranges fail closed with exit code 2.
+Programmatic use mirrors the flags: `scan({ root, base, head, range, metadata, branchName, prTitle, prBody, visibility, publicRepo, excludeStateDir })`, plus `scanText(text, source, options)` and the shared `redactText(text)` helper. Findings contain only `file`, `line`, `type`, and `severity`; raw values never appear in reports, logs, state artifacts, or generated PR bodies. The result `root` is reported as the portable `{projectRoot}` token. Unresolvable ranges fail closed with exit code 2.
 
 ## Exit Codes
 

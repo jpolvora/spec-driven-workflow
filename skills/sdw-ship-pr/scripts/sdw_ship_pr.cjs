@@ -200,7 +200,7 @@ function runShipSecurityGate({ projectRoot, config = {}, options = {}, executor,
   const canRange = Boolean(base && head && gitRefResolvable(projectRoot, base) && gitRefResolvable(projectRoot, head));
   const scanOptions = canRange
     ? { root: projectRoot, base, head, metadata: true, branchName, prTitle: prTitle || null, prBody: prBody || null, visibility }
-    : { root: projectRoot, staged: false, metadata: true, branchName, prTitle: prTitle || null, prBody: prBody || null, visibility };
+    : { root: projectRoot, staged: false, metadata: true, branchName, prTitle: prTitle || null, prBody: prBody || null, visibility, excludeStateDir: true };
   const result = scanner.scan(scanOptions);
   return { ...result, visibility: result.visibility || visibility, mode: canRange ? 'range' : 'worktree' };
 }
@@ -3181,10 +3181,11 @@ async function runShipPr(options = {}, customExecutor = null) {
       }
     }
 
-    // Constitution hook (spec 00089 AC2): while disabled the row is skipped
-    // and nothing is written. The row is emitted when the effective config
-    // carries a constitution section (loadConfig always resolves one), so a
-    // failure is recorded without blocking delivery.
+    // Constitution hook (spec 00089 AC2, spec 00504 AC5/AC6): while disabled
+    // the row is skipped and nothing is written. The row is emitted when the
+    // effective config carries a constitution section (loadConfig always
+    // resolves one); a failure of update, build-site, or check fails closed
+    // via failGate so push/PR creation is blocked.
     if (config && Object.prototype.hasOwnProperty.call(config, 'constitution')) {
       const constitutionEnabled = Boolean(config.constitution && config.constitution.enabled === true);
       if (!constitutionEnabled) {
@@ -3202,17 +3203,24 @@ async function runShipPr(options = {}, customExecutor = null) {
           ];
           const projectScript = candidates.find((candidate) => fs.existsSync(candidate));
           if (!projectScript) throw new Error('sdw-project script not found');
+          const outputOf = (res) => [res.stderr, res.stdout].filter(Boolean).map((text) => text.trim()).filter(Boolean).join('\n');
+          const throwWithOutput = (label, res) => {
+            const output = outputOf(res);
+            throw new Error(`${label} failed with exit code ${res.status}${output ? `: ${output}` : ''}`);
+          };
           const res = spawnSync(process.execPath, [projectScript, 'update', '--spec', specSlug, '--root', projectRoot], { cwd: projectRoot, encoding: 'utf8' });
-          if (res.status !== 0) throw new Error(`sdw-project update failed with exit code ${res.status}`);
+          if (res.status !== 0) throwWithOutput('sdw-project update', res);
           // Keep the generated constitution page in the same delivery commit.
           const siteScript = path.join(projectRoot, 'scripts', 'build-site.cjs');
           if (fs.existsSync(siteScript)) {
             const site = spawnSync(process.execPath, [siteScript, '--root', projectRoot], { cwd: projectRoot, encoding: 'utf8' });
-            if (site.status !== 0) throw new Error(`build-site regeneration failed with exit code ${site.status}`);
+            if (site.status !== 0) throwWithOutput('build-site regeneration', site);
           }
+          const checkRes = spawnSync(process.execPath, [projectScript, 'check', '--root', projectRoot], { cwd: projectRoot, encoding: 'utf8' });
+          if (checkRes.status !== 0) throwWithOutput('sdw-project check', checkRes);
           boardRow('constitution', 'pass', `sdw-project update --spec ${specSlug} exited 0`);
         } catch (constitutionErr) {
-          boardRow('constitution', 'fail', `constitution update failed: ${constitutionErr.message}`);
+          failGate('constitution', `constitution gate failed: ${constitutionErr.message}`);
         }
       }
     }
@@ -3924,7 +3932,7 @@ async function runShipPr(options = {}, customExecutor = null) {
           if (!securityScanner || typeof securityScanner.scan !== 'function') {
             throw new Error('Security checks enabled but the sdw-security-checks scanner is unavailable.');
           }
-          const scanResult = securityScanner.scan({ root: projectRoot, staged: false });
+          const scanResult = securityScanner.scan({ root: projectRoot, staged: false, excludeStateDir: true });
           if (scanResult.exitCode !== 0) {
             throw new Error(`Security checks failed on review fix: ${scanResult.message || 'blocking findings detected'}`);
           }
