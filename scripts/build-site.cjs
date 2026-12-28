@@ -288,7 +288,7 @@ function markdownToHtml(markdown, usedIds, topics) {
       usedIds.add(id);
       out.push(`<h${level} id="${escapeHtml(id)}">${inlineText(rawText)}</h${level}>`);
       if (topicList && plain && level <= 2) {
-        topicList.push({ text: plain, id });
+        topicList.push({ text: plain, id, level });
       }
       i++;
       continue;
@@ -368,9 +368,105 @@ function writeConstitutionPage(root) {
   const usedIds = new Set();
   const topics = [];
   const body = sourcePaths.map((sourcePath) => markdownToHtml(fs.readFileSync(sourcePath, 'utf8'), usedIds, topics)).join('\n');
-  const navItems = topics
-    .map((topic) => `      <a href="#${escapeHtml(topic.id)}">${escapeHtml(topic.text)}</a>`)
+  const groups = [];
+  let currentGroup = null;
+  for (const topic of topics) {
+    if (topic.level === 1) {
+      currentGroup = { topic, subtopics: [] };
+      groups.push(currentGroup);
+    } else if (currentGroup) {
+      currentGroup.subtopics.push(topic);
+    } else {
+      groups.push({ topic, subtopics: [] });
+    }
+  }
+  const navItems = groups
+    .map((group) => {
+      const topicId = escapeHtml(group.topic.id);
+      const topicText = escapeHtml(group.topic.text);
+      if (group.subtopics.length === 0) {
+        return [
+          `      <div class="toc-group" data-toc-group="${topicId}">`,
+          '        <div class="toc-topic-row toc-topic-row--leaf">',
+          '          <span class="toc-toggle-spacer" aria-hidden="true"></span>',
+          `          <a class="toc-topic" href="#${topicId}">${topicText}</a>`,
+          '        </div>',
+          '      </div>'
+        ].join('\n');
+      }
+      const subtopics = group.subtopics
+        .map((subtopic) => `            <a class="toc-subtopic" href="#${escapeHtml(subtopic.id)}">${escapeHtml(subtopic.text)}</a>`)
+        .join('\n');
+      return [
+        `      <div class="toc-group" data-toc-group="${topicId}">`,
+        '        <div class="toc-topic-row">',
+        `          <button type="button" class="toc-toggle" aria-expanded="true" aria-controls="sub-${topicId}" aria-label="Toggle subtopics for ${topicText}">&minus;</button>`,
+        `          <a class="toc-topic" href="#${topicId}">${topicText}</a>`,
+        '        </div>',
+        `        <div class="toc-subtopics" id="sub-${topicId}">`,
+        subtopics,
+        '        </div>',
+        '      </div>'
+      ].join('\n');
+    })
     .join('\n');
+  const tocScript = `<script>
+(function () {
+  'use strict';
+  var groups = Array.prototype.slice.call(document.querySelectorAll('.toc-group'));
+  function setExpanded(group, expanded) {
+    var btn = group.querySelector('.toc-toggle');
+    var sub = group.querySelector('.toc-subtopics');
+    if (!btn || !sub) return;
+    sub.hidden = !expanded;
+    btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    btn.textContent = expanded ? '\\u2212' : '+';
+  }
+  function isExpanded(group) {
+    var btn = group.querySelector('.toc-toggle');
+    return !!btn && btn.getAttribute('aria-expanded') === 'true';
+  }
+  function groupForHash(hash) {
+    if (!hash) return null;
+    for (var i = 0; i < groups.length; i++) {
+      var links = groups[i].querySelectorAll('a[href^="#"]');
+      for (var j = 0; j < links.length; j++) {
+        if (links[j].getAttribute('href') === hash) return groups[i];
+      }
+    }
+    return null;
+  }
+  function expandGroupForHash(hash) {
+    var group = groupForHash(hash);
+    if (group) setExpanded(group, true);
+    return group;
+  }
+  groups.forEach(function (group) {
+    var btn = group.querySelector('.toc-toggle');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        setExpanded(group, !isExpanded(group));
+      });
+    }
+    group.querySelectorAll('.toc-topic, .toc-subtopic').forEach(function (link) {
+      link.addEventListener('click', function () {
+        setExpanded(group, true);
+      });
+    });
+  });
+  var hashGroup = groupForHash(window.location.hash);
+  var firstGroup = null;
+  for (var k = 0; k < groups.length; k++) {
+    if (groups[k].querySelector('.toc-toggle')) { firstGroup = groups[k]; break; }
+  }
+  groups.forEach(function (group) {
+    setExpanded(group, hashGroup ? group === hashGroup : group === firstGroup);
+  });
+  window.addEventListener('hashchange', function () {
+    expandGroupForHash(window.location.hash);
+  });
+})();
+</script>`;
   const page = [
     '<!DOCTYPE html>',
     '<html lang="en-US">',
@@ -381,10 +477,22 @@ function writeConstitutionPage(root) {
     '  <link rel="stylesheet" href="assets/css/style.css">',
     '  <style>',
     '    html, body { overflow-x: clip; }',
-    '    .constitution-layout { display: grid; grid-template-columns: 220px 1fr; gap: 2rem; max-width: var(--content-width, 1120px); margin: 0 auto; padding: 2rem 1rem 4rem; padding-right: calc(2.75rem + 2rem); }',
+    '    .constitution-layout { display: grid; grid-template-columns: 260px 1fr; gap: 2rem; max-width: var(--content-width, 1120px); margin: 0 auto; padding: 2rem 1rem 4rem; padding-right: calc(2.75rem + 2rem); }',
     '    .constitution-sidebar { position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow-y: auto; }',
     '    .constitution-sidebar nav a { display: block; margin: 0.25rem 0; }',
     '    .constitution-sidebar nav a { text-decoration: none; }',
+    '    .toc-group { margin-bottom: 0.55rem; }',
+    '    .toc-topic-row { display: flex; align-items: center; gap: 0.4rem; }',
+    '    .toc-toggle { width: 1.25rem; height: 1.25rem; flex: 0 0 1.25rem; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-default, #94a3b8); border-radius: var(--radius-xs, 4px); background: var(--bg-card, transparent); color: var(--text-main, #f8fafc); font-size: 0.85rem; line-height: 1; cursor: pointer; padding: 0; }',
+    '    .toc-toggle:hover { border-color: var(--border-hover, #38bdf8); }',
+    '    .toc-toggle:focus-visible { outline: 2px solid var(--border-focus, #38bdf8); }',
+    '    .toc-toggle-spacer { width: 1.25rem; height: 1.25rem; flex: 0 0 1.25rem; }',
+    '    .toc-topic { font-size: 0.92rem; font-weight: 600; line-height: 1.3; color: var(--text-heading, #ffffff); }',
+    '    .toc-topic:hover { color: var(--accent-cyan, #38bdf8); }',
+    '    .toc-subtopics { margin: 0.15rem 0 0.4rem 0.6rem; padding-left: 0.4rem; border-left: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); }',
+    '    .toc-subtopics[hidden] { display: none; }',
+    '    .toc-subtopic { font-size: 0.78rem; font-weight: 400; line-height: 1.35; color: var(--text-muted, #94a3b8); padding: 0.15rem 0 0.15rem 0.6rem; }',
+    '    .toc-subtopics .toc-subtopic { display: block; margin: 0; }',
     '    .back-to-top { position: fixed; bottom: 1rem; right: 1rem; display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 9999px; border: 1px solid var(--border-default, #94a3b8); background: var(--bg-body, #0f172a); color: var(--text-main, #f8fafc); text-decoration: none; font-size: 1.25rem; line-height: 1; z-index: 1000; }',
     '    main { min-width: 0; }',
     '    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }',
@@ -407,6 +515,7 @@ function writeConstitutionPage(root) {
     '  </main>',
     '</div>',
     '<a class="back-to-top" href="#top" aria-label="Back to top">&uarr;</a>',
+    tocScript,
     '</body>',
     '</html>',
     ''

@@ -992,4 +992,124 @@ await parent.test('00500 AC6/NS5: offline repo validators exit 0 and fail closed
     assert.equal(res.status, 1, `NS5: ${label} must fail closed with exit 1; got ${res.status}; stdout=${res.stdout} stderr=${res.stderr}`);
   }
 });
+
+await parent.test('constitution menu: grouped toc-topic/toc-subtopic hierarchy with toggles preserves exact anchor order', (t) => {
+  const page = readRequired(constitutionPagePath00207, 'docs/constitution.html (constitution menu)');
+  const asideMatch = page.match(/<aside\b[^>]*class=["'][^"']*\bconstitution-sidebar\b[^"']*["'][\s\S]*?<\/aside>/i);
+  assert.ok(asideMatch, 'constitution page must render <aside class="constitution-sidebar"> with the grouped left menu');
+  const aside = asideMatch[0];
+  assert.doesNotMatch(aside, /<(?:ul|ol|li|h[1-6])(?=[\s>])/i, 'sidebar must contain zero <ul>, <ol>, <li>, or <h1>-<h6> tags');
+
+  const groups = [];
+  let current = null;
+  for (const m of aside.matchAll(/<a\b[^>]*\bclass=["'][^"']*\btoc-(topic|subtopic)\b[^"']*["'][^>]*\bhref=["']#([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    const entry = { id: m[2], text: decodeHtml(m[3]) };
+    if (m[1].toLowerCase() === 'topic') {
+      current = { topic: entry, subtopics: [] };
+      groups.push(current);
+    } else {
+      assert.ok(current, 'a toc-subtopic link must follow a toc-topic link');
+      current.subtopics.push(entry);
+    }
+  }
+  assert.ok(groups.length > 0, 'sidebar must contain toc-group blocks with toc-topic links');
+  assert.ok(aside.includes('toc-subtopic'), 'sidebar must contain toc-subtopic links');
+  assert.equal((aside.match(/toc-toggle-spacer/g) || []).length, groups.filter((g) => g.subtopics.length === 0).length, 'leaf groups must use toc-toggle-spacer instead of a toggle button');
+
+  const headings = [...page.matchAll(/<h([1-6])(?=[\s>])[^>]*\bid=["']([^"']+)["'][^>]*>([\s\S]*?)<\/h\1>/gi)]
+    .map((m) => ({ level: Number(m[1]), id: m[2], text: decodeHtml(m[3].replace(/<[^>]+>/g, '')) }));
+  const expectedGroups = [];
+  let expectedCurrent = null;
+  for (const heading of headings) {
+    if (heading.level > 2) continue;
+    const entry = { id: heading.id, text: heading.text };
+    if (heading.level === 1) {
+      expectedCurrent = { topic: entry, subtopics: [] };
+      expectedGroups.push(expectedCurrent);
+    } else if (expectedCurrent) {
+      expectedCurrent.subtopics.push(entry);
+    } else {
+      expectedGroups.push({ topic: entry, subtopics: [] });
+    }
+  }
+  assert.deepEqual(groups, expectedGroups, 'toc-topic/toc-subtopic hierarchy must match the real constitution h1/h2 headings');
+  assert.equal(groups[0].topic.text, 'Product Constitution \u2014 spec-driven-workflow', 'first toc-group must be Product Constitution');
+  assert.deepEqual(groups[0].subtopics.map((s) => s.text), ['Project summary', 'Project architecture', 'Areas', 'Implemented specs', 'Delivered features'], 'Product Constitution must group its five h2 subtopics');
+  for (const group of groups) {
+    if (group.topic.text.startsWith('Area \u2014')) {
+      assert.ok(group.subtopics.length > 0, `${group.topic.text} must group its h2 subtopics`);
+    }
+  }
+
+  const fragments = [...aside.matchAll(/<a\b[^>]*\bhref=["']#([^"']+)["']/gi)].map((m) => m[1]);
+  assert.deepEqual(fragments, headings.map((h) => h.id), 'every sidebar anchor must match all h1-h6 ids in exact heading order with none broken, dropped, or duplicated');
+  assert.equal(new Set(fragments).size, fragments.length, 'sidebar anchors must have no duplicates');
+
+  const toggleTags = [...aside.matchAll(/<button\b[^>]*\bclass=["'][^"']*\btoc-toggle\b[^"']*["'][^>]*>/gi)].map((m) => m[0]);
+  assert.ok(toggleTags.length > 0, 'sidebar groups with subtopics must carry toc-toggle buttons');
+  const controls = [];
+  for (const tag of toggleTags) {
+    assert.match(tag, /\baria-expanded=["']true["']/, 'raw HTML toggle buttons must start aria-expanded="true" so no-JS browsers see every link');
+    assert.match(tag, /\baria-label=["']Toggle subtopics for [^"']+["']/, 'toggle button must carry aria-label naming its subtopics');
+    const control = tag.match(/\baria-controls=["']([^"']+)["']/i);
+    assert.ok(control, 'toggle button must carry aria-controls');
+    controls.push(control[1]);
+  }
+  const subIds = [...aside.matchAll(/\bid=["'](sub-[^"']+)["']/gi)].map((m) => m[1]);
+  assert.deepEqual([...controls].sort(), [...subIds].sort(), 'every aria-controls value must resolve to an existing #sub-... element id in the sidebar');
+  assert.ok(aside.includes('&minus;</button>'), 'toggle buttons must render the minus glyph in raw HTML');
+
+  assert.match(page, /grid-template-columns:\s*260px\s+1fr/, 'desktop sidebar column must widen to 260px');
+  assert.match(page, /\.toc-topic\s*\{[^}]*font-size:\s*0\.92rem[^}]*font-weight:\s*600/, 'toc-topic must be the larger bolder topic font');
+  assert.match(page, /\.toc-subtopic\s*\{[^}]*font-size:\s*0\.78rem[^}]*color:\s*var\(--text-muted/, 'toc-subtopic must be the smaller muted subtopic font');
+  assert.match(page, /\.toc-toggle\s*\{[^}]*width:\s*1\.25rem/, 'toc-toggle must be the compact square toggle button');
+  assert.match(page, /\.toc-toggle:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--border-focus/, 'toc-toggle must have a visible focus-visible outline');
+  assert.match(page, /\.toc-subtopics\[hidden\]\s*\{\s*display:\s*none/, 'hidden toc-subtopics must not render');
+  assert.match(page, /\.constitution-sidebar\s*\{[^}]*\bposition:\s*sticky\b[^}]*\bmax-height:\s*calc\(100vh\b[^}]*\boverflow-y:\s*auto\b/, 'sticky sidebar rule must be preserved');
+
+  const scriptMatch = page.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(scriptMatch, 'constitution page must carry the inline toc script before </body>');
+  const script = scriptMatch[1];
+  for (const needle of ['(function ()', 'setExpanded', 'expandGroupForHash', 'window.location.hash', 'hashchange', 'aria-expanded', '\\u2212']) {
+    assert.ok(script.includes(needle), `inline toc JS must handle ${needle}`);
+  }
+  assert.match(script, /sub\.hidden\s*=\s*!expanded/, 'setExpanded must toggle sub.hidden');
+  assert.match(script, /btn\.setAttribute\(['"]aria-expanded['"]/, 'setExpanded must update aria-expanded');
+  assert.match(script, /addEventListener\(['"]hashchange['"]/, 'inline toc JS must auto-expand on hashchange');
+  assert.ok(script.includes('hashGroup ? group === hashGroup : group === firstGroup'), 'on load the hash group stays expanded and others collapse, or the first group stays expanded with no hash');
+
+  const fixtureRoot = makeFixtureRoot(t);
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  fs.mkdirSync(specsDir, { recursive: true });
+  fs.writeFileSync(path.join(specsDir, 'constitution.md'), [
+    '## Early standalone subtopic', '',
+    'Early body token.', '',
+    '# Fixture constitution', '',
+    '## Grouped subtopic', '',
+    'Grouped body token.', '',
+    '# Leaf topic', '',
+    'Leaf body token.', ''
+  ].join('\n'), 'utf8');
+  const firstRun = runGenerator(fixtureRoot);
+  assert.equal(firstRun.status, 0, `generator must exit 0 on the leaf fixture: ${firstRun.stderr}`);
+  const fixturePagePath = path.join(fixtureRoot, 'docs', 'constitution.html');
+  const fixturePage1 = fs.readFileSync(fixturePagePath, 'utf8');
+  const secondRun = runGenerator(fixtureRoot);
+  assert.equal(secondRun.status, 0, `second generator run must exit 0 on the leaf fixture: ${secondRun.stderr}`);
+  const fixturePage2 = fs.readFileSync(fixturePagePath, 'utf8');
+  assert.equal(fixturePage2, fixturePage1, 'deterministic double-build must produce byte-identical constitution pages');
+
+  const fixtureAside = fixturePage1.match(/<aside\b[^>]*class=["'][^"']*\bconstitution-sidebar\b[^"']*["'][\s\S]*?<\/aside>/i);
+  assert.ok(fixtureAside, 'fixture page must render the constitution sidebar');
+  const fixtureFragments = [...fixtureAside[0].matchAll(/<a\b[^>]*\bhref=["']#([^"']+)["']/gi)].map((m) => m[1]);
+  const fixtureHeadingIds = [...fixturePage1.matchAll(/<h[1-6][^>]*\bid=["']([^"']+)["']/gi)].map((m) => m[1]);
+  assert.deepEqual(fixtureFragments, fixtureHeadingIds, 'fixture sidebar anchor order must match heading ids exactly');
+  const fixtureGroups = fixtureAside[0].split('<div class="toc-group"').slice(1);
+  assert.equal(fixtureGroups.length, 3, 'fixture must render standalone h2, grouped h1, and leaf h1 groups');
+  assert.doesNotMatch(fixtureGroups[0], /<button\b[^>]*toc-toggle/, 'a level-2 heading before any level-1 must render as a standalone top-level link without a toggle');
+  assert.match(fixtureGroups[1], /<button\b[^>]*toc-toggle/, 'grouped h1 fixture must carry a toc-toggle button');
+  assert.doesNotMatch(fixtureGroups[2], /<button\b[^>]*toc-toggle/, 'leaf h1 with no h2 children must omit the toc-toggle button');
+  assert.match(fixtureGroups[2], /toc-topic-row--leaf/, 'leaf h1 fixture must render the leaf topic row');
+  assert.match(fixtureGroups[2], /toc-toggle-spacer/, 'leaf h1 fixture must render the toggle spacer');
+});
 });

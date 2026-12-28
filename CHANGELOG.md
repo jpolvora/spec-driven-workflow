@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-28 12:45] Agent: agent
+- **Prompt**: sdw-yolo refactor constitution page left menu into hierarchical topics and subtopics with + / - expand/collapse buttons, enhance, and release v0.27.1
+- **Done**: Refactored writeConstitutionPage and markdownToHtml in scripts/build-site.cjs to group level-1 topics (larger bold .toc-topic) with nested level-2 subtopics (smaller indented muted .toc-subtopic) and accessible + / - expand/collapse buttons (.toc-toggle) using non-list div/button markup (preserving 00114 AC4 counts and 00198/00207 exact anchor order), added progressive-enhancement inline vanilla JS (hash/click auto-expand, initial collapse of non-active area groups), added subtests in tests/sdw_site_interactions.test.cjs within the 00434 corpus ceiling, bumped package.json/package-lock.json/README.md to 0.27.1, and rebuilt docs/constitution.html and docs/index.html.
+- **Result**: Release v0.27.1 prepared for promotion from develop to master
+
 ### [2026-12-28 12:23] Agent: agent
 - **Prompt**: sdw-release
 - **Done**: Bumped version to 0.27.0 and recorded the release since v0.26.1 (PR #514 / 00510: guard unit tests from live sdw-config check auth dependencies; PR #519 / 00515: dispatch host-owned roles natively via host-subagent while routing external roles through cli-runner; PR #520 / 00516: catch live-root sdw_config check invocations in PR CI; PR #522 / 00518: use merged PR threads and comments in sdw-verify; PR #523 / 00521: close derived-root and fail-closed gaps in the live-root guard; PR #524 / 00511: stamp startedAt and completedAt on Step 7 code review records; PR #525 / 00513: exclude scratch draft files from sdw-retro find_session; PR #526 / 00512: deduplicate repeated same-round entries in sdw-retro; plus config updates for turbo auto mode guardrails and opencode-agy judge effort default).
