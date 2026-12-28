@@ -708,7 +708,7 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
     ], 'INV3: all profiles must be preserved');
     assert.deepEqual(rawConfig.profiles['opencode-agy'].implement, { model: 'opencode-go/muse-ember-1.1', effort: 'max', agent: 'opencode' });
     assert.deepEqual(rawConfig.profiles['opencode-agy'].test, { model: 'gemini-helium-high', effort: 'high', agent: 'antigravity' });
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].judge, { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max', agent: 'opencode' });
+    assert.deepEqual(rawConfig.profiles['opencode-agy'].judge, { model: 'opencode-go/deepseek-v4.1-flash', effort: 'default', agent: 'opencode' }, 'maintainer decision: profiles.opencode-agy.judge effort set to default (609e9ad3)');
     assert.deepEqual(rawConfig.profiles['opencode-agy'].fixer, { model: 'gemini-helium-xhigh', effort: 'xhigh', agent: 'antigravity' }, 'CR-001 maintainer decision: profiles.opencode-agy.fixer stays at gemini-helium-xhigh xhigh antigravity (ae9c6ab4)');
     assert.ok(rawConfig.availableModels.includes('gemini-helium-xhigh'), 'CR-001: fixer model must exist in availableModels');
     assert.deepEqual(

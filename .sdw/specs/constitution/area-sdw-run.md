@@ -1,7 +1,7 @@
 # Area — sdw-run
 <!-- sdw-constitution:managed area:sdw-run -->
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 249 -->
+<!-- synthesized-through: 252 -->
 ## Current state
 
 `sdw-run` executes exactly one specification through an eight-step, state-backed
@@ -46,6 +46,11 @@ review, and pull-request shipping.
   report; the production `review submit` path enforces them for executable-code diffs and
   fails closed when `baseCommit` is missing or unverifiable, and `sdw-ship-pr` blocks
   push/PR creation when the post-fold constitution `check` drifts (00504).
+- Host-owned roles route through native `host-subagent` envelopes (omitting the CLI
+  runner command and recording PID-less `native_dispatched` records under
+  `{stateDir}/runner/` with timeout-based staleness), while cross-harness external
+  models route through `sdw_runner.cjs` `cli-runner` dispatches with stripped foreign
+  harness env prefixes; incompatible host/model pairs fail closed (00515).
 - Task prompt evidence schemas spell out the required `tests[]` entry shape
   (`name`/`status`), so worker evidence is accepted at first `task finish`.
 - The same schemas now document the full worker-actionable evidence contract:
@@ -705,4 +710,5 @@ Mapped risks gate delivery three times: `riskEvidence` requires a resolvable poi
 | 00398 | Enforce configured effort variants in sdw-run dispatch prompts and harness commands |
 | 00411 | Add sdw_runner.cjs per-role CLI dispatcher for sdw-run, sdw-batch, and sdw-yolo |
 | 00504 | feat(sdw-run,sdw-ship-pr,sdw-config): Enforce Step 7 adversarial probes, upgrade reviewer model to muse-ember-1.1 max, and block Step 8 on constitution drift |
+| 00515 | feat(sdw-run,sdw-config): dispatch host-owned roles through native subagents and external models through sdw_runner |
 <!-- /sdw-constitution:managed -->
