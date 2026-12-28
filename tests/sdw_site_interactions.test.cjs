@@ -28,7 +28,7 @@ const packageJsonPath = path.join(repoRoot, 'package.json');
 const SKILL_GROUPS = {
   Foundation: ['sdw-router', 'sdw-rules'],
   'Spec and config': ['sdw-spec', 'sdw-config', 'sdw-doctor', 'sdw-project'],
-  Orchestration: ['sdw-run', 'sdw-batch', 'sdw-retro', 'sdw-monitor', 'sdw-watch-verify', 'sdw-yolo'],
+  Orchestration: ['sdw-run', 'sdw-batch', 'sdw-retro', 'sdw-monitor', 'sdw-watch-verify', 'sdw-yolo', 'sdw-cleanup'],
   Quality: ['sdw-code-review', 'sdw-fixer', 'sdw-security-checks', 'sdw-verify'],
   Delivery: ['sdw-ship-pr', 'sdw-changelog'],
   Knowledge: ['sdw-memory']
@@ -181,12 +181,12 @@ await parent.test('AC9: site.js opens the modal from a card, reads the embedded 
   assert.match(js, /skill-modal-close/, 'site.js must wire the dialog close button');
 });
 
-await parent.test('AC9: committed skills-data island holds all 19 skills verbatim, including sdw-run frontmatter and body', () => {
+await parent.test('AC9: committed skills-data island holds all 20 skills verbatim, including sdw-run frontmatter and body', () => {
   const html = readRequired(indexPath, 'docs/index.html (AC9 island)');
   const island = parseSkillsData(html, 'docs/index.html');
   const onDisk = skillsOnDisk();
-  assert.equal(onDisk.length, 19, `repo must ship 19 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
-  assert.equal(Object.keys(island).length, 19, `skills-data island must hold exactly 19 skills, found ${Object.keys(island).length}: ${Object.keys(island).sort().join(', ')}`);
+  assert.equal(onDisk.length, 20, `repo must ship 20 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
+  assert.equal(Object.keys(island).length, 20, `skills-data island must hold exactly 20 skills, found ${Object.keys(island).length}: ${Object.keys(island).sort().join(', ')}`);
   for (const dirName of onDisk) {
     assert.ok(Object.hasOwn(island, dirName), `skills-data island must embed the full text of ${dirName} keyed by name`);
     assert.equal(typeof island[dirName], 'string', `island entry for ${dirName} must be the full SKILL.md text`);
@@ -218,7 +218,7 @@ await parent.test('AC9: generator run on a tmp fixture embeds fixture skill text
   assert.equal(proc.status, 0, `generator must exit 0 on a valid fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
   const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
   const island = parseSkillsData(generated, 'fixture docs/index.html');
-  assert.equal(Object.keys(island).length, 19, `fixture island must hold all 19 fixture skills, found ${Object.keys(island).length}`);
+  assert.equal(Object.keys(island).length, 20, `fixture island must hold all 20 fixture skills, found ${Object.keys(island).length}`);
   assert.match(island['sdw-run'], /^---\r?\nname:\s*sdw-run\b/m, 'fixture island sdw-run text must contain its frontmatter name');
   assert.ok(island['sdw-run'].includes(token), 'fixture island must embed the fixture sdw-run body token, proving build-time embedding');
 });
@@ -254,7 +254,7 @@ await parent.test('AC10: site.js filters cards client-side from the search input
 await parent.test('AC10: every generated card carries data-name/data-group attributes and its description text', () => {
   const html = readRequired(indexPath, 'docs/index.html (AC10 cards)');
   const cards = [...html.matchAll(/<article\s+class="skill-card"([^>]*)>([\s\S]*?)<\/article>/g)];
-  assert.equal(cards.length, 19, `generated catalog must render exactly 19 skill cards, found ${cards.length}`);
+  assert.equal(cards.length, 20, `generated catalog must render exactly 20 skill cards, found ${cards.length}`);
   const seen = new Set();
   for (const [, attrs, inner] of cards) {
     const name = attrs.match(/\bdata-name=["']([^"']+)["']/);
@@ -274,7 +274,7 @@ await parent.test('AC10: every generated card carries data-name/data-group attri
       `card for ${name[1]} must show its description text so description search can match it`
     );
   }
-  assert.deepEqual([...seen].sort(), skillsOnDisk(), 'cards must cover exactly the 19 skills on disk');
+  assert.deepEqual([...seen].sort(), skillsOnDisk(), 'cards must cover exactly the 20 skills on disk');
 });
 
 await parent.test('00456 NS4: committed site embeds sdw-watch-verify verbatim and carries no stale 18-skill count', () => {
@@ -835,8 +835,8 @@ await parent.test('00500 AC5/NS4: README Quickstart and docs/index.html document
   assert.ok(quickstart.includes('--yes'), 'README Quickstart must document the --yes escape hatch');
   assert.match(quickstart, /per-agent/i, 'README Quickstart must note optional per-agent link folders');
   assert.ok(quickstart.includes('.claude/skills'), 'README Quickstart must mention an example per-agent link folder (.claude/skills)');
-  assert.match(quickstart, /\b19\s+sdw-\*/, 'README Quickstart must state 19 sdw-* skills');
-  assert.ok(quickstart.includes('ws-memo'), 'README Quickstart must mention ws-memo alongside the 19 sdw-* skills');
+  assert.match(quickstart, /\b20\s+sdw-\*/, 'README Quickstart must state 20 sdw-* skills');
+  assert.ok(quickstart.includes('ws-memo'), 'README Quickstart must mention ws-memo alongside the 20 sdw-* skills');
 
   // docs/index.html required documentation (AC5).
   assert.match(html, /audit/i, 'docs/index.html must document the skills.sh audit block');
@@ -853,17 +853,17 @@ await parent.test('00500 AC5/NS4: README Quickstart and docs/index.html document
   assert.ok(html.includes('apply to project scope'), 'CR-003: docs/index.html must state the workspace commands apply to project scope');
   assert.ok(html.includes('node $HOME/.agents/skills/sdw-config/scripts/sdw_config.cjs init'), 'CR-003: docs/index.html must show the global sdw-config init equivalent');
 
-  // Reconciled skill counts across README.md and docs/index.html (no stale 18 or 20 sdw-* claims).
-  const staleSdwCountRe = /(?:eighteen|\b18|\b20)\s+(?:[`*]*|<code>)?sdw-\*(?:[`*]*|<\/code>)?\s+skills?/i;
-  assert.doesNotMatch(readme, staleSdwCountRe, 'README.md must not contain stale 18/20 sdw-* skill count claims');
-  assert.doesNotMatch(html, staleSdwCountRe, 'docs/index.html must not contain stale 18/20 sdw-* skill count claims');
-  assert.match(html, /<strong[^>]*\bid=["']visible-skills-count["'][^>]*>19<\/strong>/, 'docs/index.html visible-skills-count must read 19');
+  // Reconciled skill counts across README.md and docs/index.html (no stale 18 or 19 sdw-* claims).
+  const staleSdwCountRe = /(?:eighteen|\b18|\b19)\s+(?:[`*]*|<code>)?sdw-\*(?:[`*]*|<\/code>)?\s+skills?/i;
+  assert.doesNotMatch(readme, staleSdwCountRe, 'README.md must not contain stale 18/19 sdw-* skill count claims');
+  assert.doesNotMatch(html, staleSdwCountRe, 'docs/index.html must not contain stale 18/19 sdw-* skill count claims');
+  assert.match(html, /<strong[^>]*\bid=["']visible-skills-count["'][^>]*>20<\/strong>/, 'docs/index.html visible-skills-count must read 20');
 
   // NS4: committed skills-data island matches skills/*/SKILL.md verbatim and matches fresh build-site.cjs output.
   const island = parseSkillsData(html, 'docs/index.html (00500 AC5/NS4)');
   const onDisk = skillsOnDisk();
-  assert.equal(onDisk.length, 19, 'skills/ must contain exactly 19 skills');
-  assert.deepEqual(Object.keys(island).sort(), onDisk, 'skills-data island keys must match the 19 skills on disk');
+  assert.equal(onDisk.length, 20, 'skills/ must contain exactly 20 skills');
+  assert.deepEqual(Object.keys(island).sort(), onDisk, 'skills-data island keys must match the 20 skills on disk');
   for (const name of onDisk) {
     assert.equal(island[name], fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8'), `skills-data island entry for ${name} must match skills/${name}/SKILL.md verbatim`);
   }

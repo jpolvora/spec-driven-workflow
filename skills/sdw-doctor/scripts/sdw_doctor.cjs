@@ -12,6 +12,7 @@ const ALLOWED_BUILTINS = new Set(builtinModules.map(m => m.replace(/^node:/, '')
 const EXPECTED_SKILLS = [
   'sdw-batch',
   'sdw-changelog',
+  'sdw-cleanup',
   'sdw-code-review',
   'sdw-config',
   'sdw-doctor',

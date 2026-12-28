@@ -357,12 +357,12 @@ test('00403 AC1: verify spec / verify specification routes to sdw-verify (not sd
   assert.equal(routeData.targetSkill, 'sdw-verify');
 });
 
-test('00403 AC2: All 19 shippable skills are covered in SKILL.md, routing_table.md, and sdw_router.cjs', async (t) => {
+test('00403 AC2: All 20 shippable skills are covered in SKILL.md, routing_table.md, and sdw_router.cjs', async (t) => {
   const skillsDir = path.resolve(__dirname, '../skills');
   const shippableSkills = fs.readdirSync(skillsDir)
     .filter(name => name !== '.gitkeep' && fs.statSync(path.join(skillsDir, name)).isDirectory())
     .sort();
-  assert.equal(shippableSkills.length, 19, `Expected 19 shippable skills, found ${shippableSkills.length}`);
+  assert.equal(shippableSkills.length, 20, `Expected 20 shippable skills, found ${shippableSkills.length}`);
 
   const skillMd = fs.readFileSync(path.resolve(__dirname, '../skills/sdw-router/SKILL.md'), 'utf8');
   const routingTable = fs.readFileSync(path.resolve(__dirname, '../skills/sdw-router/references/routing_table.md'), 'utf8');
@@ -457,28 +457,30 @@ test('00403 AC2: All 19 shippable skills are covered in SKILL.md, routing_table.
     }
   });
 
-  await t.test('00456 AC4: verify_skills and sdw_doctor report 19 shipped sdw-* skills with valid evals and zero errors', () => {
+  await t.test('00456 AC4: verify_skills and sdw_doctor report 20 shipped sdw-* skills with valid evals and zero errors', () => {
     const repoRoot = path.resolve(__dirname, '..');
     const verifyScript = path.join(repoRoot, 'scripts', 'verify_skills.cjs');
     const doctorScript = path.join(repoRoot, 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs');
 
     const verifyOut = execSync(`node "${verifyScript}" verify`, { cwd: repoRoot, encoding: 'utf8' });
-    assert.match(verifyOut, /Audited 19 skill\(s\) under skills\/:/, 'verify_skills must audit 19 shipped skills');
-    assert.match(verifyOut, /eval validation: 19 eval files across 19 skills/, 'verify_skills must validate 19 eval files across 19 skills');
+    assert.match(verifyOut, /Audited 20 skill\(s\) under skills\/:/, 'verify_skills must audit 20 shipped skills');
+    assert.match(verifyOut, /eval validation: 20 eval files across 20 skills/, 'verify_skills must validate 20 eval files across 20 skills');
     assert.match(verifyOut, /\[verify_skills\] PASS:/, 'verify_skills must pass with zero errors');
-    assert.doesNotMatch(verifyOut, /Audited 18 skill\(s\)|18 eval files/, 'verify_skills must not report a stale 18-skill count');
+    assert.doesNotMatch(verifyOut, /Audited 1[89] skill\(s\)|1[89] eval files/, 'verify_skills must not report a stale 18/19-skill count');
 
     const doctorJsonOut = execSync(`node "${doctorScript}" check --json`, { cwd: repoRoot, encoding: 'utf8' });
     const doctorData = JSON.parse(doctorJsonOut);
     assert.equal(doctorData.errors, 0, 'sdw-doctor must report zero skill errors');
-    assert.equal(doctorData.expectedSkills.length, 19, `sdw-doctor expectedSkills must list 19 skills, got ${doctorData.expectedSkills.length}`);
+    assert.equal(doctorData.expectedSkills.length, 20, `sdw-doctor expectedSkills must list 20 skills, got ${doctorData.expectedSkills.length}`);
     assert.ok(doctorData.expectedSkills.includes('sdw-watch-verify'), 'sdw-doctor expectedSkills must include sdw-watch-verify');
-    assert.equal(doctorData.presentSkills.length, 19, `sdw-doctor presentSkills must list 19 skills, got ${doctorData.presentSkills.length}`);
+    assert.ok(doctorData.expectedSkills.includes('sdw-cleanup'), 'sdw-doctor expectedSkills must include sdw-cleanup');
+    assert.equal(doctorData.presentSkills.length, 20, `sdw-doctor presentSkills must list 20 skills, got ${doctorData.presentSkills.length}`);
     assert.ok(doctorData.presentSkills.includes('sdw-watch-verify'), 'sdw-doctor presentSkills must include sdw-watch-verify');
+    assert.ok(doctorData.presentSkills.includes('sdw-cleanup'), 'sdw-doctor presentSkills must include sdw-cleanup');
 
     const doctorTextOut = execSync(`node "${doctorScript}" check`, { cwd: repoRoot, encoding: 'utf8' });
-    assert.match(doctorTextOut, /Skills:\s+19\/19 present/, 'sdw-doctor text report must show 19/19 present');
-    assert.doesNotMatch(doctorTextOut, /Skills:\s+1[89]\/18 present/, 'sdw-doctor must not report a stale 18-skill denominator');
+    assert.match(doctorTextOut, /Skills:\s+20\/20 present/, 'sdw-doctor text report must show 20/20 present');
+    assert.doesNotMatch(doctorTextOut, /Skills:\s+1[89]\/1[89] present/, 'sdw-doctor must not report a stale 18/19-skill denominator');
   });
 });
 
