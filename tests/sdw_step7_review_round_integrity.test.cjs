@@ -161,6 +161,15 @@ test('AC3: first submit records one entry with round/attempt/report/reportFile',
   assert.equal(rounds[0].report.passed, true);
   assert.equal(rounds[0].report.blockingCount, 0);
   assert.equal(rounds[0].reportFile, '.sdw/state/review-report.json');
+
+  // Spec 00511 AC1/AC3/INV1: fixture state has no steps[7].startedAt
+  // (legacy shape); a passing submit completes Step 7 and backfills
+  // startedAt with a UTC ISO timestamp <= completedAt.
+  assert.match(saved.steps[7].startedAt || '', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/, 'AC1/AC3: startedAt must be a UTC ISO-8601 timestamp');
+  assert.match(saved.steps[7].completedAt || '', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/, 'AC3: completedAt must be a UTC ISO-8601 timestamp');
+  assert.equal(Number.isNaN(Date.parse(saved.steps[7].startedAt)), false, 'AC1: startedAt must parse as a date');
+  assert.equal(Number.isNaN(Date.parse(saved.steps[7].completedAt)), false, 'AC3: completedAt must parse as a date');
+  assert.ok(Date.parse(saved.steps[7].completedAt) >= Date.parse(saved.steps[7].startedAt), 'INV3: completedAt must be >= startedAt');
 });
 
 test('AC1: same-round redispatch allocates attempt-2 paths and preserves the original report bytes', (t) => {
@@ -307,6 +316,13 @@ test('AC4: verified fix advances exactly one round and preserves every earlier e
   assert.equal(saved.steps[7].status, 'awaiting_review_fix');
   assert.equal(saved.steps[7].output.codeReview.rounds.length, 1);
 
+  // Spec 00511 AC1/NS2/INV4: round 1 stamps startedAt; the non-terminal
+  // awaiting_review_fix transition must not set completedAt.
+  const step7StartedAt = saved.steps[7].startedAt;
+  assert.match(step7StartedAt || '', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/, 'AC1: startedAt must be stamped on round 1');
+  assert.equal(Number.isNaN(Date.parse(step7StartedAt)), false, 'AC1: startedAt must parse as a date');
+  assert.ok(!saved.steps[7].completedAt, 'NS2/INV4: awaiting_review_fix must leave completedAt unset');
+
   fs.writeFileSync(path.join(repo, 'src', 'alpha.cjs'), 'module.exports = 2;\n', 'utf8');
   const evidencePath = path.join(dir, 'step-7-fix-round-1.evidence.json');
   fs.writeFileSync(evidencePath, JSON.stringify({
@@ -325,6 +341,10 @@ test('AC4: verified fix advances exactly one round and preserves every earlier e
   assert.equal(saved.steps[7].output.codeReview.rounds.length, 1, 'fix-finish must not record a round entry itself');
   assert.equal(saved.steps[7].output.envelope.iteration, 2);
   assert.equal(saved.steps[7].output.envelope.attempt, 1);
+  // Spec 00511 AC2/NS1: advancing to round 2 preserves the original
+  // startedAt and still leaves completedAt unset.
+  assert.equal(saved.steps[7].startedAt, step7StartedAt, 'AC2/NS1: startedAt must be preserved across fix/re-review rounds');
+  assert.ok(!saved.steps[7].completedAt, 'NS2/INV4: awaiting_review round 2 must leave completedAt unset');
   assert.ok(fs.existsSync(path.join(dir, 'step-7-review-round-2.prompt.md')), 'round 2 prompt must be written unsuffixed');
 
   const round2Path = path.join(dir, 'step-7-review-round-2.report.json');
@@ -343,6 +363,12 @@ test('AC4: verified fix advances exactly one round and preserves every earlier e
   assert.deepEqual(rounds.map((r) => r.round), [1, 2], 'exactly one entry per round, in order');
   assert.deepEqual(rounds.map((r) => r.attempt), [1, 1]);
   assert.equal(saved.steps[7].status, 'completed');
+  // Spec 00511 AC2/AC3/INV3: completion preserves the original startedAt
+  // and stamps completedAt >= startedAt.
+  assert.equal(saved.steps[7].startedAt, step7StartedAt, 'AC2: startedAt must survive completion unchanged');
+  assert.match(saved.steps[7].completedAt || '', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/, 'AC3: completedAt must be a UTC ISO-8601 timestamp');
+  assert.equal(Number.isNaN(Date.parse(saved.steps[7].completedAt)), false, 'AC3: completedAt must parse as a date');
+  assert.ok(Date.parse(saved.steps[7].completedAt) >= Date.parse(saved.steps[7].startedAt), 'INV3: completedAt must be >= startedAt');
   assert.equal(fs.readFileSync(round1Path, 'utf8'), round1Bytes, 'round 1 report bytes preserved');
   assert.equal(fs.readFileSync(round2Path, 'utf8'), round2Bytes, 'round 2 report bytes preserved');
 });
