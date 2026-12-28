@@ -925,6 +925,7 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
     let blockingSum = 0;
     let hasRoundBlockingCount = false;
     const seenFindings = new Map();
+    const isBlockingSeverity = (severity) => severity === 'critical' || severity === 'warning';
     localRounds.forEach((roundEntry, roundIndex) => {
       if (!roundEntry || typeof roundEntry !== 'object' || Array.isArray(roundEntry)) return;
       const roundReport = roundEntry.report && typeof roundEntry.report === 'object'
@@ -936,8 +937,11 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
         ? roundReport.blockingCount
         : null;
       if (roundBlockingCount !== null) hasRoundBlockingCount = true;
-      const keysBeforeEntry = new Set(seenFindings.keys());
-      let priorEntryDuplicates = 0;
+      const priorBlockingKeys = new Set();
+      for (const [k, entry] of seenFindings.entries()) {
+        if (isBlockingSeverity(entry.severity)) priorBlockingKeys.add(k);
+      }
+      const blockingDuplicateKeys = new Set();
       toArray(roundReport.findings).forEach((finding, findingIndex) => {
         if (!finding || typeof finding !== 'object' || Array.isArray(finding)) return;
         const normalized = {
@@ -951,20 +955,21 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
         };
         // Spec 00512: collapse exact (round, id, file, line) retries; latest wins.
         const key = JSON.stringify([normalized.round, normalized.id, normalized.path, normalized.line]);
-        const existingIndex = seenFindings.get(key);
-        if (existingIndex !== undefined) {
-          findings[existingIndex] = normalized;
+        const existing = seenFindings.get(key);
+        if (existing !== undefined) {
+          findings[existing.index] = normalized;
           duplicatesCollapsed += 1;
-          if (keysBeforeEntry.has(key)) priorEntryDuplicates += 1;
+          seenFindings.set(key, { index: existing.index, severity: normalized.severity });
+          if (priorBlockingKeys.has(key) && isBlockingSeverity(normalized.severity)) {
+            blockingDuplicateKeys.add(key);
+          }
         } else {
-          seenFindings.set(key, findings.length);
+          seenFindings.set(key, { index: findings.length, severity: normalized.severity });
           findings.push(normalized);
         }
       });
       if (roundBlockingCount !== null) {
-        blockingSum += priorEntryDuplicates > 0
-          ? Math.max(0, roundBlockingCount - priorEntryDuplicates)
-          : roundBlockingCount;
+        blockingSum += Math.max(0, roundBlockingCount - blockingDuplicateKeys.size);
       }
     });
     blockingCount = hasRoundBlockingCount

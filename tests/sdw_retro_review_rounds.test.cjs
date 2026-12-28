@@ -273,4 +273,71 @@ test('AC5: malformed or missing round reports are skipped without throwing', asy
     assert.equal(legacySignals.reviewFindings.total, 2);
     assert.equal(legacySignals.reviewFindings.blockingCount, 4, 'missing round blockingCount falls back to step 7 blockingCount');
   });
+
+  await t.test('00512 PR #526: advisory/info duplicates and intra-entry repeats never deflate blockingCount', () => {
+    const mixedState = baseState({
+      findings: [],
+      blockingCount: 0,
+      codeReview: {
+        rounds: [
+          {
+            round: 5,
+            report: {
+              blockingCount: 0,
+              findings: [finding('CR-002', 'skills/sdw-run/SKILL.md', 35, 'info')]
+            }
+          },
+          {
+            round: 5,
+            report: {
+              blockingCount: 1,
+              findings: [
+                finding('CR-001', 'skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs', 2129, 'warning'),
+                finding('CR-002', 'skills/sdw-run/SKILL.md', 35, 'info'),
+                finding('CR-002', 'skills/sdw-run/SKILL.md', 35, 'info')
+              ]
+            }
+          }
+        ]
+      }
+    });
+    const mixedSignals = collect(mixedState);
+    assert.equal(mixedSignals.reviewFindings.total, 2);
+    assert.equal(mixedSignals.reviewFindings.blockingCount, 1, 'info duplicate must not subtract the retry warning');
+    assert.equal(mixedSignals.reviewFindings.duplicatesCollapsed, 2);
+
+    const upgradedState = baseState({
+      findings: [],
+      blockingCount: 0,
+      codeReview: {
+        rounds: [
+          { round: 2, report: { blockingCount: 0, findings: [finding('CR-003', 'skills/a.cjs', 5, 'info')] } },
+          { round: 2, report: { blockingCount: 1, findings: [finding('CR-003', 'skills/a.cjs', 5, 'warning')] } }
+        ]
+      }
+    });
+    assert.equal(collect(upgradedState).reviewFindings.blockingCount, 1, 'info->warning upgrade must not subtract');
+
+    const intraRepeatBlocking = baseState({
+      findings: [],
+      blockingCount: 0,
+      codeReview: {
+        rounds: [
+          { round: 3, report: { blockingCount: 1, findings: [finding('CR-004', 'skills/b.cjs', 9, 'warning')] } },
+          {
+            round: 3,
+            report: {
+              blockingCount: 2,
+              findings: [
+                finding('CR-004', 'skills/b.cjs', 9, 'warning'),
+                finding('CR-004', 'skills/b.cjs', 9, 'warning'),
+                finding('CR-005', 'skills/b.cjs', 12, 'warning')
+              ]
+            }
+          }
+        ]
+      }
+    });
+    assert.equal(collect(intraRepeatBlocking).reviewFindings.blockingCount, 2, 'repeated blocking key inside retry entry subtracts once');
+  });
 });
