@@ -1,8 +1,10 @@
-# Batch Queue Table
+# Batch Queue Table (sdw-batch status/progress)
 
-Shows every spec in the batch queue in execution order, its current status and step, timings/elapsed, and the agent/role + effective LLM being used for its active (or last) step. The report is **read-only**: do not write, edit, or mutate repository state, start or resume a batch, or bypass any gate.
+Shows every spec in the batch queue in execution order, its current status and step, timings/elapsed, and the agent/role + effective LLM being used for its active (or last) step. Reporting is **read-only**: never edit files, mutate run state, run git writes, dispatch workers, or bypass gates.
 
-In batch mode render both tables: the Batch Queue Table first, followed by the Run Progress & Model Table for the current/active delegated `sdw-run`. The Run Progress & Model Table contract lives in [../../sdw-run/references/status_table.md](../../sdw-run/references/status_table.md) and is not duplicated here.
+## Dual-table render rule
+
+When the user asks for progress or status while an `sdw-batch` session is active, render the Batch Queue Table first, followed immediately with the Run Progress & Model Table for the current/active delegated `sdw-run`. The Run Progress & Model Table is defined in [`../../sdw-run/references/status_table.md`](../../sdw-run/references/status_table.md); that reference is the single source of truth for Table 2 and is not duplicated here.
 
 ## Evidence (read-only)
 
@@ -11,7 +13,7 @@ In batch mode render both tables: the Batch Queue Table first, followed by the R
 3. `node skills/sdw-run/scripts/sdw_runner.cjs status --json` (active dispatch role/agent/model/effort if running).
 4. `node skills/sdw-config/scripts/sdw_config.cjs check --root . --json` (effective `llmConfig` role mapping when no live dispatch record exists).
 
-If a command fails or a state file is missing, emit `-` in the affected cell and note the gap in one line. Never infer values that are not in the collected evidence.
+When evidence collection fails or a state file is absent, emit `-` in the affected cell and describe the gap in a single line; do not infer missing values from other sources.
 
 ## Output contract
 
@@ -25,7 +27,11 @@ If a command fails or a state file is missing, emit `-` in the affected cell and
    - Keep queue order strictly from `manifest.queue` (`index` ascending).
    - Use recorded item statuses verbatim (`pending`, `awaiting_implementation`, `awaiting_judgment`, `awaiting_merge`, `running`, `blocked`, `completed`, `skipped`, `failed`).
    - Show the active `sdw-runner` dispatch's `agent / role` and `model (effort)` when running; otherwise map the item's current step to its resolved role/agent/model from `sdw-config check --json`, or `-` for queued/completed items with no active role.
-   - Render UTC timestamps (`YYYY-MM-DD HH:MMZ`) and human-readable durations (`7ms`, `12.8s`, `2m07s`, `4m38s`). When an item is still running, show its last event and mark it elapsed-as-of a stated timestamp.
-   - When a worker finished but `task finish` is blocked by a gate, state that blocked gate explicitly in the Status cell; do not report the item as simply `completed`, and emit a `Blocker cause -> fix:` line naming the cause and the concrete fix.
-   - Use project-relative paths only; no absolute OS paths appear in the table.
-   - Follow immediately with **Table 2 (Run Progress & Model Table)** for the current/active delegated `sdw-run`, as defined in [../../sdw-run/references/status_table.md](../../sdw-run/references/status_table.md).
+   - Render UTC timestamps (`YYYY-MM-DD HH:MMZ`) and human-readable durations (`7ms`, `12.8s`, `2m07s`, `4m38s`).
+   - Follow immediately with **Table 2 (Run Progress & Model Table)** for the current/active delegated `sdw-run`, per [`../../sdw-run/references/status_table.md`](../../sdw-run/references/status_table.md).
+
+## Constraints
+
+- Read-only guarantee: reporting status never edits files, mutates run state, runs git writes, dispatches workers, or bypasses gates; repeated status queries must not mutate repository state.
+- Use project-relative paths only; no absolute OS paths in the emitted table.
+- Keep the queue table complete but terse; no preamble, recap, or commentary outside the output contract.

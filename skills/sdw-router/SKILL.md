@@ -48,11 +48,12 @@ Always-autoloaded entrypoint and traffic controller routing agent tasks across a
 
 **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) — planning, authorization, and scope — before routing or dispatching anything.
 
-## Status Table Routing
+## Status / Progress Tables
 
-- Active `sdw-batch` session: render both tables; Batch Queue Table first, followed by Run Progress & Model Table for the current/active delegated `sdw-run` (see `skills/sdw-batch/references/status_table.md` and `skills/sdw-run/references/status_table.md`).
-- Standalone `sdw-run` session (no active batch): render only the Run Progress & Model Table (`skills/sdw-run/references/status_table.md`); the run table alone also applies when no batch or run is active.
-- Explicit `sdw-monitor` invocation with `--once`, `--watch`, or `--until` keeps routing to [`sdw-monitor`](../sdw-monitor/SKILL.md), even when the prompt also mentions batch/run status.
+- Active `sdw-batch` session: render both tables in order, Batch Queue Table (`skills/sdw-batch/references/status_table.md`, via [`sdw-batch`](../sdw-batch/SKILL.md)) first, followed by the Run Progress & Model Table (`skills/sdw-run/references/status_table.md`, via [`sdw-run`](../sdw-run/SKILL.md)) for the current/active delegated `sdw-run`.
+- Standalone `sdw-run` session (no active batch): render only the Run Progress & Model Table (`skills/sdw-run/references/status_table.md`, via [`sdw-run`](../sdw-run/SKILL.md)) (run table alone).
+- Explicit `sdw-monitor` flags (`--once`, `--watch`, `--until`) keep routing to `sdw-monitor` unchanged.
+- Status/progress rendering is read-only: never mutate repository state.
 
 ## SCM Routing Contract
 
