@@ -2014,6 +2014,49 @@ function multiAgentDispatchForRole(opts = {}) {
   return { agent, model, effort, role: llmRole || opts.role, cwd: normalizePath(cwd), promptFile: promptFile ? normalizePath(promptFile) : null, timeoutMs, dispatchChannel: dispatchChannel || 'cli-runner', command };
 }
 
+// Spec 00515 AC6: host-subagent envelope emitters write lightweight
+// native runner records (via sdw_runner helpers) and the matching finish
+// commands close them by the dispatchId stored in run state.
+function nativeRecordStateDir(targetRoot, config) {
+  const raw = (config && config.stateDir) || '.sdw/state';
+  const expanded = String(raw).replace(/\{projectRoot\}/g, targetRoot);
+  return path.isAbsolute(expanded) ? expanded : path.resolve(targetRoot, expanded);
+}
+
+function writeHostSubagentRecord(input = {}) {
+  try {
+    if (typeof sdwRunner.writeNativeDispatchRecord !== 'function') return null;
+    return sdwRunner.writeNativeDispatchRecord({
+      stateDir: nativeRecordStateDir(input.targetRoot, input.config),
+      role: input.role,
+      agent: input.agent,
+      model: input.model,
+      effort: input.effort,
+      runId: input.runId,
+      step: input.step,
+      taskId: input.taskId,
+      promptFile: input.promptFile,
+      evidenceFile: input.evidenceFile,
+      timeoutMs: input.timeoutMs
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+function closeHostSubagentRecord(targetRoot, config, dispatchId, status) {
+  try {
+    if (!dispatchId || typeof sdwRunner.closeNativeDispatchRecord !== 'function') return null;
+    return sdwRunner.closeNativeDispatchRecord({
+      stateDir: nativeRecordStateDir(targetRoot, config),
+      dispatchId,
+      status
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
 function profileHarnessMismatches(config, options = {}) {
   try {
     const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
@@ -4745,7 +4788,19 @@ function cmdRun(options) {
           evidenceFile: reviewPaths.reportFileAbs,
           timeoutMs: reviewDispatchConfig.implementation && reviewDispatchConfig.implementation.timeoutMs
         });
-        if (multi) { envelope.agent = multi.agent; envelope.multiAgent = multi; envelope.dispatchChannel = multi.dispatchChannel || 'cli-runner'; if (multi.command) envelope.runnerCommand = multi.command; }
+        if (multi) {
+          envelope.agent = multi.agent; envelope.multiAgent = multi; envelope.dispatchChannel = multi.dispatchChannel || 'cli-runner'; if (multi.command) envelope.runnerCommand = multi.command;
+          if (envelope.dispatchChannel === 'host-subagent') {
+            const native = writeHostSubagentRecord({
+              targetRoot, config: reviewDispatchConfig,
+              role: multi.role, agent: multi.agent, model: multi.model, effort: multi.effort,
+              runId: state.runId, step: 7,
+              promptFile: reviewPaths.promptFileAbs, evidenceFile: reviewPaths.reportFileAbs,
+              timeoutMs: multi.timeoutMs
+            });
+            if (native) envelope.dispatchId = native.dispatchId;
+          }
+        }
       }
 
       const promptText = reviewEvaluator.buildReviewerPrompt({
@@ -6660,6 +6715,18 @@ function dispatchNextTask(context) {
           envelope.subagentBrief += ` Multi-agent dispatch: run ${multi.command}`;
         } else if (envelope.dispatchChannel === 'host-subagent') {
           envelope.subagentBrief += ` Multi-agent dispatch: host-subagent via the native subagent mechanism of host harness "${multi.agent}" (model: ${multi.model}, effort: ${multi.effort}).`;
+          const native = writeHostSubagentRecord({
+            targetRoot, config,
+            role: multi.role, agent: multi.agent, model: multi.model, effort: multi.effort,
+            runId: state.runId, step: 4, taskId: readyTask.id,
+            promptFile: rendered.promptFileAbs, evidenceFile: rendered.evidenceFileAbs,
+            timeoutMs: multi.timeoutMs
+          });
+          if (native) {
+            envelope.dispatchId = native.dispatchId;
+            tasks[readyTask.id].nativeDispatchId = native.dispatchId;
+            tasks[readyTask.id].dispatchChannel = 'host-subagent';
+          }
         }
       }
     }
@@ -7097,6 +7164,12 @@ function runTaskFinishUnlocked(options) {
 
   state.steps[4] = state.steps[4] || { name: 'implementation', status: 'awaiting_implementation', tasks: {}, gates: {} };
   state.steps[4].tasks = state.steps[4].tasks || {};
+  // Spec 00515 AC6: close only this task's native record, by dispatchId.
+  const closeNativeTaskRecord = (status) => closeHostSubagentRecord(
+    targetRoot, config,
+    ((state.steps[4].tasks[taskId] || {}).nativeDispatchId || null),
+    status
+  );
 
   // Spec 028 AC9: only the dispatched task may be completed, which also rules out
   // out-of-order acceptance and a second worker finishing someone else's task.
@@ -7279,6 +7352,7 @@ function runTaskFinishUnlocked(options) {
         console.error(err);
       }
     }
+    closeNativeTaskRecord('failed');
     return 1;
   }
 
@@ -7299,6 +7373,7 @@ function runTaskFinishUnlocked(options) {
   const evidenceStatus = String(evidenceData.status || '').trim().toLowerCase();
   if (evidenceStatus !== 'success') {
     console.error(`Error: Task "${taskId}" reported status "${evidenceStatus || 'unknown'}". Only "success" is accepted; abandon it with task abandon --reason to re-dispatch.`);
+    closeNativeTaskRecord('failed');
     return 1;
   }
 
@@ -7622,6 +7697,7 @@ function runTaskFinishUnlocked(options) {
 
   completedTaskIds.add(taskId);
   state = stateManager.saveRunState(targetRoot, state);
+  closeNativeTaskRecord('completed');
 
   console.log(`[sdw-run task finish] Task "${taskId}" successfully accepted.`);
   console.log(`  Covered ACs:   ${evidenceData.acIds.join(', ')}`);
@@ -8304,6 +8380,9 @@ function cmdScoreSubmit(options) {
   }
 
   const priorOutput = (state.steps[5] && state.steps[5].output) || {};
+  // Spec 00515 AC6: the judge native record (when host-subagent) is
+  // closed here by the dispatchId carried on the stored envelope.
+  const judgeNativeDispatchId = (priorOutput.envelope && priorOutput.envelope.dispatchId) || null;
   if (priorOutput.judgeTimedOut) {
     console.error('[sdw-run score submit] The judge subagent already timed out for this run; re-dispatch the judge before submitting a verdict.');
     return 2;
@@ -8346,6 +8425,7 @@ function cmdScoreSubmit(options) {
       state.errors.push({ step: 5, timestamp: new Date().toISOString(), error: `Judge subagent timed out: ${staleReason} after ${elapsedMs}ms (timeout: ${timeoutMs}ms).` });
       stateManager.saveRunState(targetRoot, state);
       console.error(`[sdw-run score submit] Judge subagent timed out: ${staleReason}; failing closed with score 0.`);
+      closeHostSubagentRecord(targetRoot, config, judgeNativeDispatchId, 'failed');
       return 2;
     }
     if (elapsedMs > timeoutMs) {
@@ -8357,6 +8437,7 @@ function cmdScoreSubmit(options) {
   const verdictRead = scoreEvaluator.readVerdictFile(verdictFileAbs);
   if (!verdictRead.ok) {
     console.error(`Error: ${verdictRead.error}`);
+    closeHostSubagentRecord(targetRoot, config, judgeNativeDispatchId, 'failed');
     return 1;
   }
 
@@ -8372,6 +8453,7 @@ function cmdScoreSubmit(options) {
   if (!validation.valid) {
     console.error('Error: Judge verdict rejected:');
     validation.errors.forEach(item => console.error(`  - ${item}`));
+    closeHostSubagentRecord(targetRoot, config, judgeNativeDispatchId, 'failed');
     return 1;
   }
 
@@ -8405,6 +8487,7 @@ function cmdScoreSubmit(options) {
   const scoringContextGate = runContextCompactionCheckpoint(targetRoot, config, state, 'score-submit', 5, options);
   if (scoringContextGate.result) state = scoringContextGate.state;
   stateManager.saveRunState(targetRoot, state);
+  closeHostSubagentRecord(targetRoot, config, judgeNativeDispatchId, 'completed');
 
   console.log(`[sdw-run score submit] Score: ${report.score}/10 (Required: ${minScore}/10). Passed: ${report.passed}`);
   console.log(`  Verified ACs: ${report.verifiedCount}/${report.totalAcs}`);
@@ -8504,6 +8587,13 @@ function cmdReviewSubmit(options) {
   if (!validation.valid) {
     console.error('Error: Review report rejected:');
     validation.errors.forEach(e => console.error(`  - ${e}`));
+    // Spec 00515 AC6: a rejected report closes the reviewer native
+    // record (when host-subagent) as failed, by its dispatchId.
+    try {
+      const rejectedOutput = (((state.steps || {})[7] || {}).output) || {};
+      const rejectedDispatchId = (rejectedOutput.envelope && rejectedOutput.envelope.dispatchId) || null;
+      closeHostSubagentRecord(targetRoot, loadProjectConfig(targetRoot, options), rejectedDispatchId, 'failed');
+    } catch (_) {}
     return 1;
   }
 
@@ -8559,6 +8649,9 @@ function cmdReviewSubmit(options) {
     report: validation.data,
     reportFile: path.relative(targetRoot, reportFileAbs).replace(/\\/g, '/')
   });
+  // Spec 00515 AC6: the report was accepted, so the reviewer native
+  // record (when host-subagent) closes as completed by dispatchId.
+  closeHostSubagentRecord(targetRoot, config, (priorOutput.envelope && priorOutput.envelope.dispatchId) || null, 'completed');
 
   if (validation.data.blockingCount === 0 && validation.data.passed !== false &&
       !reviewEvaluator.hasMustFixFindings(validation.data.findings)) {
@@ -8639,7 +8732,19 @@ function cmdReviewSubmit(options) {
       evidenceFile: paths.fixEvidenceFileAbs,
       timeoutMs: config.implementation && config.implementation.timeoutMs
     });
-    if (multi) { fixerEnvelope.agent = multi.agent; fixerEnvelope.multiAgent = multi; fixerEnvelope.dispatchChannel = multi.dispatchChannel || 'cli-runner'; if (multi.command) fixerEnvelope.runnerCommand = multi.command; }
+    if (multi) {
+      fixerEnvelope.agent = multi.agent; fixerEnvelope.multiAgent = multi; fixerEnvelope.dispatchChannel = multi.dispatchChannel || 'cli-runner'; if (multi.command) fixerEnvelope.runnerCommand = multi.command;
+      if (fixerEnvelope.dispatchChannel === 'host-subagent') {
+        const native = writeHostSubagentRecord({
+          targetRoot, config,
+          role: multi.role, agent: multi.agent, model: multi.model, effort: multi.effort,
+          runId: state.runId, step: 7,
+          promptFile: paths.fixPromptFileAbs, evidenceFile: paths.fixEvidenceFileAbs,
+          timeoutMs: multi.timeoutMs
+        });
+        if (native) fixerEnvelope.dispatchId = native.dispatchId;
+      }
+    }
   }
 
   let instructions = '';
@@ -8837,6 +8942,13 @@ function cmdReviewFixFinish(options) {
 
   if (!evidence || typeof evidence !== 'object' || !evidence.verification || evidence.verification.passed !== true) {
     console.error('Error: Fix evidence does not report a passing verification (evidence.verification.passed must be true); refusing to commit.');
+    // Spec 00515 AC6: failed fix evidence closes the fixer native
+    // record (when host-subagent) as failed, by its dispatchId.
+    try {
+      const failedOutput = (((state.steps || {})[7] || {}).output) || {};
+      const failedDispatchId = (failedOutput.fixerEnvelope && failedOutput.fixerEnvelope.dispatchId) || null;
+      closeHostSubagentRecord(targetRoot, loadProjectConfig(targetRoot, options), failedDispatchId, 'failed');
+    } catch (_) {}
     return 1;
   }
 
@@ -9012,6 +9124,31 @@ function cmdReviewFixFinish(options) {
     availableModels: options.availableModels || config.availableModels,
     ...sandboxFenceOptionsFor(targetRoot, options)
   });
+  {
+    // Spec 00515 AC6: the next-round reviewer is a fresh dispatch; when
+    // it routes host-subagent it writes its own native record (the
+    // cli-runner envelope shape here stays unchanged).
+    const multi = multiAgentDispatchForRole({
+      config, targetRoot, options, llmRole: 'reviewer',
+      agent: null, model: nextEnvelope.model, effort: nextEnvelope.effort,
+      promptFile: paths.promptFileAbs, cwd: targetRoot,
+      evidenceFile: paths.reportFileAbs,
+      timeoutMs: config.implementation && config.implementation.timeoutMs
+    });
+    if (multi && multi.dispatchChannel === 'host-subagent') {
+      nextEnvelope.agent = multi.agent;
+      nextEnvelope.multiAgent = multi;
+      nextEnvelope.dispatchChannel = multi.dispatchChannel;
+      const native = writeHostSubagentRecord({
+        targetRoot, config,
+        role: multi.role, agent: multi.agent, model: multi.model, effort: multi.effort,
+        runId: state.runId, step: 7,
+        promptFile: paths.promptFileAbs, evidenceFile: paths.reportFileAbs,
+        timeoutMs: multi.timeoutMs
+      });
+      if (native) nextEnvelope.dispatchId = native.dispatchId;
+    }
+  }
 
   const reviewDiff = scoreEvaluator.collectDiff(targetRoot, state.baseCommit);
   const touchedFiles = scoreEvaluator.getTouchedFiles(state.baseCommit, targetRoot);
@@ -9083,6 +9220,9 @@ function cmdReviewFixFinish(options) {
   console.log(`Dispatched fresh reviewer envelope: ${JSON.stringify(nextEnvelope, null, 2)}`);
   console.log(`Re-evaluate updated diff and submit review report with:`);
   console.log(`  node "${runCommandPath()}" review submit --run-id ${state.runId} --report ${paths.reportFileRel}${followUpRootFlag(targetRoot)}`);
+  // Spec 00515 AC6: the fix landed, so the fixer native record (when
+  // host-subagent) closes as completed by its dispatchId.
+  closeHostSubagentRecord(targetRoot, config, fixerEnvelope.dispatchId || null, 'completed');
   return 0;
 }
 

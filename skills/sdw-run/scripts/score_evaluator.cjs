@@ -505,6 +505,28 @@ function buildJudgeEnvelope(options) {
       envelope.multiAgent = { agent, model: resolvedModel, effort: effectiveEffort, role: 'judge', cwd, promptFile: paths.promptFileAbs, dispatchChannel };
       if (dispatchChannel !== 'host-subagent') {
         envelope.runnerCommand = command;
+      } else if (typeof runner.writeNativeDispatchRecord === 'function') {
+        // Spec 00515 AC6: a host-subagent judge dispatch writes a
+        // lightweight native record (no PID); score submit closes it by
+        // the dispatchId carried on this envelope.
+        try {
+          const native = runner.writeNativeDispatchRecord({
+            stateDir: resolvedStateDir,
+            role: 'judge',
+            agent,
+            model: resolvedModel || null,
+            effort: effectiveEffort || null,
+            runId: runId || null,
+            step: 5,
+            promptFile: paths.promptFileAbs,
+            evidenceFile: paths.verdictFileAbs,
+            timeoutMs: (judge && judge.timeoutMs) || (merged.implementation && merged.implementation.timeoutMs) || null
+          });
+          if (native) {
+            envelope.dispatchId = native.dispatchId;
+            envelope.multiAgent.dispatchId = native.dispatchId;
+          }
+        } catch (_) {}
       }
     } catch (_) {}
   }
