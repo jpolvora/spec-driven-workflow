@@ -269,6 +269,26 @@ test('AC2: duplicate review submit for a recorded round is refused without state
   assert.equal(saved.steps[7].output.codeReview.rounds.length, 2, 'no second entry may be appended');
   assert.equal(fs.readFileSync(existingPath, 'utf8'), existingBytes, 'existing report file must be unchanged');
   assert.equal(fs.readFileSync(duplicatePath, 'utf8'), duplicateBytes, 'submitted report file must be unchanged');
+
+  // Raised-ceiling recovery: resume --review-max-iterations allocates the
+  // next attempt at the same round (state attempt = report attempt, ceiling
+  // now above the round). That attempt is a legitimate new submission, not
+  // a duplicate; resubmitting it again is refused.
+  const raisedState = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+  raisedState.steps[7].output.codeReview.attempt = 2;
+  raisedState.steps[7].output.codeReview.maxIterations = 7;
+  fs.writeFileSync(statePath, JSON.stringify(raisedState, null, 2), 'utf8');
+  const retry = captureConsole(() => sdwRun.cmdReviewSubmit({
+    root: repo, runId: RUN_ID, reportPath: duplicatePath
+  }));
+  assert.equal(retry.result, 0, `raised-ceiling attempt-2 submit must be accepted:\n${retry.output}`);
+  const afterRetry = readState(repo);
+  assert.equal(afterRetry.steps[7].output.codeReview.rounds.length, 3, 'attempt-2 entry is appended, attempt-1 entry preserved');
+  assert.equal(afterRetry.steps[7].output.codeReview.rounds[2].attempt, 2, 'attempt-2 entry records its attempt');
+  const again = captureConsole(() => sdwRun.cmdReviewSubmit({
+    root: repo, runId: RUN_ID, reportPath: duplicatePath
+  }));
+  assert.equal(again.result, 1, 'resubmitting the recorded attempt-2 report must be refused');
 });
 
 test('AC4: verified fix advances exactly one round and preserves every earlier entry and report file', (t) => {
@@ -947,6 +967,102 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
       const accepted = submitCR(repo, { ...passingReport(), probes: [validPassProbe] });
       assert.equal(accepted.result, 0, `passed report with probe must succeed for untracked new-directory code:\n${accepted.output}`);
       assert.equal(readState(repo).steps[7].status, 'completed', 'Step 7 must complete with a passing probe');
+    }
+
+    // CR-001 (review round 5): sibling status/diff producers in sdw_run and
+    // sandbox must use '-z' raw listings. Plain porcelain/name-only quotes
+    // non-ASCII/control paths ("src/caf\303\251.cjs") and keeps rename
+    // arrows, so slash-mangled tokens broke snapshot deltas, the Step 4
+    // fence probe, fix-finish membership, and sandbox promote changed lists.
+    {
+      const repo = setupRepo(subt);
+      const unicodeRel = 'src/café.cjs';
+      const newlineRel = 'src/with\nnewline.cjs';
+      const plainRel = 'src/plain.cjs';
+      const renamedRel = 'src/renamed.cjs';
+      const newDirRel = '새폴더/evil.cjs';
+      for (const rel of [unicodeRel, newlineRel, plainRel]) {
+        fs.writeFileSync(path.join(repo, rel), '// tracked\n', 'utf8');
+      }
+      execSync('git add -A', { cwd: repo, stdio: 'ignore' });
+      execSync('git commit -qm "tracked unicode and newline files"', { cwd: repo, stdio: 'ignore' });
+      const base = gitHead(repo);
+
+      fs.appendFileSync(path.join(repo, unicodeRel), '// modified\n', 'utf8');
+      fs.appendFileSync(path.join(repo, newlineRel), '// modified\n', 'utf8');
+      fs.mkdirSync(path.join(repo, '새폴더'), { recursive: true });
+      fs.writeFileSync(path.join(repo, newDirRel), '// untracked\n', 'utf8');
+      const mv = spawnSync('git', ['mv', '--', plainRel, renamedRel], { cwd: repo, encoding: 'utf8' });
+      assert.equal(mv.status, 0, `git mv plain file: ${mv.stderr}`);
+
+      const statusFiles = sdwRun.getStatusFiles(repo);
+      assert.ok(statusFiles.includes(unicodeRel), `getStatusFiles must list modified unicode path exactly: ${JSON.stringify(statusFiles)}`);
+      assert.ok(statusFiles.includes(newlineRel), 'getStatusFiles must keep newline filename whole');
+      assert.ok(statusFiles.includes(newDirRel), 'getStatusFiles must list untracked file in a brand-new unicode directory');
+      assert.ok(statusFiles.includes(renamedRel), 'getStatusFiles must list staged rename destination');
+      assert.ok(statusFiles.includes(plainRel), 'getStatusFiles must list staged rename origin');
+      assert.equal(statusFiles.some((f) => f.includes('->')), false, 'getStatusFiles must not return a porcelain rename arrow token');
+      assert.equal(statusFiles.some((f) => f.includes('303') || f.includes('\\')), false, 'getStatusFiles must not return C-quoted octal escapes');
+
+      const beforeSnapshot = sdwRun.snapshotStats(repo);
+      fs.appendFileSync(path.join(repo, unicodeRel), '// second edit\n', 'utf8');
+      assert.ok(sdwRun.diffSinceSnapshot(repo, beforeSnapshot).includes(unicodeRel),
+        'diffSinceSnapshot must surface a second edit to a unicode file');
+
+      const dirtyFiles = sandbox.parsePorcelainFiles(sandbox.tryGitZ(repo, ['status', '--porcelain', '-z']));
+      assert.ok(dirtyFiles.includes(unicodeRel), `sandbox porcelain '-z' parse must list unicode path: ${JSON.stringify(dirtyFiles)}`);
+      assert.ok(dirtyFiles.includes(renamedRel), 'sandbox porcelain parse must list rename destination');
+      assert.equal(dirtyFiles.includes(plainRel), false, 'sandbox porcelain parse must skip the rename origin token');
+
+      execSync('git add -A', { cwd: repo, stdio: 'ignore' });
+      execSync('git commit -qm "second change"', { cwd: repo, stdio: 'ignore' });
+      const changedSinceBase = sdwRun.changedFilesSinceBase(repo, base);
+      assert.ok(changedSinceBase.includes(unicodeRel), `changedFilesSinceBase must list unicode path: ${JSON.stringify(changedSinceBase)}`);
+      assert.ok(changedSinceBase.includes(newlineRel), 'changedFilesSinceBase must keep newline filename whole');
+      assert.ok(changedSinceBase.includes(newDirRel), 'changedFilesSinceBase must list committed unicode new-directory file');
+      assert.ok(changedSinceBase.includes(renamedRel), 'changedFilesSinceBase must list rename destination');
+      assert.equal(changedSinceBase.some((f) => f.includes('303') || f.includes('\\')), false, 'changedFilesSinceBase must not return C-quoted octal escapes');
+
+      const sandboxChanged = sandbox.parseNameOnlyZ(
+        sandbox.tryGitZ(repo, ['diff', '--name-only', '-z', '--end-of-options', `${base}..HEAD`]));
+      assert.ok(sandboxChanged.includes(unicodeRel), `sandbox promote changed list must include unicode path: ${JSON.stringify(sandboxChanged)}`);
+      assert.ok(sandboxChanged.includes(newlineRel), 'sandbox promote changed list must keep newline filename whole');
+      assert.ok(sandboxChanged.includes(newDirRel), 'sandbox promote changed list must include committed unicode new-directory file');
+      assert.ok(sandboxChanged.includes(renamedRel), 'sandbox promote changed list must include rename destination');
+    }
+
+    {
+      // Fix-finish membership sibling: the recorded commit is re-listed with
+      // `git show --name-only`; a C-quoted unicode token would never match
+      // the evidence listedFiles set and would refuse to advance the round.
+      const repo = setupRepo(subt);
+      const unicodeRel = 'src/café.cjs';
+      fs.writeFileSync(path.join(repo, unicodeRel), 'module.exports = 1;\n', 'utf8');
+      execSync('git add -A', { cwd: repo, stdio: 'ignore' });
+      execSync('git commit -qm "tracked unicode fix target"', { cwd: repo, stdio: 'ignore' });
+      writeState(repo, { mode: 'subagent', round: 1, attempt: 1, maxIterations: 5, status: 'awaiting_review', rounds: [] });
+      const dir = reviewDir(repo);
+      fs.mkdirSync(dir, { recursive: true });
+      const round1Path = path.join(dir, 'step-7-review-round-1.report.json');
+      const unicodeReport = blockingReport();
+      unicodeReport.findings = unicodeReport.findings.map((finding) => ({ ...finding, file: unicodeRel }));
+      fs.writeFileSync(round1Path, `${JSON.stringify(unicodeReport, null, 2)}\n`, 'utf8');
+      const submit1 = captureConsole(() => sdwRun.cmdReviewSubmit({ root: repo, runId: RUN_ID, reportPath: round1Path }));
+      assert.equal(submit1.result, 0, `round 1 blocking submit must dispatch the fixer:\n${submit1.output}`);
+
+      fs.writeFileSync(path.join(repo, unicodeRel), 'module.exports = 2;\n', 'utf8');
+      const evidencePath = path.join(dir, 'step-7-fix-round-1.evidence.json');
+      fs.writeFileSync(evidencePath, JSON.stringify({
+        runId: RUN_ID,
+        iteration: 1,
+        findingsFixed: ['CR-001'],
+        modifiedFiles: [unicodeRel],
+        verification: { passed: true, commands: ['node -e "process.exit(0)"'] },
+        summary: 'fixed unicode file'
+      }, null, 2), 'utf8');
+      const fix = captureConsole(() => sdwRun.cmdReviewFixFinish({ root: repo, runId: RUN_ID, evidencePath }));
+      assert.equal(fix.result, 0, `fix-finish must advance for a unicode committed file:\n${fix.output}`);
+      assert.equal(readState(repo).steps[7].output.codeReview.round, 2, 'round must advance exactly once for the unicode fix');
     }
 
     {
