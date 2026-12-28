@@ -315,7 +315,7 @@ test('AC4: verified fix advances exactly one round and preserves every earlier e
   assert.equal(fs.readFileSync(round2Path, 'utf8'), round2Bytes, 'round 2 report bytes preserved');
 });
 
-test('AC5: downstream latest-round consumers read the final entry with legacy duplicates intact', (t) => {
+test('AC5: downstream latest-round consumers read the final entry with legacy duplicates intact', async (t) => {
   const repo = setupRepo(t);
   // Legacy corrupted shape from issue #351: duplicate round-5 entries
   // pointing at one file. Consumers must keep reading the last entry.
@@ -350,4 +350,239 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
   assert.equal(signals.retries.reviewRounds, 3, 'retro counts every recorded round entry');
   assert.equal(signals.retries.reviewIterations, 1, 'retro counts blocking rounds across history');
   assert.equal(signals.reviewFindings.total, 1, 'retro aggregates findings from all entries');
+
+  // Spec 00504 AC1-AC3 / NS1-NS3 / INV1-INV2: Step 7 adversarial runtime probes.
+  // Kept as subtests of this existing block to stay within the spec 00434 corpus ceiling.
+  const validPassProbe = {
+    hypothesis: 'Scalar JSON input is rejected without crashing',
+    command: 'node -e "process.exit(0)"',
+    outcome: 'pass'
+  };
+  const validFailProbe = {
+    hypothesis: 'Empty probes array is rejected on code diff',
+    command: 'node -e "process.exit(1)"',
+    outcome: 'fail'
+  };
+  const writeStateWithBase = (targetRepo, codeReview, baseCommit) => {
+    const statePath = writeState(targetRepo, codeReview);
+    if (baseCommit) {
+      const parsed = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+      parsed.baseCommit = baseCommit;
+      fs.writeFileSync(statePath, JSON.stringify(parsed, null, 2), 'utf8');
+    }
+    return statePath;
+  };
+  const gitHead = (targetRepo) => execSync('git rev-parse HEAD', { cwd: targetRepo, encoding: 'utf8' }).trim();
+  const nonStateStatus = (targetRepo) => execSync('git status --porcelain', { cwd: targetRepo, encoding: 'utf8' })
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.includes('.sdw/state/'));
+
+  await t.test('00504 AC1/INV1: buildReviewerPrompt instructs read-only or disposable /tmp adversarial probes recorded in probes[]', () => {
+    const prompt = reviewEvaluator.buildReviewerPrompt({
+      slug: SPEC_SLUG,
+      runId: RUN_ID,
+      skillsRoot: 'skills',
+      diff: { files: ['skills/sdw-run/scripts/sdw_run.cjs'], bytes: 12, text: '+module.exports = 1;' },
+      touchedFiles: ['skills/sdw-run/scripts/sdw_run.cjs'],
+      acs: [{ id: 'AC1', text: 'fixture' }],
+      iteration: 1
+    });
+
+    assert.match(prompt, /adversarial/i, 'prompt must instruct adversarial runtime probing');
+    assert.match(prompt, /probe/i, 'prompt must reference runtime probes');
+    assert.match(prompt, /\/tmp\b/, 'prompt must require disposable /tmp isolation for write probes');
+    assert.match(prompt, /clean(?:ed|up|\s+up)/i, 'prompt must require cleanup of disposable /tmp artifacts on exit');
+    assert.match(prompt, /strictly forbidden from modifying|zero file mutations|without mutating/i, 'INV1: prompt must forbid mutating the workspace');
+    assert.match(prompt, /mutating git commands|git commit/i, 'INV1: prompt must forbid mutating git history');
+    assert.match(prompt, /boundary|degenerate/i, 'prompt must cover boundary/degenerate inputs');
+    assert.match(prompt, /container|environment|symlink/i, 'prompt must cover container/environment bypasses');
+    assert.match(prompt, /production caller|caller wiring|entry point/i, 'prompt must cover production caller wiring');
+    assert.match(prompt, /"probes"\s*:/, 'output contract must include probes array');
+    assert.match(prompt, /"hypothesis"/, 'output contract must specify probe hypothesis');
+    assert.match(prompt, /"command"/, 'output contract must specify probe command');
+    assert.match(prompt, /"outcome"/, 'output contract must specify probe outcome');
+  });
+
+  await t.test('00504 AC2/NS2: validateReviewReport enforces probes[] for executable code extensions and rejects outcome "fail" on passed reports', () => {
+    const codeExtensions = [
+      'skills/sdw-run/scripts/sdw_run.cjs',
+      'src/helper.js',
+      'src/module.mjs',
+      'src/types.ts',
+      'scripts/check.sh'
+    ];
+
+    for (const file of codeExtensions) {
+      const missingRes = reviewEvaluator.validateReviewReport(passingReport(), { touchedFiles: [file] });
+      assert.equal(missingRes.valid, false, `missing probes must be rejected for ${file}`);
+      assert.equal(missingRes.data, null, `invalid report for ${file} must return data: null`);
+      assert.ok(missingRes.errors.some((e) => /probes/i.test(e)), `error for ${file} must name probes: ${missingRes.errors.join('; ')}`);
+
+      const emptyRes = reviewEvaluator.validateReviewReport({ ...passingReport(), probes: [] }, { touchedFiles: [file] });
+      assert.equal(emptyRes.valid, false, `empty probes[] must be rejected for ${file}`);
+      assert.equal(emptyRes.data, null);
+      assert.ok(emptyRes.errors.some((e) => /probes/i.test(e)), `error for empty probes on ${file} must name probes: ${emptyRes.errors.join('; ')}`);
+
+      const passRes = reviewEvaluator.validateReviewReport({ ...passingReport(), probes: [validPassProbe] }, { touchedFiles: [file] });
+      assert.equal(passRes.valid, true, `passing probe must validate for ${file}: ${passRes.errors.join('; ')}`);
+      assert.deepEqual(passRes.data.probes, [validPassProbe]);
+    }
+
+    // NS2: passed: true with outcome: "fail" must be rejected even with findings: [] and blockingCount: 0.
+    for (const opts of [
+      { touchedFiles: ['skills/sdw-run/scripts/sdw_run.cjs'] },
+      { touchedFiles: ['README.md'] },
+      { risks: [] }
+    ]) {
+      const failRes = reviewEvaluator.validateReviewReport({ ...passingReport(), probes: [validFailProbe] }, opts);
+      assert.equal(failRes.valid, false, `passed report with failed probe must fail for ${JSON.stringify(opts)}`);
+      assert.equal(failRes.data, null);
+      assert.ok(failRes.errors.some((e) => /probe/i.test(e) && /fail/i.test(e)),
+        `error must identify failed probe: ${failRes.errors.join('; ')}`);
+    }
+
+    // Failed probe on a failing report (blockingCount > 0) stays valid so it can route to fixer.
+    const blockingWithFailProbe = reviewEvaluator.validateReviewReport(
+      { ...blockingReport(), probes: [validFailProbe] },
+      { touchedFiles: ['skills/sdw-run/scripts/sdw_run.cjs'] }
+    );
+    assert.equal(blockingWithFailProbe.valid, true, `blocking report with failed probe must remain valid: ${blockingWithFailProbe.errors.join('; ')}`);
+    assert.deepEqual(blockingWithFailProbe.data.probes, [validFailProbe]);
+  });
+
+  await t.test('00504 AC3/NS3/INV2: docs-only diffs exempt missing probes while malformed probes[] fail regardless of touchedFiles', () => {
+    const docFiles = ['README.md', 'docs/index.html', '.sdw/config.json'];
+    for (const docOpts of [
+      { touchedFiles: docFiles },
+      { touchedFiles: ['README.md'] },
+      { touchedFiles: ['docs/index.html'] },
+      { touchedFiles: ['.sdw/config.json'] },
+      { risks: [] }
+    ]) {
+      const omitted = reviewEvaluator.validateReviewReport(passingReport(), docOpts);
+      assert.equal(omitted.valid, true, `missing probes must be allowed for ${JSON.stringify(docOpts)}: ${omitted.errors.join('; ')}`);
+
+      const empty = reviewEvaluator.validateReviewReport({ ...passingReport(), probes: [] }, docOpts);
+      assert.equal(empty.valid, true, `empty probes[] must be allowed for ${JSON.stringify(docOpts)}: ${empty.errors.join('; ')}`);
+    }
+
+    const malformedCases = [
+      ['object instead of array', {}],
+      ['scalar string', 'pass'],
+      ['scalar number', 42],
+      ['scalar boolean', true],
+      ['string entry', ['not-an-object']],
+      ['null entry', [null]],
+      ['missing hypothesis', [{ command: 'node -e "1"', outcome: 'pass' }]],
+      ['whitespace hypothesis', [{ hypothesis: '   ', command: 'node -e "1"', outcome: 'pass' }]],
+      ['missing command', [{ hypothesis: 'h', outcome: 'pass' }]],
+      ['whitespace command', [{ hypothesis: 'h', command: '   ', outcome: 'pass' }]],
+      ['missing outcome', [{ hypothesis: 'h', command: 'node -e "1"' }]],
+      ['invalid outcome', [{ hypothesis: 'h', command: 'node -e "1"', outcome: 'skipped' }]]
+    ];
+
+    for (const opts of [
+      { touchedFiles: ['skills/sdw-run/scripts/sdw_run.cjs'] },
+      { touchedFiles: ['README.md'] },
+      { risks: [] }
+    ]) {
+      for (const [label, badProbes] of malformedCases) {
+        const res = reviewEvaluator.validateReviewReport({ ...passingReport(), probes: badProbes }, opts);
+        assert.equal(res.valid, false, `malformed probes (${label}) must fail for ${JSON.stringify(opts)}`);
+        assert.equal(res.data, null, `malformed probes (${label}) must return data: null`);
+        assert.ok(res.errors.some((e) => /probes/i.test(e)),
+          `malformed probes (${label}) error must name probes: ${res.errors.join('; ')}`);
+      }
+    }
+  });
+
+  await t.test('00504 AC2/NS1/INV1/INV2: production cmdReviewSubmit enforces probes[] on committed code diff and allows docs-only diff', (subt) => {
+    // 1. Committed change to skills/sdw-run/scripts/sdw_run.cjs (clean working tree vs state.baseCommit).
+    const codeRepo = setupRepo(subt);
+    const codeBase = gitHead(codeRepo);
+    const targetScriptRel = 'skills/sdw-run/scripts/sdw_run.cjs';
+    const targetScriptAbs = path.join(codeRepo, targetScriptRel);
+    fs.mkdirSync(path.dirname(targetScriptAbs), { recursive: true });
+    fs.writeFileSync(targetScriptAbs, '// fixture sdw_run change\n', 'utf8');
+    execSync(`git add "${targetScriptRel}"`, { cwd: codeRepo, stdio: 'ignore' });
+    execSync('git commit -qm "touch sdw_run.cjs"', { cwd: codeRepo, stdio: 'ignore' });
+    const headBefore = gitHead(codeRepo);
+    const statusBefore = nonStateStatus(codeRepo);
+
+    const statePath = writeStateWithBase(codeRepo, { mode: 'subagent', round: 1, attempt: 1, maxIterations: 5, status: 'awaiting_review', rounds: [] }, codeBase);
+    const stateBefore = fs.readFileSync(statePath, 'utf8');
+
+    const reportPath = path.join(codeRepo, '.sdw', 'state', 'probe-check.report.json');
+    for (const [label, report] of [
+      ['omitted probes', passingReport()],
+      ['empty probes[]', { ...passingReport(), probes: [] }],
+      ['failed probe', { ...passingReport(), probes: [validFailProbe] }]
+    ]) {
+      fs.writeFileSync(reportPath, JSON.stringify(report), 'utf8');
+      const res = captureConsole(() => sdwRun.cmdReviewSubmit({ root: codeRepo, runId: RUN_ID, reportPath }));
+      assert.equal(res.result, 1, `NS1/NS2: ${label} must fail cmdReviewSubmit on code diff:\n${res.output}`);
+      assert.match(res.output, /probes/i, `NS1/NS2: ${label} error must name probes:\n${res.output}`);
+      assert.equal(fs.readFileSync(statePath, 'utf8'), stateBefore, `rejected ${label} must not mutate run state`);
+      assert.equal(gitHead(codeRepo), headBefore, 'INV1: rejected submit must not mutate git HEAD');
+      assert.deepEqual(nonStateStatus(codeRepo), statusBefore, 'INV1: rejected submit must not mutate workspace');
+    }
+
+    // Valid blocking report with failed probe routes to fixer; after fix & round 2, empty probes[] still fails, passing probe succeeds.
+    const dir = reviewDir(codeRepo);
+    fs.mkdirSync(dir, { recursive: true });
+    const round1Path = path.join(dir, 'step-7-review-round-1.report.json');
+    fs.writeFileSync(round1Path, JSON.stringify({
+      ...blockingReport(),
+      findings: [{ ...blockingReport().findings[0], file: targetScriptRel }],
+      probes: [validFailProbe]
+    }), 'utf8');
+    const r1 = captureConsole(() => sdwRun.cmdReviewSubmit({ root: codeRepo, runId: RUN_ID, reportPath: round1Path }));
+    assert.equal(r1.result, 0, `round 1 blocking report with failed probe must route to fixer:\n${r1.output}`);
+    assert.equal(readState(codeRepo).steps[7].status, 'awaiting_review_fix');
+
+    fs.writeFileSync(targetScriptAbs, '// fixture sdw_run fixed\n', 'utf8');
+    const evidencePath = path.join(dir, 'step-7-fix-round-1.evidence.json');
+    fs.writeFileSync(evidencePath, JSON.stringify({
+      runId: RUN_ID,
+      iteration: 1,
+      findingsFixed: ['CR-001'],
+      modifiedFiles: [targetScriptRel],
+      verification: { passed: true, commands: ['node -e "process.exit(0)"'] },
+      summary: 'fixed sdw_run fixture'
+    }), 'utf8');
+    const fix = captureConsole(() => sdwRun.cmdReviewFixFinish({ root: codeRepo, runId: RUN_ID, evidencePath }));
+    assert.equal(fix.result, 0, `fix-finish must advance to round 2:\n${fix.output}`);
+
+    const round2Path = path.join(dir, 'step-7-review-round-2.report.json');
+    fs.writeFileSync(round2Path, JSON.stringify({ ...passingReport(), probes: [] }), 'utf8');
+    const r2Bad = captureConsole(() => sdwRun.cmdReviewSubmit({ root: codeRepo, runId: RUN_ID, reportPath: round2Path }));
+    assert.equal(r2Bad.result, 1, `round 2 passing report with empty probes[] must fail:\n${r2Bad.output}`);
+    assert.match(r2Bad.output, /probes/i);
+    assert.equal(readState(codeRepo).steps[7].output.codeReview.rounds.length, 1, 'rejected round 2 must not record a round entry');
+
+    fs.writeFileSync(round2Path, JSON.stringify({ ...passingReport(), probes: [validPassProbe] }), 'utf8');
+    const r2Good = captureConsole(() => sdwRun.cmdReviewSubmit({ root: codeRepo, runId: RUN_ID, reportPath: round2Path }));
+    assert.equal(r2Good.result, 0, `round 2 passing report with passing probe must succeed:\n${r2Good.output}`);
+    const saved = readState(codeRepo);
+    assert.equal(saved.steps[7].status, 'completed');
+    assert.equal(saved.steps[7].output.codeReview.rounds.length, 2);
+    assert.deepEqual(saved.steps[7].output.codeReview.rounds[1].report.probes, [validPassProbe]);
+
+    // 2. Docs-only committed diff allows passed: true without probes via production cmdReviewSubmit.
+    const docsRepo = setupRepo(subt);
+    const docsBase = gitHead(docsRepo);
+    fs.writeFileSync(path.join(docsRepo, 'README.md'), '# docs only update\n', 'utf8');
+    fs.writeFileSync(path.join(docsRepo, 'notes.html'), '<p>docs</p>\n', 'utf8');
+    fs.writeFileSync(path.join(docsRepo, 'meta.json'), '{"ok":true}\n', 'utf8');
+    execSync('git add README.md notes.html meta.json', { cwd: docsRepo, stdio: 'ignore' });
+    execSync('git commit -qm "docs only"', { cwd: docsRepo, stdio: 'ignore' });
+    writeStateWithBase(docsRepo, { mode: 'subagent', round: 1, attempt: 1, maxIterations: 5, status: 'awaiting_review', rounds: [] }, docsBase);
+
+    const docsReportPath = path.join(docsRepo, '.sdw', 'state', 'docs-only.report.json');
+    fs.writeFileSync(docsReportPath, JSON.stringify(passingReport()), 'utf8');
+    const docsRes = captureConsole(() => sdwRun.cmdReviewSubmit({ root: docsRepo, runId: RUN_ID, reportPath: docsReportPath }));
+    assert.equal(docsRes.result, 0, `AC3: docs-only diff must pass without probes:\n${docsRes.output}`);
+    assert.equal(readState(docsRepo).steps[7].status, 'completed');
+  });
 });
