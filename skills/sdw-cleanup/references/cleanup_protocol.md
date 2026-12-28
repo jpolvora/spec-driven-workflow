@@ -1,0 +1,47 @@
+# sdw-cleanup Protocol
+
+One deterministic core (`scripts/cleanup_core.cjs`) owns classification, plan writing, path confinement, protected-branch decisions, worktree cleanliness, and removal. The CLI (`scripts/sdw_cleanup.cjs`) is a thin surface over the core; `sdw-batch` and `sdw-run` consumers call the same core exports (`scanProject`, `classifyEntry`, `classifyWorktree`, `writePlan`, `applyPlan`, `isProtectedBranch`).
+
+## Categories
+
+Every scanned path lands in exactly one category:
+
+- `needs-commit`: a tracked file with staged or unstaged modifications. Never disposable, never a deletion candidate.
+- `disposable`: positive evidence says the path is safe to remove after a confirmed plan (completed or archived specification state with no non-terminal run referencing it, or a prunable, missing, or clean-and-integrated worktree with no active lease).
+- `keep`: active, pending, leased, protected, or plan-artifact paths that stay in place.
+- `warn`: unknown shapes (untracked files matching no known pattern, symlinks escaping the project root, legacy artifacts) that a human reviews by hand. Never a deletion candidate.
+
+## Evidence Rules
+
+Producers are only: `git status --porcelain=v1 -z` output, `git worktree list --porcelain`, the specification registry (`{specsDir}/index.specs.md`, parsed by header name), run state files and batch manifests under the resolved `stateDir`, `git stash list`, and local branch merge state. Filesystem timestamps never produce a `disposable` verdict, and unknown legacy shapes fall back to `keep` or `warn`.
+
+A state artifact is `disposable` only when its specification's registry status is `completed` or `archived` and no non-terminal run state references its run or spec; otherwise it is `keep`. Worktrees classify as `keep` or `needs-commit` while dirty or actively leased (a lease is a `worktrees` entry in a non-terminal run state file), and as `disposable` when prunable, missing, or clean with HEAD fully merged into the resolved branch.
+
+Path tokens resolve through the existing config rules (`stateDir`, `specsDir`, `sandboxDir`, plus the derived sibling worktrees root). Any candidate resolving outside the project root, including through a symlink, is refused.
+
+## Plan Artifact and Report Schemas
+
+`scan --json` emits sorted entries carrying `path`, `category`, `reason`, `evidence`, `action`, plus `worktrees` and `sandbox` inventory rows and `disposablePaths`. Ordering is the project-relative path with forward slashes.
+
+Destructive flows write a plan artifact under `{stateDir}/cleanup-plans/<planId>.json` before mutating. The artifact carries `planId`/`id`, `hash` (also `entryHash` and `planHash`), `scope`, `confirmation` state, the disposable `entries`, `disposablePaths`, and `snapshotPaths` (every scan path at plan time). Plan artifacts are evidence records: a plan never lists its own artifact or a sibling plan as disposable.
+
+## Subcommand Contract
+
+- `scan`: read-only; writes no file and mutates neither tree, index, stash, nor branches. On a non-git root it exits 1 naming the root.
+- `clean`: bare runs print the disposable plan and delete nothing. `--plan <id>` writes the plan artifact. `--plan <id> --yes` re-scans and hash-checks the plan, then deletes only paths still classified `disposable` inside the project root. A stale plan (entry hash differs, a planned path reclassified, or new scan entries appeared) refuses until a new plan is written and confirmed. Replaying a confirmed plan reports already-deleted paths as skipped. `--path` targets must each be planned and disposable or the whole apply refuses.
+- `stash --path <rel>`: creates one `sdw-cleanup` named stash containing only the listed tracked paths. An untracked-only list refuses unless `--include-untracked` is passed, which prints a warning first.
+- `restore --stash <ref> [--drop]`: applies the named stash without dropping it. A conflicting restore fails closed: the error names the stash reference, the stash entry stays intact, the working tree stays byte-identical, and `--drop` never runs after a failed apply. With `--drop`, the entry drops only after a successful apply; a drop failure after a successful apply reports both outcomes and leaves the entry intact.
+- `branches`: lists local branches fully merged into the resolved work or integration branch (work branch when it exists locally, else integration branch, else the checked-out branch). Protected branches (current branch, work branch, integration branch, `develop`, `main`, `master`, `release/*`, `hotfix/*`) are never candidates. `--apply` deletes only explicitly named local branches that remain merged and unprotected, refusing each other named branch by name.
+- `worktrees`: lists worktree subtrees by state. `--apply` requires a confirmed plan (`--plan <id> --yes`) and removes only disposable worktree entries; dirty and actively leased worktrees refuse.
+
+## Safety Gates
+
+1. No implicit mutation: `scan` and bare `clean` never touch the tree, index, stash list, or branches; the only scan-adjacent write is the plan artifact during a mutating flow.
+2. Plan-bound confirmation: every destructive path writes the plan before mutating and proceeds only with `--plan` plus `--yes` bound to that plan's hash.
+3. Revalidation on apply: a fresh re-scan must still classify every targeted path `disposable`; disappeared paths are skipped, changed classifications refuse.
+4. Single removal site: `applyPlan` in `cleanup_core.cjs` is the only cleanup deletion implementation. Cleanup code never shells out to the bulk-history-destroying git forms banned by `sdw-rules` (see INV2 in the specification).
+5. Zero work loss: modified tracked files, dirty or leased worktrees, and protected branches stay byte-identical under every refusal.
+
+## Consumers
+
+Machine consumers (the adhoc maintainer, the `sdw-batch` finish hook, and `sdw-run` sandbox and worktree teardown) read the JSON report and plan schemas above through the core exports; no consumer parses the grouped human text.

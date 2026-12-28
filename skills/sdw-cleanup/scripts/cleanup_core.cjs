@@ -1,13 +1,16 @@
 'use strict';
 
-// Shared read-only cleanup scan core (00531 task 1: AC1-AC4).
+// Shared cleanup core (00531: AC1-AC8).
 // Classification evidence producers are only: git status porcelain,
 // git worktree list porcelain, the specification registry
 // (index.specs.md), run state files (*.state.json) and batch manifests
 // under the resolved stateDir, and sandbox subtree inventory.
-// Filesystem timestamps are never consulted. This module writes
-// nothing; mutating flows belong to later plan-gated tasks.
+// Filesystem timestamps are never consulted. Scan and bare clean write
+// nothing; the only scan-adjacent write is the plan artifact written by
+// writePlan under stateDir/cleanup-plans/, and the only removal site is
+// applyPlan below.
 
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -18,7 +21,7 @@ const CLEAR_RUN_STATUSES = new Set([
 ]);
 // Top-level state artifact suffixes (after "<slug>.") that match a known
 // disposable pattern. Anything else falls back to keep/warn.
-const KNOWN_STATE_SUFFIX = /^(gate-record\.json|evidence\.json|state\.json|summary\.json|prompt\.md)$/;
+const KNOWN_STATE_SUFFIX = /^(?:(?:gate-record|evidence|state|summary)(?:-[A-Za-z0-9_-]+)?\.json|prompt(?:-[A-Za-z0-9_-]+)?\.md)$/;
 
 function toPosix(value) {
   return String(value || '').replace(/\\/g, '/');
@@ -97,7 +100,25 @@ function resolveProjectDirs(rootAbs) {
     }
   }
   const worktreesRoot = path.join(path.dirname(stateDir), 'worktrees');
-  return { root: rootAbs, specsDir, stateDir, sandboxDir, worktreesRoot };
+  // Branch lanes resolve through the existing branching config: the nested
+  // `branching` object is canonical, flat top-level keys are accepted too.
+  const branching = raw.branching && typeof raw.branching === 'object' && !Array.isArray(raw.branching)
+    ? raw.branching : {};
+  const lane = (key) => {
+    const value = typeof branching[key] === 'string' && branching[key].trim()
+      ? branching[key].trim()
+      : (typeof raw[key] === 'string' && raw[key].trim() ? raw[key].trim() : null);
+    return value;
+  };
+  return {
+    root: rootAbs,
+    specsDir,
+    stateDir,
+    sandboxDir,
+    worktreesRoot,
+    workBranch: lane('workBranch'),
+    integrationBranch: lane('integrationBranch')
+  };
 }
 
 // Parse the specification registry by header name, mirroring
@@ -167,9 +188,14 @@ function walkJsonFiles(dirAbs, skipDirNames) {
 // Collect non-terminal run references from *.state.json run files and
 // top-level batch-*.json manifests under stateDir. Only canonical run
 // state files block; gate records and evidence JSON never do.
+const TERMINAL_LEASE_STATUSES = new Set([
+  'integrated', 'cleaned', 'removed', 'completed', 'closed', 'done', 'skipped'
+]);
+
 function collectRunEvidence(dirs) {
   const blockingSlugs = new Set();
   const blockingRunIds = new Set();
+  const leasedWorktrees = new Set();
   const runStateByRel = new Map();
   const files = walkJsonFiles(dirs.stateDir, new Set(['cleanup-plans']));
   for (const abs of files) {
@@ -188,6 +214,18 @@ function collectRunEvidence(dirs) {
       const slug = parsed.specSlug || parsed.slug || null;
       if (slug) blockingSlugs.add(String(slug));
       if (parsed.runId) blockingRunIds.add(String(parsed.runId));
+      // Active worktree leases (recordWorktreeLease shape in sdw-run):
+      // entries under `worktrees` with path/worktreeRel still leased while
+      // this run state is non-terminal.
+      if (Array.isArray(parsed.worktrees)) {
+        for (const lease of parsed.worktrees) {
+          if (!lease || typeof lease !== 'object') continue;
+          const leaseStatus = typeof lease.status === 'string' ? lease.status.toLowerCase() : '';
+          if (TERMINAL_LEASE_STATUSES.has(leaseStatus)) continue;
+          const leasePath = lease.worktreeRel || lease.path || null;
+          if (leasePath) leasedWorktrees.add(normalizeRel(String(leasePath).replace(/\/$/, '')));
+        }
+      }
     } else if (Array.isArray(parsed.items)) {
       for (const item of parsed.items) {
         if (!item || typeof item !== 'object') continue;
@@ -198,7 +236,7 @@ function collectRunEvidence(dirs) {
       if (parsed.batchId) blockingRunIds.add(String(parsed.batchId));
     }
   }
-  return { blockingSlugs, blockingRunIds, runStateByRel };
+  return { blockingSlugs, blockingRunIds, leasedWorktrees, runStateByRel };
 }
 
 function parseGitStatus(rootAbs) {
@@ -227,8 +265,10 @@ function parseWorktreeList(rootAbs) {
   let current = null;
   for (const line of res.stdout.split(/\r?\n/)) {
     if (line.startsWith('worktree ')) {
-      current = { path: line.slice('worktree '.length), prunable: false, bare: false, locked: false, branch: null };
+      current = { path: line.slice('worktree '.length), prunable: false, bare: false, locked: false, branch: null, head: null };
       worktrees.push(current);
+    } else if (current && line.startsWith('HEAD ')) {
+      current.head = line.slice('HEAD '.length).trim();
     } else if (current && line.startsWith('prunable ')) {
       current.prunable = true;
     } else if (current && line === 'bare') {
@@ -240,6 +280,72 @@ function parseWorktreeList(rootAbs) {
     }
   }
   return worktrees;
+}
+
+function currentBranch(rootAbs) {
+  const res = runGit(rootAbs, ['symbolic-ref', '--short', '-q', 'HEAD']);
+  const name = res.stdout.trim();
+  return res.ok && name ? name : null;
+}
+
+function localBranchExists(rootAbs, name) {
+  if (!name) return false;
+  const res = runGit(rootAbs, ['show-ref', '--verify', '--quiet', `refs/heads/${name}`]);
+  return res.ok;
+}
+
+// Resolve the branch local cleanup compares against: the configured work
+// branch when it exists locally, else the configured integration branch,
+// else the checked-out branch.
+function resolveBranchTarget(rootAbs, dirs) {
+  const resolved = dirs || resolveProjectDirs(rootAbs);
+  const candidates = [resolved.workBranch, resolved.integrationBranch];
+  for (const name of candidates) {
+    if (name && localBranchExists(rootAbs, name)) return name;
+  }
+  return currentBranch(rootAbs);
+}
+
+// Protected branches are never deletion candidates: the current branch,
+// the resolved work and integration lanes, the conventional lane names,
+// and release/* or hotfix/* prefixed branches.
+function isProtectedBranch(name, refs) {
+  if (!name || typeof name !== 'string') return true;
+  const protectedNames = new Set(['develop', 'main', 'master']);
+  const given = refs || {};
+  for (const key of ['currentBranch', 'current', 'workBranch', 'integrationBranch', 'targetBranch', 'target']) {
+    if (given[key]) protectedNames.add(String(given[key]));
+  }
+  if (protectedNames.has(name)) return true;
+  return name.startsWith('release/') || name.startsWith('hotfix/');
+}
+
+function listMergedBranches(rootAbs, dirs) {
+  const resolved = dirs || resolveProjectDirs(rootAbs);
+  const current = currentBranch(rootAbs);
+  const target = resolveBranchTarget(rootAbs, resolved);
+  const refs = {
+    currentBranch: current,
+    workBranch: resolved.workBranch,
+    integrationBranch: resolved.integrationBranch,
+    targetBranch: target
+  };
+  if (!target) {
+    return { targetBranch: null, currentBranch: current, branches: [], mergedNames: [] };
+  }
+  const res = runGit(rootAbs, ['branch', '--format=%(refname:short)', '--merged', target]);
+  const mergedNames = res.ok
+    ? res.stdout.split(/\r?\n/).map((line) => line.trim().replace(/^[*+]\s*/, '')).filter(Boolean)
+    : [];
+  const rows = mergedNames
+    .filter((name) => !isProtectedBranch(name, refs))
+    .map((name) => makeEntry(name, 'disposable',
+      `local branch is fully merged into ${target}`,
+      `git branch --merged ${target} lists ${name}; local branch merge state`,
+      'delete after confirmed branches --apply'));
+  // makeEntry shapes path-first rows; branch consumers key on name/branch.
+  for (const row of rows) { row.name = row.path; row.branch = row.path; }
+  return { targetBranch: target, currentBranch: current, branches: rows, mergedNames };
 }
 
 function escapesRoot(rootAbs, rootReal, absPath) {
@@ -387,17 +493,27 @@ function classifyWorktree(worktree, ctx) {
   const inside = isInside(ctx.root, wtAbs);
   const displayPath = inside ? relPosix(ctx.root, wtAbs) : toPosix(wtAbs);
   const exists = fs.existsSync(wtAbs);
-  if (worktree.prunable || !exists) {
-    return makeEntry(displayPath, 'disposable',
-      'git worktree entry is prunable or its path is missing',
-      'git worktree list --porcelain reports this worktree prunable or missing',
-      'delete after confirmed cleanup plan');
-  }
   if (worktree.bare) {
     return makeEntry(displayPath, 'keep',
       'bare worktree repository',
       'git worktree list --porcelain lists a bare worktree',
       'keep in place; no action proposed');
+  }
+  // An actively leased worktree stays keep even when its directory is
+  // prunable: the non-terminal run state lease wins over the stale entry.
+  const leased = ctx.leasedWorktrees
+    && (ctx.leasedWorktrees.has(displayPath) || ctx.leasedWorktrees.has(normalizeRel(displayPath)));
+  if (leased) {
+    return makeEntry(displayPath, 'keep',
+      'worktree is actively leased by a non-terminal run state',
+      'git worktree list --porcelain lists this worktree; run state file under stateDir records an active worktree lease for this path',
+      'keep in place; no action proposed');
+  }
+  if (worktree.prunable || !exists) {
+    return makeEntry(displayPath, 'disposable',
+      'git worktree entry is prunable or its path is missing',
+      'git worktree list --porcelain reports this worktree prunable or missing',
+      'delete after confirmed cleanup plan');
   }
   const res = runGit(wtAbs, ['status', '--porcelain=v1', '-z', '--untracked-files=all']);
   if (!res.ok) {
@@ -414,6 +530,15 @@ function classifyWorktree(worktree, ctx) {
       'git worktree list --porcelain lists this worktree; git status porcelain inside it reports tracked modifications',
       'commit or stash the tracked changes before cleanup');
   }
+  if (tokens.length === 0 && worktree.head && ctx.targetBranch) {
+    const merged = runGit(ctx.root, ['merge-base', '--is-ancestor', worktree.head, ctx.targetBranch]);
+    if (merged.ok) {
+      return makeEntry(displayPath, 'disposable',
+        `clean worktree HEAD is fully merged into ${ctx.targetBranch} and no active lease references it`,
+        `git worktree list --porcelain lists this worktree; git status porcelain inside it is clean; branch merge state shows HEAD merged into ${ctx.targetBranch}; run state files record no active lease`,
+        'delete after confirmed cleanup plan');
+    }
+  }
   return makeEntry(displayPath, 'keep',
     tokens.length > 0 ? 'worktree has only untracked entries and stays active' : 'active worktree',
     'git worktree list --porcelain lists this worktree; git status porcelain inside it reports no tracked modifications',
@@ -428,7 +553,7 @@ function scanProject(rootArg) {
   }
   const dirs = resolveProjectDirs(rootAbs);
   const registry = parseRegistry(dirs.specsDir);
-  const { blockingSlugs, blockingRunIds, runStateByRel } = collectRunEvidence(dirs);
+  const { blockingSlugs, blockingRunIds, leasedWorktrees, runStateByRel } = collectRunEvidence(dirs);
   let rootReal = rootAbs;
   try { rootReal = fs.realpathSync(rootAbs); } catch (_) {}
   const ctx = {
@@ -440,6 +565,10 @@ function scanProject(rootArg) {
     registry,
     blockingSlugs,
     blockingRunIds,
+    leasedWorktrees,
+    workBranch: dirs.workBranch,
+    integrationBranch: dirs.integrationBranch,
+    targetBranch: resolveBranchTarget(rootAbs, dirs),
     runStateByRel
   };
   const entries = parseGitStatus(rootAbs).map((raw) => classifyEntry(raw, ctx));
@@ -490,14 +619,278 @@ function scanProject(rootArg) {
   };
 }
 
+function sha256Text(value) {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+function computePlanHash(entries) {
+  const stable = (entries || [])
+    .filter((e) => e && e.category === 'disposable' && typeof e.path === 'string')
+    .map((e) => ({ path: normalizeRel(e.path), category: 'disposable' }))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return sha256Text(JSON.stringify(stable));
+}
+
+function buildPlan(data, planId, scope) {
+  const entries = (data.entries || [])
+    .filter((e) => e.category === 'disposable')
+    .map((e) => ({
+      path: normalizeRel(e.path),
+      category: e.category,
+      reason: e.reason,
+      evidence: e.evidence,
+      action: e.action || e.proposedAction
+    }))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const hash = computePlanHash(entries);
+  const id = String(planId || `plan-${hash.slice(0, 12)}`);
+  return {
+    planId: id,
+    id,
+    hash,
+    entryHash: hash,
+    planHash: hash,
+    scope: scope || { root: '.', paths: entries.map((e) => e.path) },
+    confirmation: { required: '--plan <id> --yes', confirmed: false },
+    confirmed: false,
+    entries,
+    disposablePaths: entries.map((e) => e.path),
+    // Full scan snapshot paths at plan time: a fresh re-scan entry absent
+    // from this set (and not a cleanup-plans artifact) makes the plan stale.
+    snapshotPaths: [...new Set((data.entries || []).map((e) => normalizeRel(e.path)))].sort()
+  };
+}
+
+function safePlanId(planId) {
+  const id = String(planId || '');
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id) || id === '.' || id === '..') {
+    throw new Error(`refused: invalid cleanup plan id "${id}"; nothing deleted`);
+  }
+  return id;
+}
+
+function writePlan(plan, stateDirAbs) {
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+    throw new Error('refused: cleanup plan must be an object; nothing written');
+  }
+  const id = safePlanId(plan.planId || plan.id);
+  const decorated = { ...plan, planId: id, id };
+  if (!decorated.hash) {
+    decorated.hash = computePlanHash(decorated.entries || []);
+    decorated.entryHash = decorated.hash;
+    decorated.planHash = decorated.hash;
+  }
+  const dir = path.join(stateDirAbs, 'cleanup-plans');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${id}.json`), `${JSON.stringify(decorated, null, 2)}\n`);
+  return decorated;
+}
+
+function loadPlan(stateDirAbs, planId) {
+  const id = safePlanId(planId);
+  const file = path.join(stateDirAbs, 'cleanup-plans', `${id}.json`);
+  if (!fs.existsSync(file)) return null;
+  let plan;
+  try {
+    plan = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (_) {
+    throw new Error(`refused: cleanup plan "${id}" is unreadable JSON; nothing deleted`);
+  }
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+    throw new Error(`refused: cleanup plan "${id}" must be a JSON object; nothing deleted`);
+  }
+  return plan;
+}
+
+function samePath(rootAbs, a, b) {
+  return path.resolve(rootAbs, normalizeRel(a)) === path.resolve(rootAbs, normalizeRel(b));
+}
+
+function findEntry(entries, rootAbs, target) {
+  return (entries || []).find((e) => e && typeof e.path === 'string' && samePath(rootAbs, e.path, target)) || null;
+}
+
+function pathExists(absPath) {
+  try { fs.lstatSync(absPath); return true; } catch (_) { return false; }
+}
+
+// The single removal implementation for cleanup deletions (INV2). A plan
+// is applied only after confirmation, a plan-hash check, and a fresh
+// re-scan: planned paths that vanished are reported as skipped, planned
+// paths reclassified away from disposable and fresh disposable paths the
+// plan never listed refuse the whole apply before anything is deleted.
+function applyPlan(plan, confirmation, options) {
+  const opts = options || {};
+  const rootAbs = path.resolve(opts.root || process.cwd());
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+    throw new Error('refused: no cleanup plan supplied; nothing deleted');
+  }
+  const planId = String(plan.planId || plan.id || '');
+  if (!confirmation || confirmation.yes !== true) {
+    throw new Error(`refused: cleanup plan "${planId}" requires --plan <id> --yes confirmation; nothing deleted`);
+  }
+  const plannedEntries = (Array.isArray(plan.entries) ? plan.entries : [])
+    .filter((e) => e && typeof e.path === 'string' && e.category === 'disposable')
+    .map((e) => ({ ...e, path: normalizeRel(e.path) }));
+  if (plannedEntries.length === 0 && Array.isArray(plan.disposablePaths)) {
+    for (const p of plan.disposablePaths) {
+      if (typeof p === 'string') plannedEntries.push({ path: normalizeRel(p), category: 'disposable' });
+    }
+  }
+  const expectedHash = computePlanHash(plannedEntries);
+  const declaredHash = plan.hash || plan.entryHash || plan.planHash || plan.digest || null;
+  if (declaredHash && declaredHash !== expectedHash) {
+    throw new Error(`refused: cleanup plan "${planId}" hash mismatch (stale plan hash ${declaredHash} != entry hash ${expectedHash}); write a new plan and confirm it again; nothing deleted`);
+  }
+  const fresh = opts.scan || scanProject(rootAbs);
+  let rootReal = rootAbs;
+  try { rootReal = fs.realpathSync(rootAbs); } catch (_) {}
+  const kind = opts.kind === 'worktrees' ? 'worktrees' : 'clean';
+  const requested = (opts.paths || [])
+    .map((p) => normalizeRel(String(p).replace(/\/$/, '')))
+    .filter(Boolean);
+  const plannedByAbs = new Map();
+  for (const e of plannedEntries) plannedByAbs.set(path.resolve(rootAbs, e.path), e);
+
+  const confinementError = (display, abs, wtRow) => {
+    if (!isInside(rootAbs, abs) && !wtRow) {
+      return new Error(`refused: ${display} resolves outside the project root (confinement); nothing deleted`);
+    }
+    if (pathExists(abs) && escapesRoot(rootAbs, rootReal, abs)) {
+      return new Error(`refused: ${display} is a symlink escaping the project root (outside confinement); nothing deleted`);
+    }
+    return null;
+  };
+
+  const validated = [];
+  if (requested.length > 0) {
+    for (const target of requested) {
+      const abs = path.resolve(rootAbs, target);
+      const wtRow = findEntry(fresh.worktrees || [], rootAbs, target);
+      if (kind === 'worktrees' && !wtRow) {
+        const other = findEntry(fresh.entries || [], rootAbs, target);
+        throw new Error(`refused: ${target} is not a scanned worktree subtree (${other ? other.category : 'no classification'}); worktree apply deletes only disposable worktrees`);
+      }
+      const entry = wtRow || findEntry(fresh.entries || [], rootAbs, target);
+      if (!entry) {
+        if (plannedByAbs.has(abs) && !pathExists(abs)) {
+          validated.push({ displayPath: target, abs, skipped: true });
+          continue;
+        }
+        throw new Error(`refused: ${target} has no fresh scan classification; nothing deleted`);
+      }
+      if (entry.category !== 'disposable') {
+        throw new Error(`refused: ${entry.path} is ${entry.category} (${entry.reason}); only disposable entries can be deleted and tracked or leased paths stay byte-identical`);
+      }
+      if (!plannedByAbs.has(abs)) {
+        throw new Error(`refused: ${entry.path} is disposable in a fresh re-scan but is not listed in cleanup plan "${planId}"; the plan hash is stale, write a new plan and confirm it again; nothing deleted`);
+      }
+      const confined = confinementError(entry.path, abs, wtRow);
+      if (confined) throw confined;
+      validated.push({ displayPath: entry.path, abs, entry, isWorktree: Boolean(wtRow) });
+    }
+  } else {
+    for (const planned of plannedEntries) {
+      const abs = path.resolve(rootAbs, planned.path);
+      const wtRow = findEntry(fresh.worktrees || [], rootAbs, planned.path);
+      const entry = wtRow || findEntry(fresh.entries || [], rootAbs, planned.path);
+      if (!entry) {
+        validated.push({ displayPath: planned.path, abs, skipped: true });
+        continue;
+      }
+      if (entry.category !== 'disposable') {
+        throw new Error(`refused: planned path ${planned.path} is now ${entry.category} (${entry.reason}) on fresh re-scan; plan hash ${expectedHash} is stale, write a new plan and confirm it again; nothing deleted`);
+      }
+      if (kind === 'worktrees' && !wtRow) continue;
+      const confined = confinementError(entry.path, abs, wtRow);
+      if (confined) throw confined;
+      validated.push({ displayPath: entry.path, abs, entry, isWorktree: Boolean(wtRow) });
+    }
+    const freshDisposable = (fresh.entries || []).filter((e) => e.category === 'disposable');
+    for (const entry of freshDisposable) {
+      const abs = path.resolve(rootAbs, entry.path);
+      if (plannedByAbs.has(abs)) continue;
+      if (kind === 'worktrees' && !findEntry(fresh.worktrees || [], rootAbs, entry.path)) continue;
+      throw new Error(`refused: fresh re-scan found disposable path ${entry.path} that is not in cleanup plan "${planId}"; plan hash ${computePlanHash(freshDisposable)} differs from planned hash ${expectedHash} (stale plan), write a new plan and confirm it again; nothing deleted`);
+    }
+    if (Array.isArray(plan.snapshotPaths)) {
+      let stateDirAbs = null;
+      try { stateDirAbs = path.resolve(opts.stateDir || resolveProjectDirs(rootAbs).stateDir); } catch (_) { stateDirAbs = null; }
+      const snapshotAbs = new Set(plan.snapshotPaths.map((p) => path.resolve(rootAbs, normalizeRel(String(p)))));
+      for (const entry of fresh.entries || []) {
+        const abs = path.resolve(rootAbs, entry.path);
+        if (snapshotAbs.has(abs)) continue;
+        if (stateDirAbs) {
+          const relState = relPosix(stateDirAbs, abs);
+          if (relState === 'cleanup-plans' || relState.startsWith('cleanup-plans/')) continue;
+        }
+        throw new Error(`refused: fresh re-scan found entry ${entry.path} (${entry.category}) that is not in cleanup plan "${planId}"; the planned entry hash ${expectedHash} is stale against the re-scan, write a new plan and confirm it again; nothing deleted`);
+      }
+    }
+  }
+
+  const results = [];
+  for (const target of validated) {
+    if (target.skipped) {
+      results.push({ path: target.displayPath, status: 'skipped', reason: 'already deleted; skipped' });
+      continue;
+    }
+    try {
+      if (target.isWorktree) {
+        const res = runGit(rootAbs, ['worktree', 'remove', '--force', target.abs]);
+        if (!res.ok) {
+          const prune = runGit(rootAbs, ['worktree', 'prune', '--expire', 'now']);
+          if (!prune.ok) throw new Error(`${(res.stderr || res.stdout || '').trim()} ${(prune.stderr || '').trim()}`.trim());
+          if (pathExists(target.abs) && isInside(rootAbs, target.abs)) {
+            fs.rmSync(target.abs, { recursive: true, force: true });
+          }
+          const stillListed = findEntry(parseWorktreeList(rootAbs), rootAbs, target.displayPath);
+          if (stillListed) throw new Error('worktree entry still listed after prune');
+        }
+        results.push({ path: target.displayPath, status: 'deleted', reason: 'removed through plan-bound worktree apply' });
+      } else {
+        if (!pathExists(target.abs)) {
+          results.push({ path: target.displayPath, status: 'skipped', reason: 'already deleted; skipped' });
+          continue;
+        }
+        fs.rmSync(target.abs, { recursive: true, force: true });
+        results.push({ path: target.displayPath, status: 'deleted', reason: 'deleted through confirmed cleanup plan' });
+      }
+    } catch (err) {
+      results.push({ path: target.displayPath, status: 'failed', reason: String(err && err.message || err) });
+    }
+  }
+  const failed = results.filter((r) => r.status === 'failed');
+  return {
+    planId,
+    hash: expectedHash,
+    ok: failed.length === 0,
+    deleted: results.filter((r) => r.status === 'deleted').map((r) => r.path),
+    skipped: results.filter((r) => r.status === 'skipped').map((r) => r.path),
+    failed: failed.map((r) => r.path),
+    results
+  };
+}
+
 module.exports = {
   CATEGORIES,
   scanProject,
   classifyEntry,
   classifyWorktree,
+  writePlan,
+  applyPlan,
+  buildPlan,
+  loadPlan,
+  computePlanHash,
+  isProtectedBranch,
+  listMergedBranches,
+  resolveBranchTarget,
+  currentBranch,
   resolveProjectDirs,
   parseGitStatus,
+  parseWorktreeList,
   parseRegistry,
+  runGit,
   isInside,
   normalizeRel
 };
