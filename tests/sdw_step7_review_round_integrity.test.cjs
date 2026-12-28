@@ -895,5 +895,83 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
       assert.equal(accepted.result, 0, `passed report with probe must succeed for unicode code:\n${accepted.output}`);
       assert.equal(readState(repo).steps[7].status, 'completed', 'Step 7 must complete with a passing probe');
     }
+
+    // CR-001 (review round 4): git status without '-uall' collapses an
+    // untracked brand-new directory to '?? newcode/', so the touched set
+    // never contains the .cjs file and the $-anchored executable-extension
+    // probe gate misses it. Status must list untracked files individually.
+    {
+      const repo = setupRepo(subt);
+      const base = gitHead(repo);
+      const asciiRel = 'newcode/evil.cjs';
+      const unicodeRel = '새폴더/evil.cjs';
+      const nestedRel = 'newcode/deep/nested.cjs';
+      const stagedRel = 'stagednew/staged.cjs';
+      const stateRelFile = '.sdw/state/newcode/state-evil.cjs';
+      for (const rel of [asciiRel, unicodeRel, nestedRel, stagedRel, stateRelFile, 'newcode/readme.md']) {
+        fs.mkdirSync(path.dirname(path.join(repo, rel)), { recursive: true });
+        fs.writeFileSync(path.join(repo, rel), '// untracked\n', 'utf8');
+      }
+      const addStaged = spawnSync('git', ['add', '--', stagedRel], { cwd: repo, encoding: 'utf8' });
+      assert.equal(addStaged.status, 0, `git add staged new-dir file: ${addStaged.stderr}`);
+
+      const touched = scoreEvaluator.getTouchedFiles(base, repo);
+      assert.ok(touched.includes(asciiRel), `untracked code file in a brand-new directory must be listed individually: ${JSON.stringify(touched)}`);
+      assert.ok(touched.includes(unicodeRel), 'untracked code file in a brand-new unicode directory must be listed individually');
+      assert.ok(touched.includes(nestedRel), 'untracked code file in nested brand-new directories must be listed individually');
+      assert.ok(touched.includes(stagedRel), 'staged code file in a brand-new directory must be listed');
+      assert.ok(touched.includes('newcode/readme.md'), 'docs file beside untracked code in a new directory must be listed');
+      assert.equal(touched.includes(stateRelFile), false, 'state-rel filter must drop untracked code under .sdw/state even with -uall listing');
+      assert.equal(touched.includes('newcode/'), false, 'collapsed directory token must not replace individual untracked files');
+
+      // Same defect class in the sibling in-fence producer: getStatusFiles
+      // feeds snapshot deltas, Step 4 test-selection delta discovery, and
+      // the fix-finish modifiedFiles fallback, so it must also list
+      // untracked files individually instead of the collapsed dir token.
+      const statusFiles = sdwRun.getStatusFiles(repo);
+      assert.ok(statusFiles.includes(asciiRel), `getStatusFiles must list untracked new-directory code file individually: ${JSON.stringify(statusFiles)}`);
+      assert.ok(statusFiles.includes(nestedRel), 'getStatusFiles must list nested untracked code file individually');
+      assert.equal(statusFiles.includes('newcode/'), false, 'getStatusFiles must not return the collapsed directory token');
+
+      const noProbe = reviewEvaluator.validateReviewReport(passingReport(), { touchedFiles: touched });
+      assert.equal(noProbe.valid, false, 'probe-less passed report must be rejected for untracked new-directory code files');
+      assert.ok(noProbe.errors.some((e) => /probes/i.test(e)), `error must name probes: ${noProbe.errors.join('; ')}`);
+
+      // Production CLI headline: valid base plus untracked new-directory
+      // code must fail closed on a probe-less passed report.
+      writeCRState(repo, base);
+      const rejected = submitCR(repo, passingReport());
+      assert.equal(rejected.result, 1, `probe-less new-directory report must be rejected:\n${rejected.output}`);
+      assert.match(rejected.output, /probes/i, `rejection must name probes:\n${rejected.output}`);
+      assert.notEqual(readState(repo).steps[7].status, 'completed', 'rejected new-directory submit must not complete Step 7');
+      const accepted = submitCR(repo, { ...passingReport(), probes: [validPassProbe] });
+      assert.equal(accepted.result, 0, `passed report with probe must succeed for untracked new-directory code:\n${accepted.output}`);
+      assert.equal(readState(repo).steps[7].status, 'completed', 'Step 7 must complete with a passing probe');
+    }
+
+    {
+      // Docs-only and ignored untracked files in brand-new directories
+      // stay exempt: '-uall' lists real files only (ignored paths and
+      // empty directories never appear), and .md files miss the gate.
+      const repo = setupRepo(subt);
+      const base = gitHead(repo);
+      fs.mkdirSync(path.join(repo, 'newdocs'), { recursive: true });
+      fs.writeFileSync(path.join(repo, 'newdocs', 'readme.md'), '# docs\n', 'utf8');
+      fs.mkdirSync(path.join(repo, 'ignoredcode'), { recursive: true });
+      fs.writeFileSync(path.join(repo, 'ignoredcode', 'evil.cjs'), '// ignored untracked\n', 'utf8');
+      fs.appendFileSync(path.join(repo, '.git', 'info', 'exclude'), '\nignoredcode/\n', 'utf8');
+
+      const touched = scoreEvaluator.getTouchedFiles(base, repo);
+      assert.ok(touched.includes('newdocs/readme.md'), 'untracked docs file in a brand-new directory must be listed individually');
+      assert.equal(touched.includes('ignoredcode/evil.cjs'), false, 'ignored untracked code file must not appear in touched files');
+      assert.equal(
+        reviewEvaluator.validateReviewReport(passingReport(), { touchedFiles: touched }).valid,
+        true, 'docs-only new-directory diff must not falsely require probes');
+
+      writeCRState(repo, base);
+      const accepted = submitCR(repo, passingReport());
+      assert.equal(accepted.result, 0, `docs-only passed report without probes must succeed:\n${accepted.output}`);
+      assert.equal(readState(repo).steps[7].status, 'completed', 'Step 7 must complete for docs-only new-directory diff');
+    }
   });
 });

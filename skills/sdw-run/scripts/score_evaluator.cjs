@@ -168,7 +168,7 @@ function getTouchedFiles(baseCommit, projectRoot) {
     addLines(runGit(['diff', '--name-only', '-z', '--end-of-options', String(baseCommit)]));
     addLines(runGit(['diff', '--name-only', '-z', '--end-of-options', String(baseCommit), 'HEAD']));
   }
-  const statusOut = runGit(['status', '--porcelain', '-z']);
+  const statusOut = runGit(['status', '--porcelain', '-z', '-uall']); // list untracked files individually; a collapsed 'dir/' token evades the executable-extension probe gate (state-rel filter below already drops .sdw/state entries)
   if (statusOut !== null) {
     const tokens = statusOut.split('\0');
     for (let i = 0; i < tokens.length; i += 1) {

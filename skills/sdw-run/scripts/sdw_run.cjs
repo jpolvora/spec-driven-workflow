@@ -623,7 +623,7 @@ function isScopedExcluded(rel, stateDirRel = '.sdw/state') {
 function getStatusFiles(targetRoot, options = {}) {
   const stateDirRel = resolveScopedStateDirRel(targetRoot);
   try {
-    const out = execSync('git status --porcelain', { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const out = execSync('git status --porcelain --untracked-files=all', { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     if (!out) return [];
     return out.split('\n')
       .map(l => l.trim().replace(/^[A-Z?]{1,2}\s+/, '').trim().replace(/^"(.*)"$/, '$1'))
