@@ -486,6 +486,237 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     assert.match(both, /chronological/i, 'docs require chronological ordering of threads/comments');
   });
 
+  await t.test('00518 AC4/AC5/AC6/NS3/NS4/NS6/INV3/INV6/INV8: verify_history preserves degraded PR context, duplicate dispositions, Azure DevOps provider, and prior still-open probe outcomes across retries', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const schema = JSON.parse(fs.readFileSync(path.join(repoRoot00471, '.sdw', 'config.schema.json'), 'utf8'));
+      assert.ok(
+        schema.properties && schema.properties.scmProvider && schema.properties.scmProvider.enum.includes('none'),
+        'config.schema.json declares scmProvider "none" for disabled SCM'
+      );
+
+      // Legacy entry without prContext or findingDispositions stays valid alongside 00518 entries.
+      const legacy = makeEntry00471({ headSha: 'sha-legacy', timestamp: '2026-12-28T00:00:00.000Z' });
+      assert.deepEqual(verifyHistory.validateEntry(legacy), [], 'legacy entry without PR context stays valid');
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, legacy, { planApproved: true, probesExecuted: true }).recorded, true);
+
+      // NS6 / AC4: duplicate disposition linked to existing issue #N round-trips verbatim; uncited duplicate fails closed.
+      const duplicateEntry = makeEntry00471({
+        headSha: 'sha-dup',
+        timestamp: '2026-12-28T00:01:00.000Z',
+        prContext: {
+          provider: 'github',
+          status: 'matched',
+          prNumber: 514,
+          prUrl: 'https://github.com/jpolvora/spec-driven-workflow/pull/514',
+          mergeSha: 'deadbeef'
+        },
+        findingDispositions: [
+          {
+            finding: 'same defect as existing issue',
+            disposition: 'duplicate',
+            evidence: 'https://github.com/jpolvora/spec-driven-workflow/issues/500'
+          }
+        ]
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, duplicateEntry, { planApproved: true, probesExecuted: true }).recorded, true);
+      const dupLoaded = verifyHistory.findCompleted(verifyDir, duplicateEntry.specSlug, {
+        specContentHash: duplicateEntry.specContentHash,
+        headSha: 'sha-dup'
+      });
+      assert.equal(dupLoaded.found, true);
+      assert.equal(dupLoaded.entry.findingDispositions[0].disposition, 'duplicate');
+      assert.equal(dupLoaded.entry.findingDispositions[0].evidence, 'https://github.com/jpolvora/spec-driven-workflow/issues/500');
+      const uncitedDupErrors = verifyHistory.validateEntry(makeEntry00471({
+        findingDispositions: [{ finding: 'dup without issue ref', disposition: 'duplicate' }]
+      }));
+      assert.ok(uncitedDupErrors.some((e) => e.includes('"duplicate"') && /evidence/i.test(e)), `uncited duplicate must fail naming disposition and evidence; got ${JSON.stringify(uncitedDupErrors)}`);
+
+      // INV3: Azure DevOps provider is preserved verbatim and never rewritten to GitHub.
+      const adoEntry = makeEntry00471({
+        headSha: 'sha-ado',
+        timestamp: '2026-12-28T00:02:00.000Z',
+        prContext: {
+          provider: 'azure-devops',
+          status: 'matched',
+          prNumber: 77,
+          prUrl: 'https://dev.azure.com/org/proj/_git/repo/pullrequest/77',
+          mergeSha: 'cafe1234'
+        }
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, adoEntry, { planApproved: true, probesExecuted: true }).recorded, true);
+      const adoLoaded = verifyHistory.findCompleted(verifyDir, adoEntry.specSlug, {
+        specContentHash: adoEntry.specContentHash,
+        headSha: 'sha-ado'
+      });
+      assert.equal(adoLoaded.entry.prContext.provider, 'azure-devops', 'azure-devops provider must never be rewritten to github');
+      const helperSource = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'scripts', 'verify_history.cjs'), 'utf8');
+      assert.ok(!/\bgithub\b/i.test(helperSource) && !/\bgh\s+pr\b/.test(helperSource), 'verify_history.cjs must not hardcode GitHub provider logic');
+
+      // NS3 / AC5: scmProvider: none and unauthenticated gh CLI persist exact skipped fallback and reason.
+      const skippedNone = makeEntry00471({
+        headSha: 'sha-skip-none',
+        timestamp: '2026-12-28T00:03:00.000Z',
+        prContext: { provider: 'none', status: 'skipped', reason: 'scmProvider is none' }
+      });
+      const skippedUnauth = makeEntry00471({
+        headSha: 'sha-skip-unauth',
+        timestamp: '2026-12-28T00:04:00.000Z',
+        prContext: { provider: 'github', status: 'skipped', reason: 'gh CLI is unauthenticated' }
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, skippedNone, { planApproved: true, probesExecuted: true }).recorded, true);
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, skippedUnauth, { planApproved: true, probesExecuted: true }).recorded, true);
+      assert.deepEqual(
+        verifyHistory.findCompleted(verifyDir, skippedNone.specSlug, { specContentHash: skippedNone.specContentHash, headSha: 'sha-skip-none' }).entry.prContext,
+        { provider: 'none', status: 'skipped', reason: 'scmProvider is none' }
+      );
+      assert.deepEqual(
+        verifyHistory.findCompleted(verifyDir, skippedUnauth.specSlug, { specContentHash: skippedUnauth.specContentHash, headSha: 'sha-skip-unauth' }).entry.prContext,
+        { provider: 'github', status: 'skipped', reason: 'gh CLI is unauthenticated' }
+      );
+
+      // INV8 (multi-attempt / failure-after-success): prior still-open probe outcome is never overwritten
+      // or converted into resolved-in-pr when subsequent PR fetches fail with distinct errors (timeout, HTTP 502).
+      const attempt1 = makeEntry00471({
+        headSha: 'sha-inv8-1',
+        timestamp: '2026-12-28T00:05:00.000Z',
+        verdict: 'findings',
+        probeResults: ['probe-retry-bug: exit 1 (reproduced)'],
+        prContext: {
+          provider: 'github',
+          status: 'matched',
+          prNumber: 514,
+          prUrl: 'https://github.com/jpolvora/spec-driven-workflow/pull/514',
+          mergeSha: 'deadbeef'
+        },
+        findingDispositions: [
+          {
+            finding: 'retry-bug',
+            disposition: 'still-open',
+            evidence: 'https://github.com/jpolvora/spec-driven-workflow/pull/514#discussion_r1; probe-retry-bug exit 1'
+          }
+        ]
+      });
+      // NS4 / AC6: transient fetch timeout and HTTP 502 recorded as exact 'unverified' status.
+      const attempt2 = makeEntry00471({
+        headSha: 'sha-inv8-1',
+        timestamp: '2026-12-28T00:06:00.000Z',
+        verdict: 'findings',
+        probeResults: ['probe-retry-bug: exit 1 (reproduced)'],
+        prContext: { provider: 'github', status: 'unverified', reason: 'PR API call timed out' },
+        findingDispositions: [{ finding: 'retry-bug', disposition: 'inconclusive', evidence: 'PR API call timed out' }]
+      });
+      const attempt3 = makeEntry00471({
+        headSha: 'sha-inv8-1',
+        timestamp: '2026-12-28T00:07:00.000Z',
+        verdict: 'findings',
+        probeResults: ['probe-retry-bug: exit 1 (reproduced)'],
+        prContext: { provider: 'github', status: 'unverified', reason: 'HTTP 502 Bad Gateway' },
+        findingDispositions: [{ finding: 'retry-bug', disposition: 'still-open', evidence: 'probe-retry-bug exit 1' }]
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, attempt1, { planApproved: true, probesExecuted: true }).recorded, true);
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, attempt2, { planApproved: true, probesExecuted: true }).recorded, true);
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, attempt3, { planApproved: true, probesExecuted: true }).recorded, true);
+
+      const historyPath = verifyHistory.historyFilePath(verifyDir, attempt1.specSlug);
+      const bytesBefore = fs.readFileSync(historyPath, 'utf8');
+
+      // Declined retry and invalid uncited resolved-in-pr retry leave prior history byte-for-byte unchanged.
+      assert.deepEqual(
+        verifyHistory.appendCompletedEntry(verifyDir, attempt1, { planApproved: false, probesExecuted: true }),
+        { recorded: false, reason: 'plan-not-approved' }
+      );
+      assert.throws(
+        () => verifyHistory.appendCompletedEntry(
+          verifyDir,
+          makeEntry00471({
+            headSha: 'sha-inv8-1',
+            timestamp: '2026-12-28T00:08:00.000Z',
+            findingDispositions: [{ finding: 'retry-bug', disposition: 'resolved-in-pr' }]
+          }),
+          { planApproved: true, probesExecuted: true }
+        ),
+        /Invalid verify history entry/
+      );
+      assert.equal(fs.readFileSync(historyPath, 'utf8'), bytesBefore, 'rejected retries must not mutate existing history bytes');
+
+      // Read-only lookup preserves exact bytes and keeps attempt1 still-open + probe outcome intact.
+      const loadedAll = verifyHistory.loadHistory(verifyDir, attempt1.specSlug);
+      assert.equal(loadedAll.errors.length, 0);
+      const inv8Entries = loadedAll.entries.filter((e) => e.headSha === 'sha-inv8-1');
+      assert.equal(inv8Entries.length, 3, 'all three attempts persist append-only');
+      assert.deepEqual(inv8Entries[0].probeResults, ['probe-retry-bug: exit 1 (reproduced)']);
+      assert.equal(inv8Entries[0].findingDispositions[0].disposition, 'still-open', 'attempt1 still-open disposition is never overwritten');
+      assert.equal(inv8Entries[1].prContext.status, 'unverified');
+      assert.equal(inv8Entries[1].prContext.reason, 'PR API call timed out');
+      assert.equal(inv8Entries[2].prContext.status, 'unverified');
+      assert.equal(inv8Entries[2].prContext.reason, 'HTTP 502 Bad Gateway');
+      assert.ok(inv8Entries.every((e) => e.findingDispositions[0].disposition !== 'resolved-in-pr'), 'transient fetch failures never convert still-open into resolved-in-pr');
+      assert.equal(fs.readFileSync(historyPath, 'utf8'), bytesBefore, 'history lookup is strictly read-only');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00518 AC5/AC6/NS3/NS4/INV3/INV6/INV8: SKILL.md and verify_protocol.md define SCM skip reasons, timeout unverified handling, no pass/fail conversion, and retry preservation', () => {
+    const skill = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
+    const protocol = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
+    const scmContract = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-spec', 'references', 'scm_contract.md'), 'utf8');
+    const both = `${skill}\n${protocol}`;
+
+    // Derive configured provider set from external contract (scm_contract.md).
+    const factoryLine = scmContract.split('\n').find((line) => line.includes('createScmProvider')) || '';
+    for (const provider of ['github', 'azure-devops', 'none']) {
+      assert.match(factoryLine, new RegExp(`\`${provider}\``), `scm_contract.md declares ${provider}`);
+    }
+
+    // AC5 / NS3: disabled (none), unsupported, missing CLI, and unauthenticated skip with a recorded reason and no login flow.
+    const step2aStart = skill.indexOf('2a. **Locate the Merged Pull Request');
+    const step3Start = skill.indexOf('3. **Inspect the Current Branch Read-Only**');
+    assert.ok(step2aStart >= 0 && step3Start > step2aStart, 'SKILL.md defines step 2a before step 3');
+    const step2a = skill.slice(step2aStart, step3Start);
+    assert.match(both, /\bnone\b/i, 'docs name scmProvider none');
+    assert.match(both, /unsupported/i, 'docs cover unsupported scmProvider');
+    assert.match(both, /missing.*CLI/i, 'docs cover missing SCM CLI');
+    assert.match(both, /unauthenticated/i, 'docs cover unauthenticated SCM CLI');
+    assert.match(both, /skip/i, 'docs record a skip reason when SCM is disabled/unavailable/unauthenticated');
+    assert.match(both, /login\s+(flow|prompt)/i, 'docs prohibit starting a login flow/prompt');
+    assert.match(step2a, /skip|unavailable/i, 'SKILL.md step 2a covers skipping degraded SCM lookup');
+    assert.match(step2a, /login/i, 'SKILL.md step 2a prohibits starting a login flow');
+
+    // AC6 / NS4: PR lookup or thread retrieval failure/timeout records an unverified context item and continues without blocking.
+    assert.match(protocol, /timeout|timed\s+out/i, 'protocol covers PR lookup/retrieval timeouts');
+    assert.match(protocol, /unverified context item/i, 'protocol records lookup/retrieval failure as an unverified context item');
+    assert.match(protocol, /continue/i, 'protocol continues verification after PR lookup/retrieval failure');
+    assert.match(step2a, /timeout|failure/i, 'SKILL.md step 2a covers PR lookup/retrieval failure or timeout');
+    assert.match(step2a, /unverified/i, 'SKILL.md step 2a records failure as unverified context');
+
+    // INV3: provider CLI resolution maps github -> gh and azure-devops -> az without hardcoding GitHub.
+    assert.match(protocol, /`gh`\s+for\s+`github`/, 'protocol binds gh CLI to github provider');
+    assert.match(protocol, /`az`\s+for\s+`azure-devops`/, 'protocol binds az CLI to azure-devops provider');
+
+    // INV6: missing or errored PR context never converts into a pass or failure of acceptance criteria.
+    assert.match(
+      both,
+      /missing\s+or\s+errored\s+PR\s+context[\s\S]{0,80}(never|does\s+not)\s+convert[\s\S]{0,80}pass\s+or\s+fail/i,
+      'sdw-verify docs must state missing or errored PR context never converts into a pass or failure of acceptance criteria (INV6)'
+    );
+
+    // INV8: repeated or retried PR context fetches never overwrite an earlier recorded probe outcome
+    // or convert a previously verified still-open finding into resolved-in-pr after a transient fetch failure.
+    assert.match(
+      both,
+      /(repeated|retried)[\s\S]{0,100}overwrite[\s\S]{0,100}probe\s+outcome/i,
+      'sdw-verify docs must state repeated/retried PR fetches never overwrite an earlier recorded probe outcome (INV8)'
+    );
+    assert.match(
+      both,
+      /still-open[\s\S]{0,120}resolved-in-pr/i,
+      'sdw-verify docs must state transient fetch failure never converts a previously verified still-open finding into resolved-in-pr (INV8)'
+    );
+  });
+
   // Spec 00500: consumer-local Quickstart install verification (AC1-AC3, NS1-NS2).
   // Kept as subtests of this existing block to stay within the spec 00434 corpus ceiling.
   const { spawnSync: spawnSync00500 } = require('node:child_process');

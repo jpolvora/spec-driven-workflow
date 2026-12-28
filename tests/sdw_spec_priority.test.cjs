@@ -557,5 +557,46 @@ test('AC11, AC12 & AC15: the glossary defines priority and the standard states m
     assert.match(both, /uncited|ambiguous/i, 'sdw-verify docs must require evidence citations and reject uncited/ambiguous decisions as suppressors');
     assert.match(both, /does not suppress|never suppress|must not suppress/i, 'sdw-verify docs must state uncited/ambiguous decisions do not suppress findings');
   });
+
+  await t.test('00518 AC4/NS1/NS6/INV4: sdw-verify section 7A omits all three suppressing dispositions, cites thread comment URL and duplicate issue refs, and keeps follow-up routing explicit', () => {
+    const sliceSection = (text, startMarker, endMarker, label) => {
+      const start = text.indexOf(startMarker);
+      assert.ok(start >= 0, `${label} must contain "${startMarker}"`);
+      const end = endMarker ? text.indexOf(endMarker, start + startMarker.length) : text.length;
+      return end >= 0 ? text.slice(start, end) : text.slice(start);
+    };
+
+    const verifySkill = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
+    const verifyProtocol = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
+
+    const step7a = sliceSection(verifySkill, '7a. **Cross-Check Findings Against Merged PR Context**', '8. **Offer Interactive Follow-Up Routing**', 'SKILL.md');
+    const proto7a = sliceSection(verifyProtocol, '## 7A. Finding dispositions', '## 8. Interactive follow-up routing', 'verify_protocol.md');
+    const proto8 = sliceSection(verifyProtocol, '## 8. Interactive follow-up routing', '## 9. Persisting verification history', 'verify_protocol.md');
+
+    // AC4: both SKILL.md 7a and protocol §7A omit all three suppressing dispositions and state suppressing evidence.
+    for (const [label, section] of [['SKILL.md 7a', step7a], ['verify_protocol.md §7A', proto7a]]) {
+      for (const suppressing of ['resolved-in-pr', 'intentional-decision', 'duplicate']) {
+        assert.match(section, new RegExp(`\`${suppressing}\``), `${label} must name suppressing disposition \`${suppressing}\``);
+      }
+      assert.match(section, /omit.*follow-up suggestions/i, `${label} must omit suppressing dispositions from follow-up suggestions`);
+      assert.match(section, /suppressing evidence/i, `${label} must state the suppressing evidence in the report`);
+      assert.match(section, /only\s+`still-open`\s+findings\s+are\s+offered/i, `${label} must offer only still-open findings`);
+    }
+
+    // NS1: intentional-decision cites the thread comment URL.
+    assert.match(step7a, /thread comment URL/i, 'SKILL.md 7a cites thread comment URL for intentional-decision');
+    assert.match(proto7a, /`intentional-decision`:[^\n]*thread comment URL/i, 'verify_protocol.md §7A requires thread comment URL for intentional-decision');
+
+    // NS6: duplicate links PR context to an existing issue so no new issue is offered.
+    assert.match(proto7a, /`duplicate`:[^\n]*existing issue/i, 'verify_protocol.md §7A defines duplicate as linked to an existing issue');
+
+    // INV4: uncited or ambiguous decision does not suppress and stays inconclusive or still-open.
+    assert.match(proto7a, /uncited or ambiguous decision does not suppress/i, 'verify_protocol.md §7A forbids suppressing on uncited or ambiguous decisions');
+    assert.match(proto7a, /`inconclusive` or `still-open`/i, 'verify_protocol.md §7A falls back to inconclusive or still-open when decision is uncited');
+
+    // AC9 alignment: follow-up routing remains explicit per-finding choice with no automatic issue/spec creation.
+    assert.match(proto8, /explicit per-finding choice/i, 'verify_protocol.md §8 preserves explicit per-finding choice');
+    assert.match(proto8, /never create[\s\S]*automatically/i, 'verify_protocol.md §8 forbids automatic follow-up creation');
+  });
 });
 
