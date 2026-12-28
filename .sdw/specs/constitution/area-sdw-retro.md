@@ -1,7 +1,7 @@
 # Area — sdw-retro
 <!-- sdw-constitution:managed area:sdw-retro -->
 <!-- sdw-constitution:agent-state area:sdw-retro -->
-<!-- synthesized-through: 183 -->
+<!-- synthesized-through: 258 -->
 ## Current state
 
 `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic
@@ -22,6 +22,10 @@ artifacts, and named transcripts.
 - Transcript location resolves configured inputs first, then a bounded environment-facts
   finder over host session locations, then a captured fallback file written from this
   session messages; the finder prints JSON metadata only, never transcript content.
+  `scratch/` directories and draft files are excluded from transcript discovery, and
+  structured `transcript*` / `.system_generated` files are scored above drafts (00513).
+  Review Findings deduplicate repeated same-round retry tuples (latest occurrence wins)
+  and report `duplicatesCollapsed` while preserving raw recorded round counts (00512).
 - Configured transcripts are scanned line by line and zstd frames decode in memory; the
   report cites path and line numbers only and never copies transcript line bodies.
 - The `leftover_run` signal names a sibling run state of the same specification that
@@ -204,4 +208,6 @@ artifacts, and named transcripts.
 | 00129 | sdw-retro: session transcript finder misses the current OpenCode session (roots exclude the opencode data directory) |
 | 00206 | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) |
 | 00219 | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings |
+| 00513 | fix(sdw-retro): Exclude scratch draft files from find_session_transcript.cjs discovery |
+| 00512 | fix(sdw-retro): Deduplicate repeated same-round entries in Review Findings |
 <!-- /sdw-constitution:managed -->

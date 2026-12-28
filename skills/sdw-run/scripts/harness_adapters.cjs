@@ -21,6 +21,23 @@ const AGY_SESSION_ENV_VARS = new Set([
   'ANTIGRAVITY_TRAJECTORY_ID',
   'ANTIGRAVITY_AGENT'
 ]);
+// Spec 00515 AC3: direct launch/session markers the running host sets for
+// its own session. Mirrors SESSION_MARKERS_BY_ADAPTER in
+// skills/sdw-config/scripts/llm_config.cjs, the sole host-detection producer
+// consumed here; ambient config/key/token markers and filesystem install
+// markers are never session evidence.
+const SESSION_EVIDENCE_MARKERS = new Set([
+  ...AGY_SESSION_ENV_VARS,
+  'ANTIGRAVITY_APP',
+  'CLAUDE_CODE',
+  'CLAUDE_PROJECT_DIR',
+  'OPENCODE_RUN',
+  'CURSOR_PROJECT_DIR',
+  'CURSOR_SDK_TOKEN',
+  'CURSOR_SDK_AGENT_ID',
+  'GROK_SESSION',
+  'DSH_USER_AGENT_SUFFIX'
+]);
 const EFFORT_RANK = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 // One declarative adapter registry (spec 00133): canonical ids in precedence
@@ -78,7 +95,7 @@ function fsExists(targetPath) {
 // evidence of the harness running this session. Ambient env markers and
 // filesystem markers only show that a harness is installed.
 function isSessionEvidence(marker) {
-  return /^[A-Z][A-Z0-9_]*SESSION_ID$/.test(marker) || AGY_SESSION_ENV_VARS.has(marker);
+  return /^[A-Z][A-Z0-9_]*SESSION_ID$/.test(marker) || SESSION_EVIDENCE_MARKERS.has(marker);
 }
 
 // Collects every adapter whose markers match, ordered by evidence strength:
@@ -170,12 +187,15 @@ function inspectedHarnessMarkers() {
  */
 function diagnoseHarness(env = process.env, options = {}) {
   const matches = collectHarnessMatches(env, options);
-  const adapter = matches.length > 0 ? matches[0].adapter : 'generic';
+  // Spec 00515 AC3: only direct session evidence selects a host; ambient
+  // and filesystem install matches stay listed for diagnostics but never win.
+  const sessionMatches = matches.filter((match) => match.markers.some(isSessionEvidence));
+  const adapter = sessionMatches.length > 0 ? sessionMatches[0].adapter : 'generic';
   const diagnostics = {
     adapter,
     matches,
     inspectedMarkers: inspectedHarnessMarkers(),
-    marker: matches.length > 0 ? matches[0].markers[0] : null
+    marker: sessionMatches.length > 0 ? sessionMatches[0].markers.find(isSessionEvidence) || null : null
   };
   if (options.taskContext) {
     const { taskContext, ...dispatchOptions } = options;
@@ -192,6 +212,16 @@ function diagnoseHarness(env = process.env, options = {}) {
  * @returns {string} One of the canonical adapter ids in ADAPTER_REGISTRY
  */
 function detectHarness(env = process.env, options = {}) {
+  // Spec 00515 AC3: llm_config.cjs is the shared host-detection producer;
+  // this adapter consumes its session-evidence detector so both agree.
+  try {
+    const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+    if (llmMod && typeof llmMod.detectSessionHarness === 'function') {
+      return llmMod.detectSessionHarness(env);
+    }
+  } catch (_) {
+    // fall through to the registry-based diagnosis below
+  }
   return diagnoseHarness(env, options).adapter;
 }
 
@@ -522,6 +552,75 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
 }
 
 /**
+ * Formats a host-native subagent dispatch block (spec 00515 AC11): concrete
+ * opencode and antigravity instruction blocks naming the resolved model and
+ * effort, with a generic contract fallback for other matched hosts. The
+ * block names the host's own subagent mechanism only; it never carries a
+ * CLI runner command.
+ *
+ * @param {string} adapterName - Host harness adapter name or alias
+ * @param {object} [taskContext={}] - role, model, effort, promptFile/promptContent
+ * @param {object} [options={}] - model/effort overrides and dispatch options
+ * @returns {object} Host-native dispatch envelope with instruction text
+ */
+function formatHostNativeDispatch(adapterName, taskContext = {}, options = {}) {
+  const context = taskContext && typeof taskContext === 'object' ? taskContext : {};
+  let target = adapterName;
+  if (!target || target === 'auto') {
+    target = detectHarness(options.env || process.env, options);
+  }
+  const canonical = resolveCanonicalAdapter(target);
+  const harness = canonical || (typeof target === 'string' && target.trim() ? target.trim() : 'generic');
+  const role = context.role || options.role || null;
+  let model = context.model || options.model || null;
+  let effort = context.effort || context.requestedEffort || options.effort || null;
+  if (!model || !effort) {
+    const resolved = resolveDispatchModel(context, options);
+    model = model || resolved.model || 'current';
+    effort = effort || resolved.effort || 'default';
+  }
+  const promptFile = context.promptFile || options.promptFile || '';
+  const promptText = promptFile
+    ? `Read ${promptFile} and execute it exactly as written, then report back per its report contract.`
+    : (context.promptContent || context.instruction || options.promptContent || '');
+  let instruction;
+  if (harness === 'opencode') {
+    instruction = `Spawn one subagent through the opencode task tool for role ${role || 'implement'}:`
+      + ` hand it the prompt "${promptText}" with model "${model}" and effort "${effort}" (opencode variant).`
+      + ` The opencode host runs the child subagent natively; no CLI subprocess is started for this role.`
+      + ` Give the subagent exactly that prompt and the resolved model/effort selection above.`;
+  } else if (harness === 'antigravity') {
+    instruction = `Delegate this task to a single Antigravity subagent via the Agent tool for role ${role || 'implement'}:`
+      + ` give it the prompt "${promptText}", configure the subagent model as "${model}",`
+      + ` and set its effort to "${effort}". Antigravity spawns the child in-process;`
+      + ` do not start an external CLI process for this role.`;
+  } else if (harness === 'generic') {
+    // The generic host has no concrete model catalog, so the fallback
+    // names the model slot generically instead of a resolved model id.
+    instruction = `Dispatch this task through the native subagent mechanism of host harness "generic".`
+      + ` Use model "<MODEL>" with effort "${effort}" for role ${role || 'implement'} where the host supports subagent model/effort selection.`
+      + ` No CLI runner command is used for this role. Hand the worker this prompt: ${promptText}`;
+  } else {
+    instruction = `Dispatch this task through the native subagent mechanism of host harness "${harness}".`
+      + ` Use model "${model}" with effort "${effort}" for role ${role || 'implement'} where the host supports subagent model/effort selection.`
+      + ` No CLI runner command is used for this role. Hand the worker this prompt: ${promptText}`;
+  }
+  return {
+    harness,
+    dispatchChannel: 'host-subagent',
+    mode: 'host-subagent',
+    instruction,
+    block: instruction,
+    text: instruction,
+    promptFile,
+    model,
+    effort,
+    requestedEffort: effort,
+    effectiveEffort: effort
+  };
+}
+
+/**
  * Returns user confirmation modality based on harness adapter (AC9).
  *
  * @param {string} adapterName
@@ -574,6 +673,7 @@ module.exports = {
   detectHarness,
   diagnoseHarness,
   formatDispatch,
+  formatHostNativeDispatch,
   formatConfirmation,
   followUpRootFlag
 };

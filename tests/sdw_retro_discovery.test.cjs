@@ -277,7 +277,7 @@ test('AC5: an expired budget still exits 0 with one JSON object', (t) => {
   assert.equal(Number.isInteger(output.elapsedMs), true);
 });
 
-test('AC7: finder output never contains a transcript line body and changes no file', (t) => {
+test('AC7: finder output never contains a transcript line body and changes no file', async (t) => {
   const root = makeDir(t, 'sdw-retro-content-');
   const marker = 'TRANSCRIPT_LINE_SHOULD_NOT_LEAK_00049';
   const transcript = path.join(root, 'transcripts', 'session.jsonl');
@@ -291,6 +291,42 @@ test('AC7: finder output never contains a transcript line body and changes no fi
   assert.equal(run.stdout.includes(marker), false);
   assert.equal(run.stderr.includes(marker), false);
   assert.deepEqual(snapshotTree(root), before);
+
+  await t.test('00513 AC1: a newer scratch draft does not beat .system_generated/logs/transcript.jsonl', (subt) => {
+    const r = makeDir(subt, 'sdw-retro-scratch-vs-transcript-');
+    const home = path.join(r, 'home');
+    const sessionId = 'abc12345';
+    const brain = path.join(home, 'brain', `session-${sessionId}`);
+    const realTranscript = path.join(brain, '.system_generated', 'logs', 'transcript.jsonl');
+    const scratch = path.join(brain, 'scratch', 'issue-draft.md');
+    writeFile(realTranscript, 'user: real transcript fixture\n');
+    ageFile(realTranscript, 2);
+    writeFile(scratch, 'user: scratch draft fixture\n');
+
+    const res = parseResult(runFinder({
+      SDW_FIXTURE_HOME: home,
+      SDW_FIXTURE_SESSION_ID: sessionId
+    }, ['--root', r], r));
+
+    assert.equal(res.found, true);
+    assert.equal(res.path, 'home/brain/session-abc12345/.system_generated/logs/transcript.jsonl');
+    assert.equal(path.resolve(r, res.path), realTranscript);
+  });
+
+  await t.test('00513 AC2: only a scratch draft in the search root returns found: false', (subt) => {
+    const r = makeDir(subt, 'sdw-retro-scratch-only-');
+    const home = path.join(r, 'home');
+    const sessionId = 'abc12345';
+    writeFile(path.join(home, 'brain', `session-${sessionId}`, 'scratch', 'issue-draft.md'), 'user: scratch draft fixture\n');
+
+    const res = parseResult(runFinder({
+      SDW_FIXTURE_HOME: home,
+      SDW_FIXTURE_SESSION_ID: sessionId
+    }, ['--root', r], r));
+
+    assert.equal(res.found, false);
+    assert.equal(res.path, null);
+  });
 });
 
 test('AC6: the skill states both discovery branches and the host default', () => {

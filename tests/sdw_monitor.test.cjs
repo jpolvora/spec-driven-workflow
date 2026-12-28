@@ -710,4 +710,194 @@ test('CR-006 regression: cache skips re-parsing unchanged files, invalidates on 
   const snap3 = monitor.collectSnapshot(root, { cache, skipGit: true, skipProcesses: true });
   assert.notStrictEqual(snap3.runs[0], snap1.runs[0], 'rewritten file must invalidate cache');
   assert.equal(snap3.runs[0].step, 2);
+
+  t.test('00515 AC7 / NS6 / INV4 / INV5 / INV6: monitor surfaces dispatchChannel and computes host-subagent staleness by timeout or step advance without PID checks', () => {
+    const monRoot = makeTempProject();
+    try {
+      const stateDir = path.join(monRoot, '.sdw', 'state');
+      const runnerDir = path.join(stateDir, 'runner');
+      fs.mkdirSync(runnerDir, { recursive: true });
+      const deadPid = spawnSync(process.execPath, ['-e', 'process.exit(0)']).pid;
+      const nowIso = new Date().toISOString();
+      const pastIso = new Date(Date.now() - 20000).toISOString();
+
+      writeJson(path.join(stateDir, 'run-00515.state.json'), {
+        runId: 'run-00515',
+        status: 'running',
+        step: 5,
+        updatedAt: nowIso,
+        steps: {
+          4: { status: 'completed', tasks: {} },
+          5: { status: 'awaiting_judgment' }
+        }
+      });
+
+      writeJson(path.join(runnerDir, 'native-awaited.json'), {
+        dispatchId: 'native-awaited',
+        dispatchChannel: 'host-subagent',
+        status: 'native_dispatched',
+        role: 'judge',
+        agent: 'opencode',
+        runId: 'run-00515',
+        step: 5,
+        startedAt: nowIso,
+        timeoutMs: 60000
+      });
+      writeJson(path.join(runnerDir, 'native-timeout.json'), {
+        dispatchId: 'native-timeout',
+        dispatchChannel: 'host-subagent',
+        status: 'native_dispatched',
+        role: 'judge',
+        agent: 'opencode',
+        runId: 'run-00515',
+        step: 5,
+        startedAt: pastIso,
+        timeoutMs: 1000
+      });
+      writeJson(path.join(runnerDir, 'native-advanced.json'), {
+        dispatchId: 'native-advanced',
+        dispatchChannel: 'host-subagent',
+        status: 'native_dispatched',
+        role: 'implement',
+        agent: 'opencode',
+        runId: 'run-00515',
+        step: 4,
+        startedAt: nowIso,
+        timeoutMs: 60000
+      });
+      writeJson(path.join(runnerDir, 'native-dead-pid.json'), {
+        dispatchId: 'native-dead-pid',
+        dispatchChannel: 'host-subagent',
+        status: 'native_dispatched',
+        role: 'judge',
+        agent: 'opencode',
+        runId: 'run-00515',
+        step: 5,
+        pid: deadPid,
+        pgid: deadPid,
+        startedAt: nowIso,
+        timeoutMs: 60000
+      });
+      writeJson(path.join(runnerDir, 'native-completed.json'), {
+        dispatchId: 'native-completed',
+        dispatchChannel: 'host-subagent',
+        status: 'completed',
+        role: 'implement',
+        agent: 'opencode',
+        runId: 'run-00515',
+        step: 4,
+        startedAt: pastIso,
+        endedAt: pastIso,
+        timeoutMs: 1000
+      });
+
+      const origKill = process.kill;
+      const killCalls = [];
+      let nativeSnap;
+      process.kill = (pid, sig) => {
+        killCalls.push({ pid, sig });
+        return origKill.call(process, pid, sig);
+      };
+      try {
+        nativeSnap = monitor.collectSnapshot(monRoot, { stateDir, skipGit: true, skipProcesses: true });
+      } finally {
+        process.kill = origKill;
+      }
+
+      assert.equal(killCalls.length, 0,
+        `NS6 / INV4: monitor must not call process.kill for host-subagent records; got=${JSON.stringify(killCalls)}`);
+      const byId = new Map(nativeSnap.runners.map((r) => [r.dispatchId, r]));
+      assert.equal(byId.get('native-awaited').dispatchChannel, 'host-subagent');
+      assert.equal(byId.get('native-awaited').stale, false, 'awaited non-expired native record must not be stale');
+      assert.equal(byId.get('native-timeout').dispatchChannel, 'host-subagent');
+      assert.equal(byId.get('native-timeout').stale, true, 'NS6: timed-out native record must be marked stale');
+      assert.equal(byId.get('native-advanced').dispatchChannel, 'host-subagent');
+      assert.equal(byId.get('native-advanced').stale, true, 'INV6: native record from advanced step must be marked stale');
+      assert.equal(byId.get('native-dead-pid').stale, false, 'INV4: dead PID on host-subagent record must be ignored');
+      assert.equal(byId.get('native-completed').stale, false, 'completed native record must not be stale');
+
+      // INV5: legacy runner record without dispatchChannel reads as cli-runner and keeps PID stale logic.
+      writeJson(path.join(runnerDir, 'legacy-cli.json'), {
+        dispatchId: 'legacy-cli',
+        status: 'running',
+        role: 'implement',
+        agent: 'opencode',
+        pid: deadPid,
+        pgid: deadPid,
+        startedAt: nowIso,
+        timeoutMs: 60000
+      });
+      const mixedSnap = monitor.collectSnapshot(monRoot, { stateDir, skipGit: true, skipProcesses: true });
+      const legacy = mixedSnap.runners.find((r) => r.dispatchId === 'legacy-cli');
+      assert.ok(legacy, 'legacy record must appear in monitor snapshot');
+      assert.equal(legacy.dispatchChannel, 'cli-runner', 'INV5: legacy record without dispatchChannel must read as cli-runner');
+      assert.equal(legacy.stale, true, 'INV5: legacy cli-runner record with dead PID must be stale');
+
+      const table = monitor.formatTable(mixedSnap);
+      assert.ok(table.includes('host-subagent'), `formatTable must surface host-subagent channel; got:\n${table}`);
+      assert.ok(table.includes('cli-runner'), `formatTable must surface cli-runner channel; got:\n${table}`);
+    } finally {
+      fs.rmSync(monRoot, { recursive: true, force: true });
+    }
+  });
+
+  t.test('00515 INV6 / AC9: monitor reports failed host-subagent record non-stale and leaves runner records read-only with no fallback records', () => {
+    const monRoot = makeTempProject();
+    try {
+      const stateDir = path.join(monRoot, '.sdw', 'state');
+      const runnerDir = path.join(stateDir, 'runner');
+      fs.mkdirSync(runnerDir, { recursive: true });
+      const nowIso = new Date().toISOString();
+      const pastIso = new Date(Date.now() - 20000).toISOString();
+
+      writeJson(path.join(stateDir, 'run-00515-fail.state.json'), {
+        runId: 'run-00515-fail',
+        status: 'failed',
+        step: 5,
+        updatedAt: nowIso,
+        steps: {
+          4: { status: 'completed', tasks: {} },
+          5: { status: 'reimplementation_needed' }
+        }
+      });
+
+      const failedPath = path.join(runnerDir, 'native-failed.json');
+      writeJson(failedPath, {
+        dispatchId: 'native-failed',
+        dispatchChannel: 'host-subagent',
+        status: 'failed',
+        role: 'judge',
+        agent: 'opencode',
+        runId: 'run-00515-fail',
+        step: 4,
+        startedAt: pastIso,
+        endedAt: pastIso,
+        timeoutMs: 1000
+      });
+      const beforeBytes = fs.readFileSync(failedPath, 'utf8');
+
+      const origKill = process.kill;
+      const killCalls = [];
+      let snap;
+      process.kill = (pid, sig) => {
+        killCalls.push({ pid, sig });
+        return origKill.call(process, pid, sig);
+      };
+      try {
+        snap = monitor.collectSnapshot(monRoot, { stateDir, skipGit: true, skipProcesses: true });
+      } finally {
+        process.kill = origKill;
+      }
+
+      assert.equal(killCalls.length, 0, 'INV6 / AC9: monitor must never call process.kill on failed host-subagent records');
+      assert.equal(snap.runners.length, 1, 'AC9 / INV6: monitor must not synthesize fallback cli-runner records');
+      assert.equal(snap.runners[0].dispatchId, 'native-failed');
+      assert.equal(snap.runners[0].dispatchChannel, 'host-subagent');
+      assert.equal(snap.runners[0].status, 'failed');
+      assert.equal(snap.runners[0].stale, false, 'failed terminal host-subagent record must not be marked stale');
+      assert.equal(fs.readFileSync(failedPath, 'utf8'), beforeBytes, 'monitor must treat runner records as read-only');
+    } finally {
+      fs.rmSync(monRoot, { recursive: true, force: true });
+    }
+  });
 });

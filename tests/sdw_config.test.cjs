@@ -326,6 +326,599 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     assert.match(protocol, /Persisting verification history/, 'protocol has the persistence section');
   });
 
+  await t.test('00518 AC1/AC2/AC3/NS1/INV1/INV4: verify_history validates optional prContext and findingDispositions while keeping writes restricted to verifyDir', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const specFile = path.join(root, 'spec.md');
+      fs.writeFileSync(specFile, 'inspected spec bytes\n', 'utf8');
+
+      // Valid entry carrying optional prContext and evidence-cited findingDispositions persists round-trip.
+      const valid = makeEntry00471({
+        prContext: {
+          provider: 'github',
+          status: 'matched',
+          prNumber: 514,
+          prUrl: 'https://github.com/jpolvora/spec-driven-workflow/pull/514',
+          mergeSha: 'deadbeef',
+          threadCount: 2,
+          commentCount: 4
+        },
+        findingDispositions: [
+          {
+            finding: 'config guardrail change',
+            disposition: 'intentional-decision',
+            evidence: 'https://github.com/jpolvora/spec-driven-workflow/pull/514#discussion_r123456'
+          },
+          {
+            finding: 'missing retry check',
+            disposition: 'still-open',
+            evidence: 'probe output reproduced timeout'
+          }
+        ]
+      });
+      const saved = verifyHistory.appendCompletedEntry(verifyDir, valid, { planApproved: true, probesExecuted: true });
+      assert.equal(saved.recorded, true, 'entry with valid prContext and findingDispositions records');
+      const loaded = verifyHistory.findCompleted(verifyDir, valid.specSlug, {
+        specContentHash: valid.specContentHash,
+        headSha: valid.headSha
+      });
+      assert.equal(loaded.found, true, 'entry with PR context is findable');
+      assert.deepEqual(loaded.entry.prContext, valid.prContext, 'prContext round-trips verbatim');
+      assert.deepEqual(loaded.entry.findingDispositions, valid.findingDispositions, 'findingDispositions round-trip verbatim');
+
+      // INV1: inspected spec remains unchanged and helper performs no git/subprocess mutations.
+      assert.equal(fs.readFileSync(specFile, 'utf8'), 'inspected spec bytes\n', 'history append leaves inspected spec unchanged');
+      const source = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'scripts', 'verify_history.cjs'), 'utf8');
+      assert.ok(!/git\s+(commit|push|add)\b/.test(source), 'verify_history.cjs never stages or commits');
+      assert.ok(!source.includes('child_process'), 'verify_history.cjs spawns no subprocesses');
+
+      // Invalid prContext shapes fail validation.
+      for (const badPrContext of ['not-an-object', 42, ['bad']]) {
+        const errors = verifyHistory.validateEntry(makeEntry00471({ prContext: badPrContext }));
+        assert.ok(errors.some((e) => e.includes('prContext')), `prContext ${JSON.stringify(badPrContext)} must fail validation; got ${JSON.stringify(errors)}`);
+      }
+
+      // Invalid findingDispositions container fails validation.
+      for (const badList of ['still-open', 42, {}]) {
+        const errors = verifyHistory.validateEntry(makeEntry00471({ findingDispositions: badList }));
+        assert.ok(errors.some((e) => e.includes('findingDispositions')), `findingDispositions ${JSON.stringify(badList)} must fail validation; got ${JSON.stringify(errors)}`);
+      }
+
+      // Invalid disposition enum fails validation.
+      const badDispErrors = verifyHistory.validateEntry(makeEntry00471({
+        findingDispositions: [{ finding: 'F1', disposition: 'wontfix', evidence: 'https://example.com/pr/1#r1' }]
+      }));
+      assert.ok(
+        badDispErrors.some((e) => /disposition|findingDispositions/i.test(e)),
+        `unknown disposition must fail validation; got ${JSON.stringify(badDispErrors)}`
+      );
+
+      // Non-object entry inside findingDispositions fails validation.
+      const nonObjErrors = verifyHistory.validateEntry(makeEntry00471({
+        findingDispositions: ['intentional-decision']
+      }));
+      assert.ok(
+        nonObjErrors.some((e) => /findingDispositions/i.test(e)),
+        `non-object findingDispositions item must fail validation; got ${JSON.stringify(nonObjErrors)}`
+      );
+
+      // INV4: suppressing dispositions without an evidence citation fail validation.
+      for (const suppressing of ['intentional-decision', 'resolved-in-pr', 'duplicate']) {
+        const uncited = verifyHistory.validateEntry(makeEntry00471({
+          findingDispositions: [{ finding: 'F1', disposition: suppressing }]
+        }));
+        assert.ok(
+          uncited.some((e) => /evidence|reference/i.test(e)),
+          `uncited ${suppressing} must fail validation; got ${JSON.stringify(uncited)}`
+        );
+        const blank = verifyHistory.validateEntry(makeEntry00471({
+          findingDispositions: [{ finding: 'F1', disposition: suppressing, evidence: '   ' }]
+        }));
+        assert.ok(
+          blank.some((e) => /evidence|reference/i.test(e)),
+          `blank-evidence ${suppressing} must fail validation; got ${JSON.stringify(blank)}`
+        );
+      }
+      const rejected = makeEntry00471({
+        findingDispositions: [{ finding: 'F1', disposition: 'intentional-decision' }]
+      });
+      assert.throws(
+        () => verifyHistory.appendCompletedEntry(verifyDir, rejected, { planApproved: true, probesExecuted: true }),
+        /Invalid verify history entry/,
+        'uncited intentional-decision is not persisted'
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00518 AC1/AC2/NS2/NS7/INV1/INV3/INV7: SKILL.md and verify_protocol.md specify merged PR lookup, fallback, read-only gathering, provider contract, and chronological ordering', () => {
+    const skill = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
+    const protocol = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
+    const both = `${skill}\n${protocol}`;
+
+    assert.ok(skill.split('\n').length <= 120, 'sdw-verify SKILL.md stays within the 120-line budget');
+
+    // AC1: merged-PR step sits between history check and adversarial plan in SKILL.md.
+    const historyIdx = skill.indexOf('Check History for Duplicate Verification');
+    const planIdx = skill.indexOf('Generate a Fresh Adversarial Plan');
+    assert.ok(historyIdx >= 0 && planIdx > historyIdx, 'SKILL.md keeps history check before adversarial plan');
+    const betweenHistoryAndPlan = skill.slice(historyIdx, planIdx);
+    assert.match(betweenHistoryAndPlan, /merged\s+PR|merged\s+pull\s+request/i, 'SKILL.md inserts merged PR lookup between history check and adversarial plan');
+
+    // AC1 & INV7: lookup priority checks sourceIssue/sourceRepo closing references before slug/path fallback.
+    assert.match(both, /sourceIssue/, 'docs specify sourceIssue matching');
+    assert.match(both, /sourceRepo/, 'docs specify sourceRepo matching');
+    assert.match(both, /fallback/i, 'docs specify slug/path fallback');
+    assert.match(both, /slug/i, 'docs specify spec slug fallback matching');
+    assert.match(both, /path|filename/i, 'docs specify spec path/filename fallback matching');
+    const issuePos = protocol.indexOf('sourceIssue');
+    const fallbackPos = protocol.search(/fallback/i);
+    assert.ok(issuePos >= 0 && fallbackPos > issuePos, 'protocol lists sourceIssue/sourceRepo lookup before fallback');
+
+    // NS2: exact fallback string for local-only spec or unmerged branch.
+    assert.ok(both.includes('no merged PR found'), 'docs pin the exact fallback phrase "no merged PR found"');
+
+    // NS7: PR without closing reference falls back to slug/path or records explicit no-match.
+    assert.match(both, /closing reference/i, 'docs handle PRs without a closing reference');
+    assert.match(both, /no[- ]match|not[- ]found/i, 'docs record an explicit no-match/not-found reason');
+
+    // AC2: read-only gathering of all required PR context artifacts.
+    assert.match(both, /description|body/i, 'docs require reading PR description/body');
+    assert.match(both, /review threads/i, 'docs require reading review threads');
+    assert.match(both, /review comments/i, 'docs require reading review comments');
+    assert.match(both, /\breviews\b/i, 'docs require reading reviews');
+    assert.match(both, /changed files/i, 'docs require reading changed files');
+    assert.match(both, /\bcommits\b/i, 'docs require reading commits');
+
+    // INV1: PR lookups and comment reads remain read-only; only write is verifyDir.
+    assert.match(both, /read-only/i, 'docs specify read-only PR lookups and comment reads');
+    assert.match(both, /verifyDir/, 'docs confirm only write remains under verifyDir');
+
+    // INV3: configured SCM provider contract; never hardcodes GitHub for Azure DevOps consumers.
+    assert.match(both, /scmProvider/, 'docs reference configured scmProvider');
+    assert.match(both, /github/i, 'docs cover github provider');
+    assert.match(both, /azure-devops/i, 'docs cover azure-devops provider');
+    assert.match(both, /scm_contract\.md/, 'docs reference the SCM provider contract');
+
+    // INV7: SCM provider contract is sole producer and threads/comments are ordered chronologically.
+    assert.match(both, /chronological/i, 'docs require chronological ordering of threads/comments');
+  });
+
+  await t.test('00518 AC4/AC5/AC6/NS3/NS4/NS6/INV3/INV6/INV8: verify_history preserves degraded PR context, duplicate dispositions, Azure DevOps provider, and prior still-open probe outcomes across retries', () => {
+    const root = tmpRoot00471();
+    try {
+      const verifyDir = verifyHistory.resolveVerifyDir({}, root);
+      const schema = JSON.parse(fs.readFileSync(path.join(repoRoot00471, '.sdw', 'config.schema.json'), 'utf8'));
+      assert.ok(
+        schema.properties && schema.properties.scmProvider && schema.properties.scmProvider.enum.includes('none'),
+        'config.schema.json declares scmProvider "none" for disabled SCM'
+      );
+
+      // Legacy entry without prContext or findingDispositions stays valid alongside 00518 entries.
+      const legacy = makeEntry00471({ headSha: 'sha-legacy', timestamp: '2026-12-28T00:00:00.000Z' });
+      assert.deepEqual(verifyHistory.validateEntry(legacy), [], 'legacy entry without PR context stays valid');
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, legacy, { planApproved: true, probesExecuted: true }).recorded, true);
+
+      // NS6 / AC4: duplicate disposition linked to existing issue #N round-trips verbatim; uncited duplicate fails closed.
+      const duplicateEntry = makeEntry00471({
+        headSha: 'sha-dup',
+        timestamp: '2026-12-28T00:01:00.000Z',
+        prContext: {
+          provider: 'github',
+          status: 'matched',
+          prNumber: 514,
+          prUrl: 'https://github.com/jpolvora/spec-driven-workflow/pull/514',
+          mergeSha: 'deadbeef'
+        },
+        findingDispositions: [
+          {
+            finding: 'same defect as existing issue',
+            disposition: 'duplicate',
+            evidence: 'https://github.com/jpolvora/spec-driven-workflow/issues/500'
+          }
+        ]
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, duplicateEntry, { planApproved: true, probesExecuted: true }).recorded, true);
+      const dupLoaded = verifyHistory.findCompleted(verifyDir, duplicateEntry.specSlug, {
+        specContentHash: duplicateEntry.specContentHash,
+        headSha: 'sha-dup'
+      });
+      assert.equal(dupLoaded.found, true);
+      assert.equal(dupLoaded.entry.findingDispositions[0].disposition, 'duplicate');
+      assert.equal(dupLoaded.entry.findingDispositions[0].evidence, 'https://github.com/jpolvora/spec-driven-workflow/issues/500');
+      const uncitedDupErrors = verifyHistory.validateEntry(makeEntry00471({
+        findingDispositions: [{ finding: 'dup without issue ref', disposition: 'duplicate' }]
+      }));
+      assert.ok(uncitedDupErrors.some((e) => e.includes('"duplicate"') && /evidence/i.test(e)), `uncited duplicate must fail naming disposition and evidence; got ${JSON.stringify(uncitedDupErrors)}`);
+
+      // INV3: Azure DevOps provider is preserved verbatim and never rewritten to GitHub.
+      const adoEntry = makeEntry00471({
+        headSha: 'sha-ado',
+        timestamp: '2026-12-28T00:02:00.000Z',
+        prContext: {
+          provider: 'azure-devops',
+          status: 'matched',
+          prNumber: 77,
+          prUrl: 'https://dev.azure.com/org/proj/_git/repo/pullrequest/77',
+          mergeSha: 'cafe1234'
+        }
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, adoEntry, { planApproved: true, probesExecuted: true }).recorded, true);
+      const adoLoaded = verifyHistory.findCompleted(verifyDir, adoEntry.specSlug, {
+        specContentHash: adoEntry.specContentHash,
+        headSha: 'sha-ado'
+      });
+      assert.equal(adoLoaded.entry.prContext.provider, 'azure-devops', 'azure-devops provider must never be rewritten to github');
+      const helperSource = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'scripts', 'verify_history.cjs'), 'utf8');
+      assert.ok(!/\bgithub\b/i.test(helperSource) && !/\bgh\s+pr\b/.test(helperSource), 'verify_history.cjs must not hardcode GitHub provider logic');
+
+      // NS3 / AC5: scmProvider: none and unauthenticated gh CLI persist exact skipped fallback and reason.
+      const skippedNone = makeEntry00471({
+        headSha: 'sha-skip-none',
+        timestamp: '2026-12-28T00:03:00.000Z',
+        prContext: { provider: 'none', status: 'skipped', reason: 'scmProvider is none' }
+      });
+      const skippedUnauth = makeEntry00471({
+        headSha: 'sha-skip-unauth',
+        timestamp: '2026-12-28T00:04:00.000Z',
+        prContext: { provider: 'github', status: 'skipped', reason: 'gh CLI is unauthenticated' }
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, skippedNone, { planApproved: true, probesExecuted: true }).recorded, true);
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, skippedUnauth, { planApproved: true, probesExecuted: true }).recorded, true);
+      assert.deepEqual(
+        verifyHistory.findCompleted(verifyDir, skippedNone.specSlug, { specContentHash: skippedNone.specContentHash, headSha: 'sha-skip-none' }).entry.prContext,
+        { provider: 'none', status: 'skipped', reason: 'scmProvider is none' }
+      );
+      assert.deepEqual(
+        verifyHistory.findCompleted(verifyDir, skippedUnauth.specSlug, { specContentHash: skippedUnauth.specContentHash, headSha: 'sha-skip-unauth' }).entry.prContext,
+        { provider: 'github', status: 'skipped', reason: 'gh CLI is unauthenticated' }
+      );
+
+      // INV8 (multi-attempt / failure-after-success): prior still-open probe outcome is never overwritten
+      // or converted into resolved-in-pr when subsequent PR fetches fail with distinct errors (timeout, HTTP 502).
+      const attempt1 = makeEntry00471({
+        headSha: 'sha-inv8-1',
+        timestamp: '2026-12-28T00:05:00.000Z',
+        verdict: 'findings',
+        probeResults: ['probe-retry-bug: exit 1 (reproduced)'],
+        prContext: {
+          provider: 'github',
+          status: 'matched',
+          prNumber: 514,
+          prUrl: 'https://github.com/jpolvora/spec-driven-workflow/pull/514',
+          mergeSha: 'deadbeef'
+        },
+        findingDispositions: [
+          {
+            finding: 'retry-bug',
+            disposition: 'still-open',
+            evidence: 'https://github.com/jpolvora/spec-driven-workflow/pull/514#discussion_r1; probe-retry-bug exit 1'
+          }
+        ]
+      });
+      // NS4 / AC6: transient fetch timeout and HTTP 502 recorded as exact 'unverified' status.
+      const attempt2 = makeEntry00471({
+        headSha: 'sha-inv8-1',
+        timestamp: '2026-12-28T00:06:00.000Z',
+        verdict: 'findings',
+        probeResults: ['probe-retry-bug: exit 1 (reproduced)'],
+        prContext: { provider: 'github', status: 'unverified', reason: 'PR API call timed out' },
+        findingDispositions: [{ finding: 'retry-bug', disposition: 'inconclusive', evidence: 'PR API call timed out' }]
+      });
+      const attempt3 = makeEntry00471({
+        headSha: 'sha-inv8-1',
+        timestamp: '2026-12-28T00:07:00.000Z',
+        verdict: 'findings',
+        probeResults: ['probe-retry-bug: exit 1 (reproduced)'],
+        prContext: { provider: 'github', status: 'unverified', reason: 'HTTP 502 Bad Gateway' },
+        findingDispositions: [{ finding: 'retry-bug', disposition: 'still-open', evidence: 'probe-retry-bug exit 1' }]
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, attempt1, { planApproved: true, probesExecuted: true }).recorded, true);
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, attempt2, { planApproved: true, probesExecuted: true }).recorded, true);
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, attempt3, { planApproved: true, probesExecuted: true }).recorded, true);
+
+      const historyPath = verifyHistory.historyFilePath(verifyDir, attempt1.specSlug);
+      const bytesBefore = fs.readFileSync(historyPath, 'utf8');
+
+      // Declined retry and invalid uncited resolved-in-pr retry leave prior history byte-for-byte unchanged.
+      assert.deepEqual(
+        verifyHistory.appendCompletedEntry(verifyDir, attempt1, { planApproved: false, probesExecuted: true }),
+        { recorded: false, reason: 'plan-not-approved' }
+      );
+      assert.throws(
+        () => verifyHistory.appendCompletedEntry(
+          verifyDir,
+          makeEntry00471({
+            headSha: 'sha-inv8-1',
+            timestamp: '2026-12-28T00:08:00.000Z',
+            findingDispositions: [{ finding: 'retry-bug', disposition: 'resolved-in-pr' }]
+          }),
+          { planApproved: true, probesExecuted: true }
+        ),
+        /Invalid verify history entry/
+      );
+      assert.equal(fs.readFileSync(historyPath, 'utf8'), bytesBefore, 'rejected retries must not mutate existing history bytes');
+
+      // Read-only lookup preserves exact bytes and keeps attempt1 still-open + probe outcome intact.
+      const loadedAll = verifyHistory.loadHistory(verifyDir, attempt1.specSlug);
+      assert.equal(loadedAll.errors.length, 0);
+      const inv8Entries = loadedAll.entries.filter((e) => e.headSha === 'sha-inv8-1');
+      assert.equal(inv8Entries.length, 3, 'all three attempts persist append-only');
+      assert.deepEqual(inv8Entries[0].probeResults, ['probe-retry-bug: exit 1 (reproduced)']);
+      assert.equal(inv8Entries[0].findingDispositions[0].disposition, 'still-open', 'attempt1 still-open disposition is never overwritten');
+      assert.equal(inv8Entries[1].prContext.status, 'unverified');
+      assert.equal(inv8Entries[1].prContext.reason, 'PR API call timed out');
+      assert.equal(inv8Entries[2].prContext.status, 'unverified');
+      assert.equal(inv8Entries[2].prContext.reason, 'HTTP 502 Bad Gateway');
+      assert.ok(inv8Entries.every((e) => e.findingDispositions[0].disposition !== 'resolved-in-pr'), 'transient fetch failures never convert still-open into resolved-in-pr');
+      assert.equal(fs.readFileSync(historyPath, 'utf8'), bytesBefore, 'history lookup is strictly read-only');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00518 AC5/AC6/NS3/NS4/INV3/INV6/INV8: SKILL.md and verify_protocol.md define SCM skip reasons, timeout unverified handling, no pass/fail conversion, and retry preservation', () => {
+    const skill = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
+    const protocol = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
+    const scmContract = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-spec', 'references', 'scm_contract.md'), 'utf8');
+    const both = `${skill}\n${protocol}`;
+
+    // Derive configured provider set from external contract (scm_contract.md).
+    const factoryLine = scmContract.split('\n').find((line) => line.includes('createScmProvider')) || '';
+    for (const provider of ['github', 'azure-devops', 'none']) {
+      assert.match(factoryLine, new RegExp(`\`${provider}\``), `scm_contract.md declares ${provider}`);
+    }
+
+    // AC5 / NS3: disabled (none), unsupported, missing CLI, and unauthenticated skip with a recorded reason and no login flow.
+    const step2aStart = skill.indexOf('2a. **Locate the Merged Pull Request');
+    const step3Start = skill.indexOf('3. **Inspect the Current Branch Read-Only**');
+    assert.ok(step2aStart >= 0 && step3Start > step2aStart, 'SKILL.md defines step 2a before step 3');
+    const step2a = skill.slice(step2aStart, step3Start);
+    assert.match(both, /\bnone\b/i, 'docs name scmProvider none');
+    assert.match(both, /unsupported/i, 'docs cover unsupported scmProvider');
+    assert.match(both, /missing.*CLI/i, 'docs cover missing SCM CLI');
+    assert.match(both, /unauthenticated/i, 'docs cover unauthenticated SCM CLI');
+    assert.match(both, /skip/i, 'docs record a skip reason when SCM is disabled/unavailable/unauthenticated');
+    assert.match(both, /login\s+(flow|prompt)/i, 'docs prohibit starting a login flow/prompt');
+    assert.match(step2a, /skip|unavailable/i, 'SKILL.md step 2a covers skipping degraded SCM lookup');
+    assert.match(step2a, /login/i, 'SKILL.md step 2a prohibits starting a login flow');
+
+    // AC6 / NS4: PR lookup or thread retrieval failure/timeout records an unverified context item and continues without blocking.
+    assert.match(protocol, /timeout|timed\s+out/i, 'protocol covers PR lookup/retrieval timeouts');
+    assert.match(protocol, /unverified context item/i, 'protocol records lookup/retrieval failure as an unverified context item');
+    assert.match(protocol, /continue/i, 'protocol continues verification after PR lookup/retrieval failure');
+    assert.match(step2a, /timeout|failure/i, 'SKILL.md step 2a covers PR lookup/retrieval failure or timeout');
+    assert.match(step2a, /unverified/i, 'SKILL.md step 2a records failure as unverified context');
+
+    // INV3: provider CLI resolution maps github -> gh and azure-devops -> az without hardcoding GitHub.
+    assert.match(protocol, /`gh`\s+for\s+`github`/, 'protocol binds gh CLI to github provider');
+    assert.match(protocol, /`az`\s+for\s+`azure-devops`/, 'protocol binds az CLI to azure-devops provider');
+
+    // INV6: missing or errored PR context never converts into a pass or failure of acceptance criteria.
+    assert.match(
+      both,
+      /missing\s+or\s+errored\s+PR\s+context[\s\S]{0,80}(never|does\s+not)\s+convert[\s\S]{0,80}pass\s+or\s+fail/i,
+      'sdw-verify docs must state missing or errored PR context never converts into a pass or failure of acceptance criteria (INV6)'
+    );
+
+    // INV8: repeated or retried PR context fetches never overwrite an earlier recorded probe outcome
+    // or convert a previously verified still-open finding into resolved-in-pr after a transient fetch failure.
+    assert.match(
+      both,
+      /(repeated|retried)[\s\S]{0,100}overwrite[\s\S]{0,100}probe\s+outcome/i,
+      'sdw-verify docs must state repeated/retried PR fetches never overwrite an earlier recorded probe outcome (INV8)'
+    );
+    assert.match(
+      both,
+      /still-open[\s\S]{0,120}resolved-in-pr/i,
+      'sdw-verify docs must state transient fetch failure never converts a previously verified still-open finding into resolved-in-pr (INV8)'
+    );
+  });
+
+  await t.test('00518 AC7/AC8/AC9/NS5/INV1/INV2/INV5/INV8: verify_history CLI records prContext and findingDispositions without mutating repo state, keeps legacy entries readable, preserves approval/probe gates, and retains still-open evidence across retries', () => {
+    const { spawnSync } = require('node:child_process');
+    const helperPath = path.join(repoRoot00471, 'skills', 'sdw-verify', 'scripts', 'verify_history.cjs');
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.NODE_TEST_CONTEXT;
+    const tmpRepo = tmpRoot00471();
+    const externalDir = tmpRoot00471();
+    try {
+      // AC7 / INV1: real temp git repo proves append + lookup leave working tree, spec, and git history unchanged.
+      const git = (args) => {
+        const res = spawnSync('git', args, { cwd: tmpRepo, encoding: 'utf8', env: cleanEnv });
+        assert.equal(res.status, 0, `git ${args.join(' ')} failed: ${res.stderr}`);
+        return res.stdout.trim();
+      };
+      git(['init']);
+      git(['config', 'user.email', 'test@example.com']);
+      git(['config', 'user.name', 'Test User']);
+      const specRel = '.sdw/specs/00518-example.md';
+      const specAbs = path.join(tmpRepo, specRel);
+      fs.mkdirSync(path.dirname(specAbs), { recursive: true });
+      const specBytes = '# Example spec\nAC1: behavior\n';
+      fs.writeFileSync(specAbs, specBytes, 'utf8');
+      fs.writeFileSync(path.join(tmpRepo, 'app.js'), 'module.exports = 1;\n', 'utf8');
+      git(['add', specRel, 'app.js']);
+      git(['commit', '-m', 'init']);
+
+      const headBefore = git(['rev-parse', 'HEAD']);
+      const logBefore = git(['log', '--oneline']);
+      const specHash = verifyHistory.hashSpecContent(specBytes);
+
+      // AC8 / NS5: PR thread claims fixed in commit abc1234, fresh probe still reproduces on verified HEAD.
+      const ns5Evidence = 'PR #514 thread claimed fixed in commit abc1234 (https://github.com/jpolvora/spec-driven-workflow/pull/514#discussion_r99); fresh probe exit 1 reproduced on HEAD ' + headBefore;
+      const cliEntry = makeEntry00471({
+        specPath: specRel,
+        specSlug: '00518-example',
+        specContentHash: specHash,
+        headSha: headBefore,
+        verdict: 'findings',
+        planApproved: true,
+        probesExecuted: true,
+        probeResults: ['probe-ns5: exit 1 (reproduced on ' + headBefore + ')'],
+        findings: ['NS5 defect still reproduces on verified HEAD'],
+        followUpReferences: [],
+        prContext: {
+          provider: 'github',
+          status: 'matched',
+          prNumber: 514,
+          prUrl: 'https://github.com/jpolvora/spec-driven-workflow/pull/514',
+          mergeSha: 'deadbeef',
+          threadCount: 2,
+          commentCount: 3
+        },
+        findingDispositions: [
+          {
+            finding: 'NS5 defect still reproduces on verified HEAD',
+            disposition: 'still-open',
+            evidence: ns5Evidence
+          }
+        ],
+        report: 'Merged PR #514 context recorded; finding remains still-open with thread claim and probe evidence.'
+      });
+      const entryFile = path.join(externalDir, 'entry.json');
+      fs.writeFileSync(entryFile, JSON.stringify(cliEntry), 'utf8');
+
+      const appendProc = spawnSync(
+        process.execPath,
+        [helperPath, 'append', '--root', tmpRepo, '--entry-file', entryFile],
+        { cwd: repoRoot00471, encoding: 'utf8', env: cleanEnv }
+      );
+      assert.equal(appendProc.status, 0, `verify_history append failed: ${appendProc.stderr}`);
+      const appendOut = JSON.parse(appendProc.stdout);
+      assert.equal(appendOut.recorded, true, 'CLI append records the completed entry');
+
+      // INV1: only write inside tmpRepo is under .sdw/verify/; spec, tracked files, index, and git history stay unchanged.
+      assert.equal(git(['rev-parse', 'HEAD']), headBefore, 'HEAD SHA is unchanged after append');
+      assert.equal(git(['log', '--oneline']), logBefore, 'git log is unchanged after append');
+      assert.equal(git(['diff']), '', 'tracked working tree diff is empty');
+      assert.equal(git(['diff', '--cached']), '', 'git index diff is empty');
+      assert.equal(fs.readFileSync(specAbs, 'utf8'), specBytes, 'specification bytes are unchanged');
+      const statusLines = git(['status', '--porcelain']).split('\n').filter(Boolean);
+      assert.deepEqual(statusLines, ['?? .sdw/verify/'], `only .sdw/verify/ may be written; got ${JSON.stringify(statusLines)}`);
+
+      const lookupProc = spawnSync(
+        process.execPath,
+        [helperPath, 'lookup', '--root', tmpRepo, '--slug', '00518-example', '--spec-hash', specHash, '--head-sha', headBefore],
+        { cwd: repoRoot00471, encoding: 'utf8', env: cleanEnv }
+      );
+      assert.equal(lookupProc.status, 0, `verify_history lookup failed: ${lookupProc.stderr}`);
+      const lookupOut = JSON.parse(lookupProc.stdout);
+      assert.equal(lookupOut.found, true, 'CLI lookup finds the appended entry');
+      assert.deepEqual(lookupOut.errors, [], 'CLI lookup reports zero parse errors');
+      assert.deepEqual(lookupOut.entry.prContext, cliEntry.prContext, 'prContext persists verbatim via CLI');
+      assert.deepEqual(lookupOut.entry.findingDispositions, cliEntry.findingDispositions, 'findingDispositions persist verbatim via CLI');
+      assert.equal(lookupOut.entry.findingDispositions[0].disposition, 'still-open', 'NS5 finding remains still-open');
+      assert.equal(lookupOut.entry.findingDispositions[0].evidence, ns5Evidence, 'NS5 cites both thread claim and reproducing probe evidence');
+      assert.deepEqual(lookupOut.entry.followUpReferences, [], 'AC9: explicit none recorded with no automatic follow-up');
+      assert.deepEqual(git(['status', '--porcelain']).split('\n').filter(Boolean), ['?? .sdw/verify/'], 'CLI lookup is strictly read-only');
+
+      // INV2: legacy verification history entry without prContext or findingDispositions stays valid and readable (alone and mixed).
+      const verifyDir = verifyHistory.resolveVerifyDir({}, tmpRepo);
+      const legacyEntry = makeEntry00471({
+        specPath: specRel,
+        specSlug: '00518-legacy',
+        specContentHash: specHash,
+        headSha: 'legacy-sha-1',
+        timestamp: '2026-12-20T00:00:00.000Z'
+      });
+      assert.ok(!('prContext' in legacyEntry) && !('findingDispositions' in legacyEntry), 'legacy fixture omits PR context fields');
+      assert.deepEqual(verifyHistory.validateEntry(legacyEntry), [], 'legacy entry without PR context passes validateEntry');
+      const legacyFile = verifyHistory.historyFilePath(verifyDir, '00518-legacy');
+      fs.writeFileSync(legacyFile, `${JSON.stringify(legacyEntry)}\n`, 'utf8');
+
+      const legacyLookupProc = spawnSync(
+        process.execPath,
+        [helperPath, 'lookup', '--root', tmpRepo, '--slug', '00518-legacy', '--spec-hash', specHash, '--head-sha', 'legacy-sha-1'],
+        { cwd: repoRoot00471, encoding: 'utf8', env: cleanEnv }
+      );
+      assert.equal(legacyLookupProc.status, 0, `legacy lookup failed: ${legacyLookupProc.stderr}`);
+      const legacyLookup = JSON.parse(legacyLookupProc.stdout);
+      assert.equal(legacyLookup.found, true, 'legacy entry is findable via CLI');
+      assert.deepEqual(legacyLookup.errors, [], 'legacy entry loads with zero errors');
+      assert.equal(legacyLookup.entry.prContext, undefined, 'legacy entry does not synthesize prContext');
+      assert.equal(legacyLookup.entry.findingDispositions, undefined, 'legacy entry does not synthesize findingDispositions');
+
+      // Mixed file: append a 00518 entry after legacy line and verify both remain readable by exact hash+HEAD.
+      const mixedNew = makeEntry00471({
+        specPath: specRel,
+        specSlug: '00518-legacy',
+        specContentHash: specHash,
+        headSha: 'new-sha-2',
+        timestamp: '2026-12-28T09:00:00.000Z',
+        prContext: { provider: 'github', status: 'matched', prNumber: 518 },
+        findingDispositions: [{ finding: 'F1', disposition: 'still-open', evidence: 'probe exit 1' }]
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, mixedNew, { planApproved: true, probesExecuted: true }).recorded, true);
+      const mixedLoaded = verifyHistory.loadHistory(verifyDir, '00518-legacy');
+      assert.deepEqual(mixedLoaded.errors, [], 'mixed legacy + 00518 history loads cleanly');
+      assert.equal(mixedLoaded.entries.length, 2, 'both legacy and new entries coexist');
+      assert.equal(verifyHistory.findCompleted(verifyDir, '00518-legacy', { specContentHash: specHash, headSha: 'legacy-sha-1' }).entry.timestamp, legacyEntry.timestamp);
+      assert.equal(verifyHistory.findCompleted(verifyDir, '00518-legacy', { specContentHash: specHash, headSha: 'new-sha-2' }).entry.prContext.prNumber, 518);
+
+      // INV8: multi-attempt / failure-after-success preserves earlier still-open probe outcome verbatim.
+      const exampleHistoryPath = verifyHistory.historyFilePath(verifyDir, '00518-example');
+      const retryTimeout = makeEntry00471({
+        specPath: specRel,
+        specSlug: '00518-example',
+        specContentHash: specHash,
+        headSha: headBefore,
+        timestamp: '2026-12-28T10:00:00.000Z',
+        verdict: 'findings',
+        probeResults: ['probe-ns5: exit 1 (reproduced on ' + headBefore + ')'],
+        prContext: { provider: 'github', status: 'unverified', reason: 'ETIMEDOUT fetching PR threads' },
+        findingDispositions: [{ finding: 'NS5 defect still reproduces on verified HEAD', disposition: 'inconclusive', evidence: 'ETIMEDOUT fetching PR threads' }]
+      });
+      assert.equal(verifyHistory.appendCompletedEntry(verifyDir, retryTimeout, { planApproved: true, probesExecuted: true }).recorded, true);
+      const bytesAfterRetry = fs.readFileSync(exampleHistoryPath, 'utf8');
+      assert.throws(
+        () => verifyHistory.appendCompletedEntry(
+          verifyDir,
+          makeEntry00471({
+            specPath: specRel,
+            specSlug: '00518-example',
+            specContentHash: specHash,
+            headSha: headBefore,
+            timestamp: '2026-12-28T10:01:00.000Z',
+            findingDispositions: [{ finding: 'NS5 defect still reproduces on verified HEAD', disposition: 'resolved-in-pr', evidence: '   ' }]
+          }),
+          { planApproved: true, probesExecuted: true }
+        ),
+        /Invalid verify history entry/,
+        'uncited resolved-in-pr retry must fail closed'
+      );
+      assert.deepEqual(
+        verifyHistory.appendCompletedEntry(verifyDir, cliEntry, { planApproved: false, probesExecuted: true }),
+        { recorded: false, reason: 'plan-not-approved' },
+        'INV5: unapproved retry writes nothing'
+      );
+      assert.deepEqual(
+        verifyHistory.appendCompletedEntry(verifyDir, cliEntry, { planApproved: true, probesExecuted: [] }),
+        { recorded: false, reason: 'no-probes-executed' },
+        'INV5: zero-probe retry writes nothing'
+      );
+      assert.equal(fs.readFileSync(exampleHistoryPath, 'utf8'), bytesAfterRetry, 'rejected/unapproved retries never alter existing history bytes');
+      const allExample = verifyHistory.loadHistory(verifyDir, '00518-example').entries;
+      assert.equal(allExample.length, 2, 'initial NS5 entry and timeout retry both persist append-only');
+      assert.equal(allExample[0].findingDispositions[0].disposition, 'still-open', 'initial still-open outcome is never overwritten');
+      assert.equal(allExample[0].findingDispositions[0].evidence, ns5Evidence, 'initial dual evidence reference is preserved');
+      assert.ok(allExample.every((e) => e.findingDispositions[0].disposition !== 'resolved-in-pr'), 'transient failure never converts still-open into resolved-in-pr');
+
+      // AC9 / INV5: verify_history never runs SCM/spec-creation commands; named consumer sdw-watch-verify keeps /tmp isolation.
+      const helperSource = fs.readFileSync(helperPath, 'utf8');
+      assert.ok(!/\b(gh|az)\s+(issue|pr|repos)\b/.test(helperSource), 'verify_history.cjs never invokes SCM CLIs');
+      assert.ok(!/sdw[_-]spec/.test(helperSource), 'verify_history.cjs never invokes sdw-spec to create specs');
+      const watchVerifySkill = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-watch-verify', 'SKILL.md'), 'utf8');
+      assert.match(watchVerifySkill, /mktemp -d \/tmp\/sdw-verify-/, 'named consumer sdw-watch-verify isolates probes under /tmp');
+      assert.match(watchVerifySkill, /Never edit, stage, commit, checkout, stash, or mutate the repository working tree/, 'named consumer sdw-watch-verify preserves repo read-only invariant');
+    } finally {
+      fs.rmSync(tmpRepo, { recursive: true, force: true });
+      fs.rmSync(externalDir, { recursive: true, force: true });
+    }
+  });
+
   // Spec 00500: consumer-local Quickstart install verification (AC1-AC3, NS1-NS2).
   // Kept as subtests of this existing block to stay within the spec 00434 corpus ceiling.
   const { spawnSync: spawnSync00500 } = require('node:child_process');
@@ -632,6 +1225,304 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       fs.rmSync(emptyHome, { recursive: true, force: true });
     }
   });
+
+  // 00510: runtime unauthenticated validation contract (replaces regex AST emulation;
+  // CI executes `npm test` without gh auth as the authoritative live-config isolation check).
+  await t.test('00510 AC1/AC2/AC3: temp-root none config passes unauthenticated and production check fails closed', () => {
+    const repoRoot00510 = path.resolve(__dirname, '..');
+    const validatorSource00510 = fs.readFileSync(
+      path.join(repoRoot00510, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'utf8');
+    assert.ok(validatorSource00510.includes('scm_cli_authenticated_'), 'AC3: validator still records scm_cli_authenticated_* checks');
+    assert.ok(validatorSource00510.includes('is not authenticated.'), 'AC3: validator still fails closed when SCM CLI is unauthenticated');
+    // 00516-ALLOW-FAIL-CLOSED-BEGIN deliberate fail-closed probe, not an isolation offender
+    if (process.platform !== 'win32') {
+      const { spawnSync: spawnSync00510 } = require('node:child_process');
+      const emptyHome00510 = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00510-home-'));
+      const fakeBin00510 = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00510-bin-'));
+      try {
+        const fakeGh = path.join(fakeBin00510, 'gh');
+        fs.writeFileSync(fakeGh, "#!/bin/sh\nif [ \"$1\" = \"auth\" ]; then echo 'not logged in' >&2; exit 1; fi\nexit 0\n", 'utf8');
+        fs.chmodSync(fakeGh, 0o755);
+        const env00510 = { PATH: `${fakeBin00510}:/usr/bin:/bin`, HOME: emptyHome00510 };
+        const proc00510 = spawnSync00510(process.execPath,
+          [path.join(repoRoot00510, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'check', '--root', repoRoot00510, '--json'],
+          { cwd: repoRoot00510, encoding: 'utf8', env: env00510 });
+        assert.notEqual(proc00510.status, 0, `AC3: check must fail closed with unauthenticated gh; stdout=${proc00510.stdout} stderr=${proc00510.stderr}`);
+        assert.ok(`${proc00510.stdout}\n${proc00510.stderr}`.includes('is not authenticated'),
+          `AC3: failure names the unauthenticated SCM CLI; stdout=${proc00510.stdout} stderr=${proc00510.stderr}`);
+      } finally {
+        fs.rmSync(emptyHome00510, { recursive: true, force: true });
+        fs.rmSync(fakeBin00510, { recursive: true, force: true });
+      }
+    }
+    // 00516-ALLOW-FAIL-CLOSED-END
+  });
+
+  // 00516-GUARD-BEGIN
+  await t.test('00516/00521 AC1/AC2/NS1/NS2/INV2: live-root sdw_config check is flagged even with GITHUB_TOKEN present, corpus is clean, and PR CI npm test step carries no token', () => {
+    const repoRoot00516 = path.resolve(__dirname, '..');
+    const testsDir00516 = path.join(repoRoot00516, 'tests');
+    const stripRegion00516 = (source, begin, end) => {
+      let text = String(source);
+      for (;;) {
+        const start = text.indexOf(begin);
+        if (start === -1) return text;
+        const stop = text.indexOf(end, start + begin.length);
+        if (stop === -1) return text;
+        text = text.slice(0, start) + text.slice(stop + end.length);
+      }
+    };
+    // Deliberately narrow guard (not a JS parser): flag an explicit
+    // sdw_config.cjs 'check' invocation whose --root argument is a live-root
+    // variable (derived from __dirname/parent) or a cmdCheck({ root }) with
+    // one. Implicit-cwd forms are left to the unauthenticated PR CI step,
+    // which fails them closed at runtime; this guard exists so detection
+    // does not depend on authentication state alone (INV2).
+    const findLiveRootConfigChecks00516 = (source) => {
+      let text = stripRegion00516(source, '// 00516-GUARD-' + 'BEGIN', '// 00516-GUARD-' + 'END');
+      text = stripRegion00516(text, '// 00516-ALLOW-FAIL-CLOSED-' + 'BEGIN', '// 00516-ALLOW-FAIL-CLOSED-' + 'END');
+      const liveVars00516 = new Set();
+      const dirVars00516 = new Set();
+      const unwrapExpr00516 = (expr) => {
+        let e = String(expr).trim().replace(/;$/, '').replace(/\s*\/\/.*$/, '').trim();
+        for (let i = 0; i < 3 && e.startsWith('(') && e.endsWith(')'); i++) e = e.slice(1, -1).trim();
+        return e;
+      };
+      const isLiveDerived00516 = (expr) => {
+        if (!expr) return false;
+        const e = unwrapExpr00516(expr);
+        if (liveVars00516.has(e)) return true;
+        if (/^path\.dirname\(\s*__dirname\s*\)$/.test(e)) return true;
+        if (/^path\.dirname\(\s*path\.dirname\(\s*__filename\s*\)\s*\)$/.test(e)) return true;
+        if (/^path\.(?:resolve|join)\(\s*__dirname\s*,\s*['"]\.\.[\\/]?['"]\s*(?:,\s*['"]\.['"]\s*)?\)$/.test(e)) return true;
+        if (/^path\.(?:resolve|join)\(\s*path\.dirname\(\s*__filename\s*\)\s*,\s*['"]\.\.[\\/]?['"]\s*(?:,\s*['"]\.['"]\s*)?\)$/.test(e)) return true;
+        const viaVar00516 = /^path\.(?:resolve|join)\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*['"]\.['"]\s*)?\)$/.exec(e);
+        if (viaVar00516 && liveVars00516.has(viaVar00516[1])) return true;
+        const viaDir00516 = /^path\.dirname\(\s*([A-Za-z_$][\w$]*)\s*\)$/.exec(e);
+        if (viaDir00516 && dirVars00516.has(viaDir00516[1])) return true;
+        const upFromDir00516 = /^path\.(?:resolve|join)\(\s*([A-Za-z_$][\w$]*)\s*,\s*['"]\.\.[\\/]?['"]\s*(?:,\s*['"]\.['"]\s*)?\)$/.exec(e);
+        return Boolean(upFromDir00516 && dirVars00516.has(upFromDir00516[1]));
+      };
+      const isDirDerived00516 = (expr) => {
+        if (!expr) return false;
+        const e = unwrapExpr00516(expr);
+        if (e === '__dirname' || dirVars00516.has(e)) return true;
+        if (/^path\.dirname\(\s*__filename\s*\)$/.test(e)) return true;
+        if (/^path\.(?:resolve|join)\(\s*__dirname\s*(?:,\s*['"]\.['"]\s*)?\)$/.test(e)) return true;
+        const viaDir00516 = /^path\.(?:resolve|join)\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*['"]\.['"]\s*)?\)$/.exec(e);
+        return Boolean(viaDir00516 && dirVars00516.has(viaDir00516[1]));
+      };
+      // 00521: resolve derived roots transitively through simple alias chains.
+      let changed00516 = true;
+      while (changed00516) {
+        changed00516 = false;
+        for (const m of text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+)/g)) {
+          if (!liveVars00516.has(m[1]) && isLiveDerived00516(m[2])) {
+            liveVars00516.add(m[1]);
+            changed00516 = true;
+          }
+          if (!dirVars00516.has(m[1]) && isDirDerived00516(m[2])) {
+            dirVars00516.add(m[1]);
+            changed00516 = true;
+          }
+        }
+        for (const m of text.matchAll(/(?:^|[;\n{}])\s*([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+)/g)) {
+          if (!liveVars00516.has(m[1]) && isLiveDerived00516(m[2])) {
+            liveVars00516.add(m[1]);
+            changed00516 = true;
+          }
+          if (!dirVars00516.has(m[1]) && isDirDerived00516(m[2])) {
+            dirVars00516.add(m[1]);
+            changed00516 = true;
+          }
+        }
+      }
+      const isLiveToken00516 = (token) => {
+        if (!token) return false;
+        const bare = token.replace(/^['"`]|['"`]$/g, '');
+        return liveVars00516.has(token) || Boolean(/^(repoRoot|REPO_ROOT)/.exec(token)) || bare === '..' || bare === '../' || bare === '.';
+      };
+      const isLiveRootExpr00516 = (expr) => isLiveToken00516(expr) || isLiveDerived00516(expr);
+      const parseLeadingExpr00516 = (rest) => {
+        const s = String(rest).replace(/^\s+/, '');
+        if (s.startsWith('path.') || s.startsWith('(')) {
+          const start = s.startsWith('path.') ? s.indexOf('(') : 0;
+          if (start === -1) return null;
+          let depth = 0;
+          for (let i = start; i < s.length; i++) {
+            if (s[i] === '(') depth++;
+            else if (s[i] === ')') {
+              depth--;
+              if (depth === 0) return s.slice(0, i + 1);
+            }
+          }
+          return null;
+        }
+        const quoted00516 = /^('[^']*'|"[^"]*"|`[^`]*`)/.exec(s);
+        if (quoted00516) {
+          const templ00516 = /^\$\{\s*([^}]+?)\s*\}$/.exec(quoted00516[1].slice(1, -1).trim().replace(/^--root=/, ''));
+          return templ00516 ? templ00516[1].trim() : quoted00516[1];
+        }
+        const ident00516 = /^([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)/.exec(s);
+        return ident00516 ? ident00516[1] : null;
+      };
+      const parseRootArg00516 = (fromRootFlag) => {
+        let s = String(fromRootFlag).replace(/^--root\b/, '').replace(/^\s+/, '');
+        if (s.startsWith('=')) s = s.slice(1);
+        else if (/^['"`]\s*,/.test(s)) s = s.replace(/^['"`]\s*,\s*/, '');
+        else if (s.startsWith(',')) s = s.replace(/^,\s*/, '');
+        else return null;
+        s = s.replace(/^['"`]\s*\+\s*/, '');
+        return parseLeadingExpr00516(s);
+      };
+      const scriptVars00516 = [...text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*[^;\n]*sdw_config\.cjs/g)].map((m) => m[1]);
+      const refPattern00516 = scriptVars00516.length
+        ? new RegExp(`sdw_config\\.cjs|\\b(?:${scriptVars00516.join('|')})\\b`, 'g')
+        : /sdw_config\.cjs/g;
+      const violations00516 = [];
+      for (const ref of text.matchAll(refPattern00516)) {
+        const windowText = text.slice(ref.index, ref.index + 400);
+        if (!windowText.includes("'check'") && !windowText.includes('"check"')) continue;
+        let flaggedRoot00516 = null;
+        let flaggedIndex00516 = -1;
+        for (const rm of windowText.matchAll(/--root\b/g)) {
+          const expr00516 = parseRootArg00516(windowText.slice(rm.index));
+          if (expr00516 && isLiveRootExpr00516(expr00516)) {
+            flaggedRoot00516 = expr00516;
+            flaggedIndex00516 = rm.index;
+            break;
+          }
+        }
+        if (!flaggedRoot00516) continue;
+        const before = text.slice(Math.max(0, ref.index - 160), ref.index);
+        if (!/spawnSync|execFileSync|execSync/.exec(before) && !/spawnSync|execFileSync|execSync/.exec(windowText.slice(0, flaggedIndex00516))) continue;
+        violations00516.push(`${text.slice(0, ref.index).split('\n').length}: --root ${flaggedRoot00516}`);
+      }
+      for (const m of text.matchAll(/\bcmdCheck\s*\(\s*\{([^}]*)\}/g)) {
+        const rootLabel00516 = /root\s*:\s*/.exec(m[1]);
+        if (rootLabel00516) {
+          const expr00516 = parseLeadingExpr00516(m[1].slice(rootLabel00516.index + rootLabel00516[0].length));
+          if (expr00516 && isLiveRootExpr00516(expr00516)) {
+            violations00516.push(`${text.slice(0, m.index).split('\n').length}: cmdCheck root ${expr00516}`);
+          }
+        } else if (/\broot\b/.test(m[1]) && liveVars00516.has('root')) {
+          violations00516.push(`${text.slice(0, m.index).split('\n').length}: cmdCheck root root`);
+        }
+      }
+      return violations00516;
+    };
+    const offender00516 = [
+      "const repoRoot = path.resolve(__dirname, '..');",
+      "const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');",
+      "const { spawnSync } = require('node:child_process');",
+      "spawnSync(process.execPath, [configScript, 'check', '--root', repoRoot, '--json']);"
+    ].join('\n');
+    const isolated00516 = [
+      "const repoRoot = path.resolve(__dirname, '..');",
+      "const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00516-'));",
+      "fs.writeFileSync(path.join(tmpDir, '.sdw', 'config.json'), JSON.stringify({ scmProvider: 'none' }));",
+      "const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');",
+      "spawnSync(process.execPath, [configScript, 'check', '--root', tmpDir, '--json']);"
+    ].join('\n');
+    const priorToken00516 = process.env.GITHUB_TOKEN;
+    process.env.GITHUB_TOKEN = 'dummy';
+    try {
+      assert.ok(findLiveRootConfigChecks00516(offender00516).length > 0, 'NS1/INV2: canonical live-root spawnSync check must be flagged even when GITHUB_TOKEN is present');
+    } finally {
+      if (priorToken00516 === undefined) delete process.env.GITHUB_TOKEN;
+      else process.env.GITHUB_TOKEN = priorToken00516;
+    }
+    assert.deepEqual(findLiveRootConfigChecks00516(isolated00516), [], 'NS2: temp-root copy with scmProvider none isolation must not be flagged');
+    const derivedSpawn00521 = [
+      "const here = path.dirname(__dirname);",
+      "const configScript = path.join(here, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');",
+      "const { spawnSync } = require('node:child_process');",
+      "spawnSync(process.execPath, [configScript, 'check', '--root', here, '--json'], { cwd: here });"
+    ].join('\n');
+    const derivedCmdCheck00521 = [
+      "const here = path.dirname(__dirname);",
+      "sdwConfig.cmdCheck({ root: here });"
+    ].join('\n');
+    const derivedAlias00521 = [
+      "const here = path.dirname(__dirname);",
+      "const alias = here;",
+      "const configScript = path.join(alias, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');",
+      "spawnSync(process.execPath, [configScript, 'check', '--root', alias, '--json']);"
+    ].join('\n');
+    const derivedDirect00521 = [
+      "const { spawnSync } = require('node:child_process');",
+      "spawnSync(process.execPath, ['/repo/skills/sdw-config/scripts/sdw_config.cjs', 'check', '--root', path.dirname(__dirname), '--json']);"
+    ].join('\n');
+    const derivedFilename00521 = [
+      "const here = path.dirname(path.dirname(__filename));",
+      "sdwConfig.cmdCheck({ root: here });"
+    ].join('\n');
+    const isolatedCmdCheck00521 = [
+      "const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00521-'));",
+      "fs.writeFileSync(path.join(tmpDir, '.sdw', 'config.json'), JSON.stringify({ scmProvider: 'none' }));",
+      "sdwConfig.cmdCheck({ root: tmpDir });"
+    ].join('\n');
+    assert.ok(findLiveRootConfigChecks00516(derivedSpawn00521).length > 0, '00521 NS1/AC1: derived-root spawnSync via path.dirname(__dirname) must be flagged');
+    assert.ok(findLiveRootConfigChecks00516(derivedCmdCheck00521).length > 0, '00521 NS2/AC2: derived-root cmdCheck({ root: here }) must be flagged');
+    assert.ok(findLiveRootConfigChecks00516(derivedAlias00521).length > 0, '00521 AC2: transitive alias of a derived root must be flagged');
+    assert.ok(findLiveRootConfigChecks00516(derivedDirect00521).length > 0, '00521 AC1/AC2: direct path.dirname(__dirname) --root expression must be flagged');
+    assert.ok(findLiveRootConfigChecks00516(derivedFilename00521).length > 0, '00521 AC2: path.dirname(path.dirname(__filename)) root must be flagged');
+    assert.deepEqual(findLiveRootConfigChecks00516(isolatedCmdCheck00521), [], '00521 NS3/INV2: temp-root cmdCheck with scmProvider none must not be flagged');
+    const derivedViaDir00521 = [
+      "const testDir = __dirname;",
+      "const here = path.dirname(testDir);",
+      "sdwConfig.cmdCheck({ root: here });"
+    ].join('\n');
+    const derivedEquals00521 = [
+      "const here = path.dirname(__dirname);",
+      "const configScript = path.join(here, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');",
+      "spawnSync(process.execPath, [configScript, 'check', '--root=' + here, '--json']);"
+    ].join('\n');
+    assert.ok(findLiveRootConfigChecks00516(derivedViaDir00521).length > 0, '00521 AC2: path.dirname(alias of __dirname) root must be flagged');
+    assert.ok(findLiveRootConfigChecks00516(derivedEquals00521).length > 0, '00521 AC2: --root= derived root must be flagged');
+    if (process.platform !== 'win32') {
+      const { spawnSync: spawnSync00516 } = require('node:child_process');
+      const emptyHome00516 = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00516-home-'));
+      const fakeBin00516 = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00516-bin-'));
+      try {
+        fs.writeFileSync(path.join(fakeBin00516, 'gh'), '#!/bin/sh\nexit 0\n', 'utf8');
+        fs.chmodSync(path.join(fakeBin00516, 'gh'), 0o755);
+        const proc00516 = spawnSync00516(process.execPath,
+          [path.join(repoRoot00516, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'check', '--root', repoRoot00516, '--json'],
+          { cwd: repoRoot00516, encoding: 'utf8', env: { PATH: `${fakeBin00516}:/usr/bin:/bin`, HOME: emptyHome00516, GITHUB_TOKEN: 'dummy' } });
+        assert.ok(!`${proc00516.stdout}\n${proc00516.stderr}`.includes('is not authenticated'),
+          `NS1: with GITHUB_TOKEN present and an authenticated gh the live check does not fail on auth, so only the guard above fails the offender; stdout=${proc00516.stdout} stderr=${proc00516.stderr}`);
+      } finally {
+        fs.rmSync(emptyHome00516, { recursive: true, force: true });
+        fs.rmSync(fakeBin00516, { recursive: true, force: true });
+      }
+    }
+    const workflowStep00516 = (relativePath) => {
+      const source = fs.readFileSync(path.join(repoRoot00516, relativePath), 'utf8');
+      const start = source.indexOf('- name: Run unit test suite');
+      assert.ok(start !== -1, `workflow ${relativePath} keeps a Run unit test suite step`);
+      let end = source.indexOf('\n      - name:', start + 1);
+      if (end === -1) end = source.length;
+      return source.slice(start, end);
+    };
+    const ciStep00516 = workflowStep00516(path.join('.github', 'workflows', 'ci.yml'));
+    assert.ok(ciStep00516.includes('npm test'), 'AC1/AC2: PR CI unit step still runs npm test');
+    assert.equal(ciStep00516.includes('GITHUB_TOKEN'), false, 'AC1/INV2: PR CI unit step must not carry GITHUB_TOKEN');
+    assert.equal(ciStep00516.includes('GH_TOKEN'), false, 'AC1/INV2: PR CI unit step must not carry GH_TOKEN');
+    const releaseStep00516 = workflowStep00516(path.join('.github', 'workflows', 'release.yml'));
+    assert.ok(releaseStep00516.includes('npm test'), 'AC2: release workflow still runs npm test');
+    assert.equal(releaseStep00516.includes('GITHUB_TOKEN'), false, 'AC2: release workflow npm test step stays unauthenticated');
+    const corpusFiles00516 = fs.readdirSync(testsDir00516).filter((n) => n.endsWith('.test.cjs')).sort();
+    assert.ok(corpusFiles00516.includes('sdw_config.test.cjs'), 'AC4: guard lives in the existing sdw_config.test.cjs, no new top-level test file');
+    const corpusViolations00516 = [];
+    for (const name of corpusFiles00516) {
+      for (const violation of findLiveRootConfigChecks00516(fs.readFileSync(path.join(testsDir00516, name), 'utf8'))) {
+        corpusViolations00516.push(`${name}:${violation}`);
+      }
+    }
+    assert.deepEqual(corpusViolations00516, [], `AC1: no test file may invoke sdw_config check against the live root without isolation; got ${corpusViolations00516.join('; ')}`);
+  });
+  // 00516-GUARD-END
 });
 
 test('00136 CR-003 regression: memory.backends constitution/history registered in schema copies, defaults, and validator', () => {
@@ -2753,9 +3644,26 @@ test('00155 AC2: failing consumer check keeps its non-zero exit with the warning
 
 test('00155 AC2: upstream check on this repo stays silent (semantic references detected)', () => {
   const repoRoot = path.join(__dirname, '..');
-  const captured = capture00155(() => sdwConfig.cmdCheck({ root: repoRoot }));
-  assert.ok(!captured.output.includes(AUTOLOAD_WARNING_00155),
-    `upstream check prints no ${AUTOLOAD_WARNING_00155} warning because semantic references are detected`);
+  // 00510: check a temp copy of the repo config (scmProvider 'none') plus the
+  // upstream AGENTS.md so the result stays deterministic when unauthenticated;
+  // the candidate scan still sees the upstream semantic router references.
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00155-ac2-'));
+  try {
+    fs.copyFileSync(path.join(repoRoot, 'AGENTS.md'), path.join(tmpRoot, 'AGENTS.md'));
+    const tmpSdw = path.join(tmpRoot, '.sdw');
+    fs.mkdirSync(path.join(tmpSdw, 'specs'), { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), path.join(tmpSdw, 'config.schema.json'));
+    fs.copyFileSync(path.join(repoRoot, '.sdw', 'directory-structure.md'), path.join(tmpSdw, 'directory-structure.md'));
+    const configForCheck = JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.json'), 'utf8'));
+    configForCheck.scmProvider = 'none';
+    fs.writeFileSync(path.join(tmpSdw, 'config.json'), JSON.stringify(configForCheck, null, 2), 'utf8');
+    const captured = capture00155(() => sdwConfig.cmdCheck({ root: tmpRoot, skillsRoot: path.join(repoRoot, 'skills') }));
+    assert.equal(captured.code, 0, `upstream temp-root check must exit 0:\n${captured.output}`);
+    assert.ok(!captured.output.includes(AUTOLOAD_WARNING_00155),
+      `upstream check prints no ${AUTOLOAD_WARNING_00155} warning because semantic references are detected`);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
 });
 
 test('00155 AC3: canonical snippet lives in exactly one place under skills/sdw-config/', () => {
@@ -5630,7 +6538,7 @@ test('AC3: the sdw_run CLI works normally under mocked supported Node versions',
 });
 }
 
-test('watchdog AC8/NS6: runner watchdog keys have defaults, match across schema copies, and reject invalid values in validateConfigSchema and sdw_config check', () => {
+test('watchdog AC8/NS6: runner watchdog keys have defaults, match across schema copies, and reject invalid values in validateConfigSchema and sdw_config check', async (t) => {
   const { spawnSync } = require('node:child_process');
   const repoRoot = path.resolve(__dirname, '..');
   const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
@@ -5729,4 +6637,288 @@ test('watchdog AC8/NS6: runner watchdog keys have defaults, match across schema 
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, session-evidence host detection, and fail-closed incompatibility', async (t) => {
+  const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
+
+  const invokeChannel = (config, role, options) => {
+    assert.equal(typeof llmConfig.resolveDispatchChannel, 'function',
+      'llm_config.cjs must export resolveDispatchChannel');
+    try {
+      const value = llmConfig.resolveDispatchChannel(config, role, options);
+      if (value && typeof value === 'object' && (value.error || value.message)) {
+        const msg = (value.error && value.error.message) || value.error || value.message;
+        return { ok: false, error: String(msg), channel: null, raw: value };
+      }
+      const channel = typeof value === 'string' ? value : (value && value.dispatchChannel);
+      return { ok: true, error: null, channel, raw: value };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err), channel: null, raw: null };
+    }
+  };
+
+  await t.test('AC1 / INV1: matching host agent with compatible model resolves host-subagent and preserves precedence', () => {
+    const cases = [
+      {
+        label: 'opencode omitted agent',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+        },
+        role: 'implement',
+        env: { OPENCODE_SESSION_ID: 'oc-1' },
+        expectedAgent: 'opencode',
+        expectedModel: 'opencode-go/beam-contributor',
+        expectedEffort: 'high'
+      },
+      {
+        label: 'opencode explicit alias opencode2',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { test: { agent: 'opencode2', model: 'opencode-go/beam-contributor', effort: 'medium' } }
+        },
+        role: 'test',
+        env: { OPENCODE_SESSION_ID: 'oc-1' },
+        expectedAgent: 'opencode',
+        expectedModel: 'opencode-go/beam-contributor',
+        expectedEffort: 'medium'
+      },
+      {
+        label: 'antigravity omitted agent',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { implement: { model: 'gemini-helium-medium', effort: 'medium' } }
+        },
+        role: 'implement',
+        env: { ANTIGRAVITY_CONVERSATION_ID: 'agy-1' },
+        expectedAgent: 'antigravity',
+        expectedModel: 'gemini-helium-medium',
+        expectedEffort: 'medium'
+      },
+      {
+        label: 'antigravity explicit alias agy with current model',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { reviewer: { agent: 'agy', model: 'current', effort: 'high' } }
+        },
+        role: 'reviewer',
+        env: { ANTIGRAVITY_CONVERSATION_ID: 'agy-1' },
+        expectedAgent: 'antigravity',
+        expectedModel: 'current',
+        expectedEffort: 'high'
+      },
+      {
+        label: 'explicit llmConfig agent overrides profile agent',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          activeProfile: 'custom',
+          profiles: {
+            custom: { implement: { agent: 'antigravity', model: 'gemini-helium-low', effort: 'low' } }
+          },
+          llmConfig: { implement: { agent: 'opencode', model: 'opencode-go/beam-contributor', effort: 'high' } }
+        },
+        role: 'implement',
+        env: { OPENCODE_SESSION_ID: 'oc-1' },
+        expectedAgent: 'opencode',
+        expectedModel: 'opencode-go/beam-contributor',
+        expectedEffort: 'high'
+      }
+    ];
+
+    for (const tc of cases) {
+      const resolved = llmConfig.resolveRoleConfig(tc.config, tc.role, { env: tc.env });
+      assert.equal(resolved.agent, tc.expectedAgent, `${tc.label}: agent`);
+      assert.equal(resolved.model, tc.expectedModel, `${tc.label}: model`);
+      assert.equal(resolved.effort, tc.expectedEffort, `${tc.label}: effort`);
+      assert.equal(resolved.dispatchChannel, 'host-subagent', `${tc.label}: resolveRoleConfig.dispatchChannel`);
+
+      const ch = invokeChannel(tc.config, tc.role, { env: tc.env });
+      assert.equal(ch.ok, true, `${tc.label}: resolveDispatchChannel failed: ${ch.error}`);
+      assert.equal(ch.channel, 'host-subagent', `${tc.label}: resolveDispatchChannel`);
+    }
+  });
+
+  await t.test('AC2 / NS1: external agent resolves cli-runner preserving agent, model, and effort', () => {
+    const ns1Config = {
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      llmConfig: { implement: { agent: 'antigravity', model: 'gemini-helium-medium', effort: 'medium' } }
+    };
+    const ns1Env = { OPENCODE_SESSION_ID: 'oc-1' };
+    const ns1Resolved = llmConfig.resolveRoleConfig(ns1Config, 'implement', { env: ns1Env });
+    assert.equal(ns1Resolved.agent, 'antigravity', 'NS1: explicit agent must win over opencode host');
+    assert.equal(ns1Resolved.model, 'gemini-helium-medium', 'NS1: model preserved');
+    assert.equal(ns1Resolved.effort, 'medium', 'NS1: effort preserved');
+    assert.equal(ns1Resolved.dispatchChannel, 'cli-runner', 'NS1: external agent must route cli-runner');
+
+    const ns1Channel = invokeChannel(ns1Config, 'implement', { env: ns1Env });
+    assert.equal(ns1Channel.ok, true, `NS1: resolveDispatchChannel failed: ${ns1Channel.error}`);
+    assert.equal(ns1Channel.channel, 'cli-runner', 'NS1: resolveDispatchChannel must return cli-runner');
+
+    const reverseConfig = {
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      llmConfig: { judge: { agent: 'opencode', model: 'opencode-go/beam-contributor', effort: 'high' } }
+    };
+    const reverseEnv = { ANTIGRAVITY_CONVERSATION_ID: 'agy-1' };
+    const reverseResolved = llmConfig.resolveRoleConfig(reverseConfig, 'judge', { env: reverseEnv });
+    assert.equal(reverseResolved.agent, 'opencode');
+    assert.equal(reverseResolved.dispatchChannel, 'cli-runner');
+    const reverseChannel = invokeChannel(reverseConfig, 'judge', { env: reverseEnv });
+    assert.equal(reverseChannel.ok, true, `reverse: resolveDispatchChannel failed: ${reverseChannel.error}`);
+    assert.equal(reverseChannel.channel, 'cli-runner');
+  });
+
+  await t.test('AC3 / NS3: explicit non-auto adapter beats session markers; ambient-only env resolves generic and cli-runner', () => {
+    assert.equal(
+      llmConfig.detectHostHarness({ harness: { adapter: 'antigravity' } }, { OPENCODE_SESSION_ID: 'oc-1' }),
+      'antigravity',
+      'explicit non-auto harness.adapter must beat session env'
+    );
+    assert.equal(
+      llmConfig.detectHostHarness({ harness: { adapter: 'agy' } }, { OPENCODE_SESSION_ID: 'oc-1' }),
+      'antigravity',
+      'explicit adapter alias must normalize'
+    );
+    assert.equal(
+      llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, { OPENCODE_SESSION_ID: 'oc-1' }),
+      'opencode',
+      'direct OPENCODE_SESSION_ID must detect opencode'
+    );
+    assert.equal(
+      llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, { ANTIGRAVITY_CONVERSATION_ID: 'agy-1' }),
+      'antigravity',
+      'direct ANTIGRAVITY_CONVERSATION_ID must detect antigravity'
+    );
+
+    const ambientCases = [
+      { label: 'NS3 OPENCODE_CONFIG only', env: { OPENCODE_CONFIG: '/tmp/opencode.json' } },
+      { label: 'OPENCODE_CONFIG_DIR only', env: { OPENCODE_CONFIG_DIR: '/tmp/opencode' } },
+      { label: 'OPENCODE_API_KEY only', env: { OPENCODE_API_KEY: 'key-only' } },
+      { label: 'CURSOR_API_KEY only', env: { CURSOR_API_KEY: 'key-only' } },
+      { label: 'CLAUDE_CODE_USE_BEDROCK only', env: { CLAUDE_CODE_USE_BEDROCK: '1' } },
+      { label: 'MUSE_TOKEN only', env: { MUSE_TOKEN: 'tok' } },
+      { label: 'DSH_HOME only', env: { DSH_HOME: '/tmp/dsh' } },
+      { label: 'empty env', env: {} }
+    ];
+    const cfg = {
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+    };
+    for (const tc of ambientCases) {
+      assert.equal(
+        llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, tc.env),
+        'generic',
+        `${tc.label}: detectHostHarness must return generic without session evidence`
+      );
+      const ch = invokeChannel(cfg, 'implement', { env: tc.env });
+      assert.equal(ch.ok, true, `${tc.label}: resolveDispatchChannel failed: ${ch.error}`);
+      assert.equal(ch.channel, 'cli-runner', `${tc.label}: generic host must route cli-runner`);
+    }
+  });
+
+  await t.test('AC4 / NS2: incompatible host and model fails closed naming role, agent, model, and host', () => {
+    const cases = [
+      {
+        label: 'NS2 opencode omitted agent with gemini-helium-medium',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { implement: { model: 'gemini-helium-medium', effort: 'medium' } }
+        },
+        role: 'implement',
+        env: { OPENCODE_SESSION_ID: 'oc-1' },
+        agent: 'opencode',
+        model: 'gemini-helium-medium',
+        host: 'opencode'
+      },
+      {
+        label: 'opencode explicit host agent with gemini-helium-medium',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { test: { agent: 'opencode', model: 'gemini-helium-medium', effort: 'medium' } }
+        },
+        role: 'test',
+        env: { OPENCODE_SESSION_ID: 'oc-1' },
+        agent: 'opencode',
+        model: 'gemini-helium-medium',
+        host: 'opencode'
+      },
+      {
+        label: 'antigravity omitted agent with opencode-go model',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { judge: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+        },
+        role: 'judge',
+        env: { ANTIGRAVITY_CONVERSATION_ID: 'agy-1' },
+        agent: 'antigravity',
+        model: 'opencode-go/beam-contributor',
+        host: 'antigravity'
+      }
+    ];
+
+    for (const tc of cases) {
+      const ch = invokeChannel(tc.config, tc.role, { env: tc.env });
+      assert.equal(ch.ok, false,
+        `${tc.label}: incompatible host/model must fail closed instead of returning channel ${JSON.stringify(ch.channel)}`);
+      assert.ok(ch.error.includes(tc.role), `${tc.label}: error must name role "${tc.role}": ${ch.error}`);
+      assert.ok(ch.error.includes(tc.agent), `${tc.label}: error must name agent "${tc.agent}": ${ch.error}`);
+      assert.ok(ch.error.includes(tc.model), `${tc.label}: error must name model "${tc.model}": ${ch.error}`);
+      assert.ok(ch.error.includes(tc.host), `${tc.label}: error must name host "${tc.host}": ${ch.error}`);
+    }
+  });
+
+  await t.test('AC10: enableMultiAgent false preserves cli-runner fallback with no host-subagent routing', () => {
+    const cases = [
+      {
+        label: 'opencode session with matching model',
+        config: {
+          enableMultiAgent: false,
+          harness: { adapter: 'auto' },
+          llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+        },
+        role: 'implement',
+        env: { OPENCODE_SESSION_ID: 'oc-1' }
+      },
+      {
+        label: 'antigravity session with matching model',
+        config: {
+          enableMultiAgent: false,
+          harness: { adapter: 'auto' },
+          llmConfig: { judge: { model: 'gemini-helium-medium', effort: 'medium' } }
+        },
+        role: 'judge',
+        env: { ANTIGRAVITY_CONVERSATION_ID: 'agy-1' }
+      },
+      {
+        label: 'opencode session with incompatible model while multi-agent is off',
+        config: {
+          enableMultiAgent: false,
+          harness: { adapter: 'auto' },
+          llmConfig: { implement: { model: 'gemini-helium-medium', effort: 'medium' } }
+        },
+        role: 'implement',
+        env: { OPENCODE_SESSION_ID: 'oc-1' }
+      }
+    ];
+    for (const tc of cases) {
+      const resolved = llmConfig.resolveRoleConfig(tc.config, tc.role, { env: tc.env });
+      assert.equal(resolved.dispatchChannel, 'cli-runner',
+        `${tc.label}: resolveRoleConfig.dispatchChannel must stay cli-runner while enableMultiAgent is false`);
+      const ch = invokeChannel(tc.config, tc.role, { env: tc.env });
+      assert.equal(ch.ok, true, `${tc.label}: must not fail closed while enableMultiAgent is false: ${ch.error}`);
+      assert.equal(ch.channel, 'cli-runner',
+        `${tc.label}: resolveDispatchChannel must return exact cli-runner while enableMultiAgent is false`);
+    }
+  });
+});
 });
