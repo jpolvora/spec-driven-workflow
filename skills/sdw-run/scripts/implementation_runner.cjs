@@ -312,10 +312,27 @@ function renderTaskPrompt(options) {
         const nativeModel = options.model || resolvedRole.model;
         const nativeEffort = options.effort || options.effectiveEffort || resolvedRole.effort;
         prompt += `- **Dispatch channel:** host-subagent\n`;
-        prompt += `- Dispatch this task through the native subagent mechanism of host harness "${nativeAgent}"` +
-          `${nativeModel && nativeModel !== 'current' ? ` (model: ${nativeModel}` : ''}` +
-          `${nativeModel && nativeModel !== 'current' && nativeEffort ? `, effort: ${nativeEffort}` : ''}` +
-          `${nativeModel && nativeModel !== 'current' ? ')' : ''}. No CLI runner command is used for this role.\n\n`;
+        // Spec 00515 AC11: concrete host-native block naming resolved
+        // model and effort (including "current"), from the shared
+        // harness-adapters formatter; generic fallback for other hosts.
+        let nativeBlock = '';
+        try {
+          const harnessAdapters = require('./harness_adapters.cjs');
+          if (harnessAdapters && typeof harnessAdapters.formatHostNativeDispatch === 'function') {
+            const formatted = harnessAdapters.formatHostNativeDispatch(nativeAgent, {
+              role: llmRole,
+              model: nativeModel,
+              effort: nativeEffort,
+              promptFile: promptFileAbs
+            }, { config: options.config, env: options.env });
+            nativeBlock = formatted && (formatted.instruction || formatted.block || formatted.text) || '';
+          }
+        } catch (e) {}
+        if (!nativeBlock) {
+          nativeBlock = `Dispatch this task through the native subagent mechanism of host harness "${nativeAgent}"` +
+            ` (model: ${nativeModel || 'current'}, effort: ${nativeEffort || 'default'}). No CLI runner command is used for this role.`;
+        }
+        prompt += `- ${nativeBlock}\n\n`;
       } else {
         const command = runner.buildDispatchCommand({
           role: llmRole,

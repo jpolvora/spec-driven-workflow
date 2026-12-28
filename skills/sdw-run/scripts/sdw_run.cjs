@@ -8556,6 +8556,14 @@ function cmdReviewSubmit(options) {
     rawReport = JSON.parse(fs.readFileSync(reportFileAbs, 'utf8'));
   } catch (err) {
     console.error(`Error: Malformed JSON in report file "${reportFileAbs}": ${err.message}`);
+    // Spec 00515 AC9/NS5: malformed reviewer evidence is invalid
+    // host-subagent evidence; fail closed by closing the matching
+    // native record as failed, with no sdw_runner.cjs retry.
+    try {
+      const malformedOutput = (((state.steps || {})[7] || {}).output) || {};
+      const malformedDispatchId = (malformedOutput.envelope && malformedOutput.envelope.dispatchId) || null;
+      closeHostSubagentRecord(targetRoot, loadProjectConfig(targetRoot, options), malformedDispatchId, 'failed');
+    } catch (_) {}
     return 1;
   }
 
@@ -8937,6 +8945,14 @@ function cmdReviewFixFinish(options) {
     evidence = JSON.parse(fs.readFileSync(evidenceFileAbs, 'utf8'));
   } catch (err) {
     console.error(`Error: Malformed JSON in evidence file "${evidenceFileAbs}": ${err.message}`);
+    // Spec 00515 AC9/NS5: malformed fixer evidence is invalid
+    // host-subagent evidence; fail closed by closing the matching
+    // native record as failed, with no sdw_runner.cjs retry.
+    try {
+      const malformedOutput = (((state.steps || {})[7] || {}).output) || {};
+      const malformedDispatchId = (malformedOutput.fixerEnvelope && malformedOutput.fixerEnvelope.dispatchId) || null;
+      closeHostSubagentRecord(targetRoot, loadProjectConfig(targetRoot, options), malformedDispatchId, 'failed');
+    } catch (_) {}
     return 1;
   }
 
