@@ -16,6 +16,8 @@ const { execSync, spawnSync } = require('node:child_process');
 const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs');
 const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const sandbox = require('../skills/sdw-run/scripts/sandbox.cjs');
+const testSelection = require('../skills/sdw-run/scripts/test_selection.cjs');
 const retro = require('../skills/sdw-retro/scripts/retro.cjs');
 
 const SPEC_SLUG = '00220-fixture-spec';
@@ -750,6 +752,60 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
       assert.equal(fs.existsSync(marker), false, 'collectDiff must never reach a shell');
       const good = scoreEvaluator.collectDiff(repo, base);
       assert.ok(good.files.includes(rel), 'valid base must still collect the committed code diff');
+    }
+
+    // CR-001 (review round 2): a leading-dash baseCommit is an option
+    // value, not a rev. `--end-of-options` must keep git diff/log from
+    // honoring `--output=<file>` (create/truncate) at every consumer.
+    {
+      const { repo } = setupCodeRepo(subt);
+      const marker = path.join(repo, 'option-output.txt');
+      fs.writeFileSync(marker, 'KEEP\n', 'utf8');
+      writeCRState(repo, `--output=${marker}`);
+      const res = submitCR(repo, passingReport());
+      assert.equal(res.result, 1, `leading-dash baseCommit must fail closed:\n${res.output}`);
+      assert.match(res.output, /probes/i);
+      assert.equal(fs.readFileSync(marker, 'utf8'), 'KEEP\n', 'git diff must not honor --output from baseCommit');
+    }
+
+    {
+      const { repo, base, rel } = setupCodeRepo(subt);
+      fs.writeFileSync(path.join(repo, rel), '// uncommitted edit\n', 'utf8');
+      const touchedMarker = path.join(repo, 'touched-option-output.txt');
+      fs.writeFileSync(touchedMarker, 'KEEP\n', 'utf8');
+      assert.ok(scoreEvaluator.getTouchedFiles(`--output=${touchedMarker}`, repo).includes(rel),
+        'option-like base must fail the diff probe only, not status');
+      assert.equal(fs.readFileSync(touchedMarker, 'utf8'), 'KEEP\n', 'getTouchedFiles must not honor --output');
+      const diffMarker = path.join(repo, 'diff-option-output.txt');
+      fs.writeFileSync(diffMarker, 'KEEP\n', 'utf8');
+      const badDiff = scoreEvaluator.collectDiff(repo, `--output=${diffMarker}`);
+      assert.deepEqual(badDiff.files, [], 'option-like base must yield no diff files');
+      assert.equal(fs.readFileSync(diffMarker, 'utf8'), 'KEEP\n', 'collectDiff must not honor --output');
+      const badUncapped = scoreEvaluator.collectUncappedDiff(repo, `--output=${diffMarker}`);
+      assert.deepEqual(badUncapped.files, [], 'option-like base must yield no uncapped diff files');
+      assert.equal(fs.readFileSync(diffMarker, 'utf8'), 'KEEP\n', 'collectUncappedDiff must not honor --output');
+      assert.ok(scoreEvaluator.collectDiff(repo, base).files.includes(rel),
+        'valid base must still collect the committed code diff');
+    }
+
+    {
+      const { repo, base, rel } = setupCodeRepo(subt);
+      const marker = path.join(repo, 'selection-option-output.txt');
+      fs.writeFileSync(marker, 'KEEP\n', 'utf8');
+      testSelection.computeChangedFiles(repo, { baseCommit: `--output=${marker}` });
+      assert.equal(fs.readFileSync(marker, 'utf8'), 'KEEP\n', 'computeChangedFiles range diff must not honor --output');
+      assert.ok(testSelection.computeChangedFiles(repo, { baseCommit: base }).includes(rel),
+        'valid base must still contribute committed files');
+      const report = sandbox.renderReport(repo, {
+        runId: RUN_ID,
+        sourceRoot: repo,
+        root: '',
+        branch: 'feature/fixture',
+        baseCommit: `--output=${marker}`,
+        createdAt: new Date().toISOString()
+      });
+      assert.match(report, /Commits Since Base/);
+      assert.equal(fs.readFileSync(marker, 'utf8'), 'KEEP\n', 'sandbox gitFacts log/diff must not honor --output');
     }
   });
 });

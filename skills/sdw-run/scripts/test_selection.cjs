@@ -182,7 +182,7 @@ function computeChangedFiles(root, opts) {
     : (typeof opts === 'string' ? opts : null);
   if (typeof baseCommit === 'string' && baseCommit.trim().length > 0) {
     try {
-      const committed = runGit(absRoot, ['diff', '--name-only', `${baseCommit.trim()}..HEAD`]);
+      const committed = runGit(absRoot, ['diff', '--name-only', '--end-of-options', `${baseCommit.trim()}..HEAD`]);
       for (const line of committed.split(/\r?\n/)) {
         const rel = normalizeRel(line.trim());
         if (rel) files.add(rel);

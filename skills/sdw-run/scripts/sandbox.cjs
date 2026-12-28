@@ -323,10 +323,10 @@ function readRunState(cloneRoot, runId) {
 function gitFacts(cloneRoot, baseCommit) {
   const facts = { commits: '', diffStat: '' };
   try {
-    facts.commits = runGit(cloneRoot, ['log', '--oneline', `${baseCommit}..HEAD`]);
+    facts.commits = runGit(cloneRoot, ['log', '--oneline', '--end-of-options', `${baseCommit}..HEAD`]);
   } catch (e) {}
   try {
-    facts.diffStat = runGit(cloneRoot, ['diff', '--stat', baseCommit, 'HEAD']);
+    facts.diffStat = runGit(cloneRoot, ['diff', '--stat', '--end-of-options', baseCommit, 'HEAD']);
   } catch (e) {}
   return facts;
 }
@@ -554,7 +554,7 @@ function tryGit(cwd, args) {
 
 function isAncestorCommit(cwd, ancestor, descendant) {
   if (!ancestor || !descendant) return false;
-  const proc = spawnSync('git', ['merge-base', '--is-ancestor', ancestor, descendant], { cwd, encoding: 'utf8' });
+  const proc = spawnSync('git', ['merge-base', '--is-ancestor', '--end-of-options', ancestor, descendant], { cwd, encoding: 'utf8' });
   return !proc.error && proc.status === 0;
 }
 
@@ -1223,7 +1223,7 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
   const sandboxBranch = metadata.branch || `sdw-sandbox/${runId}`;
   const rescueCommand = `git fetch ${normalizePath(cloneRoot)} ${sandboxBranch}:refs/heads/${sandboxBranch}`;
 
-  const commitsOut = tryGit(cloneRoot, ['log', '--oneline', `${baseCommit}..HEAD`]);
+  const commitsOut = tryGit(cloneRoot, ['log', '--oneline', '--end-of-options', `${baseCommit}..HEAD`]);
   if (commitsOut === null) {
     refuse(`cannot read commit range ${baseCommit}..HEAD in the sandbox clone. Manual rescue: ${rescueCommand}`);
   }
@@ -1232,7 +1232,7 @@ function promoteSandbox(sourceRootInput, runIdInput, sandboxDir, options = {}) {
     refuse(`nothing to promote: commit range ${baseCommit}..HEAD is empty for run "${runId}".`);
   }
 
-  const changedFilesOut = tryGit(cloneRoot, ['diff', '--name-only', `${baseCommit}..HEAD`]);
+  const changedFilesOut = tryGit(cloneRoot, ['diff', '--name-only', '--end-of-options', `${baseCommit}..HEAD`]);
   const changedFiles = changedFilesOut ? changedFilesOut.split(/\r?\n/).filter((line) => line.trim()).map(normalizePath) : [];
   const excluded = changedFiles.filter(isExcludedPromotePath);
   if (excluded.length > 0) {

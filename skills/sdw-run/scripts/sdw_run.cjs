@@ -6070,7 +6070,7 @@ function selectOutOfFenceTestCandidates(input) {
 }
 
 function changedFilesSinceBase(root, baseCommit) {
-  const proc = spawnSync('git', ['diff', '--name-only', `${baseCommit}..HEAD`], {
+  const proc = spawnSync('git', ['diff', '--name-only', '--end-of-options', `${baseCommit}..HEAD`], {
     cwd: root,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe']

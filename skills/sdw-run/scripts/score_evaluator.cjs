@@ -93,8 +93,8 @@ function getTouchedFiles(baseCommit, projectRoot) {
     out.split('\n').map(l => l.trim()).filter(Boolean).forEach(f => fileSet.add(normalizePath(f)));
   };
   if (baseCommit) {
-    addLines(runGit(['diff', '--name-only', String(baseCommit)]));
-    addLines(runGit(['diff', '--name-only', String(baseCommit), 'HEAD']));
+    addLines(runGit(['diff', '--name-only', '--end-of-options', String(baseCommit)]));
+    addLines(runGit(['diff', '--name-only', '--end-of-options', String(baseCommit), 'HEAD']));
   }
   const statusOut = runGit(['status', '--porcelain']);
   if (statusOut !== null) {
@@ -436,7 +436,7 @@ function collectRawDiff(targetRoot, baseCommit) {
   let files = [];
   // CR-001 sibling shape: argv spawnSync, never shell interpolation of
   // baseCommit; an unverifiable base yields empty diff/files, no execution.
-  const diffArgs = baseCommit ? ['diff', String(baseCommit)] : ['diff', 'HEAD'];
+  const diffArgs = baseCommit ? ['diff', '--end-of-options', String(baseCommit)] : ['diff', 'HEAD'];
   try {
     const proc = spawnSync('git', diffArgs, {
       cwd,
@@ -449,7 +449,7 @@ function collectRawDiff(targetRoot, baseCommit) {
     text = '';
   }
   try {
-    const nameArgs = baseCommit ? ['diff', '--name-only', String(baseCommit)] : ['diff', '--name-only', 'HEAD'];
+    const nameArgs = baseCommit ? ['diff', '--name-only', '--end-of-options', String(baseCommit)] : ['diff', '--name-only', 'HEAD'];
     const proc = spawnSync('git', nameArgs, {
       cwd,
       encoding: 'utf8',
