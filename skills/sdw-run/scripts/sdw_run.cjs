@@ -8444,7 +8444,16 @@ function cmdReviewSubmit(options) {
       reviewRisks = [];
     }
   }
-  const validation = reviewEvaluator.validateReviewReport(rawReport, { risks: reviewRisks });
+  // Spec 00504 AC2/INV2: the production caller always derives touched
+  // files from the run diff/state so code-change probe enforcement
+  // cannot be silently bypassed; docs-only diffs stay exempt.
+  let reviewTouchedFiles = [];
+  try {
+    reviewTouchedFiles = scoreEvaluator.getTouchedFiles(state.baseCommit, targetRoot);
+  } catch (_) {
+    reviewTouchedFiles = [];
+  }
+  const validation = reviewEvaluator.validateReviewReport(rawReport, { risks: reviewRisks, touchedFiles: reviewTouchedFiles });
   if (!validation.valid) {
     console.error('Error: Review report rejected:');
     validation.errors.forEach(e => console.error(`  - ${e}`));

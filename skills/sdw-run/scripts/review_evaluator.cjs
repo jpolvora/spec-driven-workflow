@@ -30,6 +30,17 @@ const DEFAULT_MAX_ITERATIONS = 5;
 const ALLOWED_MODES = ['subagent', 'cli', 'command'];
 const SEVERITIES = ['critical', 'warning', 'info'];
 const SEVERITY_ALIASES = { nitpick: 'info' };
+// Spec 00504 AC1-AC3: adversarial runtime probe outcomes and the executable
+// code extensions that require probe evidence on a passed review.
+const PROBE_OUTCOMES = ['pass', 'fail', 'inconclusive'];
+const EXECUTABLE_CODE_FILE = /\.(cjs|js|mjs|ts|sh)(?::\d+)?$/i;
+
+function codeProbesRequired(options) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) return false;
+  if (options.requireProbes === true) return true;
+  const touchedFiles = Array.isArray(options.touchedFiles) ? options.touchedFiles : [];
+  return touchedFiles.some((file) => EXECUTABLE_CODE_FILE.test(normalizePath(String(file || '').trim())));
+}
 
 function normalizeSeverity(value) {
   const key = value === undefined || value === null ? '' : String(value).trim().toLowerCase();
@@ -413,6 +424,12 @@ function buildReviewerPrompt(options = {}) {
  * instead of recording a clean review. Reports without mapped risks (or
  * failing reports, whose mismatches drive the fixer loop) keep the
  * pre-00420 contract unchanged.
+ * Spec 00504 AC1-AC3: whenever supplied, `probes[]` entries must be
+ * well-formed {hypothesis, command, outcome: pass|fail|inconclusive};
+ * a passed report carrying a failed probe is always rejected, and a
+ * passed report for executable-code changes (touchedFiles or
+ * requireProbes) must carry at least one passing probe. Docs-only
+ * reports without probes keep the legacy contract.
  */
 function validateReviewReport(raw, options = {}) {
   const risks = normalizeRiskEntries(Array.isArray(options) ? options : (options && options.risks));
@@ -505,6 +522,55 @@ function validateReviewReport(raw, options = {}) {
     }
   }
 
+  // Spec 00504 AC1-AC3: adversarial runtime probe evidence. Shape errors
+  // fail outright whenever probes are supplied; a failed probe on a
+  // passed report always fails (a failing report keeps the probe so it
+  // can route to the fixer); executable-code changes require a pass.
+  const probes = [];
+  const probesSupplied = raw.probes !== undefined;
+  if (probesSupplied) {
+    if (!Array.isArray(raw.probes)) {
+      errors.push('Report "probes" must be an array of probe objects with "hypothesis", "command", and "outcome".');
+    } else {
+      raw.probes.forEach((probe, idx) => {
+        if (!probe || typeof probe !== 'object' || Array.isArray(probe)) {
+          errors.push(`probes[${idx}] must be an object with "hypothesis", "command", and "outcome".`);
+          return;
+        }
+        const hypothesis = typeof probe.hypothesis === 'string' ? probe.hypothesis.trim() : '';
+        const command = typeof probe.command === 'string' ? probe.command.trim() : '';
+        const outcome = typeof probe.outcome === 'string' ? probe.outcome.trim().toLowerCase() : '';
+        if (!hypothesis) {
+          errors.push(`probes[${idx}] must contain a non-empty string "hypothesis".`);
+        }
+        if (!command) {
+          errors.push(`probes[${idx}] must contain a non-empty string "command".`);
+        }
+        if (!PROBE_OUTCOMES.includes(outcome)) {
+          errors.push(`probes[${idx}] outcome must be one of: ${PROBE_OUTCOMES.join(', ')}.`);
+        }
+        if (hypothesis && command && PROBE_OUTCOMES.includes(outcome)) {
+          probes.push({ hypothesis, command, outcome });
+        }
+      });
+    }
+  }
+
+  if (raw.passed === true) {
+    if (probes.some((probe) => probe.outcome === 'fail')) {
+      errors.push('Report "probes" contains a probe with outcome "fail"; a passed review cannot clear a failed probe.');
+    }
+    if (codeProbesRequired(options)) {
+      if (!probesSupplied || (Array.isArray(raw.probes) && raw.probes.length === 0)) {
+        errors.push('Report "probes" must contain at least one executed probe with outcome "pass" when executable code files changed.');
+      } else if (Array.isArray(raw.probes) && probes.length > 0
+        && !probes.some((probe) => probe.outcome === 'pass')
+        && !probes.some((probe) => probe.outcome === 'fail')) {
+        errors.push('Report "probes" must contain at least one probe with outcome "pass" when executable code files changed.');
+      }
+    }
+  }
+
   if (risks.length > 0 && raw.passed === true) {
     const verifiedIds = new Set(riskChecks.filter(entry => entry.outcome === 'verified').map(entry => entry.id));
     const mismatchedIds = new Set(riskChecks.filter(entry => entry.outcome === 'mismatch').map(entry => entry.id));
@@ -538,6 +604,9 @@ function validateReviewReport(raw, options = {}) {
   };
   if (Array.isArray(raw.riskChecks)) {
     data.riskChecks = riskChecks;
+  }
+  if (Array.isArray(raw.probes)) {
+    data.probes = probes;
   }
   return { valid, errors, data };
 }
