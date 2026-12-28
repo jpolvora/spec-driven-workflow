@@ -21,23 +21,86 @@ function normalizeAgentName(agent) {
   return trimmed;
 }
 
+// Direct session evidence per adapter, in adapter-registry precedence order
+// (spec 00515 AC3): a marker the running host itself set for this session.
+// Ambient markers (config paths, API keys/tokens, install directories) are
+// NOT session evidence and never select a host. harness_adapters.cjs
+// consumes this same rule set via detectSessionHarness.
+const SESSION_MARKERS_BY_ADAPTER = [
+  {
+    id: 'antigravity',
+    prefixes: ['ANTIGRAVITY_', 'AGY_'],
+    keys: ['ANTIGRAVITY_CONVERSATION_ID', 'ANTIGRAVITY_ROOT_CONVERSATION_ID', 'ANTIGRAVITY_TRAJECTORY_ID', 'ANTIGRAVITY_AGENT', 'ANTIGRAVITY_APP']
+  },
+  {
+    id: 'dsh',
+    prefixes: [],
+    keys: [],
+    dshUserAgent: true
+  },
+  { id: 'claude-code', prefixes: ['CLAUDE_'], keys: ['CLAUDE_CODE', 'CLAUDE_PROJECT_DIR'] },
+  { id: 'cursor-sdk', prefixes: ['CURSOR_SDK_'], keys: ['CURSOR_SDK_TOKEN', 'CURSOR_SDK_AGENT_ID'] },
+  { id: 'cursor', prefixes: ['CURSOR_', 'GROK_'], keys: ['CURSOR_PROJECT_DIR', 'GROK_SESSION'], excludePrefixes: ['CURSOR_SDK_'] },
+  { id: 'opencode', prefixes: ['OPENCODE_'], keys: ['OPENCODE_RUN'] },
+  { id: 'muse', prefixes: ['MUSE_'], keys: [] }
+];
+
+function hasSessionEvidenceFor(entry, env) {
+  if (entry.dshUserAgent) {
+    return typeof env.DSH_USER_AGENT_SUFFIX === 'string' && env.DSH_USER_AGENT_SUFFIX.startsWith('dsh-profile/');
+  }
+  for (const key of entry.keys) {
+    if (env[key]) return true;
+  }
+  for (const key of Object.keys(env)) {
+    if (!env[key] || !/SESSION_ID$/.test(key)) continue;
+    if (entry.excludePrefixes && entry.excludePrefixes.some((prefix) => key.startsWith(prefix))) continue;
+    if (entry.prefixes.some((prefix) => key.startsWith(prefix))) return true;
+  }
+  return false;
+}
+
+// Session-evidence winner for an env, else 'generic'. No filesystem or
+// ambient-marker tier: only direct evidence of the running host counts.
+function detectSessionHarness(env) {
+  const safeEnv = env && typeof env === 'object' && !Array.isArray(env) ? env : process.env;
+  for (const entry of SESSION_MARKERS_BY_ADAPTER) {
+    if (hasSessionEvidenceFor(entry, safeEnv)) return entry.id;
+  }
+  return 'generic';
+}
+
 // Current host harness for a config: an explicit non-auto harness.adapter
-// wins, then session env evidence, else 'generic' (undetected).
-function detectHostHarness(config, env) {
-  const safeEnv = env && typeof env === 'object' ? env : process.env;
+// wins, then direct session evidence, else 'generic' (undetected).
+function resolveHostHarness(config, envOrOptions) {
+  const fromOptions = envOrOptions && typeof envOrOptions === 'object' && !Array.isArray(envOrOptions)
+    && envOrOptions.env && typeof envOrOptions.env === 'object' && !Array.isArray(envOrOptions.env)
+    ? envOrOptions.env
+    : envOrOptions;
   const configured = config && config.harness && typeof config.harness.adapter === 'string'
     ? normalizeAgentName(config.harness.adapter)
     : null;
   if (configured && configured !== 'auto') return configured;
-  if (safeEnv.ANTIGRAVITY_CONVERSATION_ID || safeEnv.ANTIGRAVITY_ROOT_CONVERSATION_ID
-    || safeEnv.ANTIGRAVITY_TRAJECTORY_ID || safeEnv.ANTIGRAVITY_AGENT) return 'antigravity';
-  if (safeEnv.OPENCODE_SESSION_ID || safeEnv.OPENCODE_CONFIG || safeEnv.OPENCODE_CONFIG_DIR) return 'opencode';
-  if (safeEnv.CURSOR_SDK_SESSION_ID || safeEnv.CURSOR_SDK_AGENT_ID) return 'cursor-sdk';
-  if (Object.keys(safeEnv).some((k) => k.startsWith('CURSOR_') && safeEnv[k])) return 'cursor';
-  if (Object.keys(safeEnv).some((k) => k.startsWith('CLAUDE_') && safeEnv[k])) return 'claude-code';
-  if (Object.keys(safeEnv).some((k) => k.startsWith('MUSE_') && safeEnv[k])) return 'muse';
-  if (safeEnv.DSH_HOME || (typeof safeEnv.DSH_USER_AGENT_SUFFIX === 'string' && safeEnv.DSH_USER_AGENT_SUFFIX.startsWith('dsh-profile/'))) return 'dsh';
-  return 'generic';
+  return detectSessionHarness(fromOptions);
+}
+
+function detectHostHarness(config, env) {
+  return resolveHostHarness(config, env);
+}
+
+function canonicalAgentForCompare(agent) {
+  const normalized = normalizeAgentName(agent);
+  if (normalized === 'claude') return 'claude-code';
+  return normalized;
+}
+
+function isModelCompatibleWithAgent(agent, model) {
+  if (typeof model !== 'string' || !model.trim() || model.trim() === 'current') return true;
+  const modelLower = model.trim().toLowerCase();
+  const normalized = canonicalAgentForCompare(agent);
+  if (normalized !== 'opencode' && modelLower.startsWith('opencode-go/')) return false;
+  if (normalized !== 'antigravity' && modelLower.startsWith('gemini-')) return false;
+  return true;
 }
 
 const BUILTIN_PROFILES = {
@@ -186,6 +249,57 @@ function getLegacyEffort(config, role) {
   return null;
 }
 
+// Spec 00515: the sole producer of `dispatchChannel`. Host-subagent only
+// when multi-agent is on, the resolved agent equals the detected host
+// (non-generic), and the model is compatible with that host. An agent equal
+// to the host with an incompatible model yields null here; the throwing
+// resolver below turns that into the fail-closed error. Never throws.
+function computeDispatchChannel(config, agent, model, host) {
+  if (!config || config.enableMultiAgent !== true) return 'cli-runner';
+  const hostCanon = canonicalAgentForCompare(host);
+  if (!hostCanon || hostCanon === 'generic' || hostCanon === 'auto') return 'cli-runner';
+  if (canonicalAgentForCompare(agent) !== hostCanon) return 'cli-runner';
+  return isModelCompatibleWithAgent(agent, model) ? 'host-subagent' : null;
+}
+
+function dispatchChannelError(role, agent, model, host) {
+  return new Error(
+    `Dispatch fail-closed: role "${role}" agent "${agent}" model "${model}" is incompatible with host "${host}". ` +
+    `Set ${role}.agent to the matching harness or override llmConfig.${role} with a model compatible with host ${host}.`
+  );
+}
+
+// Throws the named fail-closed error when a host-agent role carries a model
+// the host cannot run; otherwise returns 'host-subagent' | 'cli-runner'.
+function resolveDispatchChannel(a, b, options) {
+  let config;
+  let role;
+  if (typeof a === 'string' && b && typeof b === 'object' && !Array.isArray(b)) {
+    role = a;
+    config = b;
+  } else if (a && typeof a === 'object' && !Array.isArray(a) && typeof b === 'string') {
+    config = a;
+    role = b;
+  } else {
+    config = a && typeof a === 'object' ? a : {};
+    role = b;
+  }
+  const normalizedRole = String(role || '').trim();
+  const resolved = resolveRoleConfig(config, normalizedRole, options);
+  const env = options && typeof options === 'object' && !Array.isArray(options) ? options.env : undefined;
+  const optHost = typeof options === 'string'
+    ? normalizeAgentName(options)
+    : normalizeAgentName((options && (options.harness || options.host || options.agent)) || null);
+  const host = optHost && optHost !== 'auto'
+    ? optHost
+    : detectHostHarness(config, env);
+  const channel = computeDispatchChannel(config, resolved && resolved.agent, resolved && resolved.model, host);
+  if (channel === null) {
+    throw dispatchChannelError(normalizedRole, resolved.agent, resolved.model, host);
+  }
+  return channel;
+}
+
 // Supports both (config, role) and (role, config) argument orders.
 // Spec 00410: returns { agent, model, effort, source }. An explicit per-role
 // agent (llmConfig.<role>.agent over profiles[activeProfile].<role>.agent)
@@ -222,7 +336,7 @@ function resolveRoleConfig(a, b, options) {
 
   if (!LLM_ROLES.includes(normalizedRole)) {
     // Unknown roles fall back to current rather than throwing, so envelopes stay observable.
-    return { agent: defaultAgent, model: 'current', effort: null, source: 'current' };
+    return { agent: defaultAgent, model: 'current', effort: null, source: 'current', dispatchChannel: computeDispatchChannel(config, defaultAgent, 'current', defaultAgent) };
   }
 
   const effectiveSection = buildEffectiveLlmConfig(config);
@@ -245,7 +359,7 @@ function resolveRoleConfig(a, b, options) {
   if (typeof effectiveValue === 'string') {
     const trimmed = effectiveValue.trim();
     if (trimmed.length > 0) {
-      return { agent, model: trimmed, effort: legacyEffort || null, source: 'llmConfig' };
+      return { agent, model: trimmed, effort: legacyEffort || null, source: 'llmConfig', dispatchChannel: computeDispatchChannel(config, agent, trimmed, defaultAgent) };
     }
     // Empty string is invalid; fall through to legacy for observability (validation fails elsewhere).
   } else if (effectiveValue && typeof effectiveValue === 'object' && !Array.isArray(effectiveValue)) {
@@ -255,7 +369,7 @@ function resolveRoleConfig(a, b, options) {
       const effort = (typeof rawEffort === 'string' && VALID_EFFORTS.includes(rawEffort))
         ? rawEffort
         : (legacyEffort || null);
-      return { agent, model, effort, source: 'llmConfig' };
+      return { agent, model, effort, source: 'llmConfig', dispatchChannel: computeDispatchChannel(config, agent, model, defaultAgent) };
     }
     // Object without a usable model falls through (validation fails elsewhere).
   } else if (effectiveValue !== undefined && effectiveValue !== null) {
@@ -264,10 +378,10 @@ function resolveRoleConfig(a, b, options) {
 
   // No usable explicit value: legacy knob wins when present.
   if (legacyModel) {
-    return { agent, model: legacyModel, effort: legacyEffort || null, source: 'legacy' };
+    return { agent, model: legacyModel, effort: legacyEffort || null, source: 'legacy', dispatchChannel: computeDispatchChannel(config, agent, legacyModel, defaultAgent) };
   }
 
-  return { agent, model: 'current', effort: legacyEffort || null, source: 'current' };
+  return { agent, model: 'current', effort: legacyEffort || null, source: 'current', dispatchChannel: computeDispatchChannel(config, agent, 'current', defaultAgent) };
 }
 
 function resolveLlmConfig(a, b, options) {
@@ -312,6 +426,7 @@ function applyModelFallback(role, resolved, availableModels) {
     fallback: true
   };
   if ('agent' in resolved) fallback.agent = resolved.agent || null;
+  if ('dispatchChannel' in resolved) fallback.dispatchChannel = resolved.dispatchChannel;
   return fallback;
 }
 
@@ -471,6 +586,10 @@ module.exports = {
   resolveRoleConfig,
   normalizeAgentName,
   detectHostHarness,
+  resolveHostHarness,
+  detectSessionHarness,
+  resolveDispatchChannel,
+  isModelCompatibleWithAgent,
   applyModelFallback,
   validateProfileHarnessCompatibility
 };

@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-28 · Specs folded: 251 · Areas: 16
+- Updated: 2026-12-28 · Specs folded: 252 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 251 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 252 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 251 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 63 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 64 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 14 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 6 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -287,6 +287,7 @@ The product is currently delivered by 251 implemented specification(s) across 16
 | 249 | 00504 | 00504-us-504-feat-sdw-run-sdw-ship-pr-sdw-con | feat(sdw-run,sdw-ship-pr,sdw-config): Enforce Step 7 adversarial probes, upgrade reviewer model to muse-ember-1.1 max, and block Step 8 on constitution drift | sdw-run |
 | 250 | 00505 | 00505-us-505-fix-tests-replace-brittle-exact | fix(tests): Replace brittle exact synthesized-through equality checks in sdw_site_interactions.test.cjs with monotonic lower-bound checks | general |
 | 251 | 00510 | 00510-us-510-fix-tests-guard-unit-tests-from | fix(tests): Guard unit tests from calling sdw-config check against live scmProvider github/ado | sdw-config |
+| 252 | 00515 | 00515-us-515-feat-sdw-run-sdw-config-dispatch | feat(sdw-run,sdw-config): dispatch host-owned roles through native subagents and external models through sdw_runner | sdw-run |
 
 ## Delivered features
 
@@ -543,4 +544,5 @@ The product is currently delivered by 251 implemented specification(s) across 16
 | 00504-us-504-feat-sdw-run-sdw-ship-pr-sdw-con | 00504 | feat(sdw-run,sdw-ship-pr,sdw-config): Enforce Step 7 adversarial probes, upgrade reviewer model to muse-ember-1.1 max, and block Step 8 on constitution drift |
 | 00505-us-505-fix-tests-replace-brittle-exact | 00505 | fix(tests): Replace brittle exact synthesized-through equality checks in sdw_site_interactions.test.cjs with monotonic lower-bound checks |
 | 00510-us-510-fix-tests-guard-unit-tests-from | 00510 | fix(tests): Guard unit tests from calling sdw-config check against live scmProvider github/ado |
+| 00515-us-515-feat-sdw-run-sdw-config-dispatch | 00515 | feat(sdw-run,sdw-config): dispatch host-owned roles through native subagents and external models through sdw_runner |
 <!-- /sdw-constitution:managed -->

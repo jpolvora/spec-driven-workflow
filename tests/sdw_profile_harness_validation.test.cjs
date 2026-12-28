@@ -478,7 +478,7 @@ test('00410 AC4: incompatible model for own agent and unknown agent fail check e
   }
 });
 
-test('00410 AC4/AC5: omitted agent defaults to host harness in multi mode; single mode preserves host validation', () => {
+test('00410 AC4/AC5: omitted agent defaults to host harness in multi mode; single mode preserves host validation', async (t) => {
   const omitted = {
     enableMultiAgent: true,
     llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
@@ -492,4 +492,90 @@ test('00410 AC4/AC5: omitted agent defaults to host harness in multi mode; singl
   // AC5: enableMultiAgent false keeps single-harness profile validation.
   const single = llmConfig.validateProfileHarnessCompatibility(configWith('opencode-cheaper'), 'antigravity');
   assert.ok(single.length > 0, 'single mode must still mismatch opencode profile under antigravity');
+
+await t.test('00515 AC3/AC4 / NS1-NS3: sdw-config check enforces dispatchChannel and fails closed on host-model mismatch', async (t) => {
+  await t.test('AC4 / NS2: omitted agent with gemini-helium-medium on opencode host fails check naming role, agent, model, and host', () => {
+    const tmpDir = makeCheckableProject();
+    try {
+      const cfg = configWith('default', {
+        enableMultiAgent: true,
+        llmConfig: { implement: { model: 'gemini-helium-medium', effort: 'medium' } }
+      });
+      writeConfig(tmpDir, cfg);
+      const before = fs.readFileSync(path.join(tmpDir, '.sdw', 'config.json'), 'utf8');
+      const { res, data } = runConfigCheck(tmpDir, cleanEnv(tmpDir, { OPENCODE_SESSION_ID: 'ses-oc' }));
+      assert.ok(data, `check --json must emit JSON, got: ${res.stdout}${res.stderr}`);
+      assert.equal(res.status, 1, 'NS2: incompatible host/model must fail sdw-config check');
+      const joined = (data.errors || []).join('\n');
+      assert.ok(joined.includes('implement'), joined);
+      assert.ok(joined.includes('opencode'), joined);
+      assert.ok(joined.includes('gemini-helium-medium'), joined);
+      assert.equal(fs.readFileSync(path.join(tmpDir, '.sdw', 'config.json'), 'utf8'), before,
+        'check must leave config bytes unchanged');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('AC2 / NS1: opencode host role with explicit antigravity agent passes check with cli-runner channel', () => {
+    const tmpDir = makeCheckableProject();
+    try {
+      writeConfig(tmpDir, configWith('default', {
+        enableMultiAgent: true,
+        llmConfig: { implement: { agent: 'antigravity', model: 'gemini-helium-medium', effort: 'medium' } }
+      }));
+      const { res, data } = runConfigCheck(tmpDir, cleanEnv(tmpDir, { OPENCODE_SESSION_ID: 'ses-oc' }));
+      assert.ok(data, `check --json must emit JSON, got: ${res.stdout}${res.stderr}`);
+      assert.equal(res.status, 0, `NS1: must pass check: ${(data.errors || []).join('; ')}`);
+      const harnessCheck = (data.checks || []).find((c) => c.name === 'llm_profile_harness');
+      assert.ok(harnessCheck && Array.isArray(harnessCheck.resolvedRoles), 'check must report resolvedRoles');
+      const implement = harnessCheck.resolvedRoles.find((r) => r.role === 'implement');
+      assert.equal(implement.agent, 'antigravity');
+      assert.equal(implement.model, 'gemini-helium-medium');
+      assert.equal(implement.dispatchChannel, 'cli-runner', 'NS1: external agent must surface dispatchChannel cli-runner');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('AC3 / NS3: ambient OPENCODE_CONFIG without session marker resolves generic and routes cli-runner in check', () => {
+    const tmpDir = makeCheckableProject();
+    try {
+      writeConfig(tmpDir, configWith('default', {
+        enableMultiAgent: true,
+        llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+      }));
+      const { res, data } = runConfigCheck(tmpDir, cleanEnv(tmpDir, { OPENCODE_CONFIG: '/tmp/opencode.json' }));
+      assert.ok(data, `check --json must emit JSON, got: ${res.stdout}${res.stderr}`);
+      const harnessCheck = (data.checks || []).find((c) => c.name === 'llm_profile_harness');
+      assert.ok(harnessCheck && Array.isArray(harnessCheck.resolvedRoles), 'check must report resolvedRoles');
+      const implement = harnessCheck.resolvedRoles.find((r) => r.role === 'implement');
+      assert.equal(implement.agent, 'generic', 'NS3: ambient OPENCODE_CONFIG must resolve generic, not opencode');
+      assert.equal(implement.dispatchChannel, 'cli-runner', 'NS3: generic host must route cli-runner');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('AC10: enableMultiAgent false skips host-subagent routing in sdw-config check', () => {
+    const tmpDir = makeCheckableProject();
+    try {
+      writeConfig(tmpDir, configWith('default', {
+        enableMultiAgent: false,
+        llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+      }));
+      const { res, data } = runConfigCheck(tmpDir, cleanEnv(tmpDir, { OPENCODE_SESSION_ID: 'ses-oc' }));
+      assert.ok(data, `check --json must emit JSON, got: ${res.stdout}${res.stderr}`);
+      assert.equal(res.status, 0, `AC10: check must pass with enableMultiAgent false: ${(data.errors || []).join('; ')}`);
+      const harnessCheck = (data.checks || []).find((c) => c.name === 'llm_profile_harness');
+      const roles = (harnessCheck && Array.isArray(harnessCheck.resolvedRoles)) ? harnessCheck.resolvedRoles : [];
+      for (const roleEntry of roles) {
+        assert.notEqual(roleEntry.dispatchChannel, 'host-subagent',
+          `AC10: no role may route host-subagent while enableMultiAgent is false; got ${JSON.stringify(roleEntry)}`);
+      }
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
 });

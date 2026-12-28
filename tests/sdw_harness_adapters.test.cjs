@@ -60,26 +60,26 @@ await parent.test('AC1: harness.adapter configuration defaults to auto and suppo
   }
 });
 
-await parent.test('AC2: detectHarness detects active agent harness from environment variables', () => {
+await parent.test('AC2 (updated for 00515 AC3): detectHarness requires direct session evidence', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   assert.equal(typeof harnessAdapters.detectHarness, 'function');
 
-  // Antigravity detection via env vars
+  // Antigravity detection via direct session env vars
   assert.equal(harnessAdapters.detectHarness({ ANTIGRAVITY_APP: '1' }), 'antigravity');
   assert.equal(harnessAdapters.detectHarness({ AGY_SESSION_ID: 'session-123' }), 'antigravity');
 
-  // Antigravity detection via filesystem marker ~/.gemini/antigravity
+  // Spec 00515 AC3: filesystem install marker alone resolves generic (no session evidence)
   const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fake-home-'));
   fs.mkdirSync(path.join(fakeHome, '.gemini', 'antigravity'), { recursive: true });
-  assert.equal(harnessAdapters.detectHarness({ HOME: fakeHome }), 'antigravity');
-  assert.equal(harnessAdapters.detectHarness({}, { homedir: fakeHome }), 'antigravity');
+  assert.equal(harnessAdapters.detectHarness({ HOME: fakeHome }), 'generic');
+  assert.equal(harnessAdapters.detectHarness({}, { homedir: fakeHome }), 'generic');
 
-  // Claude Code detection
+  // Claude Code detection via session env vars
   assert.equal(harnessAdapters.detectHarness({ CLAUDE_CODE: '1' }), 'claude-code');
   assert.equal(harnessAdapters.detectHarness({ CLAUDE_PROJECT_DIR: '/project' }), 'claude-code');
 
-  // OpenCode detection
-  assert.equal(harnessAdapters.detectHarness({ OPENCODE_API_KEY: 'test-key' }), 'opencode');
+  // OpenCode detection: ambient API key alone resolves generic; session marker detects opencode
+  assert.equal(harnessAdapters.detectHarness({ OPENCODE_API_KEY: 'test-key' }), 'generic');
   assert.equal(harnessAdapters.detectHarness({ OPENCODE_RUN: '1' }), 'opencode');
 
   // Cursor detection
@@ -516,19 +516,15 @@ await parent.test('00091 AC2: auto detection returns dsh for DSH_USER_AGENT_SUFF
   assert.equal(dispatch.mode, 'cli');
 });
 
-await parent.test('00091 AC3 (env-only premise superseded by 00133 AC2): dsh gains DSH_HOME and profiles filesystem markers', () => {
+await parent.test('00091 AC3 (updated for 00515 AC3): dsh install markers alone resolve generic without session evidence', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
-  // Spec 00133 deliberate behavior change: dsh is no longer env-only. A dsh
-  // installation marker (~/.dsh/profiles or $DSH_HOME/profiles) now detects dsh,
-  // so the former "installation on disk must not detect dsh" premise is retired.
-
-  // Home carrying only the installation marker ~/.dsh/profiles detects dsh
+  // Spec 00515 AC3: filesystem install markers alone never identify an active host session.
   const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fake-dsh-home-'));
   fs.mkdirSync(path.join(fakeHome, '.dsh', 'profiles', 'headless'), { recursive: true });
-  assert.equal(harnessAdapters.detectHarness({ HOME: fakeHome }), 'dsh');
-  assert.equal(harnessAdapters.detectHarness({}, { homedir: fakeHome }), 'dsh');
-  assert.equal(harnessAdapters.detectHarness({ HOME: fakeHome, DSH_HOME: path.join(fakeHome, '.dsh') }), 'dsh');
+  assert.equal(harnessAdapters.detectHarness({ HOME: fakeHome }), 'generic');
+  assert.equal(harnessAdapters.detectHarness({}, { homedir: fakeHome }), 'generic');
+  assert.equal(harnessAdapters.detectHarness({ HOME: fakeHome, DSH_HOME: path.join(fakeHome, '.dsh') }), 'generic');
 
   // A home without any dsh marker keeps the exact generic fallback
   const bareHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-bare-dsh-home-'));
@@ -624,11 +620,11 @@ await parent.test('00091 AC6: existing detection precedence unchanged, dsh inser
     CURSOR_PROJECT_DIR: '/project', ...dshEnv
   }), 'antigravity');
 
-  // Antigravity filesystem marker also wins over the dsh marker
+  // Spec 00515 AC3: filesystem marker alone does not override active dsh session marker
   const agyHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-agy-home-'));
   fs.mkdirSync(path.join(agyHome, '.gemini', 'antigravity'), { recursive: true });
-  assert.equal(harnessAdapters.detectHarness({ HOME: agyHome, ...dshEnv }), 'antigravity');
-  assert.equal(harnessAdapters.detectHarness({ ...dshEnv }, { homedir: agyHome }), 'antigravity');
+  assert.equal(harnessAdapters.detectHarness({ HOME: agyHome, ...dshEnv }), 'dsh');
+  assert.equal(harnessAdapters.detectHarness({ ...dshEnv }, { homedir: agyHome }), 'dsh');
 
   // dsh is inserted after antigravity and before claude-code/opencode/cursor
   assert.equal(harnessAdapters.detectHarness({ HOME: emptyHome, ...dshEnv, CLAUDE_CODE: '1' }), 'dsh');
@@ -1059,21 +1055,21 @@ await parent.test('00133 AC2: each adapter is detected from only its own environ
   const env = neutralEnv(isolatedHome('sdw-00133-detect-env-home-'));
   const markerCases = [
     { adapter: 'antigravity', marker: { ANTIGRAVITY_APP: '1' }, label: 'ANTIGRAVITY_APP' },
-    { adapter: 'antigravity', marker: { ANTIGRAVITY_WORKSPACE: '/ws' }, label: 'ANTIGRAVITY_* prefix' },
+    { adapter: 'generic', marker: { ANTIGRAVITY_WORKSPACE: '/ws' }, label: 'ambient ANTIGRAVITY_WORKSPACE' },
     { adapter: 'antigravity', marker: { AGY_SESSION_ID: 'session-123' }, label: 'AGY_SESSION_ID' },
-    { adapter: 'antigravity', marker: { AGY_PROFILE: 'headless' }, label: 'AGY_* prefix' },
+    { adapter: 'generic', marker: { AGY_PROFILE: 'headless' }, label: 'ambient AGY_PROFILE' },
     { adapter: 'dsh', marker: { DSH_USER_AGENT_SUFFIX: 'dsh-profile/headless' }, label: 'DSH_USER_AGENT_SUFFIX' },
     { adapter: 'claude-code', marker: { CLAUDE_CODE: '1' }, label: 'CLAUDE_CODE' },
     { adapter: 'claude-code', marker: { CLAUDE_PROJECT_DIR: '/project' }, label: 'CLAUDE_PROJECT_DIR' },
-    { adapter: 'claude-code', marker: { CLAUDE_SESSION: 'session-123' }, label: 'CLAUDE_* prefix' },
+    { adapter: 'generic', marker: { CLAUDE_SESSION: 'session-123' }, label: 'ambient CLAUDE_SESSION' },
     { adapter: 'cursor-sdk', marker: { CURSOR_SDK_TOKEN: 'sdk-token' }, label: 'CURSOR_SDK_* prefix' },
     { adapter: 'cursor', marker: { CURSOR_PROJECT_DIR: '/project' }, label: 'CURSOR_PROJECT_DIR' },
-    { adapter: 'cursor', marker: { CURSOR_AGENT_ID: 'agent-1' }, label: 'CURSOR_* prefix' },
+    { adapter: 'generic', marker: { CURSOR_AGENT_ID: 'agent-1' }, label: 'ambient CURSOR_AGENT_ID' },
     { adapter: 'cursor', marker: { GROK_SESSION: 'grok-session' }, label: 'GROK_* prefix' },
-    { adapter: 'opencode', marker: { OPENCODE_API_KEY: 'key' }, label: 'OPENCODE_API_KEY' },
+    { adapter: 'generic', marker: { OPENCODE_API_KEY: 'key' }, label: 'ambient OPENCODE_API_KEY' },
     { adapter: 'opencode', marker: { OPENCODE_RUN: '1' }, label: 'OPENCODE_RUN' },
-    { adapter: 'opencode', marker: { OPENCODE_EXTRA_FLAG: '1' }, label: 'OPENCODE_* prefix' },
-    { adapter: 'muse', marker: { MUSE_MODEL: 'muse-model' }, label: 'MUSE_* prefix' }
+    { adapter: 'generic', marker: { OPENCODE_EXTRA_FLAG: '1' }, label: 'ambient OPENCODE_EXTRA_FLAG' },
+    { adapter: 'generic', marker: { MUSE_MODEL: 'muse-model' }, label: 'ambient MUSE_MODEL' }
   ];
 
   for (const { adapter, marker, label } of markerCases) {
@@ -1083,7 +1079,7 @@ await parent.test('00133 AC2: each adapter is detected from only its own environ
   }
 });
 
-await parent.test('00133 AC2: each adapter is detected from only its own filesystem markers', () => {
+await parent.test('00133 AC2 (updated for 00515 AC3): filesystem install markers alone resolve generic', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
 
   const homeWith = (prefix, relPath) => {
@@ -1092,32 +1088,28 @@ await parent.test('00133 AC2: each adapter is detected from only its own filesys
     return home;
   };
 
-  // antigravity: ~/.gemini/antigravity
+  // Spec 00515 AC3: filesystem install markers alone resolve generic (no session evidence)
   const agyHome = homeWith('sdw-00133-agy-home-', path.join('.gemini', 'antigravity'));
-  assert.equal(harnessAdapters.detectHarness(neutralEnv(agyHome)), 'antigravity',
-    '~/.gemini/antigravity alone must detect antigravity');
+  assert.equal(harnessAdapters.detectHarness(neutralEnv(agyHome)), 'generic',
+    '~/.gemini/antigravity alone must resolve generic');
 
-  // dsh: ~/.dsh/profiles
   const dshHome = homeWith('sdw-00133-dsh-home-', path.join('.dsh', 'profiles'));
-  assert.equal(harnessAdapters.detectHarness(neutralEnv(dshHome)), 'dsh',
-    '~/.dsh/profiles alone must detect dsh');
+  assert.equal(harnessAdapters.detectHarness(neutralEnv(dshHome)), 'generic',
+    '~/.dsh/profiles alone must resolve generic');
 
-  // dsh: $DSH_HOME/profiles
   const dshExplicit = homeWith('sdw-00133-dsh-explicit-', 'profiles');
   const dshExplicitEnv = { ...neutralEnv(homeWith('sdw-00133-dsh-explicit-home-')), DSH_HOME: dshExplicit };
-  assert.equal(harnessAdapters.detectHarness(dshExplicitEnv), 'dsh',
-    '$DSH_HOME/profiles alone must detect dsh');
+  assert.equal(harnessAdapters.detectHarness(dshExplicitEnv), 'generic',
+    '$DSH_HOME/profiles alone must resolve generic');
 
-  // muse: ~/.config/muse
   const museHome = homeWith('sdw-00133-muse-home-', path.join('.config', 'muse'));
-  assert.equal(harnessAdapters.detectHarness(neutralEnv(museHome)), 'muse',
-    '~/.config/muse alone must detect muse');
+  assert.equal(harnessAdapters.detectHarness(neutralEnv(museHome)), 'generic',
+    '~/.config/muse alone must resolve generic');
 
-  // muse: $XDG_CONFIG_HOME/muse
   const xdgConfig = homeWith('sdw-00133-xdg-config-', 'muse');
   const xdgEnv = { ...neutralEnv(homeWith('sdw-00133-xdg-home-')), XDG_CONFIG_HOME: xdgConfig };
-  assert.equal(harnessAdapters.detectHarness(xdgEnv), 'muse',
-    '$XDG_CONFIG_HOME/muse alone must detect muse');
+  assert.equal(harnessAdapters.detectHarness(xdgEnv), 'generic',
+    '$XDG_CONFIG_HOME/muse alone must resolve generic');
 });
 });
 
@@ -1150,8 +1142,8 @@ const MARKER_00133 = {
   'claude-code': { CLAUDE_CODE: '1' },
   'cursor-sdk': { CURSOR_SDK_TOKEN: 'sdk-token' },
   cursor: { CURSOR_PROJECT_DIR: '/project' },
-  opencode: { OPENCODE_API_KEY: 'key' },
-  muse: { MUSE_MODEL: 'muse-model' }
+  opencode: { OPENCODE_SESSION_ID: 'ses-1' },
+  muse: { MUSE_SESSION_ID: 'muse-ses-1' }
 };
 
 function diagnoseWith(env) {
@@ -1675,21 +1667,21 @@ await parent.test('00187 AC1: an OpenCode session marker outranks both dsh and s
     'Session evidence must beat every filesystem install marker, including a stale ~/.config/muse');
 });
 
-await parent.test('00187 AC1: a lone dsh install marker with no session evidence still detects dsh', () => {
+await parent.test('00187 AC1 (updated for 00515 AC3): a lone dsh install marker with no session evidence resolves generic', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const home = homeWithDshMarker('sdw-00187-ac1-dsh-only-home-');
 
-  assert.equal(harnessAdapters.detectHarness(neutralEnv(home)), 'dsh',
-    'With no session marker present, ~/.dsh/profiles must keep detecting dsh exactly as today');
+  assert.equal(harnessAdapters.detectHarness(neutralEnv(home)), 'generic',
+    'With no session marker present, ~/.dsh/profiles alone must resolve generic');
 });
 
-await parent.test('00187 AC1: OpenCode env detection does not invent a new session-marker requirement', () => {
+await parent.test('00187 AC1 (updated for 00515 AC3): OpenCode API key alone without session evidence resolves generic', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const bareHome = isolatedHome('sdw-00187-ac1-apikey-home-');
   const env = { ...neutralEnv(bareHome), OPENCODE_API_KEY: 'key-only' };
 
-  assert.equal(harnessAdapters.detectHarness(env), 'opencode',
-    'OPENCODE_API_KEY alone must still follow the documented opencode env-marker set');
+  assert.equal(harnessAdapters.detectHarness(env), 'generic',
+    'OPENCODE_API_KEY alone without session evidence must resolve generic');
 });
 
 await parent.test('00187 AC2: auto dispatch in an OpenCode session emits opencode identity and opencode run command', () => {
@@ -2227,5 +2219,159 @@ await parent.test('00414 AC1/AC2/AC3: pinHarness treats marker-only env stubs as
   // Negative scenario: unknown adapter still throws for a marker-only stub.
   assert.throws(() => pinHarness({ ANTIGRAVITY_AGENT: '1' }, 'bogus-harness'),
     /unknown harness adapter/, 'marker-only env stub with bogus adapter must throw');
+});
+
+await parent.test('00515 AC3 / NS3: unified host detection requires direct session evidence', async (t) => {
+  const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
+  const bareHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00515-bare-home-'));
+  const installHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00515-install-home-'));
+  t.after(() => {
+    fs.rmSync(bareHome, { recursive: true, force: true });
+    fs.rmSync(installHome, { recursive: true, force: true });
+  });
+
+  fs.mkdirSync(path.join(installHome, '.dsh', 'profiles'), { recursive: true });
+  fs.mkdirSync(path.join(installHome, '.gemini', 'antigravity'), { recursive: true });
+  fs.mkdirSync(path.join(installHome, '.config', 'muse'), { recursive: true });
+
+  await t.test('NS3 / AC3: ambient-only env vars resolve generic in both detectHarness and detectHostHarness', () => {
+    const ambientCases = [
+      { label: 'OPENCODE_CONFIG', env: { HOME: bareHome, OPENCODE_CONFIG: '/tmp/opencode.json' } },
+      { label: 'OPENCODE_CONFIG_DIR', env: { HOME: bareHome, OPENCODE_CONFIG_DIR: '/tmp/opencode' } },
+      { label: 'OPENCODE_API_KEY', env: { HOME: bareHome, OPENCODE_API_KEY: 'key-only' } },
+      { label: 'CURSOR_API_KEY', env: { HOME: bareHome, CURSOR_API_KEY: 'key-only' } },
+      { label: 'CLAUDE_CODE_USE_BEDROCK', env: { HOME: bareHome, CLAUDE_CODE_USE_BEDROCK: '1' } },
+      { label: 'MUSE_TOKEN', env: { HOME: bareHome, MUSE_TOKEN: 'tok' } },
+      { label: 'DSH_HOME', env: { HOME: bareHome, DSH_HOME: '/tmp/dsh' } }
+    ];
+    for (const tc of ambientCases) {
+      assert.equal(harnessAdapters.detectHarness(tc.env, { homedir: bareHome }), 'generic',
+        `${tc.label}: detectHarness must return generic without direct session evidence`);
+      assert.equal(llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, tc.env), 'generic',
+        `${tc.label}: detectHostHarness must return generic without direct session evidence`);
+    }
+
+    const dispatch = harnessAdapters.formatDispatch('auto', {
+      taskId: 'task-ns3',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    }, { env: { HOME: bareHome, OPENCODE_CONFIG: '/tmp/opencode.json' }, homedir: bareHome });
+    assert.equal(dispatch.harness, 'generic', 'NS3: auto dispatch with only OPENCODE_CONFIG must fall back to generic');
+    assert.equal(dispatch.mode, 'instruction', 'NS3: generic fallback must remain instruction mode');
+  });
+
+  await t.test('AC3: filesystem install markers alone without session env resolve generic', () => {
+    const env = { HOME: installHome };
+    assert.equal(harnessAdapters.detectHarness(env, { homedir: installHome }), 'generic',
+      'install markers alone must not detect a running host harness');
+    assert.equal(llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, env), 'generic',
+      'llm_config.detectHostHarness must agree and return generic for install markers alone');
+  });
+
+  await t.test('AC3: direct session evidence agrees across detectHarness and detectHostHarness', () => {
+    const sessionCases = [
+      { env: { HOME: installHome, OPENCODE_SESSION_ID: 'oc-1' }, expected: 'opencode' },
+      { env: { HOME: installHome, ANTIGRAVITY_CONVERSATION_ID: 'agy-1' }, expected: 'antigravity' },
+      { env: { HOME: installHome, ANTIGRAVITY_ROOT_CONVERSATION_ID: 'agy-root' }, expected: 'antigravity' },
+      { env: { HOME: installHome, ANTIGRAVITY_TRAJECTORY_ID: 'agy-traj' }, expected: 'antigravity' },
+      { env: { HOME: installHome, ANTIGRAVITY_AGENT: '1' }, expected: 'antigravity' },
+      { env: { HOME: installHome, CURSOR_SDK_SESSION_ID: 'csdk-1' }, expected: 'cursor-sdk' }
+    ];
+    for (const tc of sessionCases) {
+      assert.equal(harnessAdapters.detectHarness(tc.env, { homedir: installHome }), tc.expected);
+      assert.equal(llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, tc.env), tc.expected);
+    }
+  });
+
+  await t.test('AC11: formatHostNativeDispatch renders concrete opencode and antigravity subagent blocks naming model and effort with generic fallback', () => {
+    assert.equal(typeof harnessAdapters.formatHostNativeDispatch, 'function',
+      'AC11: harness_adapters.cjs must export formatHostNativeDispatch');
+
+    const normalizeBlock = (text, host, model, effort) => String(text || '')
+      .split(host).join('<HOST>')
+      .split(model).join('<MODEL>')
+      .split(effort).join('<EFFORT>')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const extractText = (out) => {
+      assert.ok(out && typeof out === 'object', 'formatHostNativeDispatch must return an object');
+      assert.equal(out.dispatchChannel, 'host-subagent', 'AC11: dispatchChannel must be host-subagent');
+      const body = out.instruction || out.block || out.text || '';
+      assert.equal(typeof body, 'string', 'AC11: output must expose instruction/block text');
+      assert.ok(body.length > 0, 'AC11: host-native instruction block must be non-empty');
+      assert.ok(!body.includes('sdw_runner.cjs'), `AC11: host-native block must omit sdw_runner.cjs: ${body}`);
+      return body;
+    };
+
+    const oc = harnessAdapters.formatHostNativeDispatch('opencode', {
+      role: 'implement',
+      model: 'opencode-go/beam-contributor',
+      effort: 'high',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    });
+    const ocText = extractText(oc);
+    assert.equal(oc.harness, 'opencode');
+    assert.equal(oc.model, 'opencode-go/beam-contributor');
+    assert.equal(oc.effort, 'high');
+    assert.ok(ocText.includes('opencode-go/beam-contributor'), `AC11: opencode block must name resolved model: ${ocText}`);
+    assert.ok(ocText.includes('high'), `AC11: opencode block must name resolved effort: ${ocText}`);
+
+    const agy = harnessAdapters.formatHostNativeDispatch('antigravity', {
+      role: 'implement',
+      model: 'gemini-helium-medium',
+      effort: 'medium',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    });
+    const agyText = extractText(agy);
+    assert.equal(agy.harness, 'antigravity');
+    assert.equal(agy.model, 'gemini-helium-medium');
+    assert.equal(agy.effort, 'medium');
+    assert.ok(agyText.includes('gemini-helium-medium'), `AC11: antigravity block must name resolved model: ${agyText}`);
+    assert.ok(agyText.includes('medium'), `AC11: antigravity block must name resolved effort: ${agyText}`);
+
+    const agyCurrent = harnessAdapters.formatHostNativeDispatch('antigravity', {
+      role: 'implement',
+      model: 'current',
+      effort: 'high',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    });
+    const agyCurrentText = extractText(agyCurrent);
+    assert.ok(agyCurrentText.includes('current'), `AC11: block must name resolved model even when "current": ${agyCurrentText}`);
+    assert.ok(agyCurrentText.includes('high'), `AC11: block must name resolved effort even when model is "current": ${agyCurrentText}`);
+
+    const claude = harnessAdapters.formatHostNativeDispatch('claude-code', {
+      role: 'implement',
+      model: 'claude-sonnet-4',
+      effort: 'high',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    });
+    const claudeText = extractText(claude);
+    assert.equal(claude.harness, 'claude-code');
+    assert.equal(claude.model, 'claude-sonnet-4');
+    assert.equal(claude.effort, 'high');
+    assert.ok(claudeText.includes('claude-sonnet-4'), `AC11: generic fallback must name resolved model: ${claudeText}`);
+    assert.ok(claudeText.includes('high'), `AC11: generic fallback must name resolved effort: ${claudeText}`);
+
+    const ocNorm = normalizeBlock(ocText, 'opencode', 'opencode-go/beam-contributor', 'high');
+    const agyNorm = normalizeBlock(agyText, 'antigravity', 'gemini-helium-medium', 'medium');
+    const claudeNorm = normalizeBlock(claudeText, 'claude-code', 'claude-sonnet-4', 'high');
+    assert.notEqual(ocNorm, agyNorm,
+      `AC11: opencode and antigravity must emit distinct concrete instruction blocks, not a shared template.\nopencode: ${ocText}\nantigravity: ${agyText}`);
+    assert.notEqual(ocNorm, claudeNorm,
+      `AC11: opencode must emit a concrete block distinct from the generic fallback.\nopencode: ${ocText}\nfallback: ${claudeText}`);
+    assert.notEqual(agyNorm, claudeNorm,
+      `AC11: antigravity must emit a concrete block distinct from the generic fallback.\nantigravity: ${agyText}\nfallback: ${claudeText}`);
+
+    const generic = harnessAdapters.formatHostNativeDispatch('generic', {
+      role: 'implement',
+      model: 'generic-model',
+      effort: 'low',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    });
+    const genericText = extractText(generic);
+    const genericNorm = normalizeBlock(genericText, 'generic', 'generic-model', 'low');
+    assert.equal(claudeNorm, genericNorm,
+      `AC11: other matched hosts must reuse the generic contract fallback.\nclaude-code: ${claudeText}\ngeneric: ${genericText}`);
+  });
 });
 });

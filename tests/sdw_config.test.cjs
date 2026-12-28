@@ -5677,7 +5677,7 @@ test('AC3: the sdw_run CLI works normally under mocked supported Node versions',
 });
 }
 
-test('watchdog AC8/NS6: runner watchdog keys have defaults, match across schema copies, and reject invalid values in validateConfigSchema and sdw_config check', () => {
+test('watchdog AC8/NS6: runner watchdog keys have defaults, match across schema copies, and reject invalid values in validateConfigSchema and sdw_config check', async (t) => {
   const { spawnSync } = require('node:child_process');
   const repoRoot = path.resolve(__dirname, '..');
   const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
@@ -5776,4 +5776,288 @@ test('watchdog AC8/NS6: runner watchdog keys have defaults, match across schema 
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, session-evidence host detection, and fail-closed incompatibility', async (t) => {
+  const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
+
+  const invokeChannel = (config, role, options) => {
+    assert.equal(typeof llmConfig.resolveDispatchChannel, 'function',
+      'llm_config.cjs must export resolveDispatchChannel');
+    try {
+      const value = llmConfig.resolveDispatchChannel(config, role, options);
+      if (value && typeof value === 'object' && (value.error || value.message)) {
+        const msg = (value.error && value.error.message) || value.error || value.message;
+        return { ok: false, error: String(msg), channel: null, raw: value };
+      }
+      const channel = typeof value === 'string' ? value : (value && value.dispatchChannel);
+      return { ok: true, error: null, channel, raw: value };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err), channel: null, raw: null };
+    }
+  };
+
+  await t.test('AC1 / INV1: matching host agent with compatible model resolves host-subagent and preserves precedence', () => {
+    const cases = [
+      {
+        label: 'opencode omitted agent',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+        },
+        role: 'implement',
+        env: { OPENCODE_SESSION_ID: 'oc-1' },
+        expectedAgent: 'opencode',
+        expectedModel: 'opencode-go/beam-contributor',
+        expectedEffort: 'high'
+      },
+      {
+        label: 'opencode explicit alias opencode2',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { test: { agent: 'opencode2', model: 'opencode-go/beam-contributor', effort: 'medium' } }
+        },
+        role: 'test',
+        env: { OPENCODE_SESSION_ID: 'oc-1' },
+        expectedAgent: 'opencode',
+        expectedModel: 'opencode-go/beam-contributor',
+        expectedEffort: 'medium'
+      },
+      {
+        label: 'antigravity omitted agent',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { implement: { model: 'gemini-helium-medium', effort: 'medium' } }
+        },
+        role: 'implement',
+        env: { ANTIGRAVITY_CONVERSATION_ID: 'agy-1' },
+        expectedAgent: 'antigravity',
+        expectedModel: 'gemini-helium-medium',
+        expectedEffort: 'medium'
+      },
+      {
+        label: 'antigravity explicit alias agy with current model',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { reviewer: { agent: 'agy', model: 'current', effort: 'high' } }
+        },
+        role: 'reviewer',
+        env: { ANTIGRAVITY_CONVERSATION_ID: 'agy-1' },
+        expectedAgent: 'antigravity',
+        expectedModel: 'current',
+        expectedEffort: 'high'
+      },
+      {
+        label: 'explicit llmConfig agent overrides profile agent',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          activeProfile: 'custom',
+          profiles: {
+            custom: { implement: { agent: 'antigravity', model: 'gemini-helium-low', effort: 'low' } }
+          },
+          llmConfig: { implement: { agent: 'opencode', model: 'opencode-go/beam-contributor', effort: 'high' } }
+        },
+        role: 'implement',
+        env: { OPENCODE_SESSION_ID: 'oc-1' },
+        expectedAgent: 'opencode',
+        expectedModel: 'opencode-go/beam-contributor',
+        expectedEffort: 'high'
+      }
+    ];
+
+    for (const tc of cases) {
+      const resolved = llmConfig.resolveRoleConfig(tc.config, tc.role, { env: tc.env });
+      assert.equal(resolved.agent, tc.expectedAgent, `${tc.label}: agent`);
+      assert.equal(resolved.model, tc.expectedModel, `${tc.label}: model`);
+      assert.equal(resolved.effort, tc.expectedEffort, `${tc.label}: effort`);
+      assert.equal(resolved.dispatchChannel, 'host-subagent', `${tc.label}: resolveRoleConfig.dispatchChannel`);
+
+      const ch = invokeChannel(tc.config, tc.role, { env: tc.env });
+      assert.equal(ch.ok, true, `${tc.label}: resolveDispatchChannel failed: ${ch.error}`);
+      assert.equal(ch.channel, 'host-subagent', `${tc.label}: resolveDispatchChannel`);
+    }
+  });
+
+  await t.test('AC2 / NS1: external agent resolves cli-runner preserving agent, model, and effort', () => {
+    const ns1Config = {
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      llmConfig: { implement: { agent: 'antigravity', model: 'gemini-helium-medium', effort: 'medium' } }
+    };
+    const ns1Env = { OPENCODE_SESSION_ID: 'oc-1' };
+    const ns1Resolved = llmConfig.resolveRoleConfig(ns1Config, 'implement', { env: ns1Env });
+    assert.equal(ns1Resolved.agent, 'antigravity', 'NS1: explicit agent must win over opencode host');
+    assert.equal(ns1Resolved.model, 'gemini-helium-medium', 'NS1: model preserved');
+    assert.equal(ns1Resolved.effort, 'medium', 'NS1: effort preserved');
+    assert.equal(ns1Resolved.dispatchChannel, 'cli-runner', 'NS1: external agent must route cli-runner');
+
+    const ns1Channel = invokeChannel(ns1Config, 'implement', { env: ns1Env });
+    assert.equal(ns1Channel.ok, true, `NS1: resolveDispatchChannel failed: ${ns1Channel.error}`);
+    assert.equal(ns1Channel.channel, 'cli-runner', 'NS1: resolveDispatchChannel must return cli-runner');
+
+    const reverseConfig = {
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      llmConfig: { judge: { agent: 'opencode', model: 'opencode-go/beam-contributor', effort: 'high' } }
+    };
+    const reverseEnv = { ANTIGRAVITY_CONVERSATION_ID: 'agy-1' };
+    const reverseResolved = llmConfig.resolveRoleConfig(reverseConfig, 'judge', { env: reverseEnv });
+    assert.equal(reverseResolved.agent, 'opencode');
+    assert.equal(reverseResolved.dispatchChannel, 'cli-runner');
+    const reverseChannel = invokeChannel(reverseConfig, 'judge', { env: reverseEnv });
+    assert.equal(reverseChannel.ok, true, `reverse: resolveDispatchChannel failed: ${reverseChannel.error}`);
+    assert.equal(reverseChannel.channel, 'cli-runner');
+  });
+
+  await t.test('AC3 / NS3: explicit non-auto adapter beats session markers; ambient-only env resolves generic and cli-runner', () => {
+    assert.equal(
+      llmConfig.detectHostHarness({ harness: { adapter: 'antigravity' } }, { OPENCODE_SESSION_ID: 'oc-1' }),
+      'antigravity',
+      'explicit non-auto harness.adapter must beat session env'
+    );
+    assert.equal(
+      llmConfig.detectHostHarness({ harness: { adapter: 'agy' } }, { OPENCODE_SESSION_ID: 'oc-1' }),
+      'antigravity',
+      'explicit adapter alias must normalize'
+    );
+    assert.equal(
+      llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, { OPENCODE_SESSION_ID: 'oc-1' }),
+      'opencode',
+      'direct OPENCODE_SESSION_ID must detect opencode'
+    );
+    assert.equal(
+      llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, { ANTIGRAVITY_CONVERSATION_ID: 'agy-1' }),
+      'antigravity',
+      'direct ANTIGRAVITY_CONVERSATION_ID must detect antigravity'
+    );
+
+    const ambientCases = [
+      { label: 'NS3 OPENCODE_CONFIG only', env: { OPENCODE_CONFIG: '/tmp/opencode.json' } },
+      { label: 'OPENCODE_CONFIG_DIR only', env: { OPENCODE_CONFIG_DIR: '/tmp/opencode' } },
+      { label: 'OPENCODE_API_KEY only', env: { OPENCODE_API_KEY: 'key-only' } },
+      { label: 'CURSOR_API_KEY only', env: { CURSOR_API_KEY: 'key-only' } },
+      { label: 'CLAUDE_CODE_USE_BEDROCK only', env: { CLAUDE_CODE_USE_BEDROCK: '1' } },
+      { label: 'MUSE_TOKEN only', env: { MUSE_TOKEN: 'tok' } },
+      { label: 'DSH_HOME only', env: { DSH_HOME: '/tmp/dsh' } },
+      { label: 'empty env', env: {} }
+    ];
+    const cfg = {
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+    };
+    for (const tc of ambientCases) {
+      assert.equal(
+        llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, tc.env),
+        'generic',
+        `${tc.label}: detectHostHarness must return generic without session evidence`
+      );
+      const ch = invokeChannel(cfg, 'implement', { env: tc.env });
+      assert.equal(ch.ok, true, `${tc.label}: resolveDispatchChannel failed: ${ch.error}`);
+      assert.equal(ch.channel, 'cli-runner', `${tc.label}: generic host must route cli-runner`);
+    }
+  });
+
+  await t.test('AC4 / NS2: incompatible host and model fails closed naming role, agent, model, and host', () => {
+    const cases = [
+      {
+        label: 'NS2 opencode omitted agent with gemini-helium-medium',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { implement: { model: 'gemini-helium-medium', effort: 'medium' } }
+        },
+        role: 'implement',
+        env: { OPENCODE_SESSION_ID: 'oc-1' },
+        agent: 'opencode',
+        model: 'gemini-helium-medium',
+        host: 'opencode'
+      },
+      {
+        label: 'opencode explicit host agent with gemini-helium-medium',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { test: { agent: 'opencode', model: 'gemini-helium-medium', effort: 'medium' } }
+        },
+        role: 'test',
+        env: { OPENCODE_SESSION_ID: 'oc-1' },
+        agent: 'opencode',
+        model: 'gemini-helium-medium',
+        host: 'opencode'
+      },
+      {
+        label: 'antigravity omitted agent with opencode-go model',
+        config: {
+          enableMultiAgent: true,
+          harness: { adapter: 'auto' },
+          llmConfig: { judge: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+        },
+        role: 'judge',
+        env: { ANTIGRAVITY_CONVERSATION_ID: 'agy-1' },
+        agent: 'antigravity',
+        model: 'opencode-go/beam-contributor',
+        host: 'antigravity'
+      }
+    ];
+
+    for (const tc of cases) {
+      const ch = invokeChannel(tc.config, tc.role, { env: tc.env });
+      assert.equal(ch.ok, false,
+        `${tc.label}: incompatible host/model must fail closed instead of returning channel ${JSON.stringify(ch.channel)}`);
+      assert.ok(ch.error.includes(tc.role), `${tc.label}: error must name role "${tc.role}": ${ch.error}`);
+      assert.ok(ch.error.includes(tc.agent), `${tc.label}: error must name agent "${tc.agent}": ${ch.error}`);
+      assert.ok(ch.error.includes(tc.model), `${tc.label}: error must name model "${tc.model}": ${ch.error}`);
+      assert.ok(ch.error.includes(tc.host), `${tc.label}: error must name host "${tc.host}": ${ch.error}`);
+    }
+  });
+
+  await t.test('AC10: enableMultiAgent false preserves cli-runner fallback with no host-subagent routing', () => {
+    const cases = [
+      {
+        label: 'opencode session with matching model',
+        config: {
+          enableMultiAgent: false,
+          harness: { adapter: 'auto' },
+          llmConfig: { implement: { model: 'opencode-go/beam-contributor', effort: 'high' } }
+        },
+        role: 'implement',
+        env: { OPENCODE_SESSION_ID: 'oc-1' }
+      },
+      {
+        label: 'antigravity session with matching model',
+        config: {
+          enableMultiAgent: false,
+          harness: { adapter: 'auto' },
+          llmConfig: { judge: { model: 'gemini-helium-medium', effort: 'medium' } }
+        },
+        role: 'judge',
+        env: { ANTIGRAVITY_CONVERSATION_ID: 'agy-1' }
+      },
+      {
+        label: 'opencode session with incompatible model while multi-agent is off',
+        config: {
+          enableMultiAgent: false,
+          harness: { adapter: 'auto' },
+          llmConfig: { implement: { model: 'gemini-helium-medium', effort: 'medium' } }
+        },
+        role: 'implement',
+        env: { OPENCODE_SESSION_ID: 'oc-1' }
+      }
+    ];
+    for (const tc of cases) {
+      const resolved = llmConfig.resolveRoleConfig(tc.config, tc.role, { env: tc.env });
+      assert.equal(resolved.dispatchChannel, 'cli-runner',
+        `${tc.label}: resolveRoleConfig.dispatchChannel must stay cli-runner while enableMultiAgent is false`);
+      const ch = invokeChannel(tc.config, tc.role, { env: tc.env });
+      assert.equal(ch.ok, true, `${tc.label}: must not fail closed while enableMultiAgent is false: ${ch.error}`);
+      assert.equal(ch.channel, 'cli-runner',
+        `${tc.label}: resolveDispatchChannel must return exact cli-runner while enableMultiAgent is false`);
+    }
+  });
+});
 });

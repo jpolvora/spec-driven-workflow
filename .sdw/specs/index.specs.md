@@ -289,6 +289,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00504 | 00504-us-504-feat-sdw-run-sdw-ship-pr-sdw-con | feat(sdw-run,sdw-ship-pr,sdw-config): Enforce Step 7 adversarial probes, upgrade reviewer model to muse-ember-1.1 max, and block Step 8 on constitution drift | completed | mid | github | 2026-12-28 | PASS | - |
 | 00505 | 00505-us-505-fix-tests-replace-brittle-exact | fix(tests): Replace brittle exact synthesized-through equality checks in sdw_site_interactions.test.cjs with monotonic lower-bound checks | completed | high | github | 2026-12-28 | PASS | - |
 | 00510 | 00510-us-510-fix-tests-guard-unit-tests-from | fix(tests): Guard unit tests from calling sdw-config check against live scmProvider github/ado | completed | high | github | 2026-12-28 | PASS | - |
+| 00515 | 00515-us-515-feat-sdw-run-sdw-config-dispatch | feat(sdw-run,sdw-config): dispatch host-owned roles through native subagents and external models through sdw_runner | completed | high | github | 2026-12-28 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
