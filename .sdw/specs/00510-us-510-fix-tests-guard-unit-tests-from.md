@@ -58,7 +58,7 @@ specDate: 2026-12-28
    - Done when: `env -i PATH="$PATH" HOME=<empty> node --test tests/sdw_config.test.cjs` passes.
 
 ### Acceptance Criteria (EARS)
-- AC1: When `tests/sdw_config.test.cjs` runs, the guard shall fail if any `tests/*.test.cjs` file invokes `sdw_config.cjs check` directly against the live repository root without a temp-copy `scmProvider: "none"` override.
+- AC1: When `tests/sdw_config.test.cjs` runs, the bounded static guard shall fail on direct or common live-root `sdw_config.cjs check` invocations in `tests/*.test.cjs` (direct CLI `--root`, `cmdCheck`, variable/path aliases, helpers, `check` aliases, multi-line roots, spread flags, implicit-cwd calls, and template-literal `--root`), while arbitrary JS indirection/obfuscation is out of scope for regex scanning and enforced at runtime by unauthenticated CI (`npm test` without `gh auth`).
 - AC2: When tests run under an unauthenticated environment (`HOME=<empty>`, no `GITHUB_TOKEN`/`GH_TOKEN`), the `sdw_config.cjs check` test suite shall exit `0`.
 - AC3: When an operator runs `skills/sdw-config/scripts/sdw_config.cjs check` directly against a repo with `scmProvider: "github"` and no `gh auth`, the validator shall fail closed with a non-zero exit code.
 

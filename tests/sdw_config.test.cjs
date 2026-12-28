@@ -634,6 +634,8 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
   });
 
   // 00510-GUARD-BEGIN
+  // Bounded defense-in-depth static guard for direct/common live-root sdw_config check shapes;
+  // arbitrary JS indirection is covered at runtime by unauthenticated CI (npm test without gh auth).
   await t.test('00510 AC1/AC2/NS1/NS2: guard flags live-root sdw_config check, passes temp none copy, corpus clean, production fails closed unauthenticated', () => {
     const repoRoot00510 = path.resolve(__dirname, '..');
     const testsDir00510 = path.join(repoRoot00510, 'tests');
