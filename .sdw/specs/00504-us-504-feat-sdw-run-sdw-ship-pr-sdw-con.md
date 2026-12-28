@@ -7,10 +7,9 @@ sourceIssue: 504
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/504
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-28
 ---
-
 # feat(sdw-run,sdw-ship-pr,sdw-config): Enforce Step 7 adversarial probes, upgrade reviewer model to muse-ember-1.1 max, and block Step 8 on constitution drift
 
 **Goal:** Close the two largest empirical defect-escape gaps between `sdw-run` delivery and post-merge `sdw-watch-verify` probing without adding a 9th pipeline step: (1) upgrade Step 7 `code_reviewer` from static diff reading to executing targeted read-only/`/tmp` adversarial runtime probes with schema-enforced `probes[]` evidence and upgrade the `opencode-agy` reviewer model to `opencode-go/muse-ember-1.1` (`max`), and (2) enforce `sdw_project check` as a blocking Step 8 pre-PR gate in `sdw-ship-pr` whenever `constitution.enabled` is true.
