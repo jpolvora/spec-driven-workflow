@@ -632,6 +632,158 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       fs.rmSync(emptyHome, { recursive: true, force: true });
     }
   });
+
+  // 00510-GUARD-BEGIN
+  await t.test('00510 AC1/AC2/NS1/NS2: guard flags live-root sdw_config check, passes temp none copy, corpus clean, production fails closed unauthenticated', () => {
+    const repoRoot00510 = path.resolve(__dirname, '..');
+    const testsDir00510 = path.join(repoRoot00510, 'tests');
+    const stripGuardRegion00510 = (source) => {
+      const begin = '// 00510-GUARD-' + 'BEGIN';
+      const end = '// 00510-GUARD-' + 'END';
+      const b = source.indexOf(begin);
+      if (b === -1) return source;
+      const e = source.indexOf(end, b);
+      if (e === -1) return source;
+      return source.slice(0, b) + '\n' + source.slice(e + end.length);
+    };
+    const isLiveRootToken00510 = (token) => {
+      if (!token) return false;
+      const tok = token.trim();
+      if (/^['"]\.\/?['"]$/.test(tok)) return true;
+      if (/process\.cwd\(\)/.test(tok)) return true;
+      if (/path\.(join|resolve)\s*\(\s*__dirname\s*,\s*['"]\.\.['"]/.test(tok)) return true;
+      if (/^[A-Za-z_$][\w$]*$/.test(tok) && /repo/i.test(tok) && /root/i.test(tok)) return true;
+      return false;
+    };
+    const findLiveConfigChecks00510 = (source) => {
+      const text = stripGuardRegion00510(String(source));
+      const violations = [];
+      let invocations = 0;
+      const scriptVars = new Set();
+      for (const m of text.matchAll(/([A-Za-z_$][\w$]*)\s*=\s*[^;\n]*(?:\n[^;\n]*){0,3}?sdw_config\.cjs/g)) {
+        scriptVars.add(m[1]);
+      }
+      const hasNoneOverride = (idx) => /scmProvider\s*[:=]\s*['"]none['"]/.test(text.slice(Math.max(0, idx - 3000), idx));
+      for (const m of text.matchAll(/['"]check['"]/g)) {
+        const idx = m.index;
+        const before = text.slice(Math.max(0, idx - 500), idx);
+        const after = text.slice(idx, idx + 300);
+        const firstElemMatch = before.match(/\[\s*,?\s*([A-Za-z_$][\w$]*)\s*,\s*$/s) || before.match(/([A-Za-z_$][\w$]*)\s*,\s*$/);
+        const firstElem = firstElemMatch ? firstElemMatch[1] : null;
+        const isConfigScript = /sdw_config\.cjs/.test(before)
+          || (firstElem && scriptVars.has(firstElem))
+          || (firstElem && /config/i.test(firstElem) && /script/i.test(firstElem))
+          || (firstElem && /^(CONFIG|SDW_CONFIG|CFG)/.test(firstElem));
+        if (!isConfigScript) continue;
+        invocations += 1;
+        const rootMatch = after.match(/['"]--root['"]\s*,\s*([A-Za-z_$][\w$]*|process\.cwd\(\)|['"]\.[^'"]*['"]|path\.[A-Za-z]+\([^)]*\))/s)
+          || after.match(/['"]--root=([A-Za-z_$][\w$]*|[^'"\s,\]]+)/);
+        if (rootMatch && isLiveRootToken00510(rootMatch[1])) {
+          if (!hasNoneOverride(idx)) violations.push({ kind: 'cli', root: rootMatch[1] });
+          continue;
+        }
+        if (!rootMatch) {
+          const cwdLive = after.match(/cwd\s*:\s*([A-Za-z_$][\w$]*|process\.cwd\(\)|path\.[A-Za-z]+\([^)]*\))/s);
+          if (cwdLive && isLiveRootToken00510(cwdLive[1]) && !hasNoneOverride(idx)) {
+            violations.push({ kind: 'cli-cwd', root: cwdLive[1] });
+          }
+        }
+      }
+      for (const m of text.matchAll(/\bcmdCheck\(\s*\{\s*root\s*:\s*([A-Za-z_$][\w$]*|process\.cwd\(\)|path\.[\s\S]{0,80}?)(?=\s*[,}])/g)) {
+        invocations += 1;
+        if (isLiveRootToken00510(m[1]) && !hasNoneOverride(m.index)) {
+          violations.push({ kind: 'cmdCheck', root: m[1] });
+        }
+      }
+      const helperNames = new Set();
+      for (const m of text.matchAll(/function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{([\s\S]{0,600}?)\n\}/g)) {
+        if ((/runCheck|runConfigCheck|checkConfig/.test(m[1]) || /sdw_config\.cjs/.test(m[2]))
+          && (/sdw_config\.cjs/.test(m[2]) || m[2].includes("'check'") || m[2].includes('"check"'))) {
+          helperNames.add(m[1]);
+        }
+      }
+      for (const name of helperNames) {
+        const callRe = new RegExp('\\b' + name + '\\(\\s*([A-Za-z_$][\\w$]*|process\\.cwd\\(\\)|path\\.[^)]*\\))', 'g');
+        for (const m of text.matchAll(callRe)) {
+          if (text.slice(Math.max(0, m.index - 10), m.index).includes('function')) continue;
+          if (isLiveRootToken00510(m[1]) && !hasNoneOverride(m.index)) {
+            violations.push({ kind: 'helper:' + name, root: m[1] });
+          }
+        }
+      }
+      for (const m of text.matchAll(/\brun\(\s*([A-Za-z_$][\w$]*|process\.cwd\(\)|['"]\.[^'"]*['"])\s*,\s*['"]check['"]/g)) {
+        const defMatch = text.match(/function\s+run\s*\([^)]*\)\s*\{([\s\S]{0,400}?)\n\}/)
+          || text.match(/const\s+run\s*=\s*\([^)]*\)\s*=>\s*([^\n;]*)/);
+        if (!defMatch) continue;
+        const body = defMatch[1];
+        const cliVar = body.match(/\[\s*([A-Za-z_$][\w$]*)\s*,/);
+        const cliIsConfig = cliVar && (scriptVars.has(cliVar[1]) || /config/i.test(cliVar[1]));
+        if (!cliIsConfig && !/sdw_config\.cjs/.test(body)) continue;
+        invocations += 1;
+        if (isLiveRootToken00510(m[1]) && !hasNoneOverride(m.index)) {
+          violations.push({ kind: 'run-check', root: m[1] });
+        }
+      }
+      return { violations, invocations };
+    };
+
+    // NS1: direct live-root CLI invocation must be flagged.
+    const ns1 = "spawnSync(process.execPath, [configScript, 'check', '--root', repoRoot, '--json'])";
+    assert.ok(findLiveConfigChecks00510(ns1).violations.length > 0, 'NS1: live-root sdw_config check snippet must be flagged');
+    // cmdCheck against the live root is the same violation through the API.
+    assert.ok(findLiveConfigChecks00510('sdwConfig.cmdCheck({ root: repoRoot })').violations.length > 0,
+      'cmdCheck against the live root must be flagged');
+    // NS2: temp copy with scmProvider none must pass.
+    const ns2 = [
+      "const configForCheck = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));",
+      "configForCheck.scmProvider = 'none';",
+      "const check = spawnNode([CONFIG_CLI_PATH, 'check', '--root', tmpRoot, '--json']);"
+    ].join('\n');
+    assert.deepEqual(findLiveConfigChecks00510(ns2).violations, [], 'NS2: temp-root none copy must pass the guard');
+
+    // AC1/AC2: every top-level test file in the live corpus must be clean,
+    // and the scan must actually see sdw_config check invocations.
+    const files00510 = fs.readdirSync(testsDir00510).filter((n) => n.endsWith('.test.cjs')).sort();
+    assert.ok(files00510.includes('sdw_config.test.cjs') && files00510.includes('sdw_fault_injection.test.cjs'),
+      'guard corpus scan covers sdw_config and fault-injection suites');
+    let invocations00510 = 0;
+    const violations00510 = [];
+    for (const name of files00510) {
+      const res = findLiveConfigChecks00510(fs.readFileSync(path.join(testsDir00510, name), 'utf8'));
+      invocations00510 += res.invocations;
+      for (const v of res.violations) violations00510.push(`${name}:${v.kind}:${v.root}`);
+    }
+    assert.ok(invocations00510 >= 10, `guard scan must be non-vacuous; saw ${invocations00510} sdw_config check invocations`);
+    assert.deepEqual(violations00510, [],
+      `no test may invoke sdw_config check against the live repo root without a temp scmProvider none copy; got: ${violations00510.join('; ')}`);
+
+    // AC3/INV1: production authentication enforcement is unchanged.
+    const validatorSource00510 = fs.readFileSync(
+      path.join(repoRoot00510, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'utf8');
+    assert.ok(validatorSource00510.includes('scm_cli_authenticated_'), 'AC3: validator still records scm_cli_authenticated_* checks');
+    assert.ok(validatorSource00510.includes('is not authenticated.'), 'AC3: validator still fails closed when SCM CLI is unauthenticated');
+    if (process.platform !== 'win32') {
+      const { spawnSync: spawnSync00510 } = require('node:child_process');
+      const emptyHome00510 = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00510-home-'));
+      const fakeBin00510 = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00510-bin-'));
+      try {
+        const fakeGh = path.join(fakeBin00510, 'gh');
+        fs.writeFileSync(fakeGh, "#!/bin/sh\nif [ \"$1\" = \"auth\" ]; then echo 'not logged in' >&2; exit 1; fi\nexit 0\n", 'utf8');
+        fs.chmodSync(fakeGh, 0o755);
+        const env00510 = { PATH: `${fakeBin00510}:/usr/bin:/bin`, HOME: emptyHome00510 };
+        const proc00510 = spawnSync00510(process.execPath,
+          [path.join(repoRoot00510, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'), 'check', '--root', repoRoot00510, '--json'],
+          { cwd: repoRoot00510, encoding: 'utf8', env: env00510 });
+        assert.notEqual(proc00510.status, 0, `AC3: check must fail closed with unauthenticated gh; stdout=${proc00510.stdout} stderr=${proc00510.stderr}`);
+        assert.ok(`${proc00510.stdout}\n${proc00510.stderr}`.includes('is not authenticated'),
+          `AC3: failure names the unauthenticated SCM CLI; stdout=${proc00510.stdout} stderr=${proc00510.stderr}`);
+      } finally {
+        fs.rmSync(emptyHome00510, { recursive: true, force: true });
+        fs.rmSync(fakeBin00510, { recursive: true, force: true });
+      }
+    }
+  });
+  // 00510-GUARD-END
 });
 
 test('00136 CR-003 regression: memory.backends constitution/history registered in schema copies, defaults, and validator', () => {
@@ -2753,9 +2905,25 @@ test('00155 AC2: failing consumer check keeps its non-zero exit with the warning
 
 test('00155 AC2: upstream check on this repo stays silent (semantic references detected)', () => {
   const repoRoot = path.join(__dirname, '..');
-  const captured = capture00155(() => sdwConfig.cmdCheck({ root: repoRoot }));
-  assert.ok(!captured.output.includes(AUTOLOAD_WARNING_00155),
-    `upstream check prints no ${AUTOLOAD_WARNING_00155} warning because semantic references are detected`);
+  // 00510: check a temp copy of the repo config (scmProvider 'none') plus the
+  // upstream AGENTS.md so the result stays deterministic when unauthenticated;
+  // the candidate scan still sees the upstream semantic router references.
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00155-ac2-'));
+  try {
+    fs.copyFileSync(path.join(repoRoot, 'AGENTS.md'), path.join(tmpRoot, 'AGENTS.md'));
+    const tmpSdw = path.join(tmpRoot, '.sdw');
+    fs.mkdirSync(tmpSdw, { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), path.join(tmpSdw, 'config.schema.json'));
+    fs.copyFileSync(path.join(repoRoot, '.sdw', 'directory-structure.md'), path.join(tmpSdw, 'directory-structure.md'));
+    const configForCheck = JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.json'), 'utf8'));
+    configForCheck.scmProvider = 'none';
+    fs.writeFileSync(path.join(tmpSdw, 'config.json'), JSON.stringify(configForCheck, null, 2), 'utf8');
+    const captured = capture00155(() => sdwConfig.cmdCheck({ root: tmpRoot }));
+    assert.ok(!captured.output.includes(AUTOLOAD_WARNING_00155),
+      `upstream check prints no ${AUTOLOAD_WARNING_00155} warning because semantic references are detected`);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
 });
 
 test('00155 AC3: canonical snippet lives in exactly one place under skills/sdw-config/', () => {
