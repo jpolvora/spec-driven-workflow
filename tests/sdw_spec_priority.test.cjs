@@ -598,5 +598,73 @@ test('AC11, AC12 & AC15: the glossary defines priority and the standard states m
     assert.match(proto8, /explicit per-finding choice/i, 'verify_protocol.md §8 preserves explicit per-finding choice');
     assert.match(proto8, /never create[\s\S]*automatically/i, 'verify_protocol.md §8 forbids automatic follow-up creation');
   });
+
+  await t.test('00518 AC7/AC8/AC9/NS5/INV1/INV2/INV5/INV8: sdw-verify records prContext and dispositions in report and history, keeps PR-claim-but-reproduced findings still-open citing both evidences, and preserves approval gate, isolation, and explicit follow-up routing', () => {
+    const sliceSection = (text, startMarker, endMarker, label) => {
+      const start = text.indexOf(startMarker);
+      assert.ok(start >= 0, `${label} must contain "${startMarker}"`);
+      const end = endMarker ? text.indexOf(endMarker, start + startMarker.length) : text.length;
+      return end >= 0 ? text.slice(start, end) : text.slice(start);
+    };
+
+    const verifySkill = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
+    const verifyProtocol = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
+
+    const step2a = sliceSection(verifySkill, '2a. **Locate the Merged Pull Request', '3. **Inspect the Current Branch Read-Only**', 'SKILL.md');
+    const step5 = sliceSection(verifySkill, '5. **Wait for Explicit Approval**', '6. **Execute Only Approved Probes**', 'SKILL.md');
+    const step6 = sliceSection(verifySkill, '6. **Execute Only Approved Probes**', '7. **Report Evidence and Uncertainty**', 'SKILL.md');
+    const step7 = sliceSection(verifySkill, '7. **Report Evidence and Uncertainty**', '7a. **Cross-Check Findings Against Merged PR Context**', 'SKILL.md');
+    const step7a = sliceSection(verifySkill, '7a. **Cross-Check Findings Against Merged PR Context**', '8. **Offer Interactive Follow-Up Routing**', 'SKILL.md');
+    const step8 = sliceSection(verifySkill, '8. **Offer Interactive Follow-Up Routing**', '9. **Persist Verification History**', 'SKILL.md');
+    const step9 = sliceSection(verifySkill, '9. **Persist Verification History**', '## References', 'SKILL.md');
+
+    const proto3a = sliceSection(verifyProtocol, '## 3A. Merged pull request resolution', '## 4. Fresh adversarial plan', 'verify_protocol.md');
+    const proto5 = sliceSection(verifyProtocol, '## 5. Approval gate', '## 6. Approved probes and isolation', 'verify_protocol.md');
+    const proto6 = sliceSection(verifyProtocol, '## 6. Approved probes and isolation', '## 7. Report', 'verify_protocol.md');
+    const proto7 = sliceSection(verifyProtocol, '## 7. Report', '## 7A. Finding dispositions', 'verify_protocol.md');
+    const proto7a = sliceSection(verifyProtocol, '## 7A. Finding dispositions', '## 8. Interactive follow-up routing', 'verify_protocol.md');
+    const proto8 = sliceSection(verifyProtocol, '## 8. Interactive follow-up routing', '## 9. Persisting verification history', 'verify_protocol.md');
+    const proto9 = sliceSection(verifyProtocol, '## 9. Persisting verification history', null, 'verify_protocol.md');
+
+    // AC7 & INV1: report and appended history record merged PR context and finding dispositions while leaving repo/spec/git unchanged.
+    assert.match(step7, /merged\s+PR\s+context/i, 'SKILL.md step 7 includes merged PR context in report');
+    assert.match(step7, /dispositions/i, 'SKILL.md step 7 records per-finding dispositions');
+    assert.match(proto7, /\*\*Merged PR context\*\*/i, 'verify_protocol.md §7 includes Merged PR context report section');
+    assert.match(proto7, /`prContext`/i, 'verify_protocol.md §7 captures prContext summary');
+    assert.match(proto7, /finding disposition/i, 'verify_protocol.md §7 captures each finding disposition');
+    assert.match(step9, /prContext/, 'SKILL.md step 9 persists optional prContext');
+    assert.match(step9, /findingDispositions/, 'SKILL.md step 9 persists optional findingDispositions');
+    assert.match(step9, /specification, registry, branch code, and git index\/history unchanged/i, 'SKILL.md step 9 keeps spec, registry, branch, and git history unchanged');
+    assert.match(proto9, /single allowed write/i, 'verify_protocol.md §9 limits writes to verifyDir append');
+    assert.match(proto9, /nothing is staged or committed/i, 'verify_protocol.md §9 stages/commits nothing');
+
+    // INV2: legacy verification history entries without prContext or findingDispositions remain valid and readable.
+    assert.match(proto9, /`prContext` and `findingDispositions` are optional:\s*legacy[\s\S]{0,60}valid and readable/i, 'verify_protocol.md §9 guarantees legacy entries without PR context remain valid and readable');
+
+    // AC8 / NS5: when a PR thread claims a finding was fixed but a fresh probe still reproduces it on the verified branch/HEAD,
+    // keep it still-open and cite BOTH the thread claim AND the reproducing probe evidence.
+    for (const [label, section] of [['SKILL.md step 7a', step7a], ['verify_protocol.md §7A', proto7a]]) {
+      assert.match(section, /claims[\s\S]{0,80}fixed[\s\S]{0,100}reproduc/i, `${label} must handle a PR thread claiming a fix while a fresh probe still reproduces it (AC8/NS5)`);
+      assert.match(section, /`still-open`/, `${label} must keep reproduced finding as \`still-open\` (AC8/NS5)`);
+      assert.match(section, /both[\s\S]{0,80}thread\s+claim[\s\S]{0,80}reproducing\s+probe\s+evidence/i, `${label} must require citing both the thread claim and the reproducing probe evidence (AC8/NS5)`);
+    }
+
+    // AC9 / INV5: approval gate, probe isolation, and explicit per-finding follow-up routing remain unchanged.
+    assert.match(step5, /explicit approval/i, 'SKILL.md step 5 enforces explicit approval before probes');
+    assert.match(step5, /writes no completed history entry/i, 'SKILL.md step 5 writes no completed history entry on decline');
+    assert.match(proto5, /Never run probes before approval/i, 'verify_protocol.md §5 forbids probing before approval');
+    assert.match(step6, /isolated temporary copy or worktree/i, 'SKILL.md step 6 isolates mutating probes');
+    assert.match(proto6, /never mutate the inspected branch/i, 'verify_protocol.md §6 forbids mutating the inspected branch');
+    assert.match(step8, /explicit per-finding choice/i, 'SKILL.md step 8 requires explicit per-finding choice');
+    assert.match(step8, /Never create SCM issues, local specifications, commits, pushes, or pull requests automatically/i, 'SKILL.md step 8 forbids automatic follow-up artifacts');
+    assert.match(proto8, /explicit per-finding choice/i, 'verify_protocol.md §8 requires explicit per-finding choice');
+    assert.match(proto8, /Never create SCM issues, local specifications, commits, pushes, or pull requests automatically/i, 'verify_protocol.md §8 forbids automatic follow-up artifacts');
+
+    // INV8: repeated or retried PR context fetches never overwrite earlier probe outcomes or convert still-open into resolved-in-pr.
+    for (const [label, section] of [['SKILL.md step 2a', step2a], ['verify_protocol.md §3A', proto3a]]) {
+      assert.match(section, /Repeated or retried PR context fetches never overwrite an earlier recorded probe outcome/i, `${label} preserves earlier probe outcomes across retries (INV8)`);
+      assert.match(section, /convert a previously verified `still-open` finding into `resolved-in-pr`/i, `${label} forbids converting still-open into resolved-in-pr on transient fetch failure (INV8)`);
+    }
+  });
 });
 
