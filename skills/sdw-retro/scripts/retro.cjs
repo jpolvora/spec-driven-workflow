@@ -956,10 +956,16 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
         if (isBlockingSeverity(normalized.severity)) roundBlockingKeys.add(key);
         const existingIndex = seenFindings.get(key);
         if (existingIndex !== undefined) {
+          const previous = findings[existingIndex];
           findings[existingIndex] = normalized;
           duplicatesCollapsed += 1;
-          if (countedBlockingKeys.has(key) && isBlockingSeverity(normalized.severity)) {
-            blockingDuplicateKeys.add(key);
+          if (countedBlockingKeys.has(key)) {
+            if (isBlockingSeverity(previous.severity) && isBlockingSeverity(normalized.severity)) {
+              blockingDuplicateKeys.add(key);
+            } else if (isBlockingSeverity(previous.severity) && !isBlockingSeverity(normalized.severity)) {
+              blockingSum = Math.max(0, blockingSum - 1);
+              countedBlockingKeys.delete(key);
+            }
           }
         } else {
           seenFindings.set(key, findings.length);
@@ -968,7 +974,9 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
       });
       if (roundBlockingCount !== null) {
         blockingSum += Math.max(0, roundBlockingCount - blockingDuplicateKeys.size);
-        for (const key of roundBlockingKeys) countedBlockingKeys.add(key);
+        if (roundBlockingCount > 0) {
+          for (const key of roundBlockingKeys) countedBlockingKeys.add(key);
+        }
       }
     });
     blockingCount = hasRoundBlockingCount

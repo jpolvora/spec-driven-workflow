@@ -354,5 +354,34 @@ test('AC5: malformed or missing round reports are skipped without throwing', asy
     assert.equal(mixedLegacySignals.reviewFindings.total, 1);
     assert.equal(mixedLegacySignals.reviewFindings.duplicatesCollapsed, 1);
     assert.equal(mixedLegacySignals.reviewFindings.blockingCount, 1, 'prior entry without numeric blockingCount must not subtract retry blockingCount');
+
+    const downgradeState = baseState({
+      findings: [],
+      blockingCount: 0,
+      codeReview: {
+        rounds: [
+          { round: 5, report: { blockingCount: 1, findings: [finding('CR-001', 'skills/a.cjs', 10, 'warning')] } },
+          { round: 5, report: { blockingCount: 0, findings: [finding('CR-001', 'skills/a.cjs', 10, 'info')] } }
+        ]
+      }
+    });
+    const downgradeSignals = collect(downgradeState);
+    assert.equal(downgradeSignals.reviewFindings.total, 1);
+    assert.equal(downgradeSignals.reviewFindings.findings[0].severity, 'info');
+    assert.equal(downgradeSignals.reviewFindings.blockingCount, 0, 'warning->info downgrade must decrement prior blockingCount');
+
+    const zeroThenOneState = baseState({
+      findings: [],
+      blockingCount: 0,
+      codeReview: {
+        rounds: [
+          { round: 5, report: { blockingCount: 0, findings: [{ ...finding('CR-001', 'skills/a.cjs', 10, 'warning'), status: 'fixed' }] } },
+          { round: 5, report: { blockingCount: 1, findings: [{ ...finding('CR-001', 'skills/a.cjs', 10, 'warning'), status: 'open' }] } }
+        ]
+      }
+    });
+    const zeroThenOneSignals = collect(zeroThenOneState);
+    assert.equal(zeroThenOneSignals.reviewFindings.total, 1);
+    assert.equal(zeroThenOneSignals.reviewFindings.blockingCount, 1, 'blockingCount 0 report must not mark key as counted');
   });
 });
