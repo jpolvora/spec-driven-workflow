@@ -891,6 +891,214 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     assert.equal(cleanupScanCliRaw(repo.root), `${JSON.stringify(first, null, 2)}\n`,
       'CLI scan JSON stays byte-identical after mtime inversion');
   });
+
+  // -------------------------------------------------------------------------
+  // 00540 AC7/NS7/INV5: stale-plan refusal and partial-apply replay.
+  // -------------------------------------------------------------------------
+
+  await t.test('00540 AC7/NS7/INV5: a plan written before a run-state or batch status transition refuses the apply before deleting any path', (st) => {
+    const repo = makeCleanupRepo([{ prefix: '00800', slug: '00800-alpha', status: 'completed' }]);
+    st.after(repo.cleanup);
+    const runId = 'run-1700000000800-00800-alpha';
+    const runStateRel = `00800-alpha/${runId}/${runId}.state.json`;
+    const runStateProjectRel = `.sdw/state/${runStateRel}`;
+    const runStateAbs = path.join(repo.stateDir, runStateRel);
+    const terminalRunState = { runId, specSlug: '00800-alpha', status: 'completed' };
+    const runningRunState = { runId, specSlug: '00800-alpha', status: 'running' };
+    writeCleanupJson(runStateAbs, terminalRunState);
+    const logRel = `.sdw/state/ship-pr-${runId}.log`;
+    const logAbs = path.join(repo.root, logRel);
+    fs.writeFileSync(logAbs, 'ship-pr finished\n');
+    const logBefore = fs.readFileSync(logAbs, 'utf8');
+    const batchRel = '.sdw/state/batch-transition.json';
+    const batchAbs = path.join(repo.root, batchRel);
+    const terminalBatch = {
+      batchId: 'batch-transition',
+      status: 'completed',
+      queue: [{ slug: '00800-alpha', runId, status: 'completed' }]
+    };
+    const runningBatch = {
+      batchId: 'batch-transition', status: 'running',
+      items: [{ slug: '99999-unrelated', status: 'running' }]
+    };
+    writeCleanupJson(batchAbs, terminalBatch);
+    const batchBefore = fs.readFileSync(batchAbs, 'utf8');
+
+    const plan = writePlan(buildPlan(scanProject(repo.root), 'plan-00540-ac7-transition'), repo.stateDir);
+    assert.deepEqual(plan.disposablePaths, [runStateProjectRel, batchRel, logRel],
+      'canonical run state, terminal batch manifest, and ship-pr log are all planned for deletion');
+    const planRel = '.sdw/state/cleanup-plans/plan-00540-ac7-transition.json';
+    assert.equal(fs.existsSync(path.join(repo.root, planRel)), true, 'writePlan persists the confirmed plan artifact');
+
+    // Run-state transition after the plan was written: completed -> running.
+    writeCleanupJson(runStateAbs, runningRunState);
+    const afterRunTransition = scanProject(repo.root);
+    assert.equal(findCleanupEntry(afterRunTransition, logRel).category, 'keep', 'ship-pr log reclassifies away from disposable');
+    assert.equal(findCleanupEntry(afterRunTransition, logRel).reason,
+      `ship-pr log names non-terminal run ${runId} (status=running)`, 'exact reclassification reason');
+    assert.equal(findCleanupEntry(afterRunTransition, runStateProjectRel).reason,
+      'non-terminal run state still references 00800-alpha', 'canonical run state reclassifies away from disposable');
+    assertCleanupRefusal(
+      () => applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir }),
+      [
+        `refused: planned path ${runStateProjectRel} is now keep (non-terminal run state still references 00800-alpha) on fresh re-scan; plan hash `,
+        ' is stale, write a new plan and confirm it again; nothing deleted'
+      ]
+    );
+    assert.equal(fs.readFileSync(logAbs, 'utf8'), logBefore, 'reclassified log stays byte-identical');
+    assert.equal(fs.readFileSync(batchAbs, 'utf8'), batchBefore, 'other planned disposable file is not deleted either');
+    assert.equal(fs.readFileSync(runStateAbs, 'utf8'), `${JSON.stringify(runningRunState, null, 2)}\n`,
+      'transitioned run state stays intact');
+    assert.equal(findCleanupEntry(scanProject(repo.root), planRel).category, 'keep',
+      'cleanup-plans artifact stays keep under stateDir');
+
+    // Batch status transition after the plan was written: completed -> running.
+    writeCleanupJson(runStateAbs, terminalRunState);
+    writeCleanupJson(batchAbs, runningBatch);
+    const afterBatchTransition = scanProject(repo.root);
+    assert.equal(findCleanupEntry(afterBatchTransition, batchRel).category, 'keep', 'batch manifest reclassifies away from disposable');
+    assert.equal(findCleanupEntry(afterBatchTransition, batchRel).reason,
+      'batch manifest status running is non-terminal', 'exact reclassification reason');
+    assert.equal(findCleanupEntry(afterBatchTransition, logRel).category, 'disposable',
+      'ship-pr log stays disposable before the refusal');
+    assertCleanupRefusal(
+      () => applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir }),
+      [
+        `refused: planned path ${batchRel} is now keep (batch manifest status running is non-terminal) on fresh re-scan; plan hash `,
+        ' is stale, write a new plan and confirm it again; nothing deleted'
+      ]
+    );
+    assert.equal(fs.readFileSync(batchAbs, 'utf8'), `${JSON.stringify(runningBatch, null, 2)}\n`,
+      'reclassified batch manifest stays byte-identical');
+    assert.equal(fs.readFileSync(logAbs, 'utf8'), logBefore, 'still-disposable planned log is not deleted by the refusal');
+    assert.equal(fs.readFileSync(runStateAbs, 'utf8'), `${JSON.stringify(terminalRunState, null, 2)}\n`,
+      'canonical run state stays byte-identical');
+  });
+
+  await t.test('00540 AC7/NS7/INV5: a new untracked state entry appearing before applyPlan refuses the plan and CLI apply with zero deletions', (st) => {
+    const repo = makeCleanupRepo([{ prefix: '00801', slug: '00801-beta', status: 'completed' }]);
+    st.after(repo.cleanup);
+    const batchRel = '.sdw/state/batch-new-entry.json';
+    const batchAbs = path.join(repo.root, batchRel);
+    writeCleanupJson(batchAbs, {
+      batchId: 'batch-new-entry',
+      status: 'completed',
+      queue: [{ slug: '00801-beta', runId: 'run-beta-1', status: 'completed' }]
+    });
+    const batchBefore = fs.readFileSync(batchAbs, 'utf8');
+    const plan = writePlan(buildPlan(scanProject(repo.root), 'plan-00540-ac7-new-entry'), repo.stateDir);
+    assert.deepEqual(plan.disposablePaths, [batchRel], 'the original terminal batch manifest is planned');
+
+    // A new keep entry appears after the plan is written.
+    const newKeepRel = '.sdw/state/batch-appeared-running.json';
+    const newKeepAbs = path.join(repo.root, newKeepRel);
+    writeCleanupJson(newKeepAbs, { batchId: 'batch-appeared-running', status: 'running', items: [] });
+    const newKeepBefore = fs.readFileSync(newKeepAbs, 'utf8');
+    assertCleanupRefusal(
+      () => applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir }),
+      [
+        `refused: fresh re-scan found entry ${newKeepRel} (keep) that is not in cleanup plan "plan-00540-ac7-new-entry"`,
+        'the planned entry hash ',
+        ' is stale against the re-scan, write a new plan and confirm it again; nothing deleted'
+      ]
+    );
+    assert.equal(fs.readFileSync(batchAbs, 'utf8'), batchBefore, 'planned disposable file is not deleted');
+    assert.equal(fs.readFileSync(newKeepAbs, 'utf8'), newKeepBefore, 'new untracked entry stays intact');
+    fs.rmSync(newKeepAbs);
+
+    // A new disposable entry appears after the plan is written.
+    const newDispRel = '.sdw/state/batch-appeared-done.json';
+    const newDispAbs = path.join(repo.root, newDispRel);
+    writeCleanupJson(newDispAbs, {
+      batchId: 'batch-appeared-done',
+      status: 'done',
+      items: [{ slug: '00801-beta', runId: 'run-beta-2', status: 'already_implemented' }]
+    });
+    const newDispBefore = fs.readFileSync(newDispAbs, 'utf8');
+    assertCleanupRefusal(
+      () => applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir }),
+      [
+        `refused: fresh re-scan found disposable path ${newDispRel} that is not in cleanup plan "plan-00540-ac7-new-entry"`,
+        'differs from planned hash ',
+        ' (stale plan), write a new plan and confirm it again; nothing deleted'
+      ]
+    );
+    assert.equal(fs.readFileSync(batchAbs, 'utf8'), batchBefore, 'planned disposable file still not deleted');
+    assert.equal(fs.readFileSync(newDispAbs, 'utf8'), newDispBefore, 'new disposable entry stays intact');
+
+    // The sdw_cleanup.cjs CLI consumer enforces the same stale-plan refusal.
+    const cli = cleanupCleanCli(repo.root, 'plan-00540-ac7-new-entry');
+    assert.equal(cli.status, 1, 'CLI clean --plan --yes fails closed on a stale plan');
+    assert.ok(cli.stderr.includes(`refused: fresh re-scan found disposable path ${newDispRel}`),
+      `CLI refusal names the unplanned disposable entry: ${cli.stderr}`);
+    assert.equal(fs.readFileSync(batchAbs, 'utf8'), batchBefore, 'CLI refusal deletes nothing');
+    assert.equal(fs.readFileSync(newDispAbs, 'utf8'), newDispBefore, 'CLI refusal leaves the new entry intact');
+  });
+
+  await t.test('00540 AC7/NS7/INV5: re-applying a confirmed plan after a partial deletion reports already-removed paths in skipped without error', (st) => {
+    const repo = makeCleanupRepo([{ prefix: '00802', slug: '00802-gamma', status: 'completed' }]);
+    st.after(repo.cleanup);
+    const firstRel = '.sdw/state/batch-replay-a.json';
+    const secondRel = '.sdw/state/batch-replay-b.json';
+    const keepRel = '.sdw/state/batch-replay-active.json';
+    writeCleanupJson(path.join(repo.root, firstRel), {
+      batchId: 'batch-replay-a', status: 'completed',
+      queue: [{ slug: '00802-gamma', runId: 'run-gamma-1', status: 'completed' }]
+    });
+    writeCleanupJson(path.join(repo.root, secondRel), {
+      batchId: 'batch-replay-b', status: 'done',
+      items: [{ slug: '00802-gamma', runId: 'run-gamma-2', status: 'already_implemented' }]
+    });
+    writeCleanupJson(path.join(repo.root, keepRel), {
+      batchId: 'batch-replay-active', status: 'running', items: []
+    });
+    const keepAbs = path.join(repo.root, keepRel);
+    const keepBefore = fs.readFileSync(keepAbs, 'utf8');
+
+    const plan = writePlan(buildPlan(scanProject(repo.root), 'plan-00540-ac7-replay'), repo.stateDir);
+    assert.deepEqual(plan.disposablePaths, [firstRel, secondRel], 'both terminal manifests are in the plan');
+
+    assertCleanupRefusal(
+      () => applyPlan(plan, { yes: false }, { root: repo.root, stateDir: repo.stateDir }),
+      ['refused: cleanup plan "plan-00540-ac7-replay" requires --plan <id> --yes confirmation; nothing deleted']
+    );
+    assert.equal(fs.existsSync(path.join(repo.root, firstRel)), true, 'unconfirmed apply keeps first planned file');
+    assert.equal(fs.existsSync(path.join(repo.root, secondRel)), true, 'unconfirmed apply keeps second planned file');
+
+    // Failure-after-partial-success: the first planned path is already gone.
+    fs.rmSync(path.join(repo.root, firstRel));
+    const firstApply = applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir });
+    assert.equal(firstApply.ok, true, 'partial-apply replay succeeds without error');
+    assert.deepEqual(firstApply.deleted, [secondRel], 'remaining planned path is deleted');
+    assert.deepEqual(firstApply.skipped, [firstRel], 'already-removed path is reported in skipped');
+    assert.deepEqual(firstApply.failed, [], 'no failed paths');
+    assert.equal(fs.existsSync(path.join(repo.root, secondRel)), false, 'remaining planned file deleted');
+    assert.equal(fs.readFileSync(keepAbs, 'utf8'), keepBefore, 'keep entry stays byte-identical');
+
+    // Repeated confirmed apply of the same plan reports both paths as skipped.
+    const secondApply = applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir });
+    assert.equal(secondApply.ok, true, 're-applying a confirmed plan after full deletion succeeds');
+    assert.deepEqual(secondApply.deleted, [], 'nothing left to delete');
+    assert.deepEqual(secondApply.skipped, [firstRel, secondRel], 'both already-removed paths reported in skipped');
+    assert.deepEqual(secondApply.failed, [], 'no failed paths on replay');
+    assert.equal(fs.readFileSync(keepAbs, 'utf8'), keepBefore, 'keep entry remains byte-identical');
+    assert.equal(fs.existsSync(path.join(repo.stateDir, 'cleanup-plans', 'plan-00540-ac7-replay.json')), true,
+      'cleanup plan artifact stays in place');
+  });
+
+  await t.test('00540 AC8: all new durable coverage stays nested in this top-level block inside the 00434 corpus ceiling', () => {
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const res = spawnSync(process.execPath, [
+      path.join(REPO_ROOT, 'skills/sdw-run/scripts/conformance_tests.cjs'), 'audit', '--check', '--root', REPO_ROOT
+    ], { encoding: 'utf8', env });
+    assert.equal(res.status, 0, `conformance audit --check must pass: ${res.stderr || res.stdout}`);
+    const { summary } = JSON.parse(res.stdout);
+    assert.equal(summary.fileCount, 87, 'zero new top-level test files');
+    assert.equal(summary.testCallCount, 1938, 'zero new top-level test() calls');
+    assert.deepEqual(summary.exceedsCeiling, { files: false, testCalls: false }, 'within the 100-file / 1,938-call ceiling');
+    assert.deepEqual(summary.unexplainedCandidates, [], 'no unexplained legacy candidates');
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -964,4 +1172,23 @@ function cleanupScanCliRaw(root) {
 
 function cleanupScanCli(root) {
   return JSON.parse(cleanupScanCliRaw(root));
+}
+
+function cleanupCleanCli(root, planId) {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  return spawnSync(process.execPath, [SDW_CLEANUP_CLI, 'clean', '--root', root, '--plan', planId, '--yes'], {
+    encoding: 'utf8',
+    env
+  });
+}
+
+function assertCleanupRefusal(fn, fragments) {
+  assert.throws(fn, (err) => {
+    const msg = String((err && err.message) || err);
+    for (const fragment of fragments) {
+      assert.ok(msg.includes(fragment), `expected refusal to include "${fragment}"; got: ${msg}`);
+    }
+    return true;
+  });
 }
