@@ -116,6 +116,9 @@ function loadConfig(targetRoot) {
     automation: raw.automation && typeof raw.automation === 'object' && !Array.isArray(raw.automation) ? raw.automation : {},
     branching: raw.branching && typeof raw.branching === 'object' && !Array.isArray(raw.branching) ? raw.branching : {},
     scmProvider: typeof raw.scmProvider === 'string' && raw.scmProvider.trim() ? raw.scmProvider.trim() : 'none',
+    // 00531 AC12: cleanup stays manual unless autoCleanUp is literally true;
+    // absent or false (or any non-boolean) never invokes the cleanup core.
+    autoCleanUp: raw.autoCleanUp === true,
     turboBatch: turboBatchPresent ? raw.turboBatch : 'off',
     turboBatchPresent,
     turboGuardrailMaxAcs: turboGuardrailLimits.acLimit,
@@ -1814,6 +1817,15 @@ function printSummary(manifest, options = {}) {
       (followUp.failures || []).forEach(failure => console.log(`  ! ${failure.candidateId || 'candidate'}: ${failure.error}`));
     });
   }
+  if (manifest.cleanup && typeof manifest.cleanup === 'object') {
+    const cleanup = manifest.cleanup;
+    console.log('------------------------------------------------------------');
+    console.log('Cleanup');
+    console.log(`cleanup plan ${cleanup.planId || '(none)'}: deleted ${(cleanup.deleted || []).length}, skipped ${(cleanup.skipped || []).length}, failed ${(cleanup.failed || []).length}`);
+    (cleanup.deleted || []).forEach(deletedPath => console.log(`  deleted ${deletedPath}`));
+    (cleanup.reportOnly || []).forEach(entry => console.log(`  report-only ${entry.path} (${entry.category})`));
+    if (cleanup.error) console.log(`  cleanup error: ${cleanup.error}`);
+  }
 }
 
 // Spec 00163 AC2/AC3: terminal transitions stamp the wall-clock end through
@@ -1825,6 +1837,100 @@ function stampItemEndedAt(item) {
 
 function stampManifestEndedAt(manifest) {
   if (manifest && !manifest.endedAt) manifest.endedAt = new Date(Date.now()).toISOString();
+}
+
+// 00531 AC12/AC13: automatic cleanup hook at the terminal queue transition.
+// Absent or false autoCleanUp performs no cleanup call and writes no plan.
+// With autoCleanUp true, the shared sdw-cleanup core scans once, writes a
+// plan scoped to the manifest touched set (batchId, item spec slugs, item
+// run ids), and applies only disposable entries inside that scope. Every
+// other classified path stays report-only. A hook failure is recorded on
+// the manifest and printed in the summary; item statuses and the batch
+// exit code never change (INV10).
+function batchCleanupTouchedSet(manifest) {
+  const tokens = [];
+  const specSlugs = [];
+  const runIds = [];
+  const addTo = (list, value) => {
+    const token = String(value || '').trim();
+    if (token && !list.includes(token)) list.push(token);
+    return token;
+  };
+  addTo(tokens, manifest && manifest.batchId);
+  const items = [
+    ...((manifest && Array.isArray(manifest.queue)) ? manifest.queue : []),
+    ...((manifest && Array.isArray(manifest.items)) ? manifest.items : [])
+  ];
+  for (const item of items) {
+    if (!item || typeof item !== 'object') continue;
+    const slug = addTo(specSlugs, item.slug || item.specSlug)
+      || addTo(specSlugs, item.spec ? path.basename(String(item.spec), path.extname(String(item.spec))) : null);
+    if (slug) addTo(tokens, slug);
+    const runId = addTo(runIds, item.runId);
+    if (runId) addTo(tokens, runId);
+  }
+  return { tokens, specSlugs, runIds };
+}
+
+function runAutoCleanupOnFinish(manifest, config) {
+  if (!config || config.autoCleanUp !== true) return;
+  const safeBatch = String((manifest && manifest.batchId) || 'batch').replace(/[^A-Za-z0-9._-]+/g, '-');
+  const planId = `batch-cleanup-${safeBatch}`;
+  try {
+    const core = require('../../sdw-cleanup/scripts/cleanup_core.cjs');
+    const data = core.scanProject(config.root);
+    const dirs = core.resolveProjectDirs(config.root);
+    const touched = batchCleanupTouchedSet(manifest);
+    const tokens = touched.tokens;
+    const inScopePaths = (data.entries || [])
+      .filter((entry) => entry.category === 'disposable')
+      .filter((entry) => tokens.some((token) => core.normalizeRel(entry.path).includes(token)))
+      .map((entry) => core.normalizeRel(entry.path));
+    const scope = {
+      root: '.',
+      batchId: manifest.batchId || null,
+      specSlugs: touched.specSlugs,
+      runIds: touched.runIds,
+      touched: tokens,
+      paths: inScopePaths
+    };
+    const plan = core.writePlan(core.buildPlan(data, planId, scope), dirs.stateDir);
+    let result = { deleted: [], skipped: [], failed: [], results: [] };
+    if (plan.entries.length > 0) {
+      result = core.applyPlan(plan, { yes: true, planId: plan.planId }, {
+        root: config.root,
+        stateDir: dirs.stateDir,
+        paths: plan.entries.map((entry) => entry.path)
+      });
+    }
+    const plannedPaths = new Set(plan.entries.map((entry) => entry.path));
+    const reportOnly = (plan.reportEntries || [])
+      .filter((entry) => !plannedPaths.has(entry.path))
+      .map((entry) => ({ path: entry.path, category: entry.category, risk: entry.risk }));
+    manifest.cleanup = {
+      planId: plan.planId,
+      entryHash: plan.entryHash || plan.hash,
+      counts: data.counts || {},
+      deleted: result.deleted || [],
+      skipped: result.skipped || [],
+      failed: result.failed || [],
+      reportOnly,
+      error: (result.failed && result.failed.length > 0)
+        ? `cleanup apply failed for ${result.failed.join(', ')}`
+        : null
+    };
+  } catch (err) {
+    manifest.cleanup = {
+      planId,
+      entryHash: null,
+      counts: {},
+      deleted: [],
+      skipped: [],
+      failed: [],
+      reportOnly: [],
+      error: String((err && err.message) || err)
+    };
+  }
 }
 
 function finishFailure(manifest, config, item, exitCode, message, options, continueOnError) {
@@ -2316,6 +2422,8 @@ function executeQueue(manifest, config, options) {
   manifest.status = (anyFailed || stillFailed) ? 'completed_with_errors' : 'completed';
   if (manifest.status === 'completed') delete manifest.loopError;
   stampManifestEndedAt(manifest);
+  saveManifest(config, manifest);
+  runAutoCleanupOnFinish(manifest, config);
   saveManifest(config, manifest);
   printSummary(manifest, options);
   return manifest.status === 'completed' ? 0 : 1;

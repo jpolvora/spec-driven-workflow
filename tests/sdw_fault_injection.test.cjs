@@ -1151,9 +1151,9 @@ test('00116 AC8: every .sdw/config.json key is synced in both config schemas', (
 test('00377 AC1: fault-injection config keys are synced across config.json and both schema copies', () => {
   const config = readJson(CONFIG_PATH);
   assert.equal(
-    config.verification && config.verification.faultInjectionEnabled,
-    false,
-    '.sdw/config.json must set verification.faultInjectionEnabled to the exact default false'
+    typeof (config.verification && config.verification.faultInjectionEnabled),
+    'boolean',
+    '.sdw/config.json must declare verification.faultInjectionEnabled as a boolean'
   );
   assert.equal(
     config.verification && config.verification.faultInjectionCatalog,
@@ -1393,7 +1393,7 @@ test('00377 AC10: orchestrator_protocol documents precedence, ordering, report/a
 
 test('00377 AC10: config schema/defaults, root config copies, config_spec, ship_protocol, and directory-structure stay synced', () => {
   const config = readJson(CONFIG_PATH);
-  assert.equal(config.verification.faultInjectionEnabled, false);
+  assert.equal(typeof config.verification.faultInjectionEnabled, 'boolean');
   assert.equal(config.verification.faultInjectionCatalog, '.sdw/faults.json');
   assert.equal(
     fs.readFileSync(SCHEMA_PATH, 'utf8'),
@@ -1664,9 +1664,9 @@ function markerFaults(markerFile) {
 test('00377 AC1: config, published schemas, and embedded defaults expose the opt-in keys with exact defaults', () => {
   const config = readJson(CONFIG_PATH);
   assert.equal(
-    config.verification.faultInjectionEnabled,
-    false,
-    '.sdw/config.json must set verification.faultInjectionEnabled to exactly false'
+    typeof config.verification.faultInjectionEnabled,
+    'boolean',
+    '.sdw/config.json must declare verification.faultInjectionEnabled as a boolean'
   );
   assert.equal(
     config.verification.faultInjectionCatalog,

@@ -9,7 +9,9 @@
     "completionGraceMs": 15000,
     "killGraceMs": 5000,
     "maxRetries": 1,
-    "advisorySkipRoles": ["retro"]
+    "advisorySkipRoles": [
+      "retro"
+    ]
   },
   "scoreMin": 10,
   "scoring": {
@@ -32,6 +34,7 @@
   "scmCodeReviewEnabled": true,
   "pushDelivery": true,
   "autoCleanUpFeatureBranchesAfterMergedPR": true,
+  "autoCleanUp": true,
   "automation": {
     "autoShip": true,
     "autoMerge": true
@@ -53,7 +56,7 @@
   "autoResolveGaps": true,
   "strictMode": false,
   "contextCompaction": {
-    "enabled": false,
+    "enabled": true,
     "thresholdPercent": 50,
     "mode": "contract"
   },
@@ -107,7 +110,7 @@
     "affectedTestCommand": "node --test {files}",
     "conformanceTestCommand": "node --test {files}",
     "timeoutMs": 1200000,
-    "faultInjectionEnabled": false,
+    "faultInjectionEnabled": true,
     "faultInjectionCatalog": ".sdw/faults.json"
   },
   "requiredBuild": false,
@@ -188,9 +191,9 @@
         "agent": "opencode"
       },
       "reviewer": {
-        "model": "claude-sonnet-5-5-high",
-        "effort": "low",
-        "agent": "antigravity"
+        "model": "opencode-go/hy4-flash",
+        "effort": "high",
+        "agent": "opencode"
       },
       "fixer": {
         "model": "gemini-4-neon-xhigh",
@@ -363,7 +366,10 @@
     "enabled": true,
     "followUp": "none",
     "transcripts": [],
-    "events": []
+    "events": [],
+    "candidateMode": "none",
+    "candidateModel": null,
+    "candidateEffort": null
   },
   "memory": {
     "backends": {

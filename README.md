@@ -1,18 +1,18 @@
 # Spec-Driven Workflow (SDW)
 
 [![Website](https://img.shields.io/badge/Website-jpolvora.github.io-00a8e8)](https://jpolvora.github.io/spec-driven-workflow/)
-[![Version](https://img.shields.io/badge/Version-v0.29.0-2563eb)](https://github.com/jpolvora/spec-driven-workflow/releases/tag/v0.29.0)
+[![Version](https://img.shields.io/badge/Version-v0.30.0-2563eb)](https://github.com/jpolvora/spec-driven-workflow/releases/tag/v0.30.0)
 [![Agentic Code Review](https://github.com/jpolvora/spec-driven-workflow/actions/workflows/agentic-code-review.yml/badge.svg)](https://github.com/jpolvora/spec-driven-workflow/actions/workflows/agentic-code-review.yml)
 [![Node](https://img.shields.io/badge/Node-22.20%2B-339933)](package.json)
 
 > **Spec in. Verified PR out.** A deterministic, zero-dependency framework for spec-driven development with AI coding agents. Every specification moves through an 8-step `sdw-run` pipeline where named gates decide whether work advances.
 
-**[Product Website](https://jpolvora.github.io/spec-driven-workflow/)** · **[Constitution](https://jpolvora.github.io/spec-driven-workflow/constitution.html)** · **[Release v0.29.0](https://github.com/jpolvora/spec-driven-workflow/releases/tag/v0.29.0)** · **[Features](FEATURES.md)** · **[Glossary](GLOSSARY.md)** · **[Changelog](CHANGELOG.md)**
+**[Product Website](https://jpolvora.github.io/spec-driven-workflow/)** · **[Constitution](https://jpolvora.github.io/spec-driven-workflow/constitution.html)** · **[Release v0.30.0](https://github.com/jpolvora/spec-driven-workflow/releases/tag/v0.30.0)** · **[Features](FEATURES.md)** · **[Glossary](GLOSSARY.md)** · **[Changelog](CHANGELOG.md)**
 
 | At a glance | |
 |---|---|
-| Version | **v0.29.0** ([package.json](package.json)) |
-| Skills | **19** `sdw-*` skills (+ `ws-memo`), installable with `npx skills` |
+| Version | **v0.30.0** ([package.json](package.json)) |
+| Skills | **20** `sdw-*` skills (+ `ws-memo`), installable with `npx skills` |
 | Pipeline | `sdw-run`: 8 gated steps (explicit `--turbo` short path for small fixes) |
 | Quality gate | Per-criterion conformance score (default minimum **9/10**) + code review |
 | Runtime | Zero runtime dependencies; **Node.js 22.20+** standard library only |
@@ -26,7 +26,7 @@
 Requires **Node.js 22.20 or later**. Run from your project root:
 
 ```bash
-# Project scope (recommended): installs 19 sdw-* skills + ws-memo into ./.agents/skills/
+# Project scope (recommended): installs 20 sdw-* skills + ws-memo into ./.agents/skills/
 npx skills add jpolvora/spec-driven-workflow --all
 
 # Global scope (user-level across all projects); use $HOME/.agents/skills/
@@ -46,7 +46,7 @@ node .agents/skills/sdw-config/scripts/sdw_config.cjs autoload-plan
 node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check
 ```
 
-`sdw-config init` creates `.sdw/config.json` (persisting the detected `skillsRoot` for project-local installs; global installs omit `skillsRoot` and auto-detect `$HOME/.agents/skills/` at runtime, so no absolute path is committed), `.sdw/config.schema.json`, and `.sdw/directory-structure.md`, and creates `.sdw/specs/index.specs.md` when it is absent; existing files are preserved unless `--force` is passed. The `--all` install adds the 19 `sdw-*` skills plus `ws-memo` (20 skills in total), and it may also create optional per-agent link folders such as `.claude/skills/` (or the equivalent folder for your agent) containing links to the installed skills; those per-agent links are optional, are not a second copy of the skills, and can be removed if your agent does not use them.
+`sdw-config init` creates `.sdw/config.json` (persisting the detected `skillsRoot` for project-local installs; global installs omit `skillsRoot` and auto-detect `$HOME/.agents/skills/` at runtime, so no absolute path is committed), `.sdw/config.schema.json`, and `.sdw/directory-structure.md`, and creates `.sdw/specs/index.specs.md` when it is absent; existing files are preserved unless `--force` is passed. The `--all` install adds the 20 `sdw-*` skills plus `ws-memo` (21 skills in total), and it may also create optional per-agent link folders such as `.claude/skills/` (or the equivalent folder for your agent) containing links to the installed skills; those per-agent links are optional, are not a second copy of the skills, and can be removed if your agent does not use them.
 
 If `npx skills add` stops on a skills.sh security audit block (the skills.sh audit gate reporting Snyk/Socket findings for this package), review the skills.sh findings and re-run the install with the supported escape hatch: `npx skills add jpolvora/spec-driven-workflow --all --yes --bypass-audit`. `--yes` confirms the install non-interactively and `--bypass-audit` bypasses the skills.sh audit block for that install only.
 
@@ -94,7 +94,7 @@ By default, an SDW agent investigates and proposes a plan before changing files;
 
 ## Installing Skills (`npx skills`)
 
-List all discoverable skills (`20` total: **19** `sdw-*` skills + `ws-memo`):
+List all discoverable skills (`21` total: **20** `sdw-*` skills + `ws-memo`):
 
 ```bash
 npx skills add jpolvora/spec-driven-workflow --list
@@ -244,7 +244,7 @@ node skills/sdw-changelog/scripts/append_changelog.cjs --prompt "<intent>" --don
 
 ```text
 spec-driven-workflow/
-├── skills/          # Canonical source for all 19 product skills (installed to .agents/skills/)
+├── skills/          # Canonical source for all 20 product skills (installed to .agents/skills/)
 ├── .sdw/            # Consumer workspace template (config.json, specs/, memory/, state/)
 ├── docs/            # Static product website & generated constitution.html (GitHub Pages)
 ├── tests/           # Durable product validation suite (tests/*.test.cjs)
@@ -272,14 +272,14 @@ Durable regression tests live in `tests/`. Change-scoped spec conformance tests 
 
 ## Versioning & Releases
 
-- Current version: **0.29.0** ([`package.json`](package.json), mirrored in [`package-lock.json`](package-lock.json)).
+- Current version: **0.30.0** ([`package.json`](package.json), mirrored in [`package-lock.json`](package-lock.json)).
 - Tags follow `vMAJOR.MINOR.PATCH` and trigger [`.github/workflows/release.yml`](.github/workflows/release.yml) to validate specs, run `npm test`, verify packaging, and publish the GitHub Release.
 - Branch flow: `feature/*` → `develop` → `master` (protected by [`.github/rulesets/`](.github/rulesets/)).
 
 ```bash
 npm test
-git tag v0.29.0
-git push origin v0.29.0
+git tag v0.30.0
+git push origin v0.30.0
 ```
 
 ## License & Contribution

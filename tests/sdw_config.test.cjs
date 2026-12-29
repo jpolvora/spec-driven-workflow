@@ -1098,21 +1098,21 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     }
   });
 
-  await t.test('00500 AC3/NS2: consumer skill discovery exposes only the 19 shipped sdw-* skills plus ws-memo and excludes sdw-release', () => {
+  await t.test('00500 AC3/NS2: consumer skill discovery exposes only the 20 shipped sdw-* skills plus ws-memo and excludes sdw-release', () => {
     const canonicalSkills = listDiscoverableSkills00500(path.join(repoRoot00500, 'skills'));
     const repoAgentsSkills = listDiscoverableSkills00500(path.join(repoRoot00500, '.agents', 'skills'));
     const expectedSorted = [...EXPECTED_SKILLS_00500].sort();
 
-    assert.equal(expectedSorted.length, 19, 'expected shipped sdw-* count is 19');
-    assert.deepEqual(canonicalSkills, expectedSorted, 'skills/ contains exactly the 19 shipped sdw-* skills');
+    assert.equal(expectedSorted.length, 20, 'expected shipped sdw-* count is 20');
+    assert.deepEqual(canonicalSkills, expectedSorted, 'skills/ contains exactly the 20 shipped sdw-* skills');
     assert.ok(repoAgentsSkills.includes('ws-memo'), '.agents/skills/ exposes ws-memo');
     assert.equal(repoAgentsSkills.includes('sdw-release'), false, 'NS2: .agents/skills/ must not expose repository-local sdw-release');
 
     const discoveredAll = [...new Set([...canonicalSkills, ...repoAgentsSkills])].sort();
     const discoveredSdw = discoveredAll.filter((name) => name.startsWith('sdw-'));
-    assert.equal(discoveredSdw.length, 19, 'NS2: discoverable sdw-* count must be 19, never 20');
+    assert.equal(discoveredSdw.length, 20, 'NS2: discoverable sdw-* count must be 20, never 21');
     assert.deepEqual(discoveredSdw, expectedSorted, 'discoverable sdw-* set matches EXPECTED_SKILLS exactly');
-    assert.deepEqual(discoveredAll, [...expectedSorted, 'ws-memo'].sort(), 'AC3: discoverable consumer skills are exactly the 19 sdw-* skills plus ws-memo');
+    assert.deepEqual(discoveredAll, [...expectedSorted, 'ws-memo'].sort(), 'AC3: discoverable consumer skills are exactly the 20 sdw-* skills plus ws-memo');
 
     const agentsMd = fs.readFileSync(path.join(repoRoot00500, 'AGENTS.md'), 'utf8');
     assert.equal(/\.agents\/skills\/sdw-release\/SKILL\.md/.test(agentsMd), false, 'AGENTS.md must not point /sdw-release at .agents/skills/sdw-release/SKILL.md');
@@ -6874,6 +6874,47 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, sessio
       assert.ok(ch.error.includes(tc.agent), `${tc.label}: error must name agent "${tc.agent}": ${ch.error}`);
       assert.ok(ch.error.includes(tc.model), `${tc.label}: error must name model "${tc.model}": ${ch.error}`);
       assert.ok(ch.error.includes(tc.host), `${tc.label}: error must name host "${tc.host}": ${ch.error}`);
+    }
+
+    // dsh adapter model compatibility (AC1, NS1, INV5).
+    const dshModel = 'opencode-go/deepseek-v4.1-flash';
+    for (const agent of ['dsh', 'deepseek-harness']) {
+      assert.equal(llmConfig.isModelCompatibleWithAgent(agent, dshModel), true,
+        `AC1: ${agent} must accept ${dshModel}`);
+      assert.deepEqual(
+        llmConfig.validateProfileHarnessCompatibility(
+          {
+            enableMultiAgent: true,
+            harness: { adapter: 'auto' },
+            llmConfig: { implement: { agent, model: dshModel, effort: 'high' } }
+          },
+          'opencode',
+          { roles: ['implement'] }
+        ),
+        [],
+        `AC1: validateProfileHarnessCompatibility must accept ${agent} with ${dshModel}`
+      );
+    }
+    assert.equal(llmConfig.isModelCompatibleWithAgent('dsh', 'gemini-helium-medium'), false,
+      'NS1: dsh must reject slashless gemini models');
+    assert.equal(llmConfig.isModelCompatibleWithAgent('opencode', 'gemini-helium-medium'), false,
+      'INV5: opencode must keep rejecting slashless gemini models');
+    assert.equal(llmConfig.isModelCompatibleWithAgent('antigravity', dshModel), false,
+      'INV5: antigravity must keep rejecting opencode-go models');
+    const dshGeminiMismatches = llmConfig.validateProfileHarnessCompatibility(
+      {
+        enableMultiAgent: true,
+        harness: { adapter: 'auto' },
+        llmConfig: { implement: { agent: 'dsh', model: 'gemini-helium-medium', effort: 'medium' } }
+      },
+      'opencode',
+      { roles: ['implement'] }
+    );
+    assert.equal(dshGeminiMismatches.length, 1,
+      'NS1: dsh with gemini-helium-medium must report one mismatch');
+    for (const token of ['implement', 'dsh', 'gemini-helium-medium']) {
+      assert.ok(dshGeminiMismatches[0].message.includes(token),
+        `NS1: mismatch message must name "${token}": ${dshGeminiMismatches[0].message}`);
     }
   });
 

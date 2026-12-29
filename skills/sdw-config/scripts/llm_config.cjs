@@ -98,7 +98,7 @@ function isModelCompatibleWithAgent(agent, model) {
   if (typeof model !== 'string' || !model.trim() || model.trim() === 'current') return true;
   const modelLower = model.trim().toLowerCase();
   const normalized = canonicalAgentForCompare(agent);
-  if (normalized !== 'opencode' && modelLower.startsWith('opencode-go/')) return false;
+  if (normalized !== 'opencode' && normalized !== 'dsh' && modelLower.startsWith('opencode-go/')) return false;
   if (normalized !== 'antigravity' && modelLower.startsWith('gemini-')) return false;
   return true;
 }
@@ -502,7 +502,7 @@ function validateProfileHarnessCompatibility(config, harness, options = {}) {
       if (!agent || agent === 'generic' || agent === 'auto') continue;
       const modelLower = model.toLowerCase();
       const reasons = [];
-      if (agent !== 'opencode' && modelLower.startsWith('opencode-go/')) {
+      if (agent !== 'opencode' && agent !== 'dsh' && modelLower.startsWith('opencode-go/')) {
         reasons.push(`model "${model}" uses the opencode-go provider, which the ${agent} agent cannot run`);
       }
       if (agent !== 'antigravity' && modelLower.startsWith('gemini-')) {

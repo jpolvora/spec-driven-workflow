@@ -1,36 +1,65 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-28 · Specs folded: 258 · Areas: 16
+- Updated: 2026-12-29 · Specs folded: 272 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 258 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 272 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
-- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
-- Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+- Current stack choice: Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only (with `@opencode/cli` for local review/dispatch tooling); this stack is replaceable by an equivalent runtime.
+- Binding observable contracts: the 8-step state machine, CLI subcommands and flags, run-state and artifact schemas, task evidence and dispatch envelope contracts, prompt template rendering guarantees, checkpoint tags, and exit codes (`0`, `1`, `2`, `4`, `5`) must stay observable on a rebuild.
+- Template-driven prompt assembly: static dispatch prompt blocks live in `skills/sdw-run/templates/*.md` and are loaded fail-closed at render time with no embedded fallback copies, while conditionals, placeholders, and section ordering remain in `.cjs` builders. Normalized prompt hash pins exclude checkout-absolute paths so rendering verifies identically across machines.
+- Shared role-brief catalog: every dispatched prompt opens with a role brief from `skills/sdw-run/references/role_briefs.md` showing provider, model, effective effort, and harness (stating any effort deviation, or an `unresolved` marker when a value cannot be resolved).
+- Shared gate-record deduplication: `gate_record.cjs` keys passing Step 4 test-gate outcomes by content tree hash (including untracked test files), letting Step 8 skip local reruns only on an exact hash match while always failing closed on missing, corrupt, or mismatched records.
+- **Binding observable contracts:** the `sdw-spec` and `validate_spec.cjs` CLI surfaces and flags, YAML frontmatter keys, authoring status transitions, canonical title-led format, `` nine-column escaped-pipe schema, EARS and risk-traceability validation rules, and exit codes must remain observable across rebuilds.
+- Current stack choice: Node.js >=22.20.0 (replaceable); implemented using CommonJS `.cjs` modules and standard-library APIs.
+- **Binding observable contracts:** CLI subcommands, routing behavior, skill discovery order, frontmatter expectations, output formats, and exit codes must stay observable across any rebuild.
+- Current stack choice: Node.js >=22.20.0 (replaceable) with CommonJS `.cjs` helpers and standard-library APIs only (with `@opencode/cli` listed as a package dependency); an equivalent stack may replace this runtime without changing the contracts above.
+- **Binding observable contracts:** canonical `skills/` directory layout, YAML frontmatter schema, `skillsRoot` resolution precedence, consumer `.agents/skills/` layout, and packaging verification exit codes must stay observable across any rebuild.
+- Current stack choice: Node.js >=22.20.0 (replaceable) with CommonJS `.cjs` scripts and standard-library APIs only (with `@opencode/cli` listed as a package dependency); an equivalent stack may replace this runtime without changing the contracts above.
+- **Binding observable contracts:** the `sdw_security_checks.cjs scan` CLI surface and flags, `securityChecksEnabled` config key, exit codes (`0`, `1`, `2`), secret-redacted finding schema, `# pragma: allowlist secret` suppression syntax, and fail-closed scanner error behavior must remain observable across rebuilds.
+- Current stack choice: Node.js >=22.20.0 (replaceable); implemented using CommonJS `.cjs` modules and standard-library regex scanning over git inventories with no external binaries such as `ripgrep`.
+- **Binding observable contracts:** the unified `ScmProvider` interface (`fetchWorkItem`, `queryWorkItems`, `createWorkItem`, `supportsNativeWatch`, `watchPrChecks`, `isPullRequestMerged`), the `scmProvider` config key, specification frontmatter coordinate keys, pull-request closing-reference syntax, GitHub Actions workflow triggers and permissions, static site build outputs, and non-zero failure exit codes must remain observable across rebuilds.
+- Current stack choice: Node.js >=22.20.0 (replaceable); implemented using CommonJS `.cjs` modules and standard-library APIs, delegating remote calls to `gh` or `az` CLIs and publishing static HTML/CSS/JS assets from `docs/`.
+- Binding observable contracts: CLI subcommands and flags, SCM provider contract (`github`, `ado`, `none`), `prePrBoard` and JSON report shapes, full-thread output format, resolution comment footer format, PR body delivery summary bounds, settle-gated merge semantics, and exit codes must stay observable on a rebuild.
+- Provider abstraction: `GitHubProvider` and `AzureDevOpsProvider` share the unified SCM contract for pull-request lookup, creation, check status, native watch capability (`supportsNativeWatch()`), review-thread listing, thread resolution, and merge. Unsupported providers (including `gitea`) are rejected at the factory and config boundary.
+- **Binding observable contracts:** CLI subcommands, base-resolution precedence, finding identifier/severity/JSON schemas, Markdown report format, and exit codes must stay observable across any rebuild.
+- Current stack choice: Node.js >=22.20.0 (replaceable); CommonJS with standard-library APIs only (with `@opencode/cli` listed as a package dependency); an equivalent stack may replace this runtime without changing the contracts above.
+- Current stack choice: Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only (with `@opencode/cli` for local review/dispatch tooling); this stack is replaceable by an equivalent runtime and module format.
+- Binding observable contracts: CLI surfaces, configuration schema defaults and validation rules, file-based state and artifact formats, dispatch envelope contracts, exit codes, and harness-agnostic adapter behavior must remain observable on any rebuild.
+- Shared helper boundaries: `pinHarness` isolates marker-only test environments deterministically, `conformance_tests.cjs` enforces fail-closed symlink discovery, and a single adapter registry drives canonical harness IDs, aliases, detection precedence, dispatch formatting, and the `harness.adapter` schema enum.
+- Single-source configuration defaults: runtime configuration defaults derive directly from `.sdw/config.schema.json` rather than a duplicated hardcoded table, and both schema copies stay byte-identical.
+- **Binding observable contracts:** findings intake schema, severity scoring rubric, sibling-search and memory-consultation order, JSON/Markdown report fields, and exit codes must stay observable across any rebuild.
+- **Binding observable contracts:** the `sdw-memory` CLI subcommands and flags, unified entry model (`trap`, `gap`, `pattern`, `error`), backend contract under `skills/sdw-memory/scripts/backends/`, secret-rejection and no-op degradation guarantees, and `consult-skipped` reporting must remain observable across rebuilds.
+- **Binding observable contracts:** CLI flags, config key semantics, entry Markdown layout, duplicate-detection rule, path-confinement validation, and exit codes must stay observable across any rebuild.
+- **Binding observable contracts:** the `sdw-batch` CLI subcommands and flags, `.sdw/state/batch-{batchId}.json` manifest schema, item status values, pause exit codes (`4` and `5`), wall-clock timing display and `--json` raw output contract, and single-run delegation boundary with `sdw-run` must remain observable across rebuilds.
+- Binding observable contracts: CLI subcommands and flags, deterministic friction signal names, report file formats (`<runId>.retro.md` and `<runId>.retro.json`), candidate validation schema and reason codes, read-only transcript discovery JSON output, and exit code semantics must stay observable on a rebuild.
+- **Binding observable contracts:** the `sdw-project` subcommands and flags, `constitution.*` config keys, router/subfile managed markers, `agent-state` preservation semantics, ledger schema, drift and warning output formats, `reverse-specs` output fence, and exit codes must remain observable across rebuilds.
+- Current stack choice: Node.js >=22.20.0 (replaceable); implemented using CommonJS `.cjs` modules and standard-library APIs with atomic temp-file-plus-rename writes.
+- **Binding observable contracts:** CLI subcommands, schema-default propagation, `skillsRoot` resolution order, model-catalog validation order, `autoload-plan`/`autoload-apply` marker semantics, and exit codes must stay observable across any rebuild.
 
 ## Areas
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 65 | [area-sdw-run.md](constitution/area-sdw-run.md) |
-| sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 14 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
-| agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 6 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
-| packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
-| sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only pre-commit scanner for | 2 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
-| scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 8 | [area-scm.md](constitution/area-scm.md) |
-| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
-| review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 99 | [area-general.md](constitution/area-general.md) |
-| sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
-| sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
-| sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
-| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 14 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
-| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 17 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
-| sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
-| sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 6 | [area-sdw-config.md](constitution/area-sdw-config.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 67 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 16 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
+| agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 6 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
+| packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 2 | [area-packaging.md](constitution/area-packaging.md) |
+| sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only scanner for secrets, credentials, and PII leaks. It runs automatically before delivery commit... | 2 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
+| scm | `scm` is the repository's explicit source-control and automation surface. A single configured provider routes GitHub (`gh`) or Azure DevOps (`az`) operations... | 8 | [area-scm.md](constitution/area-scm.md) |
+| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail for SDW: pre-PR verification gates, dirty worktree selection, remote branch publishing, pull-request creation or reuse, ... | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
+| review-quality | `review-quality` owns `sdw-code-review`, the standalone deep reviewer for committed branch diffs and uncommitted working-tree changes. It resolves a comparis... | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill owns: branching policy, specification metadata, test discipline, conformance... | 105 | [area-general.md](constitution/area-general.md) |
+| sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship loops across SDW. It accepts a JSON findings batch (`file`, `line`, `rule`... | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
+| sdw-memory | `sdw-memory` is the central product-knowledge wrapper for traps, gaps, patterns, and errors. It exposes one uniform entry model and delegates every read and ... | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
+| sdw-changelog | `sdw-changelog` maintains an append-only delivery log for completed tasks, recording what was requested (`--prompt`), what work was performed (`--done`), and... | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
+| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all qu... | 16 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
+| sdw-retro | `sdw-retro` reviews a single completed `sdw-run` run after delivery, surfacing deterministic friction signals and evidence-bound improvement candidates from ... | 17 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
+| sdw-project | `sdw-project` maintains the optional Product Constitution—a mutable, current-state rollup of the product—and scaffolds new projects through guided `init`. Re... | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
+| sdw-config | `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absen... | 8 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
 ## Implemented specs
 
@@ -294,6 +323,20 @@ The product is currently delivered by 258 implemented specification(s) across 16
 | 256 | 00511 | 00511-us-511-fix-sdw-run-stamp-startedat-and | fix(sdw-run): Stamp startedAt and completedAt on Step 7 code_review state | sdw-run |
 | 257 | 00513 | 00513-us-513-fix-sdw-retro-exclude-scratch-dr | fix(sdw-retro): Exclude scratch draft files from find_session_transcript.cjs discovery | sdw-retro |
 | 258 | 00512 | 00512-us-512-fix-sdw-retro-deduplicate-repeat | fix(sdw-retro): Deduplicate repeated same-round entries in Review Findings | sdw-retro |
+| 259 | 00531 | 00531-us-531-feat-sdw-cleanup-add-working-tre | feat(sdw-cleanup): Add working-tree hygiene scan with confirmed, reversible cleanup actions | general |
+| 260 | 00145 | 00145-v01-us-215-feat-sdw-config-optional-harness | feat(sdw-config): optional harness autoload plan/apply for consumer instruction files (permission-gated, duplicate-checked) | sdw-config |
+| 261 | 00151 | 00151-us-235-perf-sdw-run-sdw-ship-pr-affecte | perf(sdw-run,sdw-ship-pr): affected-file test selection during the run; full suite only at ship | sdw-run |
+| 262 | 00154 | 00154-sdw-config-optional-harness-autoload-pla | sdw-config optional harness autoload plan and apply core flow (split 00145-a of issue 215) | sdw-config |
+| 263 | 00159 | 00159-us-232-feat-config-make-turbo-size-guar | feat(config): make turbo size guardrail limits configurable (turboGuardrailMaxAcs, turboGuardrailMaxTargetFiles) | general |
+| 264 | 00160 | 00160-us-233-feat-sdw-spec-sdw-router-write-s | feat(sdw-spec,sdw-router): write SCM issues in spec format; default to issue during active runs | sdw-spec |
+| 265 | 00483 | 00483-us-483-sync-area-general-constitution-m | Sync area-general constitution marker after 00453 fold reintroduces drift | general |
+| 266 | 00488 | 00488-us-488-sync-area-sdw-batch-constitution | Sync area-sdw-batch constitution marker after 00440 fold reintroduces drift | sdw-batch |
+| 267 | 00490 | 00490-us-490-sync-area-sdw-spec-constitution | Sync area-sdw-spec constitution marker after 00459 fold reintroduces drift | sdw-spec |
+| 268 | 00535 | 00535-us-535-fix-sdw-cleanup-classify-complet | fix(sdw-cleanup): classify completed batch manifests, ship logs, runner payloads, and scm-created receipts | sdw-batch |
+| 269 | 00536 | 00536-us-536-feat-sdw-run-sdw-config-adapt-ds | feat(sdw-run,sdw-config): adapt dsh CLI dispatch for per-role model, effort, and opencode-go provider selection | sdw-run |
+| 270 | 00538 | 00538-us-538-fix-sdw-cleanup-fall-back-to-pro | fix(sdw-cleanup): fall back to provider/id when scm-created receipt direct specSlug is missing | general |
+| 271 | 00539 | 00539-us-539-fix-sdw-cleanup-resolve-pre-exis | fix(sdw-cleanup): resolve pre-existing terminal runner/ship leftovers when run state files are absent | general |
+| 272 | 00540 | 00540-us-540-test-sdw-cleanup-add-durable-reg | test(sdw-cleanup): add durable regression coverage for 00535 state-artifact classifiers | general |
 
 ## Delivered features
 
@@ -557,4 +600,18 @@ The product is currently delivered by 258 implemented specification(s) across 16
 | 00511-us-511-fix-sdw-run-stamp-startedat-and | 00511 | fix(sdw-run): Stamp startedAt and completedAt on Step 7 code_review state |
 | 00513-us-513-fix-sdw-retro-exclude-scratch-dr | 00513 | fix(sdw-retro): Exclude scratch draft files from find_session_transcript.cjs discovery |
 | 00512-us-512-fix-sdw-retro-deduplicate-repeat | 00512 | fix(sdw-retro): Deduplicate repeated same-round entries in Review Findings |
+| 00531-us-531-feat-sdw-cleanup-add-working-tre | 00531 | feat(sdw-cleanup): Add working-tree hygiene scan with confirmed, reversible cleanup actions |
+| 00145-v01-us-215-feat-sdw-config-optional-harness | 00145 | feat(sdw-config): optional harness autoload plan/apply for consumer instruction files (permission-gated, duplicate-checked) |
+| 00151-us-235-perf-sdw-run-sdw-ship-pr-affecte | 00151 | perf(sdw-run,sdw-ship-pr): affected-file test selection during the run; full suite only at ship |
+| 00154-sdw-config-optional-harness-autoload-pla | 00154 | sdw-config optional harness autoload plan and apply core flow (split 00145-a of issue 215) |
+| 00159-us-232-feat-config-make-turbo-size-guar | 00159 | feat(config): make turbo size guardrail limits configurable (turboGuardrailMaxAcs, turboGuardrailMaxTargetFiles) |
+| 00160-us-233-feat-sdw-spec-sdw-router-write-s | 00160 | feat(sdw-spec,sdw-router): write SCM issues in spec format; default to issue during active runs |
+| 00483-us-483-sync-area-general-constitution-m | 00483 | Sync area-general constitution marker after 00453 fold reintroduces drift |
+| 00488-us-488-sync-area-sdw-batch-constitution | 00488 | Sync area-sdw-batch constitution marker after 00440 fold reintroduces drift |
+| 00490-us-490-sync-area-sdw-spec-constitution | 00490 | Sync area-sdw-spec constitution marker after 00459 fold reintroduces drift |
+| 00535-us-535-fix-sdw-cleanup-classify-complet | 00535 | fix(sdw-cleanup): classify completed batch manifests, ship logs, runner payloads, and scm-created receipts |
+| 00536-us-536-feat-sdw-run-sdw-config-adapt-ds | 00536 | feat(sdw-run,sdw-config): adapt dsh CLI dispatch for per-role model, effort, and opencode-go provider selection |
+| 00538-us-538-fix-sdw-cleanup-fall-back-to-pro | 00538 | fix(sdw-cleanup): fall back to provider/id when scm-created receipt direct specSlug is missing |
+| 00539-us-539-fix-sdw-cleanup-resolve-pre-exis | 00539 | fix(sdw-cleanup): resolve pre-existing terminal runner/ship leftovers when run state files are absent |
+| 00540-us-540-test-sdw-cleanup-add-durable-reg | 00540 | test(sdw-cleanup): add durable regression coverage for 00535 state-artifact classifiers |
 <!-- /sdw-constitution:managed -->

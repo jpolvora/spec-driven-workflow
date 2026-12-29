@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-29 17:53] Agent: agent
+- **Prompt**: Release v0.30.0
+- **Done**: Released v0.30.0: added sdw-cleanup working-tree hygiene skill (00531) with completed-artifact classifiers (00535), scm-created fallback resolution (00538), pre-existing runner/ship-pr registry fallback (00539), and durable regression suite (00540); adapted dsh headless/patch support in sdw-run and sdw-config (00536); bumped version to 0.30.0 and rebuilt site.
+- **Result**: Version 0.30.0 prepared and validated on develop for promotion to master.
+
 ### [2026-12-28 13:34] Agent: agent
 - **Prompt**: sdw-release
 - **Done**: Bumped version to 0.29.0 and recorded the release since v0.28.0 (PR #532: shared render_constitution.cjs renderer, sdw-project render-html for consumer projects, constitution.strict config key making the sdw-ship-pr constitution hook run check --strict, and reader-first constitution guidance in sdw-run, sdw-ship-pr, and sdw-project update).
