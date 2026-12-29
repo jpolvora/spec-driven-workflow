@@ -567,6 +567,330 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     assert.deepEqual([fs.readFileSync(logAbs, 'utf8'), fs.readFileSync(runnerAbs, 'utf8')], before,
       'transition sequence must be read-only on producer artifacts');
   });
+
+  await t.test('00540 AC4: scm-created receipts resolving uniquely by slug, provider-id, or title classify disposable', (st) => {
+    const repo = makeCleanupRepo([
+      { prefix: '00500', slug: '00500-done', status: 'completed', title: 'Done Spec', source: 'github' },
+      { prefix: '00501', slug: '00501-archived', status: 'archived', title: 'Archived Spec', source: 'github' }
+    ]);
+    st.after(repo.cleanup);
+    const slugRel = '.sdw/state/scm-created/receipt-slug.json';
+    const providerRel = '.sdw/state/scm-created/receipt-provider.json';
+    const titleRel = '.sdw/state/scm-created/receipt-title.json';
+    const slugAbs = path.join(repo.root, slugRel);
+    const providerAbs = path.join(repo.root, providerRel);
+    const titleAbs = path.join(repo.root, titleRel);
+    writeCleanupJson(slugAbs, { specSlug: '00500-done', provider: 'github', id: '500', title: 'Done Spec' });
+    // Producer shape from skills/sdw-spec/scripts/spec_creator.cjs finalizeRecordedRemoteIssue.
+    writeCleanupJson(providerAbs, {
+      version: 2, provider: 'github', title: 'Archived Spec', body: 'issue body',
+      status: 'created', itemTitle: 'Archived Spec', id: '501', url: '', state: 'closed',
+      createdAt: '2026-12-29T00:00:00.000Z'
+    });
+    writeCleanupJson(titleAbs, {
+      version: 2, provider: 'gitlab', title: 'Done Spec', body: 'other body',
+      status: 'created', itemTitle: 'Done Spec', id: '999999', url: '', state: 'open',
+      createdAt: '2026-12-29T00:00:00.000Z'
+    });
+    const before = [fs.readFileSync(slugAbs, 'utf8'), fs.readFileSync(providerAbs, 'utf8'), fs.readFileSync(titleAbs, 'utf8')];
+
+    const scan = scanProject(repo.root);
+    const plan = buildPlan(scan, 'plan-00540-ac4');
+    const slugEntry = findCleanupEntry(scan, slugRel);
+    const providerEntry = findCleanupEntry(scan, providerRel);
+    const titleEntry = findCleanupEntry(scan, titleRel);
+    assert.ok(slugEntry && providerEntry && titleEntry, 'all three receipts must appear in scan');
+    assert.equal(slugEntry.category, 'disposable');
+    assert.equal(slugEntry.reason, 'scm-created receipt names completed specification 00500-done in the registry');
+    assert.equal(slugEntry.evidence,
+      `git status porcelain untracked entry; scm-created receipt ${slugRel} (receipt slug 00500-done) matches specification registry index.specs.md status=completed for 00500-done`);
+    assert.equal(slugEntry.action, 'delete after confirmed cleanup plan');
+    assert.equal(providerEntry.category, 'disposable');
+    assert.equal(providerEntry.reason, 'scm-created receipt names archived specification 00501-archived in the registry');
+    assert.equal(providerEntry.evidence,
+      `git status porcelain untracked entry; scm-created receipt ${providerRel} (receipt (github, 501)) matches specification registry index.specs.md status=archived for 00501-archived`);
+    assert.equal(providerEntry.action, 'delete after confirmed cleanup plan');
+    assert.equal(titleEntry.category, 'disposable');
+    assert.equal(titleEntry.reason, 'scm-created receipt names completed specification 00500-done in the registry');
+    assert.equal(titleEntry.evidence,
+      `git status porcelain untracked entry; scm-created receipt ${titleRel} (receipt title) matches specification registry index.specs.md status=completed for 00500-done`);
+    assert.equal(titleEntry.action, 'delete after confirmed cleanup plan');
+    for (const rel of [slugRel, providerRel, titleRel]) {
+      assert.ok(scan.disposablePaths.includes(rel) && plan.disposablePaths.includes(rel), `${rel} must be in scan and plan disposablePaths`);
+      assert.equal(findCleanupEntry(cleanupScanCli(repo.root), rel).category, 'disposable');
+    }
+    assert.deepEqual([fs.readFileSync(slugAbs, 'utf8'), fs.readFileSync(providerAbs, 'utf8'), fs.readFileSync(titleAbs, 'utf8')], before,
+      'scan, buildPlan, and CLI must not mutate producer receipts');
+  });
+
+  await t.test('00540 AC4/NS4: unreadable, stale-slug, pending, and blocked receipts classify keep; unresolvable or ambiguous receipts classify warn', (st) => {
+    const repo = makeCleanupRepo([
+      { prefix: '00510', slug: '00510-complete', status: 'completed', title: 'Complete Ten', source: 'github' },
+      { prefix: '00511', slug: '00511-pending', status: 'pending', title: 'Pending Eleven', source: 'github' },
+      { prefix: '00514', slug: '00514-dup-a', status: 'completed', title: 'Unique A', source: 'github' },
+      { prefix: '00514', slug: '00514-dup-b', status: 'completed', title: 'Unique B', source: 'github' },
+      { prefix: '00520', slug: '00520-dup-title-a', status: 'completed', title: 'Shared Title', source: 'github' },
+      { prefix: '00521', slug: '00520-dup-title-b', status: 'completed', title: 'Shared Title', source: 'github' }
+    ]);
+    st.after(repo.cleanup);
+    const blockedRunId = 'run-1700000000010-00510-complete';
+    writeCleanupJson(path.join(repo.stateDir, `00510-complete/${blockedRunId}/${blockedRunId}.state.json`),
+      { runId: blockedRunId, specSlug: '00510-complete', status: 'running' });
+    const cases = [
+      { rel: '.sdw/state/scm-created/receipt-corrupt.json', raw: '{bad-receipt\n',
+        category: 'keep',
+        reason: 'scm-created receipt is unreadable or invalid JSON',
+        evidence: (rel) => `git status porcelain untracked entry; scm-created receipt ${rel} could not be parsed`,
+        action: 'keep in place; no action proposed' },
+      { rel: '.sdw/state/scm-created/receipt-pending.json',
+        data: { specSlug: '00511-pending', provider: 'github', id: '511' },
+        category: 'keep',
+        reason: 'scm-created receipt names non-terminal specification 00511-pending (registry status=pending)',
+        evidence: (rel) => `git status porcelain untracked entry; scm-created receipt ${rel} (receipt slug 00511-pending) matches specification registry index.specs.md status=pending for 00511-pending`,
+        action: 'keep in place; no action proposed' },
+      { rel: '.sdw/state/scm-created/receipt-blocked.json',
+        data: { specSlug: '00510-complete' },
+        category: 'keep',
+        reason: 'scm-created receipt names 00510-complete which still has a non-terminal run state',
+        evidence: (rel) => `git status porcelain untracked entry; scm-created receipt ${rel} (receipt slug 00510-complete) resolves to 00510-complete with registry status=completed, blocked by non-terminal run state`,
+        action: 'keep in place; no action proposed' },
+      { rel: '.sdw/state/scm-created/receipt-missing-slug.json',
+        data: { specSlug: '00999-stale', provider: 'github', id: '999', title: 'No Such Spec' },
+        category: 'keep',
+        reason: 'scm-created receipt references missing specification 00999-stale',
+        evidence: null,
+        action: 'keep in place; no action proposed' },
+      { rel: '.sdw/state/scm-created/receipt-no-ref.json',
+        data: { version: 2, provider: 'github', status: 'created', createdAt: '2026-12-29T00:00:00.000Z' },
+        category: 'warn',
+        reason: 'scm-created receipt has no resolvable specification reference',
+        evidence: (rel) => `git status porcelain untracked entry; scm-created receipt ${rel} matches no unique row in specification registry index.specs.md`,
+        action: 'review manually; no deletion proposed' },
+      { rel: '.sdw/state/scm-created/receipt-ambiguous-id.json',
+        data: { provider: 'github', id: '514' },
+        category: 'warn',
+        reason: 'scm-created receipt (github, 514) matches multiple specifications in the registry',
+        evidence: (rel) => `git status porcelain untracked entry; scm-created receipt ${rel} (github, 514) is ambiguous across 2 registry rows`,
+        action: 'review manually; no deletion proposed' },
+      { rel: '.sdw/state/scm-created/receipt-ambiguous-title.json',
+        data: { title: 'Shared Title' },
+        category: 'warn',
+        reason: 'scm-created receipt title matches multiple specifications in the registry',
+        evidence: (rel) => `git status porcelain untracked entry; scm-created receipt ${rel} title is ambiguous across 2 registry rows`,
+        action: 'review manually; no deletion proposed' }
+    ];
+    const originals = [];
+    for (const c of cases) {
+      const abs = path.join(repo.root, c.rel);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, c.raw !== undefined ? c.raw : `${JSON.stringify(c.data, null, 2)}\n`);
+      originals.push(fs.readFileSync(abs, 'utf8'));
+    }
+
+    const scan = scanProject(repo.root);
+    const plan = buildPlan(scan, 'plan-00540-ns4');
+    const cli = cleanupScanCli(repo.root);
+    for (const [i, c] of cases.entries()) {
+      const entry = findCleanupEntry(scan, c.rel);
+      assert.ok(entry, `${c.rel} must appear in scan`);
+      assert.equal(entry.category, c.category, `${c.rel} exact category`);
+      assert.equal(entry.reason, c.reason, `${c.rel} exact fallback reason`);
+      if (c.evidence) assert.equal(entry.evidence, c.evidence(c.rel), `${c.rel} exact evidence`);
+      assert.equal(entry.action, c.action, `${c.rel} exact fallback action`);
+      assert.equal(findCleanupEntry(cli, c.rel).category, c.category, `${c.rel} CLI category`);
+      assert.ok(!scan.disposablePaths.includes(c.rel), `${c.rel} must not be in scan.disposablePaths`);
+      assert.ok(!plan.disposablePaths.includes(c.rel), `${c.rel} must not be in plan.disposablePaths`);
+      assert.equal(fs.readFileSync(path.join(repo.root, c.rel), 'utf8'), originals[i],
+        `${c.rel} must remain byte-identical`);
+    }
+  });
+
+  await t.test('00540 AC4 sequence: pending-to-completed-to-blocked-to-unblocked receipt transitions without mutating the receipt', (st) => {
+    const repo = makeCleanupRepo([{ prefix: '00530', slug: '00530-live', status: 'pending', title: 'Live Thirty', source: 'github' }]);
+    st.after(repo.cleanup);
+    const indexAbs = path.join(repo.root, '.sdw', 'specs', 'index.specs.md');
+    const receiptRel = '.sdw/state/scm-created/receipt-sequence.json';
+    const receiptAbs = path.join(repo.root, receiptRel);
+    const stateAbs = path.join(repo.stateDir, '00530-live/run-seq-1/run-seq-1.state.json');
+    writeCleanupJson(receiptAbs, { specSlug: '00530-live' });
+    const before = fs.readFileSync(receiptAbs, 'utf8');
+
+    // Attempt 1: pending registry row keeps the receipt.
+    assert.equal(findCleanupEntry(scanProject(repo.root), receiptRel).category, 'keep');
+    assert.equal(findCleanupEntry(scanProject(repo.root), receiptRel).reason,
+      'scm-created receipt names non-terminal specification 00530-live (registry status=pending)');
+
+    // Attempt 2: completed registry row makes the receipt disposable.
+    fs.writeFileSync(indexAbs, fs.readFileSync(indexAbs, 'utf8').replace('| pending |', '| completed |'));
+    assert.equal(findCleanupEntry(scanProject(repo.root), receiptRel).category, 'disposable');
+    assert.equal(findCleanupEntry(scanProject(repo.root), receiptRel).reason,
+      'scm-created receipt names completed specification 00530-live in the registry');
+
+    // Failure after completion: a non-terminal run re-blocks the receipt.
+    writeCleanupJson(stateAbs, { runId: 'run-seq-1', specSlug: '00530-live', status: 'running' });
+    const blocked = scanProject(repo.root);
+    assert.equal(findCleanupEntry(blocked, receiptRel).category, 'keep');
+    assert.equal(findCleanupEntry(blocked, receiptRel).reason,
+      'scm-created receipt names 00530-live which still has a non-terminal run state');
+    assert.ok(!blocked.disposablePaths.includes(receiptRel));
+    assert.ok(!buildPlan(blocked, 'plan-00540-ac4-seq').disposablePaths.includes(receiptRel));
+
+    // Attempt 3: canonical terminal run state unblocks it again.
+    writeCleanupJson(stateAbs, { runId: 'run-seq-1', specSlug: '00530-live', status: 'completed' });
+    const unblocked = scanProject(repo.root);
+    assert.equal(findCleanupEntry(unblocked, receiptRel).category, 'disposable');
+    assert.ok(unblocked.disposablePaths.includes(receiptRel));
+    assert.equal(fs.readFileSync(receiptAbs, 'utf8'), before,
+      'receipt transition sequence must be read-only on the producer receipt');
+  });
+
+  await t.test('00540 AC5/NS5: stateDir symlinks escaping the project root classify warn and applyPlan refuses deletion without modifying external targets', (st) => {
+    const repo = makeCleanupRepo([{ prefix: '00600', slug: '00600-done', status: 'completed' }]);
+    st.after(repo.cleanup);
+    const external = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cleanup-00540-external-'));
+    st.after(() => fs.rmSync(external, { recursive: true, force: true }));
+    const targetAbs = path.join(external, 'outside-target.json');
+    const targetContent = '{"do":"not delete"}\n';
+    fs.writeFileSync(targetAbs, targetContent);
+    const links = [
+      '.sdw/state/batch-done.json',
+      '.sdw/state/ship-pr-run-1.log',
+      '.sdw/state/runner/dispatch-escape.json',
+      '.sdw/state/scm-created/receipt-escape.json'
+    ];
+    for (const rel of links) {
+      const abs = path.join(repo.root, rel);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.symlinkSync(targetAbs, abs);
+    }
+
+    const scan = scanProject(repo.root);
+    const cli = cleanupScanCli(repo.root);
+    for (const rel of links) {
+      const entry = findCleanupEntry(scan, rel);
+      assert.ok(entry, `${rel} must appear in scan`);
+      assert.equal(entry.category, 'warn', `${rel} exact category`);
+      assert.equal(entry.reason, 'path resolves outside the project root through a symlink', `${rel} exact reason`);
+      assert.equal(entry.evidence,
+        'git status porcelain untracked entry; symlink realpath resolves outside the project root (confinement)',
+        `${rel} exact evidence`);
+      assert.equal(entry.action, 'review manually; no deletion proposed', `${rel} exact action`);
+      assert.equal(findCleanupEntry(cli, rel).category, 'warn', `${rel} CLI category`);
+      assert.ok(!scan.disposablePaths.includes(rel), `${rel} must not be in scan.disposablePaths`);
+    }
+
+    const craftedEntries = links.map((rel) => ({
+      path: rel, category: 'disposable', reason: 'crafted', evidence: 'crafted',
+      action: 'delete after confirmed cleanup plan', proposedAction: 'delete after confirmed cleanup plan'
+    }));
+    const crafted = writePlan({
+      planId: 'plan-00540-ac5-escape', entries: craftedEntries,
+      disposablePaths: craftedEntries.map((e) => e.path)
+    }, repo.stateDir);
+    assert.throws(
+      () => applyPlan(crafted, { yes: true }, { root: repo.root, stateDir: repo.stateDir, scan: scanProject(repo.root) }),
+      /refused: planned path .* is now warn \(path resolves outside the project root through a symlink\) on fresh re-scan; plan hash .* is stale.*nothing deleted/,
+      'a crafted plan targeting an escaping symlink is refused on fresh scan');
+    assert.equal(fs.readFileSync(targetAbs, 'utf8'), targetContent, 'external target stays byte-identical');
+    for (const rel of links) {
+      assert.equal(fs.lstatSync(path.join(repo.root, rel)).isSymbolicLink(), true, `${rel} symlink must stay intact`);
+    }
+
+    // Even if a caller supplies a scan misclassifying the symlinks as disposable,
+    // applyPlan's confinement gate refuses the deletion.
+    const spoofedScan = {
+      ...scanProject(repo.root),
+      entries: craftedEntries.map((e) => ({ ...e, risk: 'low: disposable with positive evidence' }))
+    };
+    assert.throws(
+      () => applyPlan(crafted, { yes: true }, { root: repo.root, stateDir: repo.stateDir, scan: spoofedScan }),
+      /symlink escaping the project root \(outside confinement\)/,
+      'applyPlan refuses a symlink escaping the project root even under a spoofed disposable classification');
+    assert.equal(fs.readFileSync(targetAbs, 'utf8'), targetContent, 'external target stays byte-identical');
+  });
+
+  await t.test('00540 AC6/NS6/INV3: repeated scanProject JSON is byte-identical, POSIX-sorted, and never classifies unknown, old-mtime, cleanup-plans, or verify entries disposable', (st) => {
+    const repo = makeCleanupRepo([
+      { prefix: '00700', slug: '00700-done', status: 'completed', title: 'Done Seven', source: 'github' }
+    ]);
+    st.after(repo.cleanup);
+    const oldBatchRel = '.sdw/state/batch-old.json';
+    const terminalBatchRel = '.sdw/state/batch-terminal.json';
+    const planRel = '.sdw/state/cleanup-plans/plan-00540-ac6.json';
+    const logRel = '.sdw/state/ship-pr-run-1700000000007.log';
+    const unknownRel = '.sdw/state/unknown-legacy.dat';
+    const verifyRel = '.sdw/verify/verify-report.json';
+    const writeFixture = (rel, content) => {
+      const abs = path.join(repo.root, rel);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, content);
+      return abs;
+    };
+    const oldBatchAbs = writeFixture(oldBatchRel, '{"batchId":"batch-old","status":"running","queue":[{"status":"running"}]}\n');
+    const terminalBatchAbs = writeFixture(terminalBatchRel, '{"batchId":"batch-terminal","status":"completed","queue":[{"status":"completed"}]}\n');
+    writeFixture(planRel, '{"planId":"plan-00540-ac6","entries":[]}\n');
+    writeCleanupJson(path.join(repo.stateDir, '00700-done/run-1700000000007/run-1700000000007.state.json'),
+      { runId: 'run-1700000000007', specSlug: '00700-done', status: 'completed' });
+    writeFixture(logRel, 'ship-pr log\n');
+    const unknownAbs = writeFixture(unknownRel, 'legacy unknown\n');
+    writeFixture(verifyRel, '{"ok":true}\n');
+    const oldMtime = new Date('2000-01-01T00:00:00Z');
+    for (const abs of [oldBatchAbs, terminalBatchAbs, unknownAbs, path.join(repo.root, planRel), path.join(repo.root, verifyRel)]) {
+      fs.utimesSync(abs, oldMtime, oldMtime);
+    }
+
+    const first = scanProject(repo.root);
+    const second = scanProject(repo.root);
+    const firstJson = JSON.stringify(first);
+    assert.equal(firstJson, JSON.stringify(second), 'unchanged repo produces byte-identical scan JSON');
+    assert.equal(cleanupScanCliRaw(repo.root), `${JSON.stringify(first, null, 2)}\n`,
+      'sdw_cleanup scan --json emits byte-identical output to scanProject');
+
+    const paths = first.entries.map((e) => e.path);
+    assert.deepEqual(paths, [...paths].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+      'scan entries are sorted by project-relative POSIX path');
+    assert.ok(paths.every((p) => !p.includes('\\')), 'scan paths use POSIX separators');
+    const fixtureSet = new Set([oldBatchRel, terminalBatchRel, planRel, logRel, unknownRel, verifyRel]);
+    assert.deepEqual(paths.filter((p) => fixtureSet.has(p)),
+      [oldBatchRel, terminalBatchRel, planRel, logRel, unknownRel, verifyRel],
+      'POSIX ordering is independent of backdated mtimes and directory traversal order');
+
+    const expectations = [
+      { rel: oldBatchRel, category: 'keep',
+        reason: 'batch manifest status running is non-terminal',
+        action: 'keep in place; no action proposed' },
+      { rel: planRel, category: 'keep',
+        reason: 'cleanup plan artifact under stateDir/cleanup-plans/',
+        action: 'keep in place; no action proposed' },
+      { rel: unknownRel, category: 'warn',
+        reason: 'unknown state artifact shape matches no known disposable pattern',
+        action: 'review manually; no deletion proposed' },
+      { rel: verifyRel, category: 'warn',
+        reason: 'untracked path matches no known disposable pattern',
+        action: 'review manually; no deletion proposed' }
+    ];
+    const plan = buildPlan(first, 'plan-00540-ac6');
+    for (const c of expectations) {
+      const entry = findCleanupEntry(first, c.rel);
+      assert.ok(entry, `${c.rel} must appear in scan`);
+      assert.equal(entry.category, c.category, `${c.rel} exact category`);
+      assert.equal(entry.reason, c.reason, `${c.rel} exact reason`);
+      assert.equal(entry.action, c.action, `${c.rel} exact action`);
+      assert.ok(!first.disposablePaths.includes(c.rel), `${c.rel} must never classify disposable`);
+      assert.ok(!plan.disposablePaths.includes(c.rel), `${c.rel} must not appear in the plan`);
+    }
+    assert.ok(first.disposablePaths.includes(terminalBatchRel) && first.disposablePaths.includes(logRel),
+      'positive-evidence artifacts remain disposable with backdated neighbors');
+
+    // Invert relative mtimes without changing content: JSON stays byte-identical.
+    const recentMtime = new Date('2099-01-01T00:00:00Z');
+    fs.utimesSync(unknownAbs, recentMtime, recentMtime);
+    fs.utimesSync(terminalBatchAbs, oldMtime, oldMtime);
+    assert.equal(JSON.stringify(scanProject(repo.root)), firstJson,
+      'changing mtimes cannot affect scan JSON bytes, order, or categories');
+    assert.equal(cleanupScanCliRaw(repo.root), `${JSON.stringify(first, null, 2)}\n`,
+      'CLI scan JSON stays byte-identical after mtime inversion');
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -575,7 +899,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
 // Only public cleanup_core.cjs exports and the sdw_cleanup.cjs CLI are used.
 // ---------------------------------------------------------------------------
 
-const { scanProject, buildPlan } = require('../skills/sdw-cleanup/scripts/cleanup_core.cjs');
+const { scanProject, buildPlan, writePlan, applyPlan } = require('../skills/sdw-cleanup/scripts/cleanup_core.cjs');
 const SDW_CLEANUP_CLI = path.resolve(REPO_ROOT, 'skills/sdw-cleanup/scripts/sdw_cleanup.cjs');
 
 function gitInTempRepo(cwd, args) {
@@ -627,7 +951,7 @@ function findCleanupEntry(scan, relPath) {
   return scan.entries.find((e) => e.path === relPath) || null;
 }
 
-function cleanupScanCli(root) {
+function cleanupScanCliRaw(root) {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   const res = spawnSync(process.execPath, [SDW_CLEANUP_CLI, 'scan', '--root', root, '--json'], {
@@ -635,5 +959,9 @@ function cleanupScanCli(root) {
     env
   });
   assert.equal(res.status, 0, `sdw_cleanup scan --json failed: ${res.stderr || res.stdout}`);
-  return JSON.parse(res.stdout);
+  return res.stdout;
+}
+
+function cleanupScanCli(root) {
+  return JSON.parse(cleanupScanCliRaw(root));
 }
