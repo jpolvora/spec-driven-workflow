@@ -7821,5 +7821,859 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
     assert.match(bullet, /`keep` when unreadable, when a missing direct slug's fallback yields zero or multiple matches/);
     assert.match(bullet, /`warn` when a receipt with no direct slug is unresolvable or ambiguous across multiple registry rows/);
   });
+
+  // 00539 (US-539): fail-safe registry-completed fallback for pre-existing
+  // terminal runner/ship-pr leftovers whose canonical run state is absent.
+  // Subtests stay inside this existing async (t) top-level test() to honor
+  // the 00434 corpus ceiling (1,938 top-level test calls, 87 files).
+  const runnerRel = (name) => `.sdw/state/runner/${name}.json`;
+  const runnerAbs = (root, name) => path.join(root, runnerRel(name));
+  const shipPrRel = (name) => `.sdw/state/ship-pr-${name}.log`;
+  const shipPrAbs = (root, name) => path.join(root, shipPrRel(name));
+  const writeShipPr = (root, name, content = 'ship-pr log fixture\n') => {
+    const abs = shipPrAbs(root, name);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, content);
+    return abs;
+  };
+  const fallbackRows = () => [
+    { prefix: '00800', slug: '00800-done', title: 'Completed Alpha', status: 'completed', source: 'github' },
+    { prefix: '00801', slug: '00801-archived-alpha', title: 'Archived Beta', status: 'archived', source: 'github' },
+    { prefix: '00802', slug: '00802-pend', title: 'Pending Gamma', status: 'pending', source: 'github' },
+    { prefix: '00803', slug: '00803-blocked', title: 'Completed Blocked', status: 'completed', source: 'github' },
+    { prefix: '00804', slug: '00805-dup-a', title: 'Duplicate A', status: 'completed', source: 'github' },
+    { prefix: '00804', slug: '00805-dup-b', title: 'Duplicate B', status: 'completed', source: 'github' },
+    { prefix: '00806', slug: '00806-us-539-fix-sdw-cleanup-resolve-pre-exis', title: 'Long Completed', status: 'completed', source: 'github' }
+  ];
+  const writeRunner = (root, name, rec) => writeCleanupJson(runnerAbs(root, name), rec);
+  const makeRunnerRec = (status, slug, runId, extra = {}) => ({
+    dispatchId: `${runId}-${status}`,
+    role: 'test',
+    status,
+    endedAt: '2026-12-29T00:00:00.000Z',
+    evidenceFile: `.sdw/state/${slug}/${runId}/task-task-1.evidence.json`,
+    ...extra
+  });
+  const sortedPaths = (paths) => [...paths].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const assertFallbackEvidence = (entry, slug, status) => {
+    for (const field of ['reason', 'evidence']) {
+      assert.match(entry[field], /fallback/i, `${field} cites registry-completed fallback`);
+      assert.match(entry[field], /registry/i, `${field} cites the specification registry`);
+      assert.match(entry[field], /canonical run state/i, `${field} cites absent canonical run state`);
+      assert.ok(entry[field].includes(slug), `${field} cites spec slug ${slug}`);
+      assert.match(entry[field], new RegExp(status), `${field} cites registry status ${status}`);
+    }
+  };
+
+  await t.test('00539 AC1/INV1/INV4: terminal runner records with absent canonical run state resolve disposable via registry-completed fallback', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      const cases = [
+        { name: 'completed-absent-dir', status: 'completed', slug: '00800-done', runId: 'run-1798573689001-00800-done', emptyDir: false },
+        { name: 'completed-recovered-empty-dir', status: 'completed_recovered', slug: '00800-done', runId: 'run-1798573689002-00800-done', emptyDir: true },
+        { name: 'reconciled-orphan-empty-dir', status: 'reconciled_orphan', slug: '00801-archived-alpha', runId: 'run-1798573689003-00801-arch', emptyDir: true },
+        { name: 'failed-absent-dir', status: 'failed', slug: '00800-done', runId: 'run-1798573689004-00800-done', emptyDir: false },
+        { name: 'timed-out-absent-dir', status: 'timed_out', slug: '00801-archived-alpha', runId: 'run-1798573689005-00801-arch', emptyDir: false },
+        { name: 'abandoned-empty-dir', status: 'abandoned', slug: '00800-done', runId: 'run-1798573689006-00800-done', emptyDir: true }
+      ];
+      const before = new Map();
+      for (const c of cases) {
+        if (c.emptyDir) fs.mkdirSync(path.join(repo.root, '.sdw', 'state', c.slug, c.runId), { recursive: true });
+        const abs = runnerAbs(repo.root, c.name);
+        writeRunner(repo.root, c.name, makeRunnerRec(c.status, c.slug, c.runId));
+        before.set(c.name, fs.readFileSync(abs, 'utf8'));
+      }
+      const scan = scanProject(repo.root);
+      const plan = buildPlan(scan, 'plan-00539-ac1');
+      const expected = sortedPaths(cases.map((c) => runnerRel(c.name)));
+      assert.deepEqual(scan.disposablePaths, expected, 'all six terminal statuses resolve via the fallback');
+      assert.deepEqual(plan.disposablePaths, expected, 'plan proposes only resolved runner records');
+      for (const c of cases) {
+        const entry = entryOf(scan, runnerRel(c.name));
+        assert.equal(entry.category, 'disposable', `${c.name}: registry-completed fallback applies`);
+        assert.equal(entry.action, 'delete after confirmed cleanup plan');
+        assertFallbackEvidence(entry, c.slug, c.slug === '00800-done' ? 'completed' : 'archived');
+        assert.equal(fs.readFileSync(runnerAbs(repo.root, c.name), 'utf8'), before.get(c.name), `${c.name}: runner record is read-only`);
+      }
+      assert.deepEqual(scan.entries.map((e) => e.path), sortedPaths(scan.entries.map((e) => e.path)), 'entries stay sorted by POSIX path');
+      assert.equal(JSON.stringify(scan), JSON.stringify(scanProject(repo.root)), 'repeated scans are byte-identical');
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00539 AC2/NS3: non-terminal status or missing/blank endedAt runner records stay keep', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      const cases = [
+        { name: 'running', rec: makeRunnerRec('running', '00800-done', 'run-nonterm-1') },
+        { name: 'native-dispatched', rec: makeRunnerRec('native_dispatched', '00800-done', 'run-nonterm-2') },
+        { name: 'missing-ended-at', rec: makeRunnerRec('completed', '00800-done', 'run-nonterm-3', { endedAt: null }) },
+        { name: 'blank-ended-at', rec: makeRunnerRec('completed', '00800-done', 'run-nonterm-4', { endedAt: '   ' }) },
+        { name: 'omitted-ended-at', rec: { status: 'timed_out', evidenceFile: '.sdw/state/00800-done/run-nonterm-5/task-task-1.evidence.json' } }
+      ];
+      const before = new Map();
+      for (const c of cases) {
+        const abs = runnerAbs(repo.root, c.name);
+        writeRunner(repo.root, c.name, c.rec);
+        before.set(c.name, fs.readFileSync(abs, 'utf8'));
+      }
+      const scan = scanProject(repo.root);
+      const plan = buildPlan(scan, 'plan-00539-ns3');
+      assert.deepEqual(scan.disposablePaths, [], 'no non-terminal or unstamped runner record is disposable');
+      assert.deepEqual(plan.disposablePaths, []);
+      for (const c of cases) {
+        const rel = runnerRel(c.name);
+        assert.equal(entryOf(scan, rel).category, 'keep', `${c.name}: exact fallback value is keep`);
+        assert.equal(fs.readFileSync(runnerAbs(repo.root, c.name), 'utf8'), before.get(c.name), `${c.name}: read-only`);
+      }
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00539 AC2/NS1: existing evidenceFile or non-empty run directory forces keep on a completed spec', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      const evRel = '.sdw/state/00800-done/run-existing-ev/task-task-1.evidence.json';
+      writeCleanupJson(path.join(repo.root, evRel), { kind: 'evidence' });
+      writeRunner(repo.root, 'ns1-existing-evidence', makeRunnerRec('completed', '00800-done', 'run-existing-ev'));
+      const siblingRel = '.sdw/state/00800-done/run-nonempty-dir/task-task-1.prompt.md';
+      writeCleanupJson(path.join(repo.root, siblingRel), { kind: 'prompt' });
+      writeRunner(repo.root, 'ns1-nonempty-dir', makeRunnerRec('completed', '00800-done', 'run-nonempty-dir'));
+
+      const scan = scanProject(repo.root);
+      const plan = buildPlan(scan, 'plan-00539-ns1');
+      for (const name of ['ns1-existing-evidence', 'ns1-nonempty-dir']) {
+        const rel = runnerRel(name);
+        assert.equal(entryOf(scan, rel).category, 'keep', `${name}: exact fallback value is keep`);
+        assert.equal(scan.disposablePaths.includes(rel), false, `${name}: never proposed for deletion`);
+        assert.equal(plan.disposablePaths.includes(rel), false);
+      }
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00539 AC2/NS2/INV4: pending, unknown, non-spec, and outside-stateDir runner records stay keep', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      const cases = [
+        { name: 'pending-spec', rec: makeRunnerRec('completed', '00802-pend', 'run-ns2-pend') },
+        { name: 'unknown-spec', rec: makeRunnerRec('completed', '09999-ghost', 'run-ns2-unknown') },
+        { name: 'non-spec-evidence', rec: { status: 'completed', endedAt: '2026-12-29T00:00:00.000Z', evidenceFile: '.sdw/state/yolo-constitution-menu-evidence.json' } },
+        { name: 'outside-state-dir', rec: makeRunnerRec('completed', '00800-done', 'run-ns2-outside', { evidenceFile: 'docs/outside-evidence.json' }) },
+        { name: 'outside-state-dir-with-slug', rec: { status: 'completed', endedAt: '2026-12-29T00:00:00.000Z', specSlug: '00800-done', runId: 'run-ns2-with-slug', evidenceFile: 'docs/outside-evidence.json' } }
+      ];
+      for (const c of cases) writeRunner(repo.root, c.name, c.rec);
+      const scan = scanProject(repo.root);
+      const plan = buildPlan(scan, 'plan-00539-ns2');
+      assert.deepEqual(scan.disposablePaths, [], 'no unsafe runner record enters disposablePaths');
+      assert.deepEqual(plan.disposablePaths, []);
+      for (const c of cases) {
+        assert.equal(entryOf(scan, runnerRel(c.name)).category, 'keep', `${c.name}: exact fallback value is keep`);
+      }
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00539 AC3/INV3/INV4: ship-pr logs with absent canonical run state resolve unique completed/archived specs by truncated prefix or direct slug', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      const cases = [
+        { name: 'run-1798573689111-00800-done', slug: '00800-done', status: 'completed' },
+        { name: 'run-1798573689111-00801-arch', slug: '00801-archived-alpha', status: 'archived' },
+        { name: '00800-done', slug: '00800-done', status: 'completed' },
+        { name: 'run-1798573689111-00806-us-539-fix-sdw-cleanup-r', slug: '00806-us-539-fix-sdw-cleanup-resolve-pre-exis', status: 'completed' }
+      ];
+      const before = new Map();
+      for (const c of cases) {
+        const abs = writeShipPr(repo.root, c.name, `ship-pr log for ${c.slug}\n`);
+        before.set(c.name, fs.readFileSync(abs, 'utf8'));
+      }
+      fs.utimesSync(shipPrAbs(repo.root, cases[0].name), new Date('2000-01-01T00:00:00Z'), new Date('2000-01-01T00:00:00Z'));
+      const first = scanProject(repo.root);
+      const expected = sortedPaths(cases.map((c) => shipPrRel(c.name)));
+      assert.deepEqual(first.disposablePaths, expected, 'both truncated run prefixes and direct slugs resolve');
+      assert.deepEqual(buildPlan(first, 'plan-00539-ac3').disposablePaths, expected);
+      for (const c of cases) {
+        const entry = entryOf(first, shipPrRel(c.name));
+        assert.equal(entry.category, 'disposable', `${c.name}: registry-completed fallback applies`);
+        assert.equal(entry.action, 'delete after confirmed cleanup plan');
+        assertFallbackEvidence(entry, c.slug, c.status);
+        assert.equal(fs.readFileSync(shipPrAbs(repo.root, c.name), 'utf8'), before.get(c.name), `${c.name}: log is read-only`);
+      }
+      assert.deepEqual(first.entries.map((e) => e.path), sortedPaths(first.entries.map((e) => e.path)), 'entries stay sorted by POSIX path');
+      assert.equal(JSON.stringify(first), JSON.stringify(scanProject(repo.root)), 'old mtime produces byte-identical scan JSON');
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00539 INV3/INV4: ambiguous, non-numeric, pending, and unknown ship-pr prefixes stay warn with no deletion proposed', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      const cases = [
+        { name: 'run-1798573689111-00805-dup', reason: /ambiguous/i },
+        { name: 'run-1798573689111-yolo-constitution-menu', reason: /warn/i },
+        { name: 'run-1798573689111-00802-pend', reason: /warn/i },
+        { name: 'run-1798573689111-09999-unknown', reason: /warn/i }
+      ];
+      for (const c of cases) writeShipPr(repo.root, c.name);
+      const scan = scanProject(repo.root);
+      const plan = buildPlan(scan, 'plan-00539-inv3');
+      assert.deepEqual(scan.disposablePaths, [], 'no ambiguous or non-spec log enters disposablePaths');
+      assert.deepEqual(plan.disposablePaths, []);
+      for (const c of cases) {
+        const rel = shipPrRel(c.name);
+        const entry = entryOf(scan, rel);
+        assert.equal(entry.category, 'warn', `${c.name}: exact fail-safe value is warn`);
+        assert.equal(entry.action, 'review manually; no deletion proposed');
+        assert.equal(plan.reportOnlyPaths.includes(rel), true, `${c.name}: report-only evidence only`);
+      }
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00539 INV1: generateRunId producer prefix resolves through ship-pr fallback and sdw_cleanup scan --json stays read-only', () => {
+    const { generateRunId } = require('../skills/sdw-run/scripts/state_manager.cjs');
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      const runId = generateRunId('00806-us-539-fix-sdw-cleanup-resolve-pre-exis');
+      assert.match(runId, /^run-\d+-00806-us-539-fix-sdw-cleanup-r$/, 'generateRunId truncates the sanitized slug to 30 characters');
+      const rel = shipPrRel(runId);
+      writeShipPr(repo.root, runId);
+      const producerPaths = [
+        path.join(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'state_manager.cjs'),
+        path.join(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'sdw_runner.cjs'),
+        path.join(__dirname, '..', 'skills', 'sdw-ship-pr', 'scripts', 'sdw_ship_pr.cjs'),
+        path.join(__dirname, '..', 'skills', 'sdw-spec', 'scripts', 'spec_index.cjs'),
+        path.join(repo.root, '.sdw', 'specs', 'index.specs.md'),
+        path.join(repo.root, 'README.md')
+      ];
+      const before = producerPaths.map((abs) => fs.readFileSync(abs, 'utf8'));
+      const first = runCleanupCli(repo.root, ['scan', '--json']);
+      assert.equal(first.status, 0, first.stderr);
+      const second = runCleanupCli(repo.root, ['scan', '--json']);
+      assert.equal(second.status, 0, second.stderr);
+      assert.equal(first.stdout, second.stdout, 'scan --json is byte-identical across runs');
+      const scan = JSON.parse(first.stdout);
+      assert.deepEqual(scan.disposablePaths, [rel], 'producer-shaped run id resolves uniquely');
+      const entry = entryOf(scan, rel);
+      assert.equal(entry.category, 'disposable');
+      assertFallbackEvidence(entry, '00806-us-539-fix-sdw-cleanup-resolve-pre-exis', 'completed');
+      producerPaths.forEach((abs, i) => assert.equal(fs.readFileSync(abs, 'utf8'), before[i], `${path.basename(abs)} is read-only during scan`));
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00539 AC2/INV5: blocking non-terminal retry suppresses fallback and refuses an earlier plan with nothing deleted', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      const recRel = runnerRel('inv5-runner');
+      const logName = 'run-1798573689999-00803-blocked';
+      const logRel = shipPrRel(logName);
+      const recAbs = runnerAbs(repo.root, 'inv5-runner');
+      const logAbs = shipPrAbs(repo.root, logName);
+      writeRunner(repo.root, 'inv5-runner', makeRunnerRec('completed', '00803-blocked', logName));
+      writeShipPr(repo.root, logName);
+      const before = [fs.readFileSync(recAbs, 'utf8'), fs.readFileSync(logAbs, 'utf8')];
+
+      let scan = scanProject(repo.root);
+      assert.equal(entryOf(scan, recRel).category, 'disposable', 'attempt 1: unblocked runner fallback');
+      assert.equal(entryOf(scan, logRel).category, 'disposable', 'attempt 1: unblocked ship-pr fallback');
+      const dirs = cleanupCore.resolveProjectDirs(repo.root);
+      const plan = cleanupCore.writePlan(cleanupCore.buildPlan(scan, 'plan-00539-inv5'), dirs.stateDir);
+
+      // Attempt 2: distinct error, a later retry creates a non-terminal run state for the same specSlug.
+      const stateAbs = path.join(repo.root, '.sdw', 'state', '00803-blocked', 'run-rerun-blocker.state.json');
+      writeCleanupJson(stateAbs, { runId: 'run-rerun-blocker', status: 'running', specSlug: '00803-blocked' });
+      scan = scanProject(repo.root);
+      assert.equal(entryOf(scan, recRel).category, 'keep', 'blockingSlugs suppresses runner fallback back to keep');
+      assert.equal(entryOf(scan, logRel).category, 'warn', 'blockingSlugs suppresses ship-pr fallback back to warn');
+      assert.equal(scan.disposablePaths.includes(recRel), false);
+      assert.equal(scan.disposablePaths.includes(logRel), false);
+      assert.throws(
+        () => cleanupCore.applyPlan(plan, { yes: true, planId: plan.planId }, { root: repo.root }),
+        /stale/,
+        'earlier plan is refused on re-scan validation'
+      );
+      assert.equal(fs.readFileSync(recAbs, 'utf8'), before[0], 'runner record stays byte-identical');
+      assert.equal(fs.readFileSync(logAbs, 'utf8'), before[1], 'ship-pr log stays byte-identical');
+
+      // Attempt 3: retry finishes and its canonical run state is removed; fallback resolves both again.
+      fs.rmSync(stateAbs);
+      scan = scanProject(repo.root);
+      assert.equal(entryOf(scan, recRel).category, 'disposable');
+      assert.equal(entryOf(scan, logRel).category, 'disposable');
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  // Task 2 (workflows & integration): AC4/AC5/AC6 plus NS4-NS7 and INV2/INV3.
+  await t.test('00539 AC4/NS4/NS5: ship-pr logs without canonical run state pin warn for pending, unknown, ambiguous, non-numeric, and blocked cases', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      const stateDir = path.join(repo.root, '.sdw', 'state');
+      // Concurrent non-terminal retry for 00800-done (different runId) blocks by specSlug.
+      writeCleanupJson(path.join(stateDir, '00800-done', 'run-retry-spec.state.json'), {
+        runId: 'run-retry-spec', status: 'running', specSlug: '00800-done'
+      });
+      // Non-terminal batch manifest blocks by runId without a canonical *.state.json for that run.
+      writeCleanupJson(path.join(stateDir, 'batch-block-by-run.json'), {
+        status: 'running',
+        queue: [{ slug: '00801-archived-alpha', runId: 'run-1798573689992-00801-arch' }]
+      });
+      const cases = [
+        'run-1798573689111-00802-pend',
+        'run-1798573689111-09999-unknown',
+        'run-1798573689111-00805-dup',
+        'run-1798573689111-yolo-constitution-menu',
+        'run-1798573689991-00800-done',
+        'run-1798573689992-00801-arch'
+      ];
+      for (const name of cases) writeShipPr(repo.root, name);
+      const scan = scanProject(repo.root);
+      const plan = buildPlan(scan, 'plan-00539-ac4');
+      assert.deepEqual(scan.disposablePaths, [], 'no pending, unknown, ambiguous, or blocked log enters disposablePaths');
+      assert.deepEqual(plan.disposablePaths, []);
+      for (const name of cases) {
+        const rel = shipPrRel(name);
+        const entry = entryOf(scan, rel);
+        assert.equal(entry.category, 'warn', `${name}: exact fail-safe value is warn`);
+        assert.equal(entry.action, 'review manually; no deletion proposed');
+        assert.equal(entry.reason.includes('registry-completed fallback'), false, `${name}: fallback must not classify warn`);
+        assert.equal(entry.evidence.includes('registry-completed fallback'), false, `${name}: fallback must not appear in evidence`);
+        assert.equal(plan.reportOnlyPaths.includes(rel), true, `${name}: report-only evidence only`);
+      }
+      assert.deepEqual(scan.entries.map((e) => e.path), sortedPaths(scan.entries.map((e) => e.path)), 'entries stay sorted');
+      assert.equal(JSON.stringify(scan), JSON.stringify(scanProject(repo.root)), 'repeated scans are byte-identical');
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00539 AC5/NS6: canonical non-terminal run state keeps runner record and ship-pr log on the primary path across state transitions', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      const runId = 'run-1798573689111-00800-done';
+      const recRel = runnerRel('ns6-runner');
+      const logRel = shipPrRel(runId);
+      const recAbs = runnerAbs(repo.root, 'ns6-runner');
+      const stateAbs = path.join(repo.root, '.sdw/state/00800-done', `${runId}.state.json`);
+      writeRunner(repo.root, 'ns6-runner', makeRunnerRec('completed', '00800-done', runId));
+      writeShipPr(repo.root, runId);
+      const recBefore = fs.readFileSync(recAbs, 'utf8');
+
+      // Attempt 1: non-terminal canonical state for a completed spec wins over fallback.
+      writeCleanupJson(stateAbs, { runId, status: 'running', specSlug: '00800-done' });
+      let scan = scanProject(repo.root);
+      for (const rel of [recRel, logRel]) {
+        const entry = entryOf(scan, rel);
+        assert.equal(entry.category, 'keep', `${rel}: primary canonical path keeps non-terminal run`);
+        assert.equal(entry.action, 'keep in place; no action proposed');
+        assert.equal(entry.reason.includes('fallback'), false, `${rel}: primary path does not enter fallback`);
+        assert.match(entry.reason, /non-terminal run/);
+        assert.match(entry.evidence, /run state .*status=running/);
+      }
+      assert.deepEqual(scan.disposablePaths, []);
+
+      // Attempt 2: canonical state becomes terminal; primary verdict flips to disposable without fallback.
+      writeCleanupJson(stateAbs, { runId, status: 'completed', specSlug: '00800-done' });
+      scan = scanProject(repo.root);
+      for (const rel of [recRel, logRel]) {
+        const entry = entryOf(scan, rel);
+        assert.equal(entry.category, 'disposable', `${rel}: terminal canonical state is primary disposable`);
+        assert.equal(entry.reason.includes('fallback'), false, `${rel}: canonical terminal verdict never cites fallback`);
+        assert.match(entry.reason, /terminal run/);
+        assert.match(entry.evidence, new RegExp(`run state .*status=completed`));
+      }
+      assert.deepEqual(scan.disposablePaths, sortedPaths([
+        '.sdw/state/00800-done/run-1798573689111-00800-done.state.json', recRel, logRel
+      ]));
+
+      // Attempt 3: canonical state is deleted; only now does registry-completed fallback apply.
+      fs.rmSync(stateAbs);
+      scan = scanProject(repo.root);
+      assert.deepEqual(scan.disposablePaths, sortedPaths([recRel, logRel]));
+      for (const rel of [recRel, logRel]) {
+        assertFallbackEvidence(entryOf(scan, rel), '00800-done', 'completed');
+      }
+      assert.equal(fs.readFileSync(recAbs, 'utf8'), recBefore, 'runner record stays read-only across transitions');
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00539 AC5/NS7: escaping symlinks under runner/ and ship-pr-*.log stay warn before fallback classification', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cleanup-escape-'));
+    try {
+      const outsideRec = path.join(outside, 'escape-runner.json');
+      const outsideLog = path.join(outside, 'ship-pr-run-1798573689111-00800-done.log');
+      writeCleanupJson(outsideRec, makeRunnerRec('completed', '00800-done', 'run-1798573689111-00800-done'));
+      fs.writeFileSync(outsideLog, 'ship-pr log fixture\n');
+      const recBefore = fs.readFileSync(outsideRec, 'utf8');
+      const logBefore = fs.readFileSync(outsideLog, 'utf8');
+      const recLink = runnerAbs(repo.root, 'escape-runner');
+      const logAbs = shipPrAbs(repo.root, 'run-1798573689111-00800-done');
+      fs.mkdirSync(path.dirname(recLink), { recursive: true });
+      fs.symlinkSync(outsideRec, recLink);
+      fs.symlinkSync(outsideLog, logAbs);
+
+      const scan = scanProject(repo.root);
+      const plan = buildPlan(scan, 'plan-00539-ns7');
+      assert.deepEqual(scan.disposablePaths, [], 'escaping symlinks never become disposable');
+      assert.deepEqual(plan.disposablePaths, []);
+      for (const rel of [runnerRel('escape-runner'), shipPrRel('run-1798573689111-00800-done')]) {
+        const entry = entryOf(scan, rel);
+        assert.equal(entry.category, 'warn', `${rel}: exact confinement value is warn`);
+        assert.equal(entry.reason, 'path resolves outside the project root through a symlink');
+        assert.match(entry.evidence, /confinement/);
+        assert.equal(entry.reason.includes('fallback'), false, `${rel}: confinement runs before fallback`);
+        assert.equal(entry.evidence.includes('fallback'), false, `${rel}: no fallback evidence`);
+        assert.equal(plan.reportOnlyPaths.includes(rel), true, `${rel}: report-only evidence only`);
+      }
+      assert.equal(fs.readFileSync(outsideRec, 'utf8'), recBefore, 'external runner target is read-only');
+      assert.equal(fs.readFileSync(outsideLog, 'utf8'), logBefore, 'external log target is read-only');
+    } finally {
+      repo.cleanup();
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00539 AC6/INV3: fallback disposables cite exact reason, slug, registry status, and absent canonical run state without timestamp or size reads', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      const runnerName = 'ac6-runner';
+      const logName = 'run-1798573689111-00801-arch';
+      writeRunner(repo.root, runnerName, makeRunnerRec('timed_out', '00800-done', 'run-ac6-done'));
+      writeShipPr(repo.root, logName);
+      const cases = [
+        { rel: runnerRel(runnerName), slug: '00800-done', status: 'completed' },
+        { rel: shipPrRel(logName), slug: '00801-archived-alpha', status: 'archived' }
+      ];
+
+      // Fail closed if classification touches mtime/ctime/birthtime or size on any stat result.
+      const forbidden = new Set(['mtime', 'mtimeMs', 'ctime', 'ctimeMs', 'birthtime', 'birthtimeMs', 'size']);
+      const forbidStatFields = (stat) => new Proxy(stat, {
+        get(target, prop, receiver) {
+          if (forbidden.has(String(prop))) throw new Error(`forbidden filesystem metadata read: ${String(prop)}`);
+          const value = Reflect.get(target, prop, receiver);
+          return typeof value === 'function' ? value.bind(target) : value;
+        }
+      });
+      const origStatSync = fs.statSync;
+      const origLstatSync = fs.lstatSync;
+      fs.statSync = (...args) => forbidStatFields(origStatSync.apply(fs, args));
+      fs.lstatSync = (...args) => forbidStatFields(origLstatSync.apply(fs, args));
+      let scan;
+      try {
+        scan = scanProject(repo.root);
+      } finally {
+        fs.statSync = origStatSync;
+        fs.lstatSync = origLstatSync;
+      }
+
+      assert.deepEqual(scan.disposablePaths, sortedPaths(cases.map((c) => c.rel)), 'both fallback disposables resolve');
+      for (const c of cases) {
+        const entry = entryOf(scan, c.rel);
+        assert.equal(entry.category, 'disposable');
+        assert.match(entry.reason, /registry-completed fallback/, `${c.rel}: reason cites fallback`);
+        assert.match(entry.evidence, /registry-completed fallback/, `${c.rel}: evidence cites fallback`);
+        assert.match(entry.reason, new RegExp(`\\b${c.status}\\b specification ${c.slug} via registry-completed fallback`), `${c.rel}: reason cites registry status and slug`);
+        assert.match(entry.evidence, new RegExp(`status=${c.status} for ${c.slug}`), `${c.rel}: evidence cites registry status and slug`);
+        assert.match(entry.reason, /no canonical run state found/i, `${c.rel}: reason cites absent canonical run state`);
+        assert.match(entry.evidence, /no canonical run state file found/i, `${c.rel}: evidence cites absent canonical run state`);
+      }
+      assert.deepEqual(scan.disposablePaths, sortedPaths(scan.disposablePaths), 'disposablePaths stay sorted');
+      assert.deepEqual(buildPlan(scan, 'plan-00539-ac6').disposablePaths, sortedPaths(scan.disposablePaths), 'plan entries stay sorted');
+      assert.equal(JSON.stringify(scan), JSON.stringify(scanProject(repo.root)), 'fallback scans are byte-identical');
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00539 INV2: sdw_cleanup, batch_queue, and sdw_run consumers keep the scanProject/buildPlan/applyPlan schema and single removal site', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      const cleanRel = runnerRel('inv2-runner');
+      const logRel = shipPrRel('run-1798573689111-00800-done');
+      const keepRel = runnerRel('inv2-non-spec');
+      writeRunner(repo.root, 'inv2-runner', makeRunnerRec('abandoned', '00800-done', 'run-inv2-done'));
+      writeShipPr(repo.root, 'run-1798573689111-00800-done');
+      writeRunner(repo.root, 'inv2-non-spec', {
+        status: 'completed', endedAt: '2026-12-29T00:00:00.000Z',
+        evidenceFile: '.sdw/state/yolo-constitution-menu-evidence.json'
+      });
+
+      const cliScan = runCleanupCli(repo.root, ['scan', '--json']);
+      assert.equal(cliScan.status, 0, cliScan.stderr);
+      const data = JSON.parse(cliScan.stdout);
+      const direct = scanProject(repo.root);
+      assert.deepEqual(data, direct, 'sdw_cleanup scan --json emits the exact scanProject schema');
+      assert.deepEqual(Object.keys(data).sort(), ['counts', 'disposablePaths', 'entries', 'root', 'sandbox', 'stateDirRel', 'worktrees']);
+      for (const entry of data.entries) {
+        assert.deepEqual(Object.keys(entry).sort(), ['action', 'category', 'evidence', 'path', 'proposedAction', 'reason', 'risk']);
+      }
+      assert.deepEqual(data.disposablePaths, sortedPaths([cleanRel, logRel]));
+      assert.equal(entryOf(data, keepRel).category, 'keep', 'non-spec runner record stays keep');
+
+      const planRes = runCleanupCli(repo.root, ['clean', '--plan', 'plan-00539-inv2', '--write-plan', '--json']);
+      assert.equal(planRes.status, 0, planRes.stderr);
+      const planPayload = JSON.parse(planRes.stdout);
+      const plan = planPayload.plan;
+      assert.deepEqual(plan.disposablePaths, data.disposablePaths, 'buildPlan preserves disposablePaths');
+      assert.deepEqual(Object.keys(plan).sort(), [
+        'confirmation', 'confirmed', 'disposablePaths', 'entries', 'entryHash', 'hash', 'id',
+        'planHash', 'planId', 'reportEntries', 'reportOnlyPaths', 'scope', 'snapshotPaths'
+      ]);
+      assert.equal(planPayload.planId, plan.planId);
+
+      const applyRes = runCleanupCli(repo.root, ['clean', '--plan', plan.planId, '--yes', '--json']);
+      assert.equal(applyRes.status, 0, applyRes.stderr);
+      const apply = JSON.parse(applyRes.stdout);
+      assert.deepEqual(apply.deleted.sort(), sortedPaths([cleanRel, logRel]), 'applyPlan deletes only fallback disposables');
+      assert.equal(fs.existsSync(path.join(repo.root, keepRel)), true, 'non-spec runner record survives apply');
+
+      // Named consumers route through cleanup_core.cjs; none parses human text or adds a removal site.
+      const readSource = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+      const cleanupCliSrc = readSource('skills/sdw-cleanup/scripts/sdw_cleanup.cjs');
+      const batchSrc = readSource('skills/sdw-batch/scripts/batch_queue.cjs');
+      const sdwRunSrc = readSource('skills/sdw-run/scripts/sdw_run.cjs');
+      const sandboxSrc = readSource('skills/sdw-run/scripts/sandbox.cjs');
+      const implRunnerSrc = readSource('skills/sdw-run/scripts/implementation_runner.cjs');
+      assert.match(cleanupCliSrc, /require\('\.\/cleanup_core\.cjs'\)/);
+      assert.match(batchSrc, /require\('\.\.\/\.\.\/sdw-cleanup\/scripts\/cleanup_core\.cjs'\)/);
+      for (const [label, src] of [['sdw_cleanup.cjs', cleanupCliSrc], ['batch_queue.cjs', batchSrc], ['sandbox.cjs', sandboxSrc], ['implementation_runner.cjs', implRunnerSrc]]) {
+        assert.match(src, /core\.(scanProject|buildPlan|applyPlan)|cleanupCore\.(scanProject|buildPlan|applyPlan)/, `${label} calls cleanup core plan functions`);
+      }
+      assert.match(sdwRunSrc, /require\('\.\/sandbox\.cjs'\)/);
+      assert.match(sdwRunSrc, /require\('\.\/implementation_runner\.cjs'\)/);
+      for (const [label, src] of [['sdw_cleanup.cjs', cleanupCliSrc], ['batch_queue.cjs', batchSrc], ['sdw_run.cjs', sdwRunSrc]]) {
+        assert.equal(/\b(?:rmSync|unlinkSync)\s*\([^)]*\b(?:disposable|entry|plan|cleanup)/i.test(src), false,
+          `${label} has no second cleanup-target removal site`);
+      }
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  // Task 3 (determinism & documentation): AC7/AC8 plus NS2, INV2, INV3, INV4.
+  await t.test('00539 AC7/NS2/INV3/INV4: repeated scan --json is byte-identical and keeps cleanup-plans, verify history, and non-spec runner records at their fail-safe verdicts', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      const stateDir = path.join(repo.root, '.sdw', 'state');
+      // INV4: legacy terminal runner records whose canonical run state was deleted.
+      const legacyStatuses = ['completed', 'completed_recovered', 'reconciled_orphan', 'failed', 'timed_out', 'abandoned'];
+      const legacyRunners = legacyStatuses.map((status, i) => {
+        const name = `ac7-legacy-${i}`;
+        const runId = `run-9000${i}-00800-done`;
+        writeRunner(repo.root, name, makeRunnerRec(status, '00800-done', runId));
+        return runnerRel(name);
+      });
+      // INV4: both ship-pr log forms resolve through the same unique-slug helper.
+      const legacyLogs = ['run-1798573689111-00801-arch', '00800-done'];
+      for (const name of legacyLogs) writeShipPr(repo.root, name);
+      // NS2 / AC7: non-spec, pending, unknown, and outside-stateDir runner records stay keep.
+      const failSafeRunners = [
+        { name: 'ac7-non-spec', rec: { status: 'completed', endedAt: '2026-12-29T00:00:00.000Z', evidenceFile: '.sdw/state/yolo-constitution-menu-evidence.json' } },
+        { name: 'ac7-pending', rec: makeRunnerRec('completed', '00802-pend', 'run-ac7-pend') },
+        { name: 'ac7-unknown', rec: makeRunnerRec('timed_out', '09999-ghost', 'run-ac7-unknown') },
+        { name: 'ac7-outside', rec: makeRunnerRec('abandoned', '00800-done', 'run-ac7-outside', { evidenceFile: 'docs/ac7-evidence.json' }) }
+      ];
+      for (const c of failSafeRunners) writeRunner(repo.root, c.name, c.rec);
+      const failSafeRels = failSafeRunners.map((c) => runnerRel(c.name));
+      // Protected plan artifact and verify history entry.
+      const planRel = '.sdw/state/cleanup-plans/plan-manual-20261229.json';
+      writeCleanupJson(path.join(repo.root, planRel), { planId: 'plan-manual-20261229', hash: 'legacy', entries: [] });
+      const verifyRel = '.sdw/verify/00800-done.ndjson';
+      fs.mkdirSync(path.dirname(path.join(repo.root, verifyRel)), { recursive: true });
+      fs.writeFileSync(path.join(repo.root, verifyRel), '{"verdict":"pass"}\n');
+
+      const gitStatusBefore = runCleanupGit(repo.root, ['status', '--porcelain=v1', '-z']);
+      const first = runCleanupCli(repo.root, ['scan', '--json']);
+      assert.equal(first.status, 0, first.stderr);
+      const second = runCleanupCli(repo.root, ['scan', '--json']);
+      assert.equal(second.status, 0, second.stderr);
+      assert.equal(first.stdout, second.stdout, 'two scan --json runs emit byte-identical output');
+      assert.equal(runCleanupGit(repo.root, ['status', '--porcelain=v1', '-z']), gitStatusBefore, 'scan is read-only');
+
+      const scan = JSON.parse(first.stdout);
+      const expectedDisposable = sortedPaths([...legacyRunners, ...legacyLogs.map((n) => shipPrRel(n))]);
+      assert.deepEqual(scan.disposablePaths, expectedDisposable, 'only legacy completed-spec leftovers are disposable');
+      assert.deepEqual(scan.entries.map((e) => e.path), sortedPaths(scan.entries.map((e) => e.path)), 'entries stay sorted');
+      const plan = buildPlan(scan, 'plan-00539-ac7');
+      assert.deepEqual(plan.disposablePaths, expectedDisposable, 'INV2: plan preserves the scan schema');
+      assert.equal(plan.entryHash, buildPlan(scan, 'plan-00539-ac7').entryHash, 'plan entry hash is deterministic');
+      // INV3: no timestamp/size reads influence classification; shifting mtimes keeps identical output.
+      fs.utimesSync(runnerAbs(repo.root, 'ac7-legacy-0'), new Date('2000-01-01T00:00:00Z'), new Date('2000-01-01T00:00:00Z'));
+      assert.equal(first.stdout, runCleanupCli(repo.root, ['scan', '--json']).stdout, 'mtime change does not alter scan output');
+
+      assert.equal(entryOf(scan, planRel).category, 'keep', 'cleanup plan artifact stays keep');
+      assert.match(entryOf(scan, planRel).reason, /cleanup plan artifact/);
+      assert.equal(entryOf(scan, verifyRel).category, 'warn', 'verify history entry stays warn');
+      assert.equal(entryOf(scan, verifyRel).action, 'review manually; no deletion proposed');
+      for (const rel of [planRel, verifyRel, ...failSafeRels]) {
+        assert.equal(scan.disposablePaths.includes(rel), false, `${rel}: never disposable`);
+        const entry = entryOf(scan, rel);
+        assert.ok(entry.category === 'keep' || entry.category === 'warn', `${rel}: fail-safe keep or warn verdict`);
+        assert.equal(entry.evidence.includes('registry-completed fallback'), false, `${rel}: fallback must not classify protected paths`);
+      }
+      for (const rel of failSafeRels) {
+        assert.equal(entryOf(scan, rel).category, 'keep', `${rel}: exact fail-safe value is keep`);
+      }
+      for (const rel of legacyRunners) {
+        assertFallbackEvidence(entryOf(scan, rel), '00800-done', 'completed');
+      }
+      const expectedLogs = [
+        [legacyLogs[0], '00801-archived-alpha', 'archived'],
+        [legacyLogs[1], '00800-done', 'completed']
+      ];
+      for (const [name, slug, status] of expectedLogs) {
+        assertFallbackEvidence(entryOf(scan, shipPrRel(name)), slug, status);
+      }
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00539 AC8: cleanup protocol documents registry-completed fallback rules and corpus stays within the 00434 ceiling', () => {
+    const protocol = fs.readFileSync(path.join(__dirname, '..', 'skills/sdw-cleanup/references/cleanup_protocol.md'), 'utf8');
+    const bulletFor = (label) => {
+      const line = protocol.split('\n').find((l) => l.startsWith(`- **${label}`));
+      assert.ok(line, `protocol has a ${label} bullet`);
+      return line;
+    };
+    const shipBullet = bulletFor('Ship-pr run logs');
+    const runnerBullet = bulletFor('Runner dispatch records');
+    assert.match(shipBullet, /registry-completed fallback/, 'ship-pr bullet documents the fallback');
+    assert.match(shipBullet, /no canonical run state|canonical run state.*(absent|missing|not found|does not exist)/i, 'ship-pr bullet scopes fallback to absent canonical run state');
+    assert.match(shipBullet, /(unique|unambiguous).*(prefix|slug)|index\.specs\.md/, 'ship-pr bullet requires registry resolution');
+    assert.match(shipBullet, /completed.*archived/, 'ship-pr bullet cites terminal registry statuses');
+    assert.match(shipBullet, /`warn`/, 'ship-pr bullet keeps warn fail-safe');
+    assert.match(runnerBullet, /registry-completed fallback/, 'runner bullet documents the fallback');
+    assert.match(runnerBullet, /timed_out/, 'runner bullet lists timed_out');
+    assert.match(runnerBullet, /abandoned/, 'runner bullet lists abandoned');
+    assert.match(runnerBullet, /endedAt/, 'runner bullet requires endedAt');
+    assert.match(runnerBullet, /empty.*(run directory|directory)|absent.*(run directory|directory)/i, 'runner bullet requires absent or empty run directory');
+    assert.match(runnerBullet, /without traversing a symlink/, 'CR-002: runner bullet documents symlink confinement on run directory');
+    assert.match(runnerBullet, /`rec\.specSlug` \/ `rec\.slug` when `evidenceFile` has no run directory/, 'CR-003: runner bullet matches fallback slug extraction');
+    assert.equal(runnerBullet.includes('`rec.specSlug` / `rec.runId` when present'), false, 'CR-003: stale rec.runId extraction claim removed');
+    assert.match(runnerBullet, /`keep`/, 'runner bullet keeps keep fail-safe');
+
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    delete env.GIT_DIR;
+    delete env.GIT_WORK_TREE;
+    delete env.GIT_INDEX_FILE;
+    const audit = spawnSync(process.execPath, [path.join(__dirname, '..', 'skills/sdw-run/scripts/conformance_tests.cjs'), 'audit', '--check', '--json'], { encoding: 'utf8', env });
+    assert.equal(audit.status, 0, audit.stderr || audit.stdout);
+    const summary = JSON.parse(audit.stdout).summary;
+    assert.ok(summary.fileCount <= 100, `top-level test files ${summary.fileCount} <= 100`);
+    assert.ok(summary.testCallCount <= 1938, `top-level test() calls ${summary.testCallCount} <= 1938`);
+    assert.deepEqual(summary.unexplainedCandidates, [], 'every corpus candidate has a disposition');
+  });
+
+  await t.test('00539 CR-001/CR-003: runner fallback checks rec.specSlug, rec.slug, runId-derived blocking slugs, primary rec.runId blocking, and legacy evidenceFile without run directory', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    try {
+      // Non-terminal canonical run state under 00803-blocked (also test filename/dir-derived blocking without JSON specSlug/runId).
+      writeCleanupJson(path.join(repo.root, '.sdw', 'state', '00803-blocked', 'run-retry.state.json'), {
+        status: 'running'
+      });
+      // Terminal canonical run state under 00800-done to verify primary-path rec.runId blocking.
+      writeCleanupJson(path.join(repo.root, '.sdw', 'state', '00800-done', 'run-term-primary.state.json'), {
+        runId: 'run-term-primary', status: 'completed', specSlug: '00800-done'
+      });
+      const keepCases = [
+        // CR-001 exact probe: mismatched rec.specSlug names blocked spec while evidenceFile points under completed spec.
+        {
+          name: 'cr001-mismatched-specslug',
+          rec: makeRunnerRec('completed', '00800-done', 'run-p4-mismatch', {
+            specSlug: '00803-blocked', runId: 'run-p4-blocked'
+          })
+        },
+        // Sibling: mismatched rec.slug names blocked spec.
+        {
+          name: 'cr001-mismatched-slug',
+          rec: makeRunnerRec('completed', '00800-done', 'run-p4-mismatch-slug', {
+            slug: '00803-blocked', runId: 'run-p4-blocked-2'
+          })
+        },
+        // Sibling: rec.specSlug is completed while rec.slug names blocked spec.
+        {
+          name: 'cr001-dual-slug-one-blocked',
+          rec: makeRunnerRec('completed', '00800-done', 'run-p4-dual', {
+            specSlug: '00800-done', slug: '00803-blocked'
+          })
+        },
+        // Sibling: mismatched rec.specSlug names pending spec with no active run state.
+        {
+          name: 'cr001-mismatched-pending-specslug',
+          rec: makeRunnerRec('completed', '00800-done', 'run-p4-pending', {
+            specSlug: '00802-pend'
+          })
+        },
+        // Sibling: rec.runId encodes blocked spec prefix while evidenceFile points under completed spec.
+        {
+          name: 'cr001-runid-encoded-blocked-spec',
+          rec: makeRunnerRec('completed', '00800-done', 'run-p4-runid-mismatch', {
+            runId: 'run-1798573689999-00803-blocked'
+          })
+        },
+        // Sibling: primary-path terminal run directory with rec.runId pointing to active blocked runId.
+        {
+          name: 'cr001-primary-blocked-rec-runid',
+          rec: makeRunnerRec('completed', '00800-done', 'run-term-primary', {
+            runId: 'run-retry'
+          })
+        },
+        // CR-003 documented behavior: legacy evidenceFile without run directory and only rec.runId stays keep.
+        {
+          name: 'cr003-legacy-evidence-only-runid',
+          rec: {
+            dispatchId: 'cr003-legacy',
+            role: 'test',
+            status: 'completed',
+            endedAt: '2026-12-29T00:00:00.000Z',
+            runId: 'run-1798573689111-00800-done',
+            evidenceFile: '.sdw/state/legacy-evidence.json'
+          }
+        }
+      ];
+      for (const c of keepCases) writeRunner(repo.root, c.name, c.rec);
+      const controlRel = runnerRel('cr001-control-done');
+      writeRunner(repo.root, 'cr001-control-done', makeRunnerRec('completed', '00800-done', 'run-p4-clean-control', {
+        specSlug: '00800-done'
+      }));
+
+      const scan = scanProject(repo.root);
+      const plan = buildPlan(scan, 'plan-00539-cr001');
+      assert.equal(entryOf(scan, controlRel).category, 'disposable', 'aligned unblocked completed record resolves disposable');
+      for (const c of keepCases) {
+        const rel = runnerRel(c.name);
+        const entry = entryOf(scan, rel);
+        assert.equal(entry.category, 'keep', `${c.name}: must fail safe to keep`);
+        assert.equal(scan.disposablePaths.includes(rel), false, `${c.name}: never in disposablePaths`);
+        assert.equal(plan.disposablePaths.includes(rel), false, `${c.name}: never in plan.disposablePaths`);
+      }
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00539 CR-002: runner fallback and symlink confinement reject symlinked, dangling, and ancestor-symlinked run directories plus dangling escaping ship-pr logs', () => {
+    const repo = makeReceiptRepo(fallbackRows());
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cleanup-cr002-outside-'));
+    try {
+      const outsideEmpty = path.join(outside, 'empty-dir');
+      fs.mkdirSync(outsideEmpty, { recursive: true });
+      const outsideParent = path.join(outside, 'outside-spec-dir');
+      fs.mkdirSync(path.join(outsideParent, 'run-ancestor-empty'), { recursive: true });
+
+      const stateDir = path.join(repo.root, '.sdw', 'state');
+      const doneDir = path.join(stateDir, '00800-done');
+      fs.mkdirSync(doneDir, { recursive: true });
+
+      // CR-002 exact probe: escaping symlinked empty run directory.
+      const escapingRunLink = path.join(doneDir, 'run-p4-symlink');
+      fs.symlinkSync(outsideEmpty, escapingRunLink);
+      writeRunner(repo.root, 'cr002-escaping-run-dir', makeRunnerRec('completed', '00800-done', 'run-p4-symlink'));
+
+      // Sibling 1: dangling symlink at run directory.
+      const danglingRunLink = path.join(doneDir, 'run-p4-dangling');
+      fs.symlinkSync(path.join(outside, 'does-not-exist'), danglingRunLink);
+      writeRunner(repo.root, 'cr002-dangling-run-dir', makeRunnerRec('completed', '00800-done', 'run-p4-dangling'));
+
+      // Sibling 2: internal symlink at run directory pointing to another empty dir inside stateDir.
+      const internalEmpty = path.join(doneDir, 'run-real-empty-target');
+      fs.mkdirSync(internalEmpty, { recursive: true });
+      fs.symlinkSync(internalEmpty, path.join(doneDir, 'run-p4-internal-symlink'));
+      writeRunner(repo.root, 'cr002-internal-symlink-run-dir', makeRunnerRec('completed', '00800-done', 'run-p4-internal-symlink'));
+
+      // Sibling 3: symlinked spec parent directory escaping outside project root (both absent and empty child).
+      fs.symlinkSync(outsideParent, path.join(stateDir, '00801-archived-alpha'));
+      writeRunner(repo.root, 'cr002-ancestor-symlink-absent', makeRunnerRec('completed', '00801-archived-alpha', 'run-ancestor-absent'));
+      writeRunner(repo.root, 'cr002-ancestor-symlink-empty', makeRunnerRec('completed', '00801-archived-alpha', 'run-ancestor-empty'));
+
+      // Sibling 4: nested evidenceFile inside non-empty run directory (sub/ absent, sibling file present).
+      const nestedRunDir = path.join(doneDir, 'run-p4-nested');
+      writeCleanupJson(path.join(nestedRunDir, 'sibling.json'), { keep: true });
+      writeRunner(repo.root, 'cr002-nested-nonempty', {
+        dispatchId: 'cr002-nested',
+        role: 'test',
+        status: 'completed',
+        endedAt: '2026-12-29T00:00:00.000Z',
+        evidenceFile: '.sdw/state/00800-done/run-p4-nested/sub/task-task-1.evidence.json'
+      });
+
+      // Sibling 5: dangling escaping symlink at ship-pr-*.log.
+      const danglingShipRel = shipPrRel('run-1798573689111-00800-done');
+      fs.symlinkSync(path.join(outside, 'nonexistent-ship-pr.log'), shipPrAbs(repo.root, 'run-1798573689111-00800-done'));
+
+      // Control: normal absent run directory under real spec dir still resolves disposable.
+      const controlRel = runnerRel('cr002-control-absent');
+      writeRunner(repo.root, 'cr002-control-absent', makeRunnerRec('completed', '00800-done', 'run-p4-normal-absent'));
+
+      const scan = scanProject(repo.root);
+      const plan = buildPlan(scan, 'plan-00539-cr002');
+      assert.equal(entryOf(scan, controlRel).category, 'disposable', 'real absent run-dir control resolves disposable');
+      assert.equal(scan.disposablePaths.includes(controlRel), true);
+      assert.equal(plan.disposablePaths.includes(controlRel), true);
+
+      const keptRunners = [
+        'cr002-escaping-run-dir',
+        'cr002-dangling-run-dir',
+        'cr002-internal-symlink-run-dir',
+        'cr002-ancestor-symlink-absent',
+        'cr002-ancestor-symlink-empty',
+        'cr002-nested-nonempty'
+      ];
+      for (const name of keptRunners) {
+        const rel = runnerRel(name);
+        assert.equal(entryOf(scan, rel).category, 'keep', `${name}: symlinked or non-empty run dir stays keep`);
+        assert.equal(scan.disposablePaths.includes(rel), false, `${name}: never in disposablePaths`);
+        assert.equal(plan.disposablePaths.includes(rel), false, `${name}: never in plan.disposablePaths`);
+      }
+
+      const danglingShipEntry = entryOf(scan, danglingShipRel);
+      assert.equal(danglingShipEntry.category, 'warn', 'dangling escaping ship-pr symlink stays warn');
+      assert.equal(danglingShipEntry.reason, 'path resolves outside the project root through a symlink');
+      assert.match(danglingShipEntry.evidence, /confinement/);
+      for (const escapeRel of [
+        danglingShipRel,
+        '.sdw/state/00800-done/run-p4-symlink',
+        '.sdw/state/00800-done/run-p4-dangling',
+        '.sdw/state/00801-archived-alpha'
+      ]) {
+        assert.equal(entryOf(scan, escapeRel).category, 'warn', `${escapeRel}: escaping symlink stays warn`);
+        assert.equal(scan.disposablePaths.includes(escapeRel), false, `${escapeRel}: never disposable`);
+        assert.equal(plan.disposablePaths.includes(escapeRel), false, `${escapeRel}: never in plan`);
+      }
+
+      // Also verify applyPlan confinement refuses a crafted plan targeting a dangling escaping symlink.
+      const forgedPlan = cleanupCore.buildPlan({
+        entries: [{ path: danglingShipRel, category: 'disposable', reason: 'forged', evidence: 'forged', action: 'delete' }]
+      }, 'plan-00539-cr002-forged');
+      assert.throws(
+        () => cleanupCore.applyPlan(forgedPlan, { yes: true, planId: forgedPlan.planId }, {
+          root: repo.root,
+          scan: { entries: [{ path: danglingShipRel, category: 'disposable', reason: 'forged', evidence: 'forged', action: 'delete' }], worktrees: [] }
+        }),
+        /escaping the project root/,
+        'applyPlan confinement refuses dangling escaping symlinks'
+      );
+      assert.equal(fs.existsSync(outsideEmpty), true, 'external empty directory stays untouched');
+      assert.equal(fs.lstatSync(escapingRunLink).isSymbolicLink(), true, 'escaping symlink stays intact');
+    } finally {
+      repo.cleanup();
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
 });
 }

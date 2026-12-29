@@ -210,7 +210,7 @@ const TERMINAL_BATCH_ITEM_STATUSES = new Set([
   ...CLEAR_RUN_STATUSES, 'already_implemented'
 ]);
 const TERMINAL_RUNNER_STATUSES = new Set([
-  ...CLEAR_RUN_STATUSES, 'completed_recovered', 'reconciled_orphan'
+  ...CLEAR_RUN_STATUSES, 'completed_recovered', 'reconciled_orphan', 'timed_out', 'abandoned'
 ]);
 
 function collectRunEvidence(dirs) {
@@ -264,9 +264,13 @@ function collectRunEvidence(dirs) {
     const status = typeof parsed.status === 'string' ? parsed.status.toLowerCase() : '';
     if (!status || CLEAR_RUN_STATUSES.has(status)) continue;
     if (isRunState) {
-      const slug = parsed.specSlug || parsed.slug || null;
-      if (slug) blockingSlugs.add(String(slug));
-      if (parsed.runId) blockingRunIds.add(String(parsed.runId));
+      if (parsed.specSlug) blockingSlugs.add(String(parsed.specSlug));
+      if (parsed.slug) blockingSlugs.add(String(parsed.slug));
+      if (!parsed.specSlug && !parsed.slug && relState.includes('/')) {
+        blockingSlugs.add(relState.split('/')[0]);
+      }
+      const blockingRunId = parsed.runId || base.slice(0, -'.state.json'.length);
+      if (blockingRunId) blockingRunIds.add(String(blockingRunId));
       // Active worktree leases (recordWorktreeLease shape in sdw-run):
       // entries under `worktrees` with path/worktreeRel still leased while
       // this run state is non-terminal.
@@ -402,13 +406,54 @@ function listMergedBranches(rootAbs, dirs) {
   return { targetBranch: target, currentBranch: current, branches: rows, mergedNames };
 }
 
-function escapesRoot(rootAbs, rootReal, absPath) {
-  let rp;
+function resolvePathThroughSymlinks(absPath) {
   try {
-    rp = fs.realpathSync(absPath);
+    return fs.realpathSync(absPath);
+  } catch (_) {}
+  let current = path.resolve(absPath);
+  for (let hop = 0; hop < 16; hop += 1) {
+    try {
+      return fs.realpathSync(current);
+    } catch (_) {}
+    const suffix = [];
+    let probe = current;
+    let followed = false;
+    while (true) {
+      let st = null;
+      try { st = fs.lstatSync(probe); } catch (_) { st = null; }
+      if (st) {
+        if (st.isSymbolicLink()) {
+          let target;
+          try { target = fs.readlinkSync(probe); } catch (_) { return current; }
+          const nextBase = path.resolve(path.dirname(probe), target);
+          current = suffix.length > 0 ? path.join(nextBase, ...suffix.reverse()) : nextBase;
+          followed = true;
+          break;
+        }
+        try {
+          const realBase = fs.realpathSync(probe);
+          return suffix.length > 0 ? path.join(realBase, ...suffix.reverse()) : realBase;
+        } catch (_) {
+          return current;
+        }
+      }
+      const parent = path.dirname(probe);
+      if (parent === probe) return current;
+      suffix.push(path.basename(probe));
+      probe = parent;
+    }
+    if (!followed) break;
+  }
+  return current;
+}
+
+function escapesRoot(rootAbs, rootReal, absPath) {
+  try {
+    fs.lstatSync(absPath);
   } catch (_) {
     return false;
   }
+  const rp = resolvePathThroughSymlinks(absPath);
   return !isInside(rootReal, rp);
 }
 
@@ -479,9 +524,94 @@ function classifyBatchManifest(relState, relPath, ctx) {
     'delete after confirmed cleanup plan');
 }
 
+function sanitizeSlugForRunId(slug) {
+  return String(slug || '').replace(/[^a-zA-Z0-9_-]/g, '-');
+}
+
+function resolveSpecSlugFromRunId(runId, registry) {
+  if (!runId || !registry) return null;
+  const slugs = registry instanceof Map
+    ? [...registry.keys()]
+    : (Array.isArray(registry)
+      ? registry.map((row) => (row && (row.slug || row.specSlug)) || null).filter(Boolean)
+      : Object.keys(registry));
+  const runIdStr = String(runId);
+  if (slugs.includes(runIdStr)) return runIdStr;
+  let specPrefix = null;
+  const runMatch = runIdStr.match(/^run-\d+-(.+)$/);
+  if (runMatch) {
+    specPrefix = runMatch[1];
+  } else if (/^\d{5,}-/.test(runIdStr)) {
+    specPrefix = runIdStr;
+  } else {
+    return null;
+  }
+  if (!/^\d{5,}-/.test(specPrefix)) return null;
+  const matches = slugs.filter((slug) => sanitizeSlugForRunId(slug).startsWith(specPrefix));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function hasSymlinkSegment(baseAbs, targetAbs) {
+  const rel = path.relative(baseAbs, targetAbs);
+  if (!rel || rel === '' || rel.startsWith(`..${path.sep}`) || rel === '..' || path.isAbsolute(rel)) {
+    return false;
+  }
+  const parts = rel.split(path.sep).filter(Boolean);
+  let cur = baseAbs;
+  for (const part of parts) {
+    cur = path.join(cur, part);
+    let st;
+    try {
+      st = fs.lstatSync(cur);
+    } catch (err) {
+      if (err && err.code === 'ENOENT') return false;
+      return true;
+    }
+    if (st.isSymbolicLink()) return true;
+  }
+  return false;
+}
+
+function isDirAbsentOrEmpty(dirAbs, stateDir, rootReal) {
+  try {
+    if (!stateDir) return false;
+    const baseAbs = path.resolve(stateDir);
+    const targetAbs = path.resolve(dirAbs);
+    if (!isInside(baseAbs, targetAbs)) return false;
+    const stateReal = resolvePathThroughSymlinks(baseAbs);
+    if (rootReal && !isInside(rootReal, stateReal)) return false;
+    if (hasSymlinkSegment(baseAbs, targetAbs)) return false;
+    let st;
+    try {
+      st = fs.lstatSync(targetAbs);
+    } catch (err) {
+      return Boolean(err && err.code === 'ENOENT');
+    }
+    if (st.isSymbolicLink() || !st.isDirectory()) return false;
+    const targetReal = fs.realpathSync(targetAbs);
+    if (!isInside(stateReal, targetReal)) return false;
+    if (rootReal && !isInside(rootReal, targetReal)) return false;
+    return fs.readdirSync(targetAbs).length === 0;
+  } catch (_) {
+    return false;
+  }
+}
+
 function classifyShipPrLog(runId, relPath, ctx) {
   const runInfo = ctx.runStateById && ctx.runStateById.get(runId);
   if (!runInfo) {
+    const slug = resolveSpecSlugFromRunId(runId, ctx.registry);
+    if (slug && ctx.registry && typeof ctx.registry.get === 'function') {
+      const status = ctx.registry.get(slug) || '';
+      const blocked = (ctx.blockingRunIds && ctx.blockingRunIds.has(runId))
+        || (ctx.blockingSlugs && ctx.blockingSlugs.has(slug));
+      if ((status === 'completed' || status === 'archived') && !blocked) {
+        return makeEntry(relPath, 'disposable',
+          `ship-pr log names run ${runId} for ${status} specification ${slug} via registry-completed fallback; no canonical run state found`,
+          `git status porcelain untracked entry; ship-pr log ${relPath} run ${runId} resolves via registry-completed fallback to specification registry index.specs.md status=${status} for ${slug}; no canonical run state file found for run ${runId} under stateDir`,
+          'delete after confirmed cleanup plan');
+      }
+    }
     return makeEntry(relPath, 'warn',
       `ship-pr log names run ${runId} whose canonical run state is missing`,
       `git status porcelain untracked entry; no run state file found for run ${runId} under stateDir`,
@@ -540,16 +670,70 @@ function classifyRunnerRecord(relState, relPath, ctx) {
       `git status porcelain untracked entry; runner dispatch record ${relPath} evidenceFile=${rec.evidenceFile} resolves outside stateDir`,
       'keep in place; no action proposed');
   }
+  const recSpecSlug = typeof rec.specSlug === 'string' && rec.specSlug.trim() ? rec.specSlug.trim() : null;
+  const recShortSlug = typeof rec.slug === 'string' && rec.slug.trim() ? rec.slug.trim() : null;
+  const recRunId = rec.runId !== undefined && rec.runId !== null && String(rec.runId).trim()
+    ? String(rec.runId).trim()
+    : null;
   const evParts = relPosix(ctx.stateDir, evidenceAbs).split('/');
   const runDirKey = evParts.length >= 3 ? `${evParts[0]}/${evParts[1]}` : null;
   const runInfo = runDirKey && ctx.runStateByDir ? ctx.runStateByDir.get(runDirKey) : null;
   if (!runInfo) {
+    const fallbackSlug = evParts.length >= 3
+      ? evParts[0]
+      : (recSpecSlug || recShortSlug || evParts[0]);
+    const fallbackRunId = evParts.length >= 3
+      ? evParts[1]
+      : recRunId;
+    const registryStatus = fallbackSlug && ctx.registry && typeof ctx.registry.get === 'function'
+      ? (ctx.registry.get(fallbackSlug) || '')
+      : '';
+    const isTerminalSlug = (slug) => {
+      if (!slug || !ctx.registry || typeof ctx.registry.get !== 'function') return false;
+      const st = ctx.registry.get(slug) || '';
+      return st === 'completed' || st === 'archived';
+    };
+    const recSlugsTerminal = (!recSpecSlug || isTerminalSlug(recSpecSlug))
+      && (!recShortSlug || isTerminalSlug(recShortSlug));
+    const runIdSlug = resolveSpecSlugFromRunId(recRunId, ctx.registry);
+    const fallbackRunIdSlug = resolveSpecSlugFromRunId(fallbackRunId, ctx.registry);
+    const candidateSlugs = [fallbackSlug, recSpecSlug, recShortSlug, runIdSlug, fallbackRunIdSlug].filter(Boolean);
+    const blockedBySlug = Boolean(ctx.blockingSlugs) && candidateSlugs.some((slug) => ctx.blockingSlugs.has(slug));
+    const blockedByRunId = Boolean(ctx.blockingRunIds)
+      && Boolean((fallbackRunId && ctx.blockingRunIds.has(fallbackRunId))
+        || (recRunId && ctx.blockingRunIds.has(recRunId)));
+    const recRunInfo = recRunId && ctx.runStateById ? ctx.runStateById.get(recRunId) : null;
+    const blockedByRecRunState = Boolean(recRunInfo && (!recRunInfo.status || !CLEAR_RUN_STATUSES.has(recRunInfo.status)));
+    let evidenceAbsent = false;
+    try {
+      fs.lstatSync(evidenceAbs);
+      evidenceAbsent = false;
+    } catch (err) {
+      evidenceAbsent = Boolean(err && err.code === 'ENOENT');
+    }
+    const runDirAbs = evParts.length >= 3
+      ? path.join(ctx.stateDir, evParts[0], evParts[1])
+      : path.dirname(evidenceAbs);
+    if (fallbackSlug
+      && (registryStatus === 'completed' || registryStatus === 'archived')
+      && recSlugsTerminal
+      && !blockedBySlug
+      && !blockedByRunId
+      && !blockedByRecRunState
+      && evidenceAbsent
+      && isDirAbsentOrEmpty(runDirAbs, ctx.stateDir, ctx.rootReal)) {
+      return makeEntry(relPath, 'disposable',
+        `runner dispatch record has terminal status=${recStatus} with endedAt and absent evidenceFile under ${registryStatus} specification ${fallbackSlug} via registry-completed fallback; no canonical run state found`,
+        `git status porcelain untracked entry; runner dispatch record ${relPath} status=${recStatus} endedAt=${rec.endedAt} evidenceFile=${rec.evidenceFile} resolves via registry-completed fallback to specification registry index.specs.md status=${registryStatus} for ${fallbackSlug}; no canonical run state file found under stateDir`,
+        'delete after confirmed cleanup plan');
+    }
     return makeEntry(relPath, 'keep',
       'runner dispatch record evidenceFile does not resolve under a known run directory',
       `git status porcelain untracked entry; runner dispatch record ${relPath} evidenceFile=${rec.evidenceFile} matches no canonical run directory under stateDir`,
       'keep in place; no action proposed');
   }
-  const blocked = ctx.blockingRunIds && ctx.blockingRunIds.has(runInfo.runId);
+  const blocked = Boolean(ctx.blockingRunIds)
+    && Boolean(ctx.blockingRunIds.has(runInfo.runId) || (recRunId && ctx.blockingRunIds.has(recRunId)));
   if (runInfo.status && CLEAR_RUN_STATUSES.has(runInfo.status) && !blocked) {
     return makeEntry(relPath, 'disposable',
       `runner dispatch record has terminal status=${recStatus} with endedAt and evidenceFile under terminal run ${runInfo.runId}`,
@@ -1109,8 +1293,7 @@ function applyPlan(plan, confirmation, options) {
       return new Error(`refused: ${display} resolves outside the project root (confinement); nothing deleted`);
     }
     if (pathExists(abs)) {
-      let real = abs;
-      try { real = fs.realpathSync(abs); } catch (_) {}
+      const real = resolvePathThroughSymlinks(abs);
       const insideReal = isInside(rootReal, real) || allowedReals.some((allowed) => isInside(allowed, real));
       if (!insideReal) {
         return new Error(`refused: ${display} is a symlink escaping the project root (outside confinement); nothing deleted`);

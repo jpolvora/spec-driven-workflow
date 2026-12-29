@@ -7,10 +7,9 @@ sourceIssue: 539
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/539
 type: bugfix
-status: awaiting-approval
+status: implemented
 specDate: 2026-12-29
 ---
-
 # fix(sdw-cleanup): resolve pre-existing terminal runner/ship leftovers when run state files are absent
 
 **Goal:** Resolve pre-existing terminal `runner/*.json` dispatch records and `ship-pr-<runId>.log` files whose canonical run state files were already removed, using a fail-safe registry-completed fallback in `sdw-cleanup`.
