@@ -222,6 +222,40 @@ test('AC1/AC5: sdw-config check fails naming the mismatch under antigravity env,
     assert.equal(genericCheck.passed, true);
     assert.equal(genericCheck.status, 'skipped');
     assert.equal(generic.res.status, 0, `generic harness must not block: ${(generic.data.errors || []).join('; ')}`);
+
+    // dsh multi-agent config validation through sdw-config check (AC1, NS1).
+    const dshCatalog = [...ALL_MODELS, 'opencode-go/deepseek-v4.1-flash', 'gemini-helium-medium'];
+    writeConfig(tmpDir, configWith('default', {
+      enableMultiAgent: true,
+      availableModels: dshCatalog,
+      llmConfig: {
+        implement: { agent: 'dsh', model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' },
+        judge: { agent: 'dsh', model: 'opencode-go/beam-contributor', effort: 'high' }
+      }
+    }));
+    const dshOk = runConfigCheck(tmpDir, cleanEnv(tmpDir));
+    assert.ok(dshOk.data, `check --json must emit JSON, got: ${dshOk.res.stdout}${dshOk.res.stderr}`);
+    assert.equal(dshOk.res.status, 0,
+      `AC1: dsh with opencode-go/* models must pass sdw-config check: ${(dshOk.data.errors || []).join('; ')}`);
+    assert.equal(dshOk.data.valid, true);
+    const dshHarnessCheck = (dshOk.data.checks || []).find((c) => c.name === 'llm_profile_harness');
+    assert.equal(dshHarnessCheck.passed, true);
+
+    writeConfig(tmpDir, configWith('default', {
+      enableMultiAgent: true,
+      availableModels: dshCatalog,
+      llmConfig: {
+        implement: { agent: 'dsh', model: 'gemini-helium-medium', effort: 'medium' }
+      }
+    }));
+    const dshBad = runConfigCheck(tmpDir, cleanEnv(tmpDir));
+    assert.ok(dshBad.data, `check --json must emit JSON, got: ${dshBad.res.stdout}${dshBad.res.stderr}`);
+    assert.equal(dshBad.res.status, 1, 'NS1: dsh with gemini-helium-medium must fail sdw-config check');
+    assert.equal(dshBad.data.valid, false);
+    const dshErrors = (dshBad.data.errors || []).join('\n');
+    for (const token of ['implement', 'dsh', 'gemini-helium-medium']) {
+      assert.ok(dshErrors.includes(token), `NS1: check errors must name "${token}": ${dshErrors}`);
+    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

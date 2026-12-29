@@ -4754,6 +4754,86 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
       assert.equal(capturedEnv.OPENCODE_CONFIG, undefined);
       assert.equal(capturedEnv.CLAUDE_CODE_USE_BEDROCK, undefined);
       assert.equal(capturedEnv.UNRELATED_SECRET, undefined);
+
+      // dsh dispatch generates an ephemeral --patch YAML with provider, model, and effort (AC2, AC3, NS4).
+      const dshBin = path.join(fakeBin, process.platform === 'win32' ? 'dsh.cmd' : 'dsh');
+      fs.writeFileSync(dshBin, '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+      const patchScalar = (content, key) => {
+        const match = content.match(new RegExp(`^\\s*${key}:\\s*(.*)$`, 'm'));
+        if (!match) return null;
+        const raw = match[1].trim();
+        if (raw.startsWith('"') && raw.endsWith('"')) {
+          return raw.slice(1, -1)
+            .replace(/\\n/g, '\n').replace(/\\r/g, '\r')
+            .replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+        }
+        if (raw.startsWith("'") && raw.endsWith("'")) return raw.slice(1, -1).replace(/''/g, "'");
+        return raw;
+      };
+      const runDshDispatch = (model, effort) => {
+        let capturedArgs = null;
+        let patchPath = null;
+        let patchContent = null;
+        const res = sdwRunner.dispatchEnvelope({
+          root: ws.tmpDir,
+          cwd: ws.tmpDir,
+          role: 'test',
+          agent: 'dsh',
+          model,
+          ...(effort === undefined ? {} : { effort }),
+          promptFile,
+          env: { ...mixedEnv, PATH: `${fakeBin}${path.delimiter}${mixedEnv.PATH}` },
+          spawnSync: (_bin, argv) => {
+            capturedArgs = argv;
+            const idx = argv.indexOf('--patch');
+            if (idx >= 0 && argv[idx + 1]) {
+              patchPath = argv[idx + 1];
+              if (fs.existsSync(patchPath)) patchContent = fs.readFileSync(patchPath, 'utf8');
+            }
+            return { status: 0, stdout: 'ok', stderr: '' };
+          }
+        });
+        return { res, capturedArgs, patchPath, patchContent };
+      };
+
+      const dshCases = [
+        { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high', provider: 'opencode-go', modelId: 'deepseek-v4.1-flash', reasoningEffort: 'high' },
+        { model: 'opencode-go/deepseek-v4.1-flash#max', effort: 'low', provider: 'opencode-go', modelId: 'deepseek-v4.1-flash', reasoningEffort: 'low' },
+        ...['low', 'medium', 'high', 'xhigh', 'max'].map((effort) => ({
+          model: 'opencode-go/beam-contributor', effort, provider: 'opencode-go', modelId: 'beam-contributor', reasoningEffort: effort
+        })),
+        { model: 'opencode-go/beam-contributor', effort: 'default', provider: 'opencode-go', modelId: 'beam-contributor', reasoningEffort: null },
+        { model: 'opencode-go/beam-contributor', effort: undefined, provider: 'opencode-go', modelId: 'beam-contributor', reasoningEffort: null }
+      ];
+      for (const tc of dshCases) {
+        const run = runDshDispatch(tc.model, tc.effort);
+        assert.equal(run.res.ok, true,
+          `AC2: dsh dispatch must succeed for ${tc.model}: ${run.res.error}`);
+        assert.ok(run.capturedArgs && run.capturedArgs.includes('--patch'),
+          `AC2: dsh argv must include --patch: ${JSON.stringify(run.capturedArgs)}`);
+        assert.ok(typeof run.patchContent === 'string' && run.patchContent.includes('agent-default-model'),
+          `AC2: --patch must point to an existing generated patch file for ${tc.model}: ${run.patchPath}`);
+        assert.equal(patchScalar(run.patchContent, 'provider'), tc.provider,
+          `AC2: patch provider must be ${tc.provider} for ${tc.model}`);
+        assert.equal(patchScalar(run.patchContent, 'model'), tc.modelId,
+          `AC2: patch model must be ${tc.modelId} (without #effort suffix) for ${tc.model}`);
+        assert.equal(patchScalar(run.patchContent, 'reasoningEffort'), tc.reasoningEffort,
+          `AC3: patch reasoningEffort must be ${tc.reasoningEffort} for effort ${tc.effort}`);
+      }
+
+      const hostile = runDshDispatch('opencode-go/evil\n  injected: !!js/function "process.exit(1)"', 'high');
+      assert.ok(hostile.patchContent && hostile.patchContent.includes('agent-default-model'),
+        'NS4: a patch file must be generated for hostile model values');
+      assert.ok(!/^\s*injected:/m.test(hostile.patchContent),
+        'NS4: hostile model must not create a YAML key in the patch');
+      for (const line of hostile.patchContent.split(/\r?\n/)) {
+        if (!line.includes('!!js')) continue;
+        const value = line.replace(/^\s*[^:]+:\s*/, '').trim();
+        assert.ok((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")),
+          `NS4: any !!js text must stay inside a quoted YAML scalar: ${line}`);
+      }
+      assert.equal(patchScalar(hostile.patchContent, 'provider'), 'opencode-go',
+        'NS4: provider must remain intact for hostile model values');
     } finally {
       fs.rmSync(ws.tmpDir, { recursive: true, force: true });
     }
