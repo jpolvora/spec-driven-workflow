@@ -582,13 +582,7 @@ function classifyScmCreatedReceipt(relState, relPath, ctx) {
   const directSlug = typeof rec.specSlug === 'string' && rec.specSlug.trim()
     ? rec.specSlug.trim()
     : (typeof rec.slug === 'string' && rec.slug.trim() ? rec.slug.trim() : null);
-  if (directSlug) {
-    if (!ctx.registry.has(directSlug)) {
-      return makeEntry(relPath, 'keep',
-        `scm-created receipt references missing specification ${directSlug}`,
-        `git status porcelain untracked entry; scm-created receipt ${relPath} references ${directSlug}, absent from specification registry index.specs.md`,
-        'keep in place; no action proposed');
-    }
+  if (directSlug && ctx.registry.has(directSlug)) {
     resolvedSlug = directSlug;
     resolvedVia = `receipt slug ${directSlug}`;
   }
@@ -605,6 +599,12 @@ function classifyScmCreatedReceipt(relState, relPath, ctx) {
         resolvedSlug = matches[0].slug;
         resolvedVia = `receipt (${provider}, ${idStr})`;
       } else if (matches.length > 1) {
+        if (directSlug) {
+          return makeEntry(relPath, 'keep',
+            `scm-created receipt (${provider}, ${idStr}) matches multiple specifications in the registry`,
+            `git status porcelain untracked entry; scm-created receipt ${relPath} references ${directSlug}, absent from specification registry index.specs.md; (${provider}, ${idStr}) is ambiguous across ${matches.length} registry rows`,
+            'keep in place; no action proposed');
+        }
         return makeEntry(relPath, 'warn',
           `scm-created receipt (${provider}, ${idStr}) matches multiple specifications in the registry`,
           `git status porcelain untracked entry; scm-created receipt ${relPath} (${provider}, ${idStr}) is ambiguous across ${matches.length} registry rows`,
@@ -624,6 +624,12 @@ function classifyScmCreatedReceipt(relState, relPath, ctx) {
         resolvedSlug = matches[0].slug;
         resolvedVia = 'receipt title';
       } else if (matches.length > 1) {
+        if (directSlug) {
+          return makeEntry(relPath, 'keep',
+            'scm-created receipt title matches multiple specifications in the registry',
+            `git status porcelain untracked entry; scm-created receipt ${relPath} references ${directSlug}, absent from specification registry index.specs.md; title is ambiguous across ${matches.length} registry rows`,
+            'keep in place; no action proposed');
+        }
         return makeEntry(relPath, 'warn',
           'scm-created receipt title matches multiple specifications in the registry',
           `git status porcelain untracked entry; scm-created receipt ${relPath} title is ambiguous across ${matches.length} registry rows`,
@@ -633,6 +639,12 @@ function classifyScmCreatedReceipt(relState, relPath, ctx) {
   }
 
   if (!resolvedSlug) {
+    if (directSlug) {
+      return makeEntry(relPath, 'keep',
+        `scm-created receipt references missing specification ${directSlug}`,
+        `git status porcelain untracked entry; scm-created receipt ${relPath} references ${directSlug}, absent from specification registry index.specs.md, and no unique (provider, id) or title fallback resolves it`,
+        'keep in place; no action proposed');
+    }
     return makeEntry(relPath, 'warn',
       'scm-created receipt has no resolvable specification reference',
       `git status porcelain untracked entry; scm-created receipt ${relPath} matches no unique row in specification registry index.specs.md`,
