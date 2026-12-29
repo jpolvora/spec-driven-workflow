@@ -5046,6 +5046,35 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
         assert.equal(fs.existsSync(patchPath), false, `AC7/NS3: patch file must be removed after ${ac.label}`);
         assert.deepEqual(strayPatches(), [], `AC7/NS3: no stray .dsh-patch.yml files remain after ${ac.label}`);
       }
+
+      // PR #541 review fix: when stateDir/runner is unwritable, fall back to os.tmpdir() and still clean up.
+      const unwritableStateFile = path.join(ws.tmpDir, 'not-a-dir');
+      fs.writeFileSync(unwritableStateFile, 'block-mkdir', 'utf8');
+      let fallbackPatchPath = null;
+      let fallbackPatchExisted = false;
+      const fallbackRes = sdwRunner.dispatchEnvelope({
+        root: ws.tmpDir,
+        cwd: ws.tmpDir,
+        stateDir: unwritableStateFile,
+        role: 'test',
+        agent: 'dsh',
+        model: 'opencode-go/deepseek-v4.1-flash',
+        effort: 'high',
+        promptFile,
+        env,
+        spawnSync: (_bin, argv) => {
+          const idx = argv.indexOf('--patch');
+          if (idx >= 0 && argv[idx + 1]) {
+            fallbackPatchPath = argv[idx + 1];
+            fallbackPatchExisted = fs.existsSync(fallbackPatchPath);
+          }
+          return { status: 0, stdout: 'ok', stderr: '' };
+        }
+      });
+      assert.equal(fallbackRes.ok, true, 'unwritable stateDir must fall back to os.tmpdir() for dsh --patch');
+      assert.equal(fallbackPatchExisted, true, 'fallback --patch file must exist during spawn');
+      assert.ok(fallbackPatchPath && fallbackPatchPath.startsWith(os.tmpdir()), 'fallback --patch must be written under os.tmpdir()');
+      assert.equal(fs.existsSync(fallbackPatchPath), false, 'fallback --patch file must be removed after settlement');
     } finally {
       fs.rmSync(ws.tmpDir, { recursive: true, force: true });
     }

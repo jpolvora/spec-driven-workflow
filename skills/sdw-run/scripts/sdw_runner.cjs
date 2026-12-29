@@ -7,6 +7,7 @@
 // Node.js built-ins only; no shell interpolation of prompt content.
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 const crypto = require('crypto');
@@ -1356,16 +1357,22 @@ function dispatchEnvelope(options = {}) {
     dshPatchFile = null;
   };
   if (agent === 'dsh' && model && typeof harnessAdapters.buildDshPatchYaml === 'function') {
-    try {
-      const patchYaml = harnessAdapters.buildDshPatchYaml({ model, effort });
-      if (patchYaml) {
-        const patchDir = path.resolve(stateDir, 'runner');
-        fs.mkdirSync(patchDir, { recursive: true });
-        dshPatchFile = path.join(patchDir, `${dispatchId}.dsh-patch.yml`);
-        fs.writeFileSync(dshPatchFile, patchYaml, 'utf8');
+    const patchYaml = harnessAdapters.buildDshPatchYaml({ model, effort });
+    if (patchYaml) {
+      for (const patchDir of [path.resolve(stateDir, 'runner'), os.tmpdir()]) {
+        try {
+          fs.mkdirSync(patchDir, { recursive: true });
+          const candidate = path.join(patchDir, `${dispatchId}.dsh-patch.yml`);
+          fs.writeFileSync(candidate, patchYaml, 'utf8');
+          dshPatchFile = candidate;
+          break;
+        } catch (_) {
+          cleanupDshPatch();
+        }
       }
-    } catch (_) {
-      cleanupDshPatch();
+      if (!dshPatchFile) {
+        return fail(`dispatch failed to materialize dsh --patch overlay for agent "${agent}".`);
+      }
     }
   }
   const built = buildDispatchArgv({ agent, role, model, effort, promptText, timeoutMs: base.timeoutMs, patchFile: dshPatchFile });
