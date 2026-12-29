@@ -1,7 +1,7 @@
 # Area — sdw-spec
 <!-- sdw-constitution:managed area:sdw-spec -->
 <!-- sdw-constitution:agent-state area:sdw-spec -->
-<!-- synthesized-through: 239 -->
+<!-- synthesized-through: 267 -->
 ## Current state
 
 `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM issues, importing tracker items, running authoring validation, guiding optional grilling interviews, managing status transitions, repairing drift, and archiving completed work.
@@ -97,4 +97,6 @@ Across neighboring areas, `sdw-spec` sits upstream of execution: `sdw-router` di
 | 00211 | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically |
 | 00217 | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers |
 | 00459 | Add optional four-level verification priority across sdw-spec, issue import, and verification skills |
+| 00160 | feat(sdw-spec,sdw-router): write SCM issues in spec format; default to issue during active runs |
+| 00490 | Sync area-sdw-spec constitution marker after 00459 fold reintroduces drift |
 <!-- /sdw-constitution:managed -->
