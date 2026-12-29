@@ -7680,5 +7680,146 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
       repo.cleanup();
     }
   });
+
+  await t.test('00538 AC6/NS6/INV1/INV4: no-slug unresolvable/ambiguous receipts stay warn and unreadable JSON stays keep with byte-identical scan --json', () => {
+    const repo = makeReceiptRepo([
+      ...baseRows(),
+      { prefix: '00800', slug: '00800-alt', title: 'Unique Fallback Title', status: 'completed', source: 'github' }
+    ]);
+    try {
+      const cases = [
+        {
+          name: 'ns6-no-slug-unresolvable',
+          content: { provider: 'github', id: 99999, title: 'No Such Title' },
+          category: 'warn',
+          reason: 'scm-created receipt has no resolvable specification reference',
+          action: 'review manually; no deletion proposed'
+        },
+        {
+          name: 'ns6-no-slug-ambiguous-id',
+          content: { provider: 'github', id: 800, title: 'Unique Fallback Title' },
+          category: 'warn',
+          reason: 'scm-created receipt (github, 800) matches multiple specifications in the registry',
+          evidence: /ambiguous across 2 registry rows/
+        },
+        {
+          name: 'ns6-no-slug-ambiguous-title',
+          content: { itemTitle: 'Duplicate Title' },
+          category: 'warn',
+          reason: 'scm-created receipt title matches multiple specifications in the registry',
+          evidence: /title is ambiguous across 2 registry rows/
+        },
+        {
+          name: 'ns6-invalid-json',
+          content: null,
+          category: 'keep',
+          reason: 'scm-created receipt is unreadable or invalid JSON',
+          action: 'keep in place; no action proposed'
+        }
+      ];
+      const before = new Map();
+      for (const c of cases) {
+        const abs = receiptAbs(repo.root, c.name);
+        if (c.content) writeCleanupJson(abs, c.content);
+        else fs.writeFileSync(abs, '{invalid\n');
+        before.set(c.name, fs.readFileSync(abs, 'utf8'));
+      }
+      const controlRel = receiptRel('ns6-control-disposable');
+      writeCleanupJson(receiptAbs(repo.root, 'ns6-control-disposable'), {
+        specSlug: '00999-missing', provider: 'ado', id: 803
+      });
+
+      const first = runCleanupCli(repo.root, ['scan', '--json']);
+      assert.equal(first.status, 0, first.stderr);
+      const second = runCleanupCli(repo.root, ['scan', '--json']);
+      assert.equal(second.status, 0, second.stderr);
+      assert.equal(first.stdout, second.stdout, '00535 classifications stay byte-identical across scan --json runs');
+      const scan = JSON.parse(first.stdout);
+      assert.deepEqual(scan.disposablePaths, [controlRel], 'AC6 cases never become disposable');
+      const control = entryOf(scan, controlRel);
+      assert.equal(control.category, 'disposable');
+      assert.equal(control.evidence.includes('(receipt (ado, 803))'), true);
+      assert.match(control.evidence, /status=archived for 00803-arch/);
+      assert.match(control.reason, /archived specification 00803-arch/);
+      const paths = scan.entries.map((e) => e.path);
+      assert.deepEqual(paths, [...paths].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)), 'entries stay sorted by POSIX path');
+
+      const plan = buildPlan(scan, 'plan-00538-ns6');
+      assert.deepEqual(plan.disposablePaths, [controlRel], 'no AC6 case is proposed for deletion');
+      for (const c of cases) {
+        const rel = receiptRel(c.name);
+        const entry = entryOf(scan, rel);
+        assert.equal(entry.category, c.category, `${c.name}: exact 00535 category is preserved`);
+        assert.equal(entry.reason, c.reason, `${c.name}: exact 00535 reason is preserved`);
+        assert.equal(plan.reportOnlyPaths.includes(rel), true, `${c.name}: report-only evidence only`);
+        if (c.action) assert.equal(entry.action, c.action, `${c.name}: exact 00535 action is preserved`);
+        if (c.evidence) assert.match(entry.evidence, c.evidence, `${c.name}: exact 00535 ambiguity evidence is preserved`);
+        if (c.name === 'ns6-no-slug-ambiguous-id') {
+          assert.equal(entry.evidence.includes('(receipt title)'), false, 'ambiguous provider/id must not fall through to title');
+        }
+        assert.equal(fs.readFileSync(receiptAbs(repo.root, c.name), 'utf8'), before.get(c.name), `${c.name}: receipt is read-only`);
+      }
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00538 AC6/NS6/INV2: escaping symlink under scm-created/ stays warn with byte-identical scan --json', () => {
+    const repo = makeReceiptRepo(baseRows());
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cleanup-00538-outside-'));
+    try {
+      const outsideFile = path.join(outside, 'escape.json');
+      const outsideBytes = '{"provider":"github","id":800}\n';
+      fs.writeFileSync(outsideFile, outsideBytes);
+      const linkRel = receiptRel('ns6-escape-symlink');
+      const linkAbs = receiptAbs(repo.root, 'ns6-escape-symlink');
+      fs.mkdirSync(path.dirname(linkAbs), { recursive: true });
+      fs.symlinkSync(outsideFile, linkAbs);
+      const noSlugRel = receiptRel('ns6-no-slug-unresolvable');
+      writeCleanupJson(receiptAbs(repo.root, 'ns6-no-slug-unresolvable'), { provider: 'github', id: 99999 });
+      const controlRel = receiptRel('ns6-control-done');
+      writeCleanupJson(receiptAbs(repo.root, 'ns6-control-done'), {
+        specSlug: '00999-missing', provider: 'github', id: 800
+      });
+
+      const first = runCleanupCli(repo.root, ['scan', '--json']);
+      assert.equal(first.status, 0, first.stderr);
+      const second = runCleanupCli(repo.root, ['scan', '--json']);
+      assert.equal(second.status, 0, second.stderr);
+      assert.equal(first.stdout, second.stdout, 'escaping symlink scan --json is byte-identical across runs');
+      const scan = JSON.parse(first.stdout);
+      const symlinkEntry = entryOf(scan, linkRel);
+      assert.equal(symlinkEntry.category, 'warn', 'escaping symlink stays warn');
+      assert.equal(symlinkEntry.reason, 'path resolves outside the project root through a symlink');
+      assert.match(symlinkEntry.evidence, /symlink realpath resolves outside the project root \(confinement\)/);
+      assert.equal(symlinkEntry.action, 'review manually; no deletion proposed');
+      assert.equal(entryOf(scan, noSlugRel).category, 'warn');
+      assert.equal(entryOf(scan, controlRel).category, 'disposable');
+      assert.deepEqual(scan.disposablePaths, [controlRel]);
+      const plan = buildPlan(scan, 'plan-00538-ns6-symlink');
+      assert.equal(plan.reportOnlyPaths.includes(linkRel), true);
+      assert.equal(plan.disposablePaths.includes(linkRel), false);
+      assert.equal(fs.readFileSync(outsideFile, 'utf8'), outsideBytes, 'symlink target stays untouched');
+      assert.equal(fs.lstatSync(linkAbs).isSymbolicLink(), true, 'symlink remains a symlink');
+    } finally {
+      repo.cleanup();
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00538 AC7: cleanup_protocol.md documents direct-slug precedence and missing-slug fallthrough rules', () => {
+    const protocol = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-cleanup', 'references', 'cleanup_protocol.md'), 'utf8');
+    const evidenceSection = protocol.split('## Evidence Rules')[1].split('\n## ')[0];
+    const bullet = evidenceSection.split('\n').find((line) => line.includes('**SCM-created receipts (`scm-created/*.json`):**'));
+    assert.ok(bullet, 'Evidence Rules documents SCM-created receipt resolution');
+    assert.match(bullet, /a `specSlug`\/`slug` present in `index\.specs\.md` is authoritative and stops resolution/);
+    assert.match(bullet, /only when the direct slug is absent or missing from `index\.specs\.md`, `\(provider, id\)` matched numerically against `\(source, prefix\)`/);
+    assert.match(bullet, /stopping without falling through to title matching on multiple matches/);
+    assert.match(bullet, /only when `\(provider, id\)` yields zero matches, case-insensitive unique `title`\/`itemTitle` matching/);
+    assert.match(bullet, /`disposable` only when the resolved row's registry `status` is `completed` or `archived`/);
+    assert.match(bullet, /citing the resolution path and registry `status` in both `reason` and `evidence`/);
+    assert.match(bullet, /`keep` when unreadable, when a missing direct slug's fallback yields zero or multiple matches/);
+    assert.match(bullet, /`warn` when a receipt with no direct slug is unresolvable or ambiguous across multiple registry rows/);
+  });
 });
 }
