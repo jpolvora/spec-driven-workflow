@@ -835,8 +835,13 @@ function buildDispatchArgv(opts = {}) {
       argv.push(promptText);
       return { binary, argv };
     }
-    case 'dsh':
-      return { binary, argv: ['headless', promptText] };
+    case 'dsh': {
+      const argv = ['headless'];
+      const patchFile = opts.patchFile || opts.patchPath;
+      if (patchFile) argv.push('--patch', String(patchFile));
+      argv.push(promptText);
+      return { binary, argv };
+    }
     case 'claude-code':
     case 'claude': {
       const argv = ['-p', promptText];
@@ -1311,10 +1316,30 @@ function dispatchEnvelope(options = {}) {
     }
   } catch (_) {}
   const promptText = `Read ${base.promptFile} and execute it exactly as written, then report back per its report contract.`;
-  const built = buildDispatchArgv({ agent, role, model, effort, promptText, timeoutMs: base.timeoutMs });
-  if (!built) return fail(`dispatch agent "${agent}" has no external CLI binary to spawn.`);
+  let dshPatchFile = null;
+  const cleanupDshPatch = () => {
+    if (!dshPatchFile) return;
+    try { fs.unlinkSync(dshPatchFile); } catch (_) {}
+    dshPatchFile = null;
+  };
+  if (agent === 'dsh' && model && typeof harnessAdapters.buildDshPatchYaml === 'function') {
+    try {
+      const patchYaml = harnessAdapters.buildDshPatchYaml({ model, effort });
+      if (patchYaml) {
+        const patchDir = path.resolve(stateDir, 'runner');
+        fs.mkdirSync(patchDir, { recursive: true });
+        dshPatchFile = path.join(patchDir, `${dispatchId}.dsh-patch.yml`);
+        fs.writeFileSync(dshPatchFile, patchYaml, 'utf8');
+      }
+    } catch (_) {
+      cleanupDshPatch();
+    }
+  }
+  const built = buildDispatchArgv({ agent, role, model, effort, promptText, timeoutMs: base.timeoutMs, patchFile: dshPatchFile });
+  if (!built) { cleanupDshPatch(); return fail(`dispatch agent "${agent}" has no external CLI binary to spawn.`); }
   const binaryPath = findBinaryOnPath(built.binary, env);
   if (!binaryPath) {
+    cleanupDshPatch();
     const missingError = `dispatch CLI "${built.binary}" for agent "${agent}" is missing or unrunnable on PATH.`;
     return enrichFailure({
       ...base, model, effort, binary: built.binary, commandArgs: built.argv, ok: false, status: 'failed', exitCode: 1, timedOut: false,
@@ -1323,6 +1348,7 @@ function dispatchEnvelope(options = {}) {
   }
 
   if (typeof options.spawnSync === 'function') {
+    try {
     const result = options.spawnSync(binaryPath, built.argv, {
       cwd, env: sanitizedEnv(env, agent), timeout: base.timeoutMs, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024
     });
@@ -1352,11 +1378,15 @@ function dispatchEnvelope(options = {}) {
       error,
       durationMs: Date.now() - startedAt
     };
+    } finally {
+      cleanupDshPatch();
+    }
   }
 
   const runnerDir = path.resolve(stateDir, 'runner');
   const recordPath = path.resolve(runnerDir, `${dispatchId}.json`);
   if (!recordPath.startsWith(runnerDir + path.sep)) {
+    cleanupDshPatch();
     return fail(`dispatch record path escaped runner directory for dispatchId "${dispatchId}".`);
   }
   const baselineSnapshot = snapshotWatchedFiles(cwd, runnerDir);
@@ -1387,7 +1417,7 @@ function dispatchEnvelope(options = {}) {
       await reconcileRunnerRecords({ root, stateDir, config: effectiveConfig, runner: runnerConfig });
     } catch (_) {}
     return runWatchdogDispatch(ctx);
-  })();
+  })().finally(() => cleanupDshPatch());
 }
 
 const runCli = dispatchEnvelope;

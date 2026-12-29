@@ -39,6 +39,52 @@ const SESSION_EVIDENCE_MARKERS = new Set([
   'DSH_USER_AGENT_SUFFIX'
 ]);
 const EFFORT_RANK = ['low', 'medium', 'high', 'xhigh', 'max'];
+const DSH_RANKED_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+function parseDshModelRef(model) {
+  if (typeof model !== 'string') return { provider: null, model: null };
+  const trimmed = model.trim();
+  if (!trimmed || trimmed === 'current') return { provider: null, model: null };
+  const stripped = trimmed.split('#')[0];
+  const slash = stripped.indexOf('/');
+  if (slash > 0) {
+    return { provider: stripped.slice(0, slash) || null, model: stripped.slice(slash + 1) || null };
+  }
+  if (slash === 0) {
+    return { provider: null, model: stripped.slice(1) || null };
+  }
+  return { provider: null, model: stripped || null };
+}
+
+function dshYamlScalar(value) {
+  return JSON.stringify(String(value));
+}
+
+function buildDshPatchYaml(input, maybeEffort) {
+  let model = null;
+  let effort = maybeEffort;
+  if (typeof input === 'string') {
+    model = input;
+    if (effort && typeof effort === 'object') effort = effort.effort;
+  } else if (input && typeof input === 'object') {
+    model = input.model;
+    if (effort === undefined) effort = input.effort;
+  }
+  const parsed = parseDshModelRef(model);
+  if (!parsed.model) return '';
+  const lines = [
+    '- id: agent-default-model',
+    '  name: "@deepseek-ai/dsh-agent-default-model"',
+    '  config:'
+  ];
+  if (parsed.provider) lines.push(`    provider: ${dshYamlScalar(parsed.provider)}`);
+  lines.push(`    model: ${dshYamlScalar(parsed.model)}`);
+  const normalizedEffort = typeof effort === 'string' ? effort.trim().toLowerCase() : null;
+  if (normalizedEffort && DSH_RANKED_EFFORTS.includes(normalizedEffort)) {
+    lines.push(`    reasoningEffort: ${dshYamlScalar(normalizedEffort)}`);
+  }
+  return `${lines.join('\n')}\n`;
+}
 
 // One declarative adapter registry (spec 00133): canonical ids in precedence
 // order (most specific first; generic is the fallback), registered aliases,
@@ -453,7 +499,12 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
     }
 
     case 'dsh': {
-      const command = `dsh headless "${escapedPromptText}"`;
+      const patchPath = (options && (options.patchPath || options.patchFile))
+        || taskContext.patchPath || taskContext.patchFile || null;
+      const patchFlag = patchPath
+        ? ` --patch "${String(patchPath).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+        : '';
+      const command = `dsh headless${patchFlag} "${escapedPromptText}"`;
       return {
         harness: 'dsh',
         mode: 'cli',
@@ -673,6 +724,8 @@ module.exports = {
   detectHarness,
   diagnoseHarness,
   formatDispatch,
+  parseDshModelRef,
+  buildDshPatchYaml,
   formatHostNativeDispatch,
   formatConfirmation,
   followUpRootFlag
