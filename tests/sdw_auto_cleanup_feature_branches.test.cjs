@@ -283,12 +283,12 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     const itemsEntry = findCleanupEntry(scan, itemsRel);
     assert.ok(queueEntry && itemsEntry, 'both terminal manifests must appear in scan');
     assert.equal(queueEntry.category, 'disposable');
-    assert.equal(queueEntry.reason, 'batch manifest has terminal status=completed and all 1 queue item(s) are terminal');
-    assert.match(queueEntry.evidence, /batch manifest .* status=completed with 1 terminal queue item\(s\)/);
+    assertTokens(queueEntry.reason, [/batch/i, /\bcompleted\b/i, /\bterminal\b/i, /\b1\b/, /\bqueue\b/i], `${queueRel} reason`);
+    assertTokens(queueEntry.evidence, [queueRel, /batch/i, /\bcompleted\b/i, /\bterminal\b/i, /\b1\b/, /\bqueue\b/i], `${queueRel} evidence`);
     assert.equal(queueEntry.action, 'delete after confirmed cleanup plan');
     assert.equal(itemsEntry.category, 'disposable');
-    assert.equal(itemsEntry.reason, 'batch manifest has terminal status=done and all 1 items item(s) are terminal');
-    assert.match(itemsEntry.evidence, /batch manifest .* status=done with 1 terminal items item\(s\)/);
+    assertTokens(itemsEntry.reason, [/batch/i, /\bdone\b/i, /\bterminal\b/i, /\b1\b/, /\bitems\b/i], `${itemsRel} reason`);
+    assertTokens(itemsEntry.evidence, [itemsRel, /batch/i, /\bdone\b/i, /\bterminal\b/i, /\b1\b/, /\bitems\b/i], `${itemsRel} evidence`);
     assert.equal(itemsEntry.action, 'delete after confirmed cleanup plan');
     assert.ok(scan.disposablePaths.includes(queueRel) && scan.disposablePaths.includes(itemsRel));
     const plan = buildPlan(scan, 'plan-00540-ac1');
@@ -309,21 +309,21 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     st.after(repo.cleanup);
     const cases = [
       { rel: '.sdw/state/batch-corrupt.json', raw: '{not-valid-json\n',
-        reason: 'batch manifest is unreadable or invalid JSON' },
+        reasonTokens: [/batch/i, /unreadable|invalid|parse|json/i] },
       { rel: '.sdw/state/batch-no-list.json', data: { batchId: 'batch-no-list', status: 'completed' },
-        reason: 'batch manifest has no queue or items array' },
+        reasonTokens: [/batch/i, /\bqueue\b/i, /\bitems\b/i] },
       { rel: '.sdw/state/batch-running.json',
         data: { batchId: 'batch-running', status: 'running', queue: [{ status: 'completed' }] },
-        reason: 'batch manifest status running is non-terminal' },
+        reasonTokens: [/batch/i, /\brunning\b/i, /non-terminal/i] },
       { rel: '.sdw/state/batch-partial.json',
         data: { batchId: 'batch-partial', status: 'completed', items: [
           { slug: '00100-alpha', status: 'completed' },
           { slug: '00101-beta', status: 'running' }
         ] },
-        reason: 'batch manifest contains non-terminal item 00101-beta (status=running)' },
+        reasonTokens: [/batch/i, /non-terminal/i, '00101-beta', /\brunning\b/i] },
       { rel: '.sdw/state/batch-missing-item-status.json',
         data: { batchId: 'batch-missing-item-status', status: 'completed', queue: [{}] },
-        reason: 'batch manifest contains non-terminal item unknown (status=missing)' }
+        reasonTokens: [/batch/i, /non-terminal/i, /missing|unknown/i] }
     ];
     const originals = [];
     for (const c of cases) {
@@ -338,7 +338,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
       const entry = findCleanupEntry(scan, c.rel);
       assert.ok(entry, `${c.rel} must appear in scan`);
       assert.equal(entry.category, 'keep', `${c.rel} exact category`);
-      assert.equal(entry.reason, c.reason, `${c.rel} exact keep fallback`);
+      assertTokens(entry.reason, c.reasonTokens, `${c.rel} keep reason`);
       assert.equal(entry.action, 'keep in place; no action proposed');
       assert.ok(!scan.disposablePaths.includes(c.rel), `${c.rel} must not be in scan.disposablePaths`);
       assert.ok(!plan.disposablePaths.includes(c.rel), `${c.rel} must not be in plan.disposablePaths`);
@@ -362,9 +362,8 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     const entry = findCleanupEntry(scan, logRel);
     assert.ok(entry, 'ship-pr log must appear in scan');
     assert.equal(entry.category, 'disposable');
-    assert.equal(entry.reason, `ship-pr log names terminal run ${runId} (status=completed)`);
-    assert.equal(entry.evidence,
-      `git status porcelain untracked entry; run state ${runStateRel} for run ${runId} has terminal status=completed`);
+    assertTokens(entry.reason, [/ship-pr/i, /\bterminal\b/i, runId, /\bcompleted\b/i], `${logRel} reason`);
+    assertTokens(entry.evidence, [/run state/i, runStateRel, runId, /\bterminal\b/i, /\bcompleted\b/i], `${logRel} evidence`);
     assert.equal(entry.action, 'delete after confirmed cleanup plan');
     assert.ok(scan.disposablePaths.includes(logRel));
     assert.ok(buildPlan(scan, 'plan-00540-ac2').disposablePaths.includes(logRel));
@@ -405,23 +404,23 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     const plan = buildPlan(scan, 'plan-00540-ns2');
     const expectations = [
       { rel: pausedLogRel, category: 'keep',
-        reason: `ship-pr log names non-terminal run ${pausedRunId} (status=paused)`,
+        reasonTokens: [/ship-pr/i, /non-terminal/i, pausedRunId, /\bpaused\b/i],
         action: 'keep in place; no action proposed' },
       { rel: blockedLogRel, category: 'keep',
-        reason: `ship-pr log names non-terminal run ${blockedRunId} (status=completed)`,
+        reasonTokens: [/ship-pr/i, /non-terminal|blocked/i, blockedRunId, /\bcompleted\b/i],
         action: 'keep in place; no action proposed' },
       { rel: missingLogRel, category: 'warn',
-        reason: `ship-pr log names run ${missingRunId} whose canonical run state is missing`,
+        reasonTokens: [/ship-pr/i, missingRunId, /run state/i, /missing/i],
         action: 'review manually; no deletion proposed' },
       { rel: unknownLogRel, category: 'warn',
-        reason: `ship-pr log names run ${unknownRunId} whose canonical run state is missing`,
+        reasonTokens: [/ship-pr/i, unknownRunId, /run state/i, /missing/i],
         action: 'review manually; no deletion proposed' }
     ];
     for (const c of expectations) {
       const entry = findCleanupEntry(scan, c.rel);
       assert.ok(entry, `${c.rel} must appear in scan`);
       assert.equal(entry.category, c.category, `${c.rel} exact category`);
-      assert.equal(entry.reason, c.reason, `${c.rel} exact fallback reason`);
+      assertTokens(entry.reason, c.reasonTokens, `${c.rel} fallback reason`);
       assert.equal(entry.action, c.action, `${c.rel} exact fallback action`);
       assert.ok(!scan.disposablePaths.includes(c.rel), `${c.rel} must not be in scan.disposablePaths`);
       assert.ok(!plan.disposablePaths.includes(c.rel), `${c.rel} must not be in plan.disposablePaths`);
@@ -447,10 +446,8 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     const entry = findCleanupEntry(scan, runnerRel);
     assert.ok(entry, 'runner dispatch record must appear in scan');
     assert.equal(entry.category, 'disposable');
-    assert.equal(entry.reason,
-      `runner dispatch record has terminal status=completed with endedAt and evidenceFile under terminal run ${runId}`);
-    assert.equal(entry.evidence,
-      `git status porcelain untracked entry; runner dispatch record ${runnerRel} status=completed endedAt=2026-12-29T05:00:00Z; evidenceFile resolves under run state ${runStateRel} (status=completed)`);
+    assertTokens(entry.reason, [/runner/i, /\bterminal\b/i, /\bcompleted\b/i, /endedAt/i, /evidenceFile/i, runId], `${runnerRel} reason`);
+    assertTokens(entry.evidence, [/runner/i, runnerRel, /\bcompleted\b/i, '2026-12-29T05:00:00Z', /evidenceFile/i, runStateRel], `${runnerRel} evidence`);
     assert.equal(entry.action, 'delete after confirmed cleanup plan');
     assert.ok(scan.disposablePaths.includes(runnerRel));
     assert.ok(buildPlan(scan, 'plan-00540-ac3').disposablePaths.includes(runnerRel));
@@ -474,28 +471,28 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
 
     const cases = [
       { rel: '.sdw/state/runner/dispatch-corrupt.json', raw: '{broken-runner\n',
-        reason: 'runner dispatch record is unreadable or invalid JSON' },
+        reasonTokens: [/runner/i, /unreadable|invalid|parse|json/i] },
       { rel: '.sdw/state/runner/dispatch-running.json',
         data: { status: 'running', endedAt: null, evidenceFile: validEvidence },
-        reason: 'runner dispatch record has non-terminal status=running' },
+        reasonTokens: [/runner/i, /non-terminal/i, /\brunning\b/i] },
       { rel: '.sdw/state/runner/dispatch-blank-ended.json',
         data: { status: 'completed', endedAt: '   ', evidenceFile: validEvidence },
-        reason: 'runner dispatch record is missing endedAt' },
+        reasonTokens: [/runner/i, /endedAt/i, /missing|empty|no\b/i] },
       { rel: '.sdw/state/runner/dispatch-no-ended.json',
         data: { status: 'completed', evidenceFile: validEvidence },
-        reason: 'runner dispatch record is missing endedAt' },
+        reasonTokens: [/runner/i, /endedAt/i, /missing|empty|no\b/i] },
       { rel: '.sdw/state/runner/dispatch-outside.json',
         data: { status: 'completed', endedAt: '2026-12-29T05:00:00Z',
           evidenceFile: '../../outside-state/task.evidence.json' },
-        reason: 'runner dispatch record evidenceFile resolves outside stateDir' },
+        reasonTokens: [/runner/i, /evidenceFile/i, /outside/i, /stateDir/i] },
       { rel: '.sdw/state/runner/dispatch-unresolvable.json',
         data: { status: 'completed', endedAt: '2026-12-29T05:00:00Z',
           evidenceFile: '.sdw/state/00302-pending/run-nonexistent/task-1.evidence.json' },
-        reason: 'runner dispatch record evidenceFile does not resolve under a known run directory' },
+        reasonTokens: [/runner/i, /evidenceFile/i, /resolv|match|known|canonical/i, /\brun\b/i] },
       { rel: '.sdw/state/runner/dispatch-nonterminal-run.json',
         data: { status: 'completed', endedAt: '2026-12-29T05:00:00Z',
           evidenceFile: `.sdw/state/00301-runner-neg/${activeRunId}/task-1.evidence.json` },
-        reason: `runner dispatch record evidenceFile references non-terminal run ${activeRunId} (status=running)` }
+        reasonTokens: [/runner/i, /evidenceFile/i, /non-terminal/i, activeRunId, /\brunning\b/i] }
     ];
     const originals = [];
     for (const c of cases) {
@@ -511,7 +508,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
       const entry = findCleanupEntry(scan, c.rel);
       assert.ok(entry, `${c.rel} must appear in scan`);
       assert.equal(entry.category, 'keep', `${c.rel} exact category`);
-      assert.equal(entry.reason, c.reason, `${c.rel} exact keep fallback`);
+      assertTokens(entry.reason, c.reasonTokens, `${c.rel} keep reason`);
       assert.equal(entry.action, 'keep in place; no action proposed');
       assert.ok(!scan.disposablePaths.includes(c.rel), `${c.rel} must not be in scan.disposablePaths`);
       assert.ok(!plan.disposablePaths.includes(c.rel), `${c.rel} must not be in plan.disposablePaths`);
@@ -601,19 +598,16 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     const titleEntry = findCleanupEntry(scan, titleRel);
     assert.ok(slugEntry && providerEntry && titleEntry, 'all three receipts must appear in scan');
     assert.equal(slugEntry.category, 'disposable');
-    assert.equal(slugEntry.reason, 'scm-created receipt names completed specification 00500-done in the registry');
-    assert.equal(slugEntry.evidence,
-      `git status porcelain untracked entry; scm-created receipt ${slugRel} (receipt slug 00500-done) matches specification registry index.specs.md status=completed for 00500-done`);
+    assertTokens(slugEntry.reason, [/scm-created/i, /\bcompleted\b/i, '00500-done', /registry/i], `${slugRel} reason`);
+    assertTokens(slugEntry.evidence, [slugRel, /\bslug\b/i, '00500-done', /index\.specs\.md|registry/i, /\bcompleted\b/i], `${slugRel} evidence`);
     assert.equal(slugEntry.action, 'delete after confirmed cleanup plan');
     assert.equal(providerEntry.category, 'disposable');
-    assert.equal(providerEntry.reason, 'scm-created receipt names archived specification 00501-archived in the registry');
-    assert.equal(providerEntry.evidence,
-      `git status porcelain untracked entry; scm-created receipt ${providerRel} (receipt (github, 501)) matches specification registry index.specs.md status=archived for 00501-archived`);
+    assertTokens(providerEntry.reason, [/scm-created/i, /\barchived\b/i, '00501-archived', /registry/i], `${providerRel} reason`);
+    assertTokens(providerEntry.evidence, [providerRel, /\bgithub\b/i, /\b501\b/, '00501-archived', /index\.specs\.md|registry/i, /\barchived\b/i], `${providerRel} evidence`);
     assert.equal(providerEntry.action, 'delete after confirmed cleanup plan');
     assert.equal(titleEntry.category, 'disposable');
-    assert.equal(titleEntry.reason, 'scm-created receipt names completed specification 00500-done in the registry');
-    assert.equal(titleEntry.evidence,
-      `git status porcelain untracked entry; scm-created receipt ${titleRel} (receipt title) matches specification registry index.specs.md status=completed for 00500-done`);
+    assertTokens(titleEntry.reason, [/scm-created/i, /\bcompleted\b/i, '00500-done', /registry/i], `${titleRel} reason`);
+    assertTokens(titleEntry.evidence, [titleRel, /\btitle\b/i, '00500-done', /index\.specs\.md|registry/i, /\bcompleted\b/i], `${titleRel} evidence`);
     assert.equal(titleEntry.action, 'delete after confirmed cleanup plan');
     for (const rel of [slugRel, providerRel, titleRel]) {
       assert.ok(scan.disposablePaths.includes(rel) && plan.disposablePaths.includes(rel), `${rel} must be in scan and plan disposablePaths`);
@@ -639,44 +633,44 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     const cases = [
       { rel: '.sdw/state/scm-created/receipt-corrupt.json', raw: '{bad-receipt\n',
         category: 'keep',
-        reason: 'scm-created receipt is unreadable or invalid JSON',
-        evidence: (rel) => `git status porcelain untracked entry; scm-created receipt ${rel} could not be parsed`,
+        reasonTokens: [/scm-created/i, /unreadable|invalid|parse|json/i],
+        evidenceTokens: (rel) => [rel, /scm-created/i, /parse|unreadable|invalid/i],
         action: 'keep in place; no action proposed' },
       { rel: '.sdw/state/scm-created/receipt-pending.json',
         data: { specSlug: '00511-pending', provider: 'github', id: '511' },
         category: 'keep',
-        reason: 'scm-created receipt names non-terminal specification 00511-pending (registry status=pending)',
-        evidence: (rel) => `git status porcelain untracked entry; scm-created receipt ${rel} (receipt slug 00511-pending) matches specification registry index.specs.md status=pending for 00511-pending`,
+        reasonTokens: [/scm-created/i, /non-terminal/i, '00511-pending', /\bpending\b/i],
+        evidenceTokens: (rel) => [rel, /\bslug\b/i, '00511-pending', /index\.specs\.md|registry/i, /\bpending\b/i],
         action: 'keep in place; no action proposed' },
       { rel: '.sdw/state/scm-created/receipt-blocked.json',
         data: { specSlug: '00510-complete' },
         category: 'keep',
-        reason: 'scm-created receipt names 00510-complete which still has a non-terminal run state',
-        evidence: (rel) => `git status porcelain untracked entry; scm-created receipt ${rel} (receipt slug 00510-complete) resolves to 00510-complete with registry status=completed, blocked by non-terminal run state`,
+        reasonTokens: [/scm-created/i, '00510-complete', /non-terminal|blocked/i, /\brun\b/i],
+        evidenceTokens: (rel) => [rel, /\bslug\b/i, '00510-complete', /\bcompleted\b/i, /blocked|non-terminal/i],
         action: 'keep in place; no action proposed' },
       { rel: '.sdw/state/scm-created/receipt-missing-slug.json',
         data: { specSlug: '00999-stale', provider: 'github', id: '999', title: 'No Such Spec' },
         category: 'keep',
-        reason: 'scm-created receipt references missing specification 00999-stale',
-        evidence: null,
+        reasonTokens: [/scm-created/i, /missing|absent/i, '00999-stale'],
+        evidenceTokens: (rel) => [rel, '00999-stale', /index\.specs\.md|registry/i],
         action: 'keep in place; no action proposed' },
       { rel: '.sdw/state/scm-created/receipt-no-ref.json',
         data: { version: 2, provider: 'github', status: 'created', createdAt: '2026-12-29T00:00:00.000Z' },
         category: 'warn',
-        reason: 'scm-created receipt has no resolvable specification reference',
-        evidence: (rel) => `git status porcelain untracked entry; scm-created receipt ${rel} matches no unique row in specification registry index.specs.md`,
+        reasonTokens: [/scm-created/i, /unresolvable|no resolvable|no .*reference/i],
+        evidenceTokens: (rel) => [rel, /scm-created/i, /index\.specs\.md|registry/i],
         action: 'review manually; no deletion proposed' },
       { rel: '.sdw/state/scm-created/receipt-ambiguous-id.json',
         data: { provider: 'github', id: '514' },
         category: 'warn',
-        reason: 'scm-created receipt (github, 514) matches multiple specifications in the registry',
-        evidence: (rel) => `git status porcelain untracked entry; scm-created receipt ${rel} (github, 514) is ambiguous across 2 registry rows`,
+        reasonTokens: [/scm-created/i, /\bgithub\b/i, /\b514\b/, /multiple|ambiguous/i],
+        evidenceTokens: (rel) => [rel, /\bgithub\b/i, /\b514\b/, /multiple|ambiguous/i, /\b2\b/],
         action: 'review manually; no deletion proposed' },
       { rel: '.sdw/state/scm-created/receipt-ambiguous-title.json',
         data: { title: 'Shared Title' },
         category: 'warn',
-        reason: 'scm-created receipt title matches multiple specifications in the registry',
-        evidence: (rel) => `git status porcelain untracked entry; scm-created receipt ${rel} title is ambiguous across 2 registry rows`,
+        reasonTokens: [/scm-created/i, /\btitle\b/i, /multiple|ambiguous/i],
+        evidenceTokens: (rel) => [rel, /\btitle\b/i, /multiple|ambiguous/i, /\b2\b/],
         action: 'review manually; no deletion proposed' }
     ];
     const originals = [];
@@ -694,8 +688,8 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
       const entry = findCleanupEntry(scan, c.rel);
       assert.ok(entry, `${c.rel} must appear in scan`);
       assert.equal(entry.category, c.category, `${c.rel} exact category`);
-      assert.equal(entry.reason, c.reason, `${c.rel} exact fallback reason`);
-      if (c.evidence) assert.equal(entry.evidence, c.evidence(c.rel), `${c.rel} exact evidence`);
+      assertTokens(entry.reason, c.reasonTokens, `${c.rel} fallback reason`);
+      if (c.evidenceTokens) assertTokens(entry.evidence, c.evidenceTokens(c.rel), `${c.rel} evidence`);
       assert.equal(entry.action, c.action, `${c.rel} exact fallback action`);
       assert.equal(findCleanupEntry(cli, c.rel).category, c.category, `${c.rel} CLI category`);
       assert.ok(!scan.disposablePaths.includes(c.rel), `${c.rel} must not be in scan.disposablePaths`);
@@ -716,22 +710,22 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     const before = fs.readFileSync(receiptAbs, 'utf8');
 
     // Attempt 1: pending registry row keeps the receipt.
-    assert.equal(findCleanupEntry(scanProject(repo.root), receiptRel).category, 'keep');
-    assert.equal(findCleanupEntry(scanProject(repo.root), receiptRel).reason,
-      'scm-created receipt names non-terminal specification 00530-live (registry status=pending)');
+    const pendingEntry = findCleanupEntry(scanProject(repo.root), receiptRel);
+    assert.equal(pendingEntry.category, 'keep');
+    assertTokens(pendingEntry.reason, [/scm-created/i, /non-terminal/i, '00530-live', /\bpending\b/i], 'pending receipt reason');
 
     // Attempt 2: completed registry row makes the receipt disposable.
     fs.writeFileSync(indexAbs, fs.readFileSync(indexAbs, 'utf8').replace('| pending |', '| completed |'));
-    assert.equal(findCleanupEntry(scanProject(repo.root), receiptRel).category, 'disposable');
-    assert.equal(findCleanupEntry(scanProject(repo.root), receiptRel).reason,
-      'scm-created receipt names completed specification 00530-live in the registry');
+    const completedEntry = findCleanupEntry(scanProject(repo.root), receiptRel);
+    assert.equal(completedEntry.category, 'disposable');
+    assertTokens(completedEntry.reason, [/scm-created/i, /\bcompleted\b/i, '00530-live', /registry/i], 'completed receipt reason');
 
     // Failure after completion: a non-terminal run re-blocks the receipt.
     writeCleanupJson(stateAbs, { runId: 'run-seq-1', specSlug: '00530-live', status: 'running' });
     const blocked = scanProject(repo.root);
-    assert.equal(findCleanupEntry(blocked, receiptRel).category, 'keep');
-    assert.equal(findCleanupEntry(blocked, receiptRel).reason,
-      'scm-created receipt names 00530-live which still has a non-terminal run state');
+    const blockedEntry = findCleanupEntry(blocked, receiptRel);
+    assert.equal(blockedEntry.category, 'keep');
+    assertTokens(blockedEntry.reason, [/scm-created/i, '00530-live', /non-terminal|blocked/i, /\brun\b/i], 'blocked receipt reason');
     assert.ok(!blocked.disposablePaths.includes(receiptRel));
     assert.ok(!buildPlan(blocked, 'plan-00540-ac4-seq').disposablePaths.includes(receiptRel));
 
@@ -770,10 +764,8 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
       const entry = findCleanupEntry(scan, rel);
       assert.ok(entry, `${rel} must appear in scan`);
       assert.equal(entry.category, 'warn', `${rel} exact category`);
-      assert.equal(entry.reason, 'path resolves outside the project root through a symlink', `${rel} exact reason`);
-      assert.equal(entry.evidence,
-        'git status porcelain untracked entry; symlink realpath resolves outside the project root (confinement)',
-        `${rel} exact evidence`);
+      assertTokens(entry.reason, [/symlink/i, /outside/i, /root/i], `${rel} reason`);
+      assertTokens(entry.evidence, [/symlink/i, /outside/i, /root/i, /confinement/i], `${rel} evidence`);
       assert.equal(entry.action, 'review manually; no deletion proposed', `${rel} exact action`);
       assert.equal(findCleanupEntry(cli, rel).category, 'warn', `${rel} CLI category`);
       assert.ok(!scan.disposablePaths.includes(rel), `${rel} must not be in scan.disposablePaths`);
@@ -787,10 +779,10 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
       planId: 'plan-00540-ac5-escape', entries: craftedEntries,
       disposablePaths: craftedEntries.map((e) => e.path)
     }, repo.stateDir);
-    assert.throws(
+    assertCleanupRefusal(
       () => applyPlan(crafted, { yes: true }, { root: repo.root, stateDir: repo.stateDir, scan: scanProject(repo.root) }),
-      /refused: planned path .* is now warn \(path resolves outside the project root through a symlink\) on fresh re-scan; plan hash .* is stale.*nothing deleted/,
-      'a crafted plan targeting an escaping symlink is refused on fresh scan');
+      [links[0], /refused/i, /\bwarn\b/i, /symlink/i, /stale/i, /nothing deleted/i]
+    );
     assert.equal(fs.readFileSync(targetAbs, 'utf8'), targetContent, 'external target stays byte-identical');
     for (const rel of links) {
       assert.equal(fs.lstatSync(path.join(repo.root, rel)).isSymbolicLink(), true, `${rel} symlink must stay intact`);
@@ -802,10 +794,10 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
       ...scanProject(repo.root),
       entries: craftedEntries.map((e) => ({ ...e, risk: 'low: disposable with positive evidence' }))
     };
-    assert.throws(
+    assertCleanupRefusal(
       () => applyPlan(crafted, { yes: true }, { root: repo.root, stateDir: repo.stateDir, scan: spoofedScan }),
-      /symlink escaping the project root \(outside confinement\)/,
-      'applyPlan refuses a symlink escaping the project root even under a spoofed disposable classification');
+      [links[0], /refused/i, /symlink/i, /confinement|outside/i, /nothing deleted/i]
+    );
     assert.equal(fs.readFileSync(targetAbs, 'utf8'), targetContent, 'external target stays byte-identical');
   });
 
@@ -857,16 +849,16 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
 
     const expectations = [
       { rel: oldBatchRel, category: 'keep',
-        reason: 'batch manifest status running is non-terminal',
+        reasonTokens: [/batch/i, /\brunning\b/i, /non-terminal/i],
         action: 'keep in place; no action proposed' },
       { rel: planRel, category: 'keep',
-        reason: 'cleanup plan artifact under stateDir/cleanup-plans/',
+        reasonTokens: [/cleanup plan/i, /cleanup-plans/i],
         action: 'keep in place; no action proposed' },
       { rel: unknownRel, category: 'warn',
-        reason: 'unknown state artifact shape matches no known disposable pattern',
+        reasonTokens: [/unknown|no known/i, /disposable/i],
         action: 'review manually; no deletion proposed' },
       { rel: verifyRel, category: 'warn',
-        reason: 'untracked path matches no known disposable pattern',
+        reasonTokens: [/untracked|no known/i, /disposable/i],
         action: 'review manually; no deletion proposed' }
     ];
     const plan = buildPlan(first, 'plan-00540-ac6');
@@ -874,7 +866,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
       const entry = findCleanupEntry(first, c.rel);
       assert.ok(entry, `${c.rel} must appear in scan`);
       assert.equal(entry.category, c.category, `${c.rel} exact category`);
-      assert.equal(entry.reason, c.reason, `${c.rel} exact reason`);
+      assertTokens(entry.reason, c.reasonTokens, `${c.rel} reason`);
       assert.equal(entry.action, c.action, `${c.rel} exact action`);
       assert.ok(!first.disposablePaths.includes(c.rel), `${c.rel} must never classify disposable`);
       assert.ok(!plan.disposablePaths.includes(c.rel), `${c.rel} must not appear in the plan`);
@@ -934,16 +926,13 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     writeCleanupJson(runStateAbs, runningRunState);
     const afterRunTransition = scanProject(repo.root);
     assert.equal(findCleanupEntry(afterRunTransition, logRel).category, 'keep', 'ship-pr log reclassifies away from disposable');
-    assert.equal(findCleanupEntry(afterRunTransition, logRel).reason,
-      `ship-pr log names non-terminal run ${runId} (status=running)`, 'exact reclassification reason');
-    assert.equal(findCleanupEntry(afterRunTransition, runStateProjectRel).reason,
-      'non-terminal run state still references 00800-alpha', 'canonical run state reclassifies away from disposable');
+    assertTokens(findCleanupEntry(afterRunTransition, logRel).reason,
+      [/ship-pr/i, /non-terminal/i, runId, /\brunning\b/i], 'reclassified ship-pr log reason');
+    assertTokens(findCleanupEntry(afterRunTransition, runStateProjectRel).reason,
+      [/non-terminal/i, /run state/i, '00800-alpha'], 'reclassified canonical run state reason');
     assertCleanupRefusal(
       () => applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir }),
-      [
-        `refused: planned path ${runStateProjectRel} is now keep (non-terminal run state still references 00800-alpha) on fresh re-scan; plan hash `,
-        ' is stale, write a new plan and confirm it again; nothing deleted'
-      ]
+      [/refused/i, runStateProjectRel, /\bkeep\b/i, '00800-alpha', /stale/i, /nothing deleted/i]
     );
     assert.equal(fs.readFileSync(logAbs, 'utf8'), logBefore, 'reclassified log stays byte-identical');
     assert.equal(fs.readFileSync(batchAbs, 'utf8'), batchBefore, 'other planned disposable file is not deleted either');
@@ -957,16 +946,13 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     writeCleanupJson(batchAbs, runningBatch);
     const afterBatchTransition = scanProject(repo.root);
     assert.equal(findCleanupEntry(afterBatchTransition, batchRel).category, 'keep', 'batch manifest reclassifies away from disposable');
-    assert.equal(findCleanupEntry(afterBatchTransition, batchRel).reason,
-      'batch manifest status running is non-terminal', 'exact reclassification reason');
+    assertTokens(findCleanupEntry(afterBatchTransition, batchRel).reason,
+      [/batch/i, /\brunning\b/i, /non-terminal/i], 'reclassified batch manifest reason');
     assert.equal(findCleanupEntry(afterBatchTransition, logRel).category, 'disposable',
       'ship-pr log stays disposable before the refusal');
     assertCleanupRefusal(
       () => applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir }),
-      [
-        `refused: planned path ${batchRel} is now keep (batch manifest status running is non-terminal) on fresh re-scan; plan hash `,
-        ' is stale, write a new plan and confirm it again; nothing deleted'
-      ]
+      [/refused/i, batchRel, /\bkeep\b/i, /\brunning\b/i, /stale/i, /nothing deleted/i]
     );
     assert.equal(fs.readFileSync(batchAbs, 'utf8'), `${JSON.stringify(runningBatch, null, 2)}\n`,
       'reclassified batch manifest stays byte-identical');
@@ -996,11 +982,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     const newKeepBefore = fs.readFileSync(newKeepAbs, 'utf8');
     assertCleanupRefusal(
       () => applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir }),
-      [
-        `refused: fresh re-scan found entry ${newKeepRel} (keep) that is not in cleanup plan "plan-00540-ac7-new-entry"`,
-        'the planned entry hash ',
-        ' is stale against the re-scan, write a new plan and confirm it again; nothing deleted'
-      ]
+      [/refused/i, newKeepRel, /\bkeep\b/i, 'plan-00540-ac7-new-entry', /stale/i, /nothing deleted/i]
     );
     assert.equal(fs.readFileSync(batchAbs, 'utf8'), batchBefore, 'planned disposable file is not deleted');
     assert.equal(fs.readFileSync(newKeepAbs, 'utf8'), newKeepBefore, 'new untracked entry stays intact');
@@ -1017,11 +999,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     const newDispBefore = fs.readFileSync(newDispAbs, 'utf8');
     assertCleanupRefusal(
       () => applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir }),
-      [
-        `refused: fresh re-scan found disposable path ${newDispRel} that is not in cleanup plan "plan-00540-ac7-new-entry"`,
-        'differs from planned hash ',
-        ' (stale plan), write a new plan and confirm it again; nothing deleted'
-      ]
+      [/refused/i, newDispRel, /\bdisposable\b/i, 'plan-00540-ac7-new-entry', /stale/i, /nothing deleted/i]
     );
     assert.equal(fs.readFileSync(batchAbs, 'utf8'), batchBefore, 'planned disposable file still not deleted');
     assert.equal(fs.readFileSync(newDispAbs, 'utf8'), newDispBefore, 'new disposable entry stays intact');
@@ -1029,8 +1007,8 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     // The sdw_cleanup.cjs CLI consumer enforces the same stale-plan refusal.
     const cli = cleanupCleanCli(repo.root, 'plan-00540-ac7-new-entry');
     assert.equal(cli.status, 1, 'CLI clean --plan --yes fails closed on a stale plan');
-    assert.ok(cli.stderr.includes(`refused: fresh re-scan found disposable path ${newDispRel}`),
-      `CLI refusal names the unplanned disposable entry: ${cli.stderr}`);
+    assertTokens(cli.stderr, [/refused/i, newDispRel, 'plan-00540-ac7-new-entry', /stale/i, /nothing deleted/i],
+      'CLI stale-plan refusal');
     assert.equal(fs.readFileSync(batchAbs, 'utf8'), batchBefore, 'CLI refusal deletes nothing');
     assert.equal(fs.readFileSync(newDispAbs, 'utf8'), newDispBefore, 'CLI refusal leaves the new entry intact');
   });
@@ -1060,7 +1038,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
 
     assertCleanupRefusal(
       () => applyPlan(plan, { yes: false }, { root: repo.root, stateDir: repo.stateDir }),
-      ['refused: cleanup plan "plan-00540-ac7-replay" requires --plan <id> --yes confirmation; nothing deleted']
+      [/refused/i, 'plan-00540-ac7-replay', /--yes/i, /confirm/i, /nothing deleted/i]
     );
     assert.equal(fs.existsSync(path.join(repo.root, firstRel)), true, 'unconfirmed apply keeps first planned file');
     assert.equal(fs.existsSync(path.join(repo.root, secondRel)), true, 'unconfirmed apply keeps second planned file');
@@ -1084,6 +1062,68 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     assert.equal(fs.readFileSync(keepAbs, 'utf8'), keepBefore, 'keep entry remains byte-identical');
     assert.equal(fs.existsSync(path.join(repo.stateDir, 'cleanup-plans', 'plan-00540-ac7-replay.json')), true,
       'cleanup plan artifact stays in place');
+  });
+
+  await t.test('00540 CR-001: semantic diagnostic assertions survive cosmetic internal prose refactors while still rejecting missing evidence tokens', (st) => {
+    const repo = makeCleanupRepo([{ prefix: '00900', slug: '00900-durable', status: 'completed', title: 'Durable Nine', source: 'github' }]);
+    st.after(repo.cleanup);
+    const runId = 'run-1700000000900-00900-durable';
+    const runStateRel = `00900-durable/${runId}/${runId}.state.json`;
+    writeCleanupJson(path.join(repo.stateDir, runStateRel), { runId, specSlug: '00900-durable', status: 'completed' });
+    const batchRel = '.sdw/state/batch-durable.json';
+    const logRel = `.sdw/state/ship-pr-${runId}.log`;
+    const runnerRel = '.sdw/state/runner/dispatch-durable.json';
+    const receiptRel = '.sdw/state/scm-created/receipt-durable.json';
+    writeCleanupJson(path.join(repo.root, batchRel), {
+      batchId: 'batch-durable', status: 'completed',
+      queue: [{ slug: '00900-durable', runId, status: 'completed' }]
+    });
+    fs.writeFileSync(path.join(repo.root, logRel), 'ship-pr finished\n');
+    writeCleanupJson(path.join(repo.root, runnerRel), {
+      status: 'completed', endedAt: '2026-12-29T05:00:00Z',
+      evidenceFile: `.sdw/state/00900-durable/${runId}/task-1.evidence.json`
+    });
+    writeCleanupJson(path.join(repo.root, receiptRel), { specSlug: '00900-durable' });
+
+    const scan = scanProject(repo.root);
+    const batchEntry = findCleanupEntry(scan, batchRel);
+    const logEntry = findCleanupEntry(scan, logRel);
+    const runnerEntry = findCleanupEntry(scan, runnerRel);
+    const receiptEntry = findCleanupEntry(scan, receiptRel);
+
+    // Rephrased diagnostic prose keeping the external contract tokens must pass.
+    const batchReasonTokens = [/batch/i, /\bcompleted\b/i, /\bterminal\b/i, /\b1\b/, /\bqueue\b/i];
+    const batchEvidenceTokens = [batchRel, /batch/i, /\bcompleted\b/i, /\bterminal\b/i, /\b1\b/, /\bqueue\b/i];
+    assertTokens(batchEntry.reason.replace('has terminal status=', 'reached terminal status='), batchReasonTokens, 'rephrased batch reason');
+    assertTokens(batchEntry.evidence.replace('with 1 terminal queue item(s)', 'carrying 1 terminal queue entries'), batchEvidenceTokens, 'rephrased batch evidence');
+    assertTokens(logEntry.reason.replace('names terminal run', 'references finished terminal run'),
+      [/ship-pr/i, /\bterminal\b/i, runId, /\bcompleted\b/i], 'rephrased ship-pr reason');
+    assertTokens(runnerEntry.reason.replace('has terminal status=', 'reached terminal status='),
+      [/runner/i, /\bterminal\b/i, /\bcompleted\b/i, /endedAt/i, /evidenceFile/i, runId], 'rephrased runner reason');
+    assertTokens(receiptEntry.reason.replace('names completed specification', 'resolves to completed spec'),
+      [/scm-created/i, /\bcompleted\b/i, '00900-durable', /registry/i], 'rephrased receipt reason');
+    assertCleanupRefusal(
+      () => { throw new Error(`refused: planned entry ${batchRel} reclassified to keep (stale plan); nothing deleted`); },
+      [/refused/i, batchRel, /\bkeep\b/i, /stale/i, /nothing deleted/i]
+    );
+
+    // Dropping a required evidence token must still fail non-vacuously.
+    assert.throws(() => assertTokens('batch manifest reached terminal state with 1 queue entry', batchReasonTokens, 'missing status'),
+      assert.AssertionError);
+    assert.throws(() => assertTokens('ship-pr log references terminal run (completed)', [/ship-pr/i, /\bterminal\b/i, runId, /\bcompleted\b/i], 'missing runId'),
+      assert.AssertionError);
+    assert.throws(() => assertCleanupRefusal(() => { throw new Error('refused: stale plan'); }, [/refused/i, batchRel, /nothing deleted/i]),
+      assert.AssertionError);
+
+    // Anti-regression guard: the durable 00540 block must not assert exact equality on .reason or .evidence prose.
+    const selfSource = fs.readFileSync(__filename, 'utf8');
+    const blockStart = selfSource.indexOf('// 00540 AC1-AC3:');
+    const blockEnd = selfSource.indexOf('// 00540: temp-git fixture helpers');
+    assert.ok(blockStart > 0 && blockEnd > blockStart, '00540 block markers must exist');
+    const block00540 = selfSource.slice(blockStart, blockEnd);
+    const exactProsePattern = new RegExp('assert\\.(?:strictEqual|equal)\\s*\\([^;]*\\.(?:reason|evidence)\\b');
+    assert.equal(exactProsePattern.test(block00540), false,
+      '00540 top-level subtests must assert semantic evidence tokens, never exact .reason/.evidence equality');
   });
 
   await t.test('00540 AC8: all new durable coverage stays nested in this top-level block inside the 00434 corpus ceiling', () => {
@@ -1183,12 +1223,21 @@ function cleanupCleanCli(root, planId) {
   });
 }
 
-function assertCleanupRefusal(fn, fragments) {
+function assertTokens(text, tokens, label) {
+  assert.equal(typeof text, 'string', `${label} must be a string`);
+  for (const token of tokens) {
+    if (token instanceof RegExp) {
+      assert.match(text, token, `${label} must match ${token}`);
+    } else {
+      assert.ok(text.includes(token), `${label} must include "${token}"; got: ${text}`);
+    }
+  }
+}
+
+function assertCleanupRefusal(fn, tokens) {
   assert.throws(fn, (err) => {
     const msg = String((err && err.message) || err);
-    for (const fragment of fragments) {
-      assert.ok(msg.includes(fragment), `expected refusal to include "${fragment}"; got: ${msg}`);
-    }
+    assertTokens(msg, tokens, 'cleanup refusal');
     return true;
   });
 }
