@@ -7,10 +7,9 @@ sourceIssue: 538
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/538
 type: bugfix
-status: awaiting-approval
+status: implemented
 specDate: 2026-12-29
 ---
-
 # fix(sdw-cleanup): fall back to provider/id when scm-created receipt direct specSlug is missing
 
 **Goal:** Update `sdw-cleanup` receipt classification so an `scm-created` receipt carrying a stale `specSlug`/`slug` absent from `index.specs.md` falls through to `(provider, id)` and unique `title`/`itemTitle` resolution instead of short-circuiting to `keep`.
