@@ -123,10 +123,11 @@ function resolveProjectDirs(rootAbs) {
 
 // Parse the specification registry by header name, mirroring
 // spec_index.readIndex (escaped pipes inside cells are honored).
-function parseRegistry(specsDir) {
+function parseRegistryMeta(specsDir) {
   const statuses = new Map();
+  const rows = [];
   const indexFile = path.join(specsDir, 'index.specs.md');
-  if (!fs.existsSync(indexFile)) return statuses;
+  if (!fs.existsSync(indexFile)) return { statuses, rows };
   const lines = fs.readFileSync(indexFile, 'utf8').split(/\r?\n/);
   let columns = null;
   let inTable = false;
@@ -157,9 +158,23 @@ function parseRegistry(specsDir) {
       return at >= 0 ? (cells[at] || '') : '';
     };
     const slug = pick('slug');
-    if (slug) statuses.set(slug, (pick('status') || 'pending').toLowerCase());
+    if (slug) {
+      const status = (pick('status') || 'pending').toLowerCase();
+      statuses.set(slug, status);
+      rows.push({
+        slug,
+        prefix: pick('prefix'),
+        source: pick('source').toLowerCase(),
+        title: pick('title'),
+        status
+      });
+    }
   }
-  return statuses;
+  return { statuses, rows };
+}
+
+function parseRegistry(specsDir) {
+  return parseRegistryMeta(specsDir).statuses;
 }
 
 function walkJsonFiles(dirAbs, skipDirNames) {
@@ -536,6 +551,102 @@ function classifyRunnerRecord(relState, relPath, ctx) {
     'keep in place; no action proposed');
 }
 
+function classifyScmCreatedReceipt(relState, relPath, ctx) {
+  let rec = null;
+  try {
+    rec = JSON.parse(fs.readFileSync(path.join(ctx.stateDir, relState), 'utf8'));
+  } catch (_) {
+    rec = null;
+  }
+  if (!rec || typeof rec !== 'object' || Array.isArray(rec)) {
+    return makeEntry(relPath, 'keep',
+      'scm-created receipt is unreadable or invalid JSON',
+      `git status porcelain untracked entry; scm-created receipt ${relPath} could not be parsed`,
+      'keep in place; no action proposed');
+  }
+  const rows = Array.isArray(ctx.registryRows) ? ctx.registryRows : [];
+  let resolvedSlug = null;
+  let resolvedVia = null;
+
+  const directSlug = typeof rec.specSlug === 'string' && rec.specSlug.trim()
+    ? rec.specSlug.trim()
+    : (typeof rec.slug === 'string' && rec.slug.trim() ? rec.slug.trim() : null);
+  if (directSlug) {
+    if (!ctx.registry.has(directSlug)) {
+      return makeEntry(relPath, 'keep',
+        `scm-created receipt references missing specification ${directSlug}`,
+        `git status porcelain untracked entry; scm-created receipt ${relPath} references ${directSlug}, absent from specification registry index.specs.md`,
+        'keep in place; no action proposed');
+    }
+    resolvedSlug = directSlug;
+    resolvedVia = `receipt slug ${directSlug}`;
+  }
+
+  if (!resolvedSlug) {
+    const provider = typeof rec.provider === 'string' ? rec.provider.trim().toLowerCase() : '';
+    const idStr = rec.id !== undefined && rec.id !== null ? String(rec.id).trim() : '';
+    if (provider && idStr && /^\d+$/.test(idStr)) {
+      const normalizedId = String(Number(idStr));
+      const matches = rows.filter((r) => r.source === provider
+        && /^\d+$/.test(String(r.prefix || '').trim())
+        && String(Number(String(r.prefix).trim())) === normalizedId);
+      if (matches.length === 1) {
+        resolvedSlug = matches[0].slug;
+        resolvedVia = `receipt (${provider}, ${idStr})`;
+      } else if (matches.length > 1) {
+        return makeEntry(relPath, 'warn',
+          `scm-created receipt (${provider}, ${idStr}) matches multiple specifications in the registry`,
+          `git status porcelain untracked entry; scm-created receipt ${relPath} (${provider}, ${idStr}) is ambiguous across ${matches.length} registry rows`,
+          'review manually; no deletion proposed');
+      }
+    }
+  }
+
+  if (!resolvedSlug) {
+    const titleCandidate = typeof rec.title === 'string' && rec.title.trim()
+      ? rec.title.trim()
+      : (typeof rec.itemTitle === 'string' && rec.itemTitle.trim() ? rec.itemTitle.trim() : '');
+    if (titleCandidate) {
+      const needle = titleCandidate.toLowerCase();
+      const matches = rows.filter((r) => typeof r.title === 'string' && r.title.trim().toLowerCase() === needle);
+      if (matches.length === 1) {
+        resolvedSlug = matches[0].slug;
+        resolvedVia = 'receipt title';
+      } else if (matches.length > 1) {
+        return makeEntry(relPath, 'warn',
+          'scm-created receipt title matches multiple specifications in the registry',
+          `git status porcelain untracked entry; scm-created receipt ${relPath} title is ambiguous across ${matches.length} registry rows`,
+          'review manually; no deletion proposed');
+      }
+    }
+  }
+
+  if (!resolvedSlug) {
+    return makeEntry(relPath, 'warn',
+      'scm-created receipt has no resolvable specification reference',
+      `git status porcelain untracked entry; scm-created receipt ${relPath} matches no unique row in specification registry index.specs.md`,
+      'review manually; no deletion proposed');
+  }
+
+  const status = ctx.registry.get(resolvedSlug) || '';
+  if (status === 'completed' || status === 'archived') {
+    if (ctx.blockingSlugs && ctx.blockingSlugs.has(resolvedSlug)) {
+      return makeEntry(relPath, 'keep',
+        `scm-created receipt names ${resolvedSlug} which still has a non-terminal run state`,
+        `git status porcelain untracked entry; scm-created receipt ${relPath} (${resolvedVia}) resolves to ${resolvedSlug} with registry status=${status}, blocked by non-terminal run state`,
+        'keep in place; no action proposed');
+    }
+    return makeEntry(relPath, 'disposable',
+      `scm-created receipt names ${status} specification ${resolvedSlug} in the registry`,
+      `git status porcelain untracked entry; scm-created receipt ${relPath} (${resolvedVia}) matches specification registry index.specs.md status=${status} for ${resolvedSlug}`,
+      'delete after confirmed cleanup plan');
+  }
+  return makeEntry(relPath, 'keep',
+    `scm-created receipt names non-terminal specification ${resolvedSlug} (registry status=${status || 'missing'})`,
+    `git status porcelain untracked entry; scm-created receipt ${relPath} (${resolvedVia}) matches specification registry index.specs.md status=${status || 'missing'} for ${resolvedSlug}`,
+    'keep in place; no action proposed');
+}
+
 function classifyStatePath(relState, relPath, ctx) {
   const segments = relState.split('/');
   let slug = null;
@@ -549,6 +660,9 @@ function classifyStatePath(relState, relPath, ctx) {
   }
   if (segments.length === 2 && segments[0] === 'runner' && segments[1].endsWith('.json')) {
     return classifyRunnerRecord(relState, relPath, ctx);
+  }
+  if (segments.length === 2 && segments[0] === 'scm-created' && segments[1].endsWith('.json')) {
+    return classifyScmCreatedReceipt(relState, relPath, ctx);
   }
   if (ctx.registry.has(segments[0])) {
     slug = segments[0];
@@ -728,7 +842,7 @@ function scanProject(rootArg) {
     throw new Error(`${rootAbs} (${path.basename(rootAbs)}) is not a git repository: git rev-parse --show-toplevel failed`);
   }
   const dirs = resolveProjectDirs(rootAbs);
-  const registry = parseRegistry(dirs.specsDir);
+  const { statuses: registry, rows: registryRows } = parseRegistryMeta(dirs.specsDir);
   const {
     blockingSlugs, blockingRunIds, leasedWorktrees, runStateByRel, runStateById, runStateByDir, batchByRel
   } = collectRunEvidence(dirs);
@@ -741,6 +855,7 @@ function scanProject(rootArg) {
     sandboxDir: dirs.sandboxDir,
     worktreesRoot: dirs.worktreesRoot,
     registry,
+    registryRows,
     blockingSlugs,
     blockingRunIds,
     leasedWorktrees,
