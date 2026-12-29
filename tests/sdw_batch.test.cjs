@@ -7462,5 +7462,223 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
       repo.cleanup();
     }
   });
+
+  // Task 2 (workflows & integration): AC4/AC5 plus NS1-NS5 and INV2/INV5 via
+  // the sdw_cleanup CLI and plan/apply deletion gate. Subtests stay inside
+  // this existing async (t) top-level test() for the 00434 corpus ceiling.
+  const cleanupCli = path.join(__dirname, '..', 'skills', 'sdw-cleanup', 'scripts', 'sdw_cleanup.cjs');
+  const runCleanupCli = (root, args) => {
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    delete env.GIT_DIR;
+    delete env.GIT_WORK_TREE;
+    delete env.GIT_INDEX_FILE;
+    return spawnSync(process.execPath, [cleanupCli, ...args, '--root', root], { encoding: 'utf8', env });
+  };
+
+  await t.test('00538 AC4/INV2: sdw_cleanup scan --json and confirmed clean delete resolved terminal receipts with cited evidence', () => {
+    const repo = makeReceiptRepo(baseRows());
+    try {
+      const providerRel = receiptRel('inv2-provider-done');
+      const titleRel = receiptRel('inv2-title-arch');
+      const keepRel = receiptRel('inv2-ns1-keep');
+      writeCleanupJson(receiptAbs(repo.root, 'inv2-provider-done'), {
+        specSlug: '00999-missing', provider: 'github', id: 800
+      });
+      writeCleanupJson(receiptAbs(repo.root, 'inv2-title-arch'), {
+        slug: '00999-missing', itemTitle: 'ARCHIVED GAMMA'
+      });
+      writeCleanupJson(receiptAbs(repo.root, 'inv2-ns1-keep'), {
+        specSlug: '00802-pend', provider: 'github', id: 800, title: 'Completed Alpha'
+      });
+      const keepBefore = fs.readFileSync(receiptAbs(repo.root, 'inv2-ns1-keep'), 'utf8');
+
+      const scanRes = runCleanupCli(repo.root, ['scan', '--json']);
+      assert.equal(scanRes.status, 0, scanRes.stderr);
+      const scan = JSON.parse(scanRes.stdout);
+      assert.deepEqual(scan.disposablePaths, [providerRel, titleRel], 'only uniquely resolved terminal receipts are disposable');
+      assert.equal(scanRes.stdout, runCleanupCli(repo.root, ['scan', '--json']).stdout, 'scan --json is byte-identical across runs');
+      const paths = scan.entries.map((e) => e.path);
+      assert.deepEqual(paths, [...paths].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)), 'entries are sorted by POSIX path');
+
+      const providerEntry = entryOf(scan, providerRel);
+      assert.equal(providerEntry.category, 'disposable');
+      assert.equal(providerEntry.evidence.includes('(receipt (github, 800))'), true, 'resolution path is cited');
+      assert.match(providerEntry.evidence, /status=completed for 00800-done/, 'registry status is cited in evidence');
+      assert.match(providerEntry.reason, /completed specification 00800-done/, 'registry status and row are cited in reason');
+      assert.equal(providerEntry.action, 'delete after confirmed cleanup plan');
+
+      const titleEntry = entryOf(scan, titleRel);
+      assert.equal(titleEntry.category, 'disposable');
+      assert.equal(titleEntry.evidence.includes('(receipt title)'), true, 'title fallback resolution is cited');
+      assert.match(titleEntry.evidence, /status=archived for 00803-arch/);
+      assert.match(titleEntry.reason, /archived specification 00803-arch/);
+      assert.equal(entryOf(scan, keepRel).category, 'keep', 'NS1: existing pending direct slug stays keep');
+
+      const planId = 'plan-00538-inv2';
+      const writeRes = runCleanupCli(repo.root, ['clean', '--plan', planId, '--json']);
+      assert.equal(writeRes.status, 0, writeRes.stderr);
+      const plan = JSON.parse(fs.readFileSync(path.join(repo.root, '.sdw', 'state', 'cleanup-plans', `${planId}.json`), 'utf8'));
+      assert.deepEqual(plan.disposablePaths, [providerRel, titleRel], 'plan proposes only resolved terminal receipts');
+      for (const [rel, pattern] of [
+        [providerRel, /status=completed for 00800-done/],
+        [titleRel, /status=archived for 00803-arch/]
+      ]) {
+        const entry = plan.entries.find((e) => e.path === rel);
+        assert.match(entry.reason, /(completed|archived) specification /);
+        assert.match(entry.evidence, pattern, `${rel}: plan artifact cites registry status`);
+      }
+      const applyRes = runCleanupCli(repo.root, ['clean', '--plan', planId, '--yes']);
+      assert.equal(applyRes.status, 0, applyRes.stderr);
+      assert.equal(fs.existsSync(receiptAbs(repo.root, 'inv2-provider-done')), false);
+      assert.equal(fs.existsSync(receiptAbs(repo.root, 'inv2-title-arch')), false);
+      assert.equal(fs.readFileSync(receiptAbs(repo.root, 'inv2-ns1-keep'), 'utf8'), keepBefore, 'keep receipt stays byte-identical');
+      const after = JSON.parse(runCleanupCli(repo.root, ['scan', '--json']).stdout);
+      assert.equal(after.disposablePaths.includes(keepRel), false, 'keep receipt is never proposed after apply');
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00538 AC5/NS1-NS5/INV2: non-terminal, blocked, ambiguous, and unresolved receipts classify keep with no deletion proposed', () => {
+    const repo = makeReceiptRepo([
+      ...baseRows(),
+      { prefix: '00800', slug: '00800-ambiguous', title: 'Ambiguous Provider Sibling', status: 'completed', source: 'github' },
+      { prefix: '00807', slug: '00807-title', title: 'Unique Fallback Title', status: 'completed', source: 'github' }
+    ]);
+    try {
+      writeCleanupJson(path.join(repo.root, '.sdw', 'state', '00804-blocked', 'run-rerun-1.state.json'), {
+        runId: 'run-rerun-1', status: 'running', specSlug: '00804-blocked'
+      });
+      const cases = [
+        { name: 'ns1-pending-direct', rec: { specSlug: '00802-pend', provider: 'github', id: 800, title: 'Completed Alpha' } },
+        { name: 'ns2-pending-fallback', rec: { specSlug: '00999-missing', provider: 'github', id: 802, title: 'Completed Alpha' } },
+        { name: 'ns3-blocked-provider', rec: { specSlug: '00999-missing', provider: 'github', id: 804 } },
+        { name: 'ns3-blocked-title', rec: { slug: '00999-missing', title: 'Blocked Delta' } },
+        { name: 'ns4-ambiguous-provider', rec: { specSlug: '00999-missing', provider: 'github', id: 800, title: 'Unique Fallback Title' } },
+        { name: 'ns5-ambiguous-title', rec: { specSlug: '00999-missing', provider: 'github', id: 99999, itemTitle: 'Duplicate Title' } },
+        { name: 'ns5-no-title', rec: { specSlug: '00999-missing', provider: 'github', id: 99999 } },
+        { name: 'ns5-unmatched-title', rec: { specSlug: '00999-missing', provider: 'github', id: 99999, title: 'No Such Title' } }
+      ];
+      for (const c of cases) writeCleanupJson(receiptAbs(repo.root, c.name), c.rec);
+      const disposableName = 'ac4-ado-archived';
+      writeCleanupJson(receiptAbs(repo.root, disposableName), {
+        slug: '00999-missing', provider: 'ado', id: 803
+      });
+      const before = new Map([...cases.map((c) => c.name), disposableName]
+        .map((name) => [name, fs.readFileSync(receiptAbs(repo.root, name), 'utf8')]));
+
+      const scan = scanProject(repo.root);
+      const plan = buildPlan(scan, 'plan-00538-ac5');
+      assert.deepEqual(plan.disposablePaths, [receiptRel(disposableName)], 'only the uniquely resolved archived receipt is proposed');
+      assert.equal(entryOf(scan, receiptRel(disposableName)).category, 'disposable');
+      assert.match(entryOf(scan, receiptRel(disposableName)).evidence, /\(receipt \(ado, 803\)\)/);
+      assert.match(entryOf(scan, receiptRel(disposableName)).evidence, /status=archived for 00803-arch/);
+      for (const c of cases) {
+        const rel = receiptRel(c.name);
+        const entry = entryOf(scan, rel);
+        assert.equal(entry.category, 'keep', `${c.name}: exact fallback value is keep`);
+        assert.equal(plan.disposablePaths.includes(rel), false, `${c.name}: no deletion proposed`);
+        assert.equal(plan.reportOnlyPaths.includes(rel), true, `${c.name}: report-only evidence only`);
+      }
+      const ns4 = entryOf(scan, receiptRel('ns4-ambiguous-provider'));
+      assert.match(ns4.evidence, /ambiguous across 2 registry rows/, 'NS4 stops at ambiguous (provider, id)');
+      assert.equal(ns4.evidence.includes('(receipt title)'), false, 'NS4 never falls through to unique title');
+      assert.equal(ns4.reason.includes('receipt title'), false);
+      assert.match(entryOf(scan, receiptRel('ns3-blocked-provider')).evidence, /blocked by non-terminal run state/);
+
+      const applied = cleanupCore.applyPlan(plan, { yes: true, planId: plan.planId }, { root: repo.root });
+      assert.deepEqual(applied.deleted, [receiptRel(disposableName)], 'apply deletes only the resolved terminal receipt');
+      for (const c of cases) {
+        assert.equal(fs.readFileSync(receiptAbs(repo.root, c.name), 'utf8'), before.get(c.name), `${c.name}: untouched by apply`);
+      }
+      assert.throws(
+        () => cleanupCore.applyPlan(plan, { yes: true, planId: plan.planId }, { root: repo.root, paths: [receiptRel('ns1-pending-direct')] }),
+        /only disposable entries can be deleted/,
+        'deletion gate refuses targeted deletion of a keep receipt'
+      );
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00538 AC4/AC5/INV5: registry change between writePlan and applyPlan refuses stale apply until terminal unblocked evidence holds', () => {
+    const repo = makeReceiptRepo(baseRows());
+    try {
+      const indexAbs = path.join(repo.root, '.sdw', 'specs', 'index.specs.md');
+      const indexOriginal = fs.readFileSync(indexAbs, 'utf8');
+      const setBlockedStatus = (status) => {
+        fs.writeFileSync(indexAbs, indexOriginal.replace(
+          '| 00804 | 00804-blocked | Blocked Delta | completed |',
+          `| 00804 | 00804-blocked | Blocked Delta | ${status} |`
+        ), 'utf8');
+      };
+      const stateAbs = path.join(repo.root, '.sdw', 'state', '00804-blocked', 'run-rerun-1.state.json');
+      const abs = receiptAbs(repo.root, 'inv5-revalidate');
+      const rel = receiptRel('inv5-revalidate');
+      const dirs = cleanupCore.resolveProjectDirs(repo.root);
+      const writeReceipt = () => writeCleanupJson(abs, {
+        specSlug: '00999-missing', provider: 'github', id: 804
+      });
+
+      // Attempt 1: resolved completed row with no blocking run state disposes through a confirmed plan.
+      writeReceipt();
+      let scan = scanProject(repo.root);
+      let entry = entryOf(scan, rel);
+      assert.equal(entry.category, 'disposable');
+      assert.equal(entry.evidence.includes('(receipt (github, 804))'), true);
+      assert.match(entry.evidence, /status=completed for 00804-blocked/);
+      let plan = cleanupCore.writePlan(cleanupCore.buildPlan(scan, 'plan-00538-revalidate-1'), dirs.stateDir);
+      let applied = cleanupCore.applyPlan(plan, { yes: true, planId: plan.planId }, { root: repo.root });
+      assert.deepEqual(applied.deleted, [rel], 'confirmed plan deletes the resolved terminal receipt');
+      assert.equal(fs.existsSync(abs), false);
+
+      // Attempt 2: failure after success, registry row changes to pending between writePlan and applyPlan.
+      writeReceipt();
+      scan = scanProject(repo.root);
+      plan = cleanupCore.writePlan(cleanupCore.buildPlan(scan, 'plan-00538-revalidate-2'), dirs.stateDir);
+      setBlockedStatus('pending');
+      const pendingScan = scanProject(repo.root);
+      entry = entryOf(pendingScan, rel);
+      assert.equal(entry.category, 'keep', 'changed registry row classifies keep');
+      assert.match(entry.evidence, /\(receipt \(github, 804\)\)/);
+      assert.match(entry.evidence, /status=pending for 00804-blocked/);
+      assert.equal(buildPlan(pendingScan, 'plan-00538-revalidate-fresh').disposablePaths.includes(rel), false);
+      const changedBytes = fs.readFileSync(abs, 'utf8');
+      assert.throws(
+        () => cleanupCore.applyPlan(plan, { yes: true, planId: plan.planId }, { root: repo.root }),
+        /is now keep .*stale/,
+        'stale plan refuses deletion after registry status changed'
+      );
+      assert.equal(fs.readFileSync(abs, 'utf8'), changedBytes, 'receipt stays byte-identical on stale apply');
+
+      // Attempt 3: distinct error, terminal row gains an active non-terminal re-run.
+      setBlockedStatus('completed');
+      writeCleanupJson(stateAbs, { runId: 'run-rerun-1', status: 'running', specSlug: '00804-blocked' });
+      scan = scanProject(repo.root);
+      entry = entryOf(scan, rel);
+      assert.equal(entry.category, 'keep', 'non-terminal re-run blocks deletion');
+      assert.match(entry.evidence, /blocked by non-terminal run state/);
+      assert.throws(
+        () => cleanupCore.applyPlan(plan, { yes: true, planId: plan.planId }, { root: repo.root }),
+        /stale/,
+        'stale plan still refuses while re-run is non-terminal'
+      );
+      assert.equal(fs.readFileSync(abs, 'utf8'), changedBytes);
+
+      // Attempt 4: run state turns terminal and unblocked evidence permits a fresh confirmed plan.
+      writeCleanupJson(stateAbs, { runId: 'run-rerun-1', status: 'completed', specSlug: '00804-blocked' });
+      scan = scanProject(repo.root);
+      entry = entryOf(scan, rel);
+      assert.equal(entry.category, 'disposable');
+      assert.equal(entry.evidence.includes('(receipt (github, 804))'), true);
+      plan = cleanupCore.writePlan(cleanupCore.buildPlan(scan, 'plan-00538-revalidate-final'), dirs.stateDir);
+      applied = cleanupCore.applyPlan(plan, { yes: true, planId: plan.planId }, { root: repo.root });
+      assert.equal(applied.deleted.includes(rel), true, 'fresh plan deletes the receipt once terminal unblocked evidence holds');
+      assert.equal(fs.existsSync(abs), false);
+    } finally {
+      repo.cleanup();
+    }
+  });
 });
 }
