@@ -15,6 +15,13 @@ const AGY_ROLE_MODES = {
   test: 'accept-edits',
   fixer: 'accept-edits'
 };
+const DSH_ROLE_MODES = {
+  judge: 'read-only',
+  reviewer: 'read-only',
+  implement: 'workspace-write',
+  test: 'workspace-write',
+  fixer: 'workspace-write'
+};
 const AGY_SESSION_ENV_VARS = new Set([
   'ANTIGRAVITY_CONVERSATION_ID',
   'ANTIGRAVITY_ROOT_CONVERSATION_ID',
@@ -48,7 +55,13 @@ function parseDshModelRef(model) {
   const stripped = trimmed.split('#')[0];
   const slash = stripped.indexOf('/');
   if (slash > 0) {
-    return { provider: stripped.slice(0, slash) || null, model: stripped.slice(slash + 1) || null };
+    // A provider is a single token: whitespace/control before the first slash
+    // means that slash sits inside hostile text, so the model segment is
+    // taken after the last slash instead (NS4).
+    const effectiveSlash = /\s/.test(stripped.slice(0, slash))
+      ? stripped.lastIndexOf('/')
+      : slash;
+    return { provider: stripped.slice(0, effectiveSlash) || null, model: stripped.slice(effectiveSlash + 1) || null };
   }
   if (slash === 0) {
     return { provider: null, model: stripped.slice(1) || null };
@@ -82,6 +95,27 @@ function buildDshPatchYaml(input, maybeEffort) {
   const normalizedEffort = typeof effort === 'string' ? effort.trim().toLowerCase() : null;
   if (normalizedEffort && DSH_RANKED_EFFORTS.includes(normalizedEffort)) {
     lines.push(`    reasoningEffort: ${dshYamlScalar(normalizedEffort)}`);
+  }
+  if (parsed.provider) {
+    const isNativeDeepSeek = parsed.provider === 'deepseek-official' || parsed.provider === 'deepseek-account';
+    if (!isNativeDeepSeek) {
+      lines.push(
+        '- id: llm-pi-ai',
+        '  name: "@deepseek-ai/dsh-llm-pi-ai"',
+        '  config:',
+        '    providers:',
+        `      ${dshYamlScalar(parsed.provider)}: {}`
+      );
+    }
+    if (parsed.provider === 'deepseek-account') {
+      lines.push(
+        '- id: authorization',
+        '  disabled: false',
+        '- id: deepseek-account',
+        '  disabled: false'
+      );
+    }
+    lines.push('- id: credentials', '  disabled: false');
   }
   return `${lines.join('\n')}\n`;
 }
@@ -504,7 +538,10 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
       const patchFlag = patchPath
         ? ` --patch "${String(patchPath).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
         : '';
-      const command = `dsh headless${patchFlag} "${escapedPromptText}"`;
+      const dshModeFlagValue = llmRole && DSH_ROLE_MODES[llmRole] ? DSH_ROLE_MODES[llmRole] : null;
+      const command = `dsh headless${patchFlag}`
+        + (dshModeFlagValue ? ` --permission-mode ${dshModeFlagValue}` : '')
+        + ` --approval-policy never "${escapedPromptText}"`;
       return {
         harness: 'dsh',
         mode: 'cli',

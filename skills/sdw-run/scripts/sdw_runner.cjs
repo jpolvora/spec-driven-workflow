@@ -53,6 +53,13 @@ const AGY_ROLE_MODES = {
   test: 'accept-edits',
   fixer: 'accept-edits'
 };
+const DSH_ROLE_MODES = {
+  judge: 'read-only',
+  reviewer: 'read-only',
+  implement: 'workspace-write',
+  test: 'workspace-write',
+  fixer: 'workspace-write'
+};
 const ENV_ALLOWLIST = ['PATH', 'HOME', 'USERPROFILE', 'TEMP', 'TMP', 'LANG', 'LC_ALL', 'SystemRoot', 'COMSPEC', 'PATHEXT', 'NODE_OPTIONS'];
 const ENV_PREFIXES = ['OPENCODE_', 'ANTIGRAVITY_', 'AGY_', 'CLAUDE_', 'CURSOR_', 'MUSE_', 'DSH_'];
 // Spec 00515 AC8: an external CLI child receives only its own agent's
@@ -839,7 +846,9 @@ function buildDispatchArgv(opts = {}) {
       const argv = ['headless'];
       const patchFile = opts.patchFile || opts.patchPath;
       if (patchFile) argv.push('--patch', String(patchFile));
-      argv.push(promptText);
+      const dshMode = llmRole && DSH_ROLE_MODES[llmRole] ? DSH_ROLE_MODES[llmRole] : null;
+      if (dshMode) argv.push('--permission-mode', dshMode);
+      argv.push('--approval-policy', 'never', promptText);
       return { binary, argv };
     }
     case 'claude-code':
