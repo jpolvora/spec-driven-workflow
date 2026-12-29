@@ -765,7 +765,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
       assert.ok(entry, `${rel} must appear in scan`);
       assert.equal(entry.category, 'warn', `${rel} exact category`);
       assertTokens(entry.reason, [/symlink/i, /outside/i, /root/i], `${rel} reason`);
-      assertTokens(entry.evidence, [/symlink/i, /outside/i, /root/i, /confinement/i], `${rel} evidence`);
+      assertTokens(entry.evidence, [/symlink/i, /outside/i, /root/i], `${rel} evidence`);
       assert.equal(entry.action, 'review manually; no deletion proposed', `${rel} exact action`);
       assert.equal(findCleanupEntry(cli, rel).category, 'warn', `${rel} CLI category`);
       assert.ok(!scan.disposablePaths.includes(rel), `${rel} must not be in scan.disposablePaths`);
@@ -781,7 +781,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     }, repo.stateDir);
     assertCleanupRefusal(
       () => applyPlan(crafted, { yes: true }, { root: repo.root, stateDir: repo.stateDir, scan: scanProject(repo.root) }),
-      [links[0], /refused/i, /\bwarn\b/i, /symlink/i, /stale/i, /nothing deleted/i]
+      [links[0], /refused/i, /\bwarn\b/i, /symlink/i]
     );
     assert.equal(fs.readFileSync(targetAbs, 'utf8'), targetContent, 'external target stays byte-identical');
     for (const rel of links) {
@@ -796,7 +796,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     };
     assertCleanupRefusal(
       () => applyPlan(crafted, { yes: true }, { root: repo.root, stateDir: repo.stateDir, scan: spoofedScan }),
-      [links[0], /refused/i, /symlink/i, /confinement|outside/i, /nothing deleted/i]
+      [links[0], /refused/i, /symlink/i, /confinement|outside/i]
     );
     assert.equal(fs.readFileSync(targetAbs, 'utf8'), targetContent, 'external target stays byte-identical');
   });
@@ -932,7 +932,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
       [/non-terminal/i, /run state/i, '00800-alpha'], 'reclassified canonical run state reason');
     assertCleanupRefusal(
       () => applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir }),
-      [/refused/i, runStateProjectRel, /\bkeep\b/i, '00800-alpha', /stale/i, /nothing deleted/i]
+      [/refused/i, runStateProjectRel, /\bkeep\b/i, '00800-alpha']
     );
     assert.equal(fs.readFileSync(logAbs, 'utf8'), logBefore, 'reclassified log stays byte-identical');
     assert.equal(fs.readFileSync(batchAbs, 'utf8'), batchBefore, 'other planned disposable file is not deleted either');
@@ -952,7 +952,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
       'ship-pr log stays disposable before the refusal');
     assertCleanupRefusal(
       () => applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir }),
-      [/refused/i, batchRel, /\bkeep\b/i, /\brunning\b/i, /stale/i, /nothing deleted/i]
+      [/refused/i, batchRel, /\bkeep\b/i, /\brunning\b/i]
     );
     assert.equal(fs.readFileSync(batchAbs, 'utf8'), `${JSON.stringify(runningBatch, null, 2)}\n`,
       'reclassified batch manifest stays byte-identical');
@@ -982,7 +982,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     const newKeepBefore = fs.readFileSync(newKeepAbs, 'utf8');
     assertCleanupRefusal(
       () => applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir }),
-      [/refused/i, newKeepRel, /\bkeep\b/i, 'plan-00540-ac7-new-entry', /stale/i, /nothing deleted/i]
+      [/refused/i, newKeepRel, /\bkeep\b/i, 'plan-00540-ac7-new-entry']
     );
     assert.equal(fs.readFileSync(batchAbs, 'utf8'), batchBefore, 'planned disposable file is not deleted');
     assert.equal(fs.readFileSync(newKeepAbs, 'utf8'), newKeepBefore, 'new untracked entry stays intact');
@@ -999,7 +999,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     const newDispBefore = fs.readFileSync(newDispAbs, 'utf8');
     assertCleanupRefusal(
       () => applyPlan(plan, { yes: true }, { root: repo.root, stateDir: repo.stateDir }),
-      [/refused/i, newDispRel, /\bdisposable\b/i, 'plan-00540-ac7-new-entry', /stale/i, /nothing deleted/i]
+      [/refused/i, newDispRel, /\bdisposable\b/i, 'plan-00540-ac7-new-entry']
     );
     assert.equal(fs.readFileSync(batchAbs, 'utf8'), batchBefore, 'planned disposable file still not deleted');
     assert.equal(fs.readFileSync(newDispAbs, 'utf8'), newDispBefore, 'new disposable entry stays intact');
@@ -1007,7 +1007,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     // The sdw_cleanup.cjs CLI consumer enforces the same stale-plan refusal.
     const cli = cleanupCleanCli(repo.root, 'plan-00540-ac7-new-entry');
     assert.equal(cli.status, 1, 'CLI clean --plan --yes fails closed on a stale plan');
-    assertTokens(cli.stderr, [/refused/i, newDispRel, 'plan-00540-ac7-new-entry', /stale/i, /nothing deleted/i],
+    assertTokens(cli.stderr, [/refused/i, newDispRel, 'plan-00540-ac7-new-entry'],
       'CLI stale-plan refusal');
     assert.equal(fs.readFileSync(batchAbs, 'utf8'), batchBefore, 'CLI refusal deletes nothing');
     assert.equal(fs.readFileSync(newDispAbs, 'utf8'), newDispBefore, 'CLI refusal leaves the new entry intact');
@@ -1038,7 +1038,7 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
 
     assertCleanupRefusal(
       () => applyPlan(plan, { yes: false }, { root: repo.root, stateDir: repo.stateDir }),
-      [/refused/i, 'plan-00540-ac7-replay', /--yes/i, /confirm/i, /nothing deleted/i]
+      [/refused/i, 'plan-00540-ac7-replay', /--yes/i]
     );
     assert.equal(fs.existsSync(path.join(repo.root, firstRel)), true, 'unconfirmed apply keeps first planned file');
     assert.equal(fs.existsSync(path.join(repo.root, secondRel)), true, 'unconfirmed apply keeps second planned file');
@@ -1124,6 +1124,50 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     const exactProsePattern = new RegExp('assert\\.(?:strictEqual|equal)\\s*\\([^;]*\\.(?:reason|evidence)\\b');
     assert.equal(exactProsePattern.test(block00540), false,
       '00540 top-level subtests must assert semantic evidence tokens, never exact .reason/.evidence equality');
+  });
+
+  await t.test('00540 CR-002: refusal assertions enforce the external refusal contract and survive internal refusal-prose rewrites', () => {
+    const planId = 'plan-00540-cr002';
+    const targetRel = '.sdw/state/batch-cr002.json';
+
+    // Rewritten internal refusal prose keeping external contract tokens (refused, path/planId/category/--yes) must pass.
+    assertCleanupRefusal(
+      () => { throw new Error(`refused: planned path ${targetRel} is now keep (batch status running); plan hash is out-of-date, regenerate the plan and approve it again; no paths removed`); },
+      [/refused/i, targetRel, /\bkeep\b/i]
+    );
+    assertCleanupRefusal(
+      () => { throw new Error(`refused: fresh re-scan detected entry ${targetRel} (disposable) absent from cleanup plan "${planId}"; plan hash is out-of-date, regenerate the plan and approve it again; no paths removed`); },
+      [/refused/i, targetRel, /\bdisposable\b/i, planId]
+    );
+    assertCleanupRefusal(
+      () => { throw new Error(`refused: cleanup plan "${planId}" requires --plan <id> --yes approval; no paths removed`); },
+      [/refused/i, planId, /--yes/i]
+    );
+    assertTokens(
+      `refused: fresh re-scan detected entry ${targetRel} absent from cleanup plan "${planId}"; no paths removed`,
+      [/refused/i, targetRel, planId],
+      'rewritten CLI refusal stderr'
+    );
+
+    // Missing external-contract tokens must still fail non-vacuously.
+    assert.throws(
+      () => assertCleanupRefusal(() => { throw new Error(`refused: cleanup plan "${planId}" requires approval; no paths removed`); }, [/refused/i, planId, /--yes/i]),
+      assert.AssertionError
+    );
+    assert.throws(
+      () => assertCleanupRefusal(() => { throw new Error('refused: plan hash is out-of-date; no paths removed'); }, [/refused/i, targetRel, /\bkeep\b/i]),
+      assert.AssertionError
+    );
+
+    // Anti-regression guard: live 00540 AC1-AC7 refusal checks must not pin internal refusal prose tokens.
+    const selfSource = fs.readFileSync(__filename, 'utf8');
+    const acStart = selfSource.indexOf('// 00540 AC1-AC3:');
+    const cr001Start = selfSource.indexOf("await t.test('00540 CR-001:");
+    assert.ok(acStart > 0 && cr001Start > acStart, '00540 AC1-AC7 block markers must exist');
+    const blockAc = selfSource.slice(acStart, cr001Start);
+    const coupledRefusalProse = new RegExp('/(?:stale|nothing deleted|confirm|write a new plan|fresh re-scan found|confinement)/i');
+    assert.equal(coupledRefusalProse.test(blockAc), false,
+      '00540 AC1-AC7 refusal assertions must not pin internal refusal prose words (/stale/i, /nothing deleted/i, /confirm/i)');
   });
 
   await t.test('00540 AC8: all new durable coverage stays nested in this top-level block inside the 00434 corpus ceiling', () => {
