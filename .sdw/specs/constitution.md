@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-29 · Specs folded: 268 · Areas: 16
+- Updated: 2026-12-29 · Specs folded: 269 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 268 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 269 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -44,7 +44,7 @@ The product is currently delivered by 268 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 66 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 67 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 16 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 6 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -333,6 +333,7 @@ The product is currently delivered by 268 implemented specification(s) across 16
 | 266 | 00488 | 00488-us-488-sync-area-sdw-batch-constitution | Sync area-sdw-batch constitution marker after 00440 fold reintroduces drift | sdw-batch |
 | 267 | 00490 | 00490-us-490-sync-area-sdw-spec-constitution | Sync area-sdw-spec constitution marker after 00459 fold reintroduces drift | sdw-spec |
 | 268 | 00535 | 00535-us-535-fix-sdw-cleanup-classify-complet | fix(sdw-cleanup): classify completed batch manifests, ship logs, runner payloads, and scm-created receipts | sdw-batch |
+| 269 | 00536 | 00536-us-536-feat-sdw-run-sdw-config-adapt-ds | feat(sdw-run,sdw-config): adapt dsh CLI dispatch for per-role model, effort, and opencode-go provider selection | sdw-run |
 
 ## Delivered features
 
@@ -606,4 +607,5 @@ The product is currently delivered by 268 implemented specification(s) across 16
 | 00488-us-488-sync-area-sdw-batch-constitution | 00488 | Sync area-sdw-batch constitution marker after 00440 fold reintroduces drift |
 | 00490-us-490-sync-area-sdw-spec-constitution | 00490 | Sync area-sdw-spec constitution marker after 00459 fold reintroduces drift |
 | 00535-us-535-fix-sdw-cleanup-classify-complet | 00535 | fix(sdw-cleanup): classify completed batch manifests, ship logs, runner payloads, and scm-created receipts |
+| 00536-us-536-feat-sdw-run-sdw-config-adapt-ds | 00536 | feat(sdw-run,sdw-config): adapt dsh CLI dispatch for per-role model, effort, and opencode-go provider selection |
 <!-- /sdw-constitution:managed -->

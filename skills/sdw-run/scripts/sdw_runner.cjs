@@ -7,6 +7,7 @@
 // Node.js built-ins only; no shell interpolation of prompt content.
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 const crypto = require('crypto');
@@ -53,6 +54,13 @@ const AGY_ROLE_MODES = {
   test: 'accept-edits',
   fixer: 'accept-edits'
 };
+const DSH_ROLE_MODES = {
+  judge: 'read-only',
+  reviewer: 'read-only',
+  implement: 'workspace-write',
+  test: 'workspace-write',
+  fixer: 'workspace-write'
+};
 const ENV_ALLOWLIST = ['PATH', 'HOME', 'USERPROFILE', 'TEMP', 'TMP', 'LANG', 'LC_ALL', 'SystemRoot', 'COMSPEC', 'PATHEXT', 'NODE_OPTIONS'];
 const ENV_PREFIXES = ['OPENCODE_', 'ANTIGRAVITY_', 'AGY_', 'CLAUDE_', 'CURSOR_', 'MUSE_', 'DSH_'];
 // Spec 00515 AC8: an external CLI child receives only its own agent's
@@ -72,6 +80,12 @@ const ENV_PREFIXES_BY_AGENT = {
 // (e.g. cursor must not inherit CURSOR_SDK_* tokens).
 const ENV_EXCLUDE_PREFIXES_BY_AGENT = {
   cursor: ['CURSOR_SDK_']
+};
+// Spec 00536 AC6: exact provider API-key names a dsh child may receive.
+// Exact names only, never the OPENCODE_ prefix, so OPENCODE_SESSION_ID and
+// OPENCODE_RUN stay stripped (NS2).
+const ENV_ALLOWLIST_BY_AGENT = {
+  dsh: ['OPENCODE_API_KEY', 'OPENCODE_GO_API_KEY', 'DEEPSEEK_API_KEY']
 };
 
 const TASK_ROLE_TO_LLM_ROLE = {
@@ -140,9 +154,13 @@ function sanitizedEnv(env, agent) {
   const canonical = normalizeAgent(agent) || (typeof agent === 'string' && agent.trim().toLowerCase() === 'agy' ? 'antigravity' : null);
   const prefixes = (canonical && ENV_PREFIXES_BY_AGENT[canonical]) || [];
   const excludePrefixes = (canonical && ENV_EXCLUDE_PREFIXES_BY_AGENT[canonical]) || [];
+  const exactAllowlist = (canonical && ENV_ALLOWLIST_BY_AGENT[canonical]) || [];
   for (const key of Object.keys(source)) {
     if (excludePrefixes.some((prefix) => key.startsWith(prefix))) continue;
-    if (prefixes.some((prefix) => key.startsWith(prefix)) && source[key] !== undefined) {
+    if (
+      (prefixes.some((prefix) => key.startsWith(prefix)) || exactAllowlist.includes(key))
+      && source[key] !== undefined
+    ) {
       out[key] = source[key];
     }
   }
@@ -835,8 +853,15 @@ function buildDispatchArgv(opts = {}) {
       argv.push(promptText);
       return { binary, argv };
     }
-    case 'dsh':
-      return { binary, argv: ['headless', promptText] };
+    case 'dsh': {
+      const argv = ['headless'];
+      const patchFile = opts.patchFile || opts.patchPath;
+      if (patchFile) argv.push('--patch', String(patchFile));
+      const dshMode = llmRole && DSH_ROLE_MODES[llmRole] ? DSH_ROLE_MODES[llmRole] : null;
+      if (dshMode) argv.push('--permission-mode', dshMode);
+      argv.push('--approval-policy', 'never', promptText);
+      return { binary, argv };
+    }
     case 'claude-code':
     case 'claude': {
       const argv = ['-p', promptText];
@@ -1279,8 +1304,18 @@ function dispatchEnvelope(options = {}) {
   try { cwdStat = fs.statSync(cwd); } catch (_) {}
   if (!cwdStat || !cwdStat.isDirectory()) return fail(`dispatch cwd not found: "${cwd}".`);
 
+  const dshSuffixEffort = (ref) => {
+    if (agent !== 'dsh' || !ref || typeof harnessAdapters.parseDshModelRef !== 'function') return null;
+    const parsedRef = harnessAdapters.parseDshModelRef(ref);
+    return (parsedRef && parsedRef.suffixEffort) || null;
+  };
+  const isEffortUnsetOrDefault = (val) => !val || String(val).trim().toLowerCase() === 'default';
   let model = options.model || null;
   let effort = options.effort || null;
+  if (isEffortUnsetOrDefault(effort)) {
+    const fromModel = dshSuffixEffort(model);
+    if (fromModel) effort = fromModel;
+  }
   if ((!model || !effort) && options.config) {
     try {
       const resolved = harnessAdapters.resolveDispatchModel(
@@ -1288,6 +1323,10 @@ function dispatchEnvelope(options = {}) {
       if (!model) model = resolved.model;
       if (!effort) effort = resolved.effort;
     } catch (_) {}
+  }
+  if (isEffortUnsetOrDefault(effort)) {
+    const fromModel = dshSuffixEffort(model);
+    if (fromModel) effort = fromModel;
   }
   // Spec 00515 AC4: fail closed before building argv or spawning when the
   // requested agent equals the detected host and the model is incompatible
@@ -1311,10 +1350,36 @@ function dispatchEnvelope(options = {}) {
     }
   } catch (_) {}
   const promptText = `Read ${base.promptFile} and execute it exactly as written, then report back per its report contract.`;
-  const built = buildDispatchArgv({ agent, role, model, effort, promptText, timeoutMs: base.timeoutMs });
-  if (!built) return fail(`dispatch agent "${agent}" has no external CLI binary to spawn.`);
+  let dshPatchFile = null;
+  const cleanupDshPatch = () => {
+    if (!dshPatchFile) return;
+    try { fs.unlinkSync(dshPatchFile); } catch (_) {}
+    dshPatchFile = null;
+  };
+  if (agent === 'dsh' && model && typeof harnessAdapters.buildDshPatchYaml === 'function') {
+    const patchYaml = harnessAdapters.buildDshPatchYaml({ model, effort });
+    if (patchYaml) {
+      for (const patchDir of [path.resolve(stateDir, 'runner'), os.tmpdir()]) {
+        try {
+          fs.mkdirSync(patchDir, { recursive: true });
+          const candidate = path.join(patchDir, `${dispatchId}.dsh-patch.yml`);
+          fs.writeFileSync(candidate, patchYaml, 'utf8');
+          dshPatchFile = candidate;
+          break;
+        } catch (_) {
+          cleanupDshPatch();
+        }
+      }
+      if (!dshPatchFile) {
+        return fail(`dispatch failed to materialize dsh --patch overlay for agent "${agent}".`);
+      }
+    }
+  }
+  const built = buildDispatchArgv({ agent, role, model, effort, promptText, timeoutMs: base.timeoutMs, patchFile: dshPatchFile });
+  if (!built) { cleanupDshPatch(); return fail(`dispatch agent "${agent}" has no external CLI binary to spawn.`); }
   const binaryPath = findBinaryOnPath(built.binary, env);
   if (!binaryPath) {
+    cleanupDshPatch();
     const missingError = `dispatch CLI "${built.binary}" for agent "${agent}" is missing or unrunnable on PATH.`;
     return enrichFailure({
       ...base, model, effort, binary: built.binary, commandArgs: built.argv, ok: false, status: 'failed', exitCode: 1, timedOut: false,
@@ -1323,6 +1388,7 @@ function dispatchEnvelope(options = {}) {
   }
 
   if (typeof options.spawnSync === 'function') {
+    try {
     const result = options.spawnSync(binaryPath, built.argv, {
       cwd, env: sanitizedEnv(env, agent), timeout: base.timeoutMs, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024
     });
@@ -1352,11 +1418,15 @@ function dispatchEnvelope(options = {}) {
       error,
       durationMs: Date.now() - startedAt
     };
+    } finally {
+      cleanupDshPatch();
+    }
   }
 
   const runnerDir = path.resolve(stateDir, 'runner');
   const recordPath = path.resolve(runnerDir, `${dispatchId}.json`);
   if (!recordPath.startsWith(runnerDir + path.sep)) {
+    cleanupDshPatch();
     return fail(`dispatch record path escaped runner directory for dispatchId "${dispatchId}".`);
   }
   const baselineSnapshot = snapshotWatchedFiles(cwd, runnerDir);
@@ -1387,7 +1457,7 @@ function dispatchEnvelope(options = {}) {
       await reconcileRunnerRecords({ root, stateDir, config: effectiveConfig, runner: runnerConfig });
     } catch (_) {}
     return runWatchdogDispatch(ctx);
-  })();
+  })().finally(() => cleanupDshPatch());
 }
 
 const runCli = dispatchEnvelope;

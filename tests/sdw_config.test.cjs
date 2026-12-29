@@ -6875,6 +6875,47 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, sessio
       assert.ok(ch.error.includes(tc.model), `${tc.label}: error must name model "${tc.model}": ${ch.error}`);
       assert.ok(ch.error.includes(tc.host), `${tc.label}: error must name host "${tc.host}": ${ch.error}`);
     }
+
+    // dsh adapter model compatibility (AC1, NS1, INV5).
+    const dshModel = 'opencode-go/deepseek-v4.1-flash';
+    for (const agent of ['dsh', 'deepseek-harness']) {
+      assert.equal(llmConfig.isModelCompatibleWithAgent(agent, dshModel), true,
+        `AC1: ${agent} must accept ${dshModel}`);
+      assert.deepEqual(
+        llmConfig.validateProfileHarnessCompatibility(
+          {
+            enableMultiAgent: true,
+            harness: { adapter: 'auto' },
+            llmConfig: { implement: { agent, model: dshModel, effort: 'high' } }
+          },
+          'opencode',
+          { roles: ['implement'] }
+        ),
+        [],
+        `AC1: validateProfileHarnessCompatibility must accept ${agent} with ${dshModel}`
+      );
+    }
+    assert.equal(llmConfig.isModelCompatibleWithAgent('dsh', 'gemini-helium-medium'), false,
+      'NS1: dsh must reject slashless gemini models');
+    assert.equal(llmConfig.isModelCompatibleWithAgent('opencode', 'gemini-helium-medium'), false,
+      'INV5: opencode must keep rejecting slashless gemini models');
+    assert.equal(llmConfig.isModelCompatibleWithAgent('antigravity', dshModel), false,
+      'INV5: antigravity must keep rejecting opencode-go models');
+    const dshGeminiMismatches = llmConfig.validateProfileHarnessCompatibility(
+      {
+        enableMultiAgent: true,
+        harness: { adapter: 'auto' },
+        llmConfig: { implement: { agent: 'dsh', model: 'gemini-helium-medium', effort: 'medium' } }
+      },
+      'opencode',
+      { roles: ['implement'] }
+    );
+    assert.equal(dshGeminiMismatches.length, 1,
+      'NS1: dsh with gemini-helium-medium must report one mismatch');
+    for (const token of ['implement', 'dsh', 'gemini-helium-medium']) {
+      assert.ok(dshGeminiMismatches[0].message.includes(token),
+        `NS1: mismatch message must name "${token}": ${dshGeminiMismatches[0].message}`);
+    }
   });
 
   await t.test('AC10: enableMultiAgent false preserves cli-runner fallback with no host-subagent routing', () => {

@@ -8,7 +8,7 @@ sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/536
 priority: mid
 type: feature
-status: awaiting-approval
+status: implemented
 specDate: 2026-12-29
 ---
 # feat(sdw-run,sdw-config): adapt dsh CLI dispatch for per-role model, effort, and opencode-go provider selection

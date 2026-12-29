@@ -15,6 +15,13 @@ const AGY_ROLE_MODES = {
   test: 'accept-edits',
   fixer: 'accept-edits'
 };
+const DSH_ROLE_MODES = {
+  judge: 'read-only',
+  reviewer: 'read-only',
+  implement: 'workspace-write',
+  test: 'workspace-write',
+  fixer: 'workspace-write'
+};
 const AGY_SESSION_ENV_VARS = new Set([
   'ANTIGRAVITY_CONVERSATION_ID',
   'ANTIGRAVITY_ROOT_CONVERSATION_ID',
@@ -39,6 +46,98 @@ const SESSION_EVIDENCE_MARKERS = new Set([
   'DSH_USER_AGENT_SUFFIX'
 ]);
 const EFFORT_RANK = ['low', 'medium', 'high', 'xhigh', 'max'];
+const DSH_RANKED_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+function escapeDoubleQuotedShell(value) {
+  return String(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\$/g, '\\$')
+    .replace(/`/g, '\\`');
+}
+
+function parseDshModelRef(model) {
+  if (typeof model !== 'string') return { provider: null, model: null, suffixEffort: null };
+  const trimmed = model.trim();
+  if (!trimmed || trimmed === 'current') return { provider: null, model: null, suffixEffort: null };
+  const hashIdx = trimmed.indexOf('#');
+  const stripped = hashIdx >= 0 ? trimmed.slice(0, hashIdx) : trimmed;
+  const suffixRaw = hashIdx >= 0 ? trimmed.slice(hashIdx + 1).trim().toLowerCase() : '';
+  const suffixEffort = DSH_RANKED_EFFORTS.includes(suffixRaw) ? suffixRaw : null;
+  if (!stripped || stripped === 'current') return { provider: null, model: null, suffixEffort: null };
+  const slash = stripped.indexOf('/');
+  if (slash > 0) {
+    // A provider is a single token: whitespace/control before the first slash
+    // means that slash sits inside hostile text, so the model segment is
+    // taken after the last slash instead (NS4).
+    const effectiveSlash = /\s/.test(stripped.slice(0, slash))
+      ? stripped.lastIndexOf('/')
+      : slash;
+    return {
+      provider: stripped.slice(0, effectiveSlash) || null,
+      model: stripped.slice(effectiveSlash + 1) || null,
+      suffixEffort
+    };
+  }
+  if (slash === 0) {
+    return { provider: null, model: stripped.slice(1) || null, suffixEffort };
+  }
+  return { provider: null, model: stripped || null, suffixEffort };
+}
+
+function dshYamlScalar(value) {
+  return JSON.stringify(String(value));
+}
+
+function buildDshPatchYaml(input, maybeEffort) {
+  let model = null;
+  let effort = maybeEffort;
+  if (typeof input === 'string') {
+    model = input;
+    if (effort && typeof effort === 'object') effort = effort.effort;
+  } else if (input && typeof input === 'object') {
+    model = input.model;
+    if (effort === undefined) effort = input.effort;
+  }
+  const parsed = parseDshModelRef(model);
+  if (!parsed.model) return '';
+  const lines = [
+    '- id: agent-default-model',
+    '  name: "@deepseek-ai/dsh-agent-default-model"',
+    '  config:'
+  ];
+  if (parsed.provider) lines.push(`    provider: ${dshYamlScalar(parsed.provider)}`);
+  lines.push(`    model: ${dshYamlScalar(parsed.model)}`);
+  let normalizedEffort = typeof effort === 'string' ? effort.trim().toLowerCase() : null;
+  if (!normalizedEffort || normalizedEffort === 'default') {
+    normalizedEffort = parsed.suffixEffort || null;
+  }
+  if (normalizedEffort && DSH_RANKED_EFFORTS.includes(normalizedEffort)) {
+    lines.push(`    reasoningEffort: ${dshYamlScalar(normalizedEffort)}`);
+  }
+  if (parsed.provider) {
+    const isNativeDeepSeek = parsed.provider === 'deepseek-official' || parsed.provider === 'deepseek-account';
+    if (!isNativeDeepSeek) {
+      lines.push(
+        '- id: llm-pi-ai',
+        '  name: "@deepseek-ai/dsh-llm-pi-ai"',
+        '  config:',
+        '    providers:',
+        `      ${dshYamlScalar(parsed.provider)}: {}`
+      );
+    }
+    if (parsed.provider === 'deepseek-account') {
+      lines.push(
+        '- id: authorization',
+        '  disabled: false',
+        '- id: deepseek-account',
+        '  disabled: false'
+      );
+    }
+    lines.push('- id: credentials', '  disabled: false');
+  }
+  return `${lines.join('\n')}\n`;
+}
 
 // One declarative adapter registry (spec 00133): canonical ids in precedence
 // order (most specific first; generic is the fallback), registered aliases,
@@ -77,7 +176,9 @@ function resolveCanonicalAdapter(name) {
 // root is a sandbox clone (CR-002: one copy, no drift).
 function followUpRootFlag(root) {
   try {
-    return root && sandbox.readMarker(root) ? ` --root "${sandbox.normalizePath(path.resolve(root))}"` : '';
+    return root && sandbox.readMarker(root)
+      ? ` --root "${escapeDoubleQuotedShell(sandbox.normalizePath(path.resolve(root)))}"`
+      : '';
   } catch (_) {
     return '';
   }
@@ -398,11 +499,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
   const { model, modelRef, effort, requestedEffort, effectiveEffort, llmRole } = resolveDispatchModel(taskContext, options);
   // Escape order matters: backslash first, then the characters that stay
   // shell-active inside double quotes (" $ `), so the quoted argument is inert.
-  const escapedPromptText = promptText
-    .replace(/\\/g, '\\\\')
-    .replace(/"/g, '\\"')
-    .replace(/\$/g, '\\$')
-    .replace(/`/g, '\\`');
+  const escapedPromptText = escapeDoubleQuotedShell(promptText);
   // "current" is an inherit marker, not a harness model id: omit it so the
   // harness keeps its own model.
   const modelFlagValue = model && model !== 'current' ? model : null;
@@ -453,7 +550,15 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
     }
 
     case 'dsh': {
-      const command = `dsh headless "${escapedPromptText}"`;
+      const patchPath = (options && (options.patchPath || options.patchFile))
+        || taskContext.patchPath || taskContext.patchFile || null;
+      const patchFlag = patchPath
+        ? ` --patch "${escapeDoubleQuotedShell(patchPath)}"`
+        : '';
+      const dshModeFlagValue = llmRole && DSH_ROLE_MODES[llmRole] ? DSH_ROLE_MODES[llmRole] : null;
+      const command = `dsh headless${patchFlag}`
+        + (dshModeFlagValue ? ` --permission-mode ${dshModeFlagValue}` : '')
+        + ` --approval-policy never "${escapedPromptText}"`;
       return {
         harness: 'dsh',
         mode: 'cli',
@@ -673,6 +778,8 @@ module.exports = {
   detectHarness,
   diagnoseHarness,
   formatDispatch,
+  parseDshModelRef,
+  buildDshPatchYaml,
   formatHostNativeDispatch,
   formatConfirmation,
   followUpRootFlag

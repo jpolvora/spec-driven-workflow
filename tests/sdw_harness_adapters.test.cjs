@@ -2014,6 +2014,206 @@ await parent.test('00199 AC13: non-Antigravity adapters preserve dispatch comman
     const confirm = harnessAdapters.formatConfirmation(adapter, { question: 'Proceed?' });
     assert.equal(confirm.modality, spec.confirm, `Expected confirmation modality ${spec.confirm} for ${adapter}`);
   }
+
+  // dsh --patch overlay generation (AC2, AC3, NS4).
+  assert.equal(typeof harnessAdapters.buildDshPatchYaml, 'function',
+    'harness_adapters.cjs must export buildDshPatchYaml');
+  assert.equal(typeof harnessAdapters.parseDshModelRef, 'function',
+    'harness_adapters.cjs must export parseDshModelRef');
+  const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const patchCases = [
+    { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high', provider: 'opencode-go', modelId: 'deepseek-v4.1-flash', reasoningEffort: 'high' },
+    { model: 'opencode-go/deepseek-v4.1-flash#max', effort: 'low', provider: 'opencode-go', modelId: 'deepseek-v4.1-flash', reasoningEffort: 'low' },
+    ...['low', 'medium', 'high', 'xhigh', 'max'].map((effort) => ({
+      model: 'opencode-go/beam-contributor', effort, provider: 'opencode-go', modelId: 'beam-contributor', reasoningEffort: effort
+    })),
+    { model: 'opencode-go/beam-contributor', effort: 'default', provider: 'opencode-go', modelId: 'beam-contributor', reasoningEffort: null },
+    { model: 'opencode-go/beam-contributor', effort: undefined, provider: 'opencode-go', modelId: 'beam-contributor', reasoningEffort: null }
+  ];
+  for (const tc of patchCases) {
+    const yaml = harnessAdapters.buildDshPatchYaml({ model: tc.model, effort: tc.effort });
+    assert.ok(yaml.includes('agent-default-model'),
+      `AC2: patch must declare agent-default-model for ${tc.model}: ${yaml}`);
+    assert.match(yaml, new RegExp(`provider:\\s*["']?${escapeRegExp(tc.provider)}["']?`),
+      `AC2: patch provider must be ${tc.provider} for ${tc.model}: ${yaml}`);
+    assert.match(yaml, new RegExp(`model:\\s*["']?${escapeRegExp(tc.modelId)}["']?`),
+      `AC2: patch model must be ${tc.modelId} for ${tc.model}: ${yaml}`);
+    if (tc.reasoningEffort) {
+      assert.match(yaml, new RegExp(`reasoningEffort:\\s*["']?${tc.reasoningEffort}["']?`),
+        `AC3: patch reasoningEffort must be ${tc.reasoningEffort} for ${tc.model}: ${yaml}`);
+    } else {
+      assert.ok(!/reasoningEffort:/.test(yaml),
+        `AC3: patch must omit reasoningEffort when effort is absent or default (${tc.effort}): ${yaml}`);
+    }
+  }
+
+  const hostileYaml = harnessAdapters.buildDshPatchYaml({
+    model: 'opencode-go/evil\n  injected: !!js/function "process.exit(1)"',
+    effort: 'high'
+  });
+  assert.ok(!/^\s*injected:/m.test(hostileYaml),
+    'NS4: hostile model must not inject a YAML key into the patch');
+  for (const line of hostileYaml.split(/\r?\n/)) {
+    if (!line.includes('!!js')) continue;
+    const value = line.replace(/^\s*[^:]+:\s*/, '').trim();
+    assert.ok((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")),
+      `NS4: !!js payload must stay inside a quoted YAML scalar: ${line}`);
+  }
+
+  const patchPath = path.join(os.tmpdir(), 'sdw-dsh-patch-check.yml');
+  const dshDispatch = harnessAdapters.formatDispatch('dsh', {
+    taskId: 'task-13',
+    role: 'test',
+    promptFile: '.sdw/state/task.prompt.md',
+    model: 'opencode-go/deepseek-v4.1-flash',
+    effort: 'high'
+  }, { patchPath });
+  assert.ok(dshDispatch.command.includes('--patch') && dshDispatch.command.includes(patchPath),
+    `AC2: dsh formatDispatch must include --patch <file>: ${dshDispatch.command}`);
+
+  // 00536 AC4 / NS4: pi-ai provider route and saved credentials in the dsh patch.
+  const dshPatchBlock = (content, id) => {
+    const lines = String(content || '').split(/\r?\n/);
+    const start = lines.findIndex((line) => new RegExp(`^\\s*-\\s*id:\\s*["']?${id}["']?\\s*$`).test(line));
+    if (start < 0) return null;
+    let end = lines.length;
+    for (let i = start + 1; i < lines.length; i += 1) {
+      if (/^\s*-\s*id:/.test(lines[i])) { end = i; break; }
+    }
+    return lines.slice(start, end).join('\n');
+  };
+  for (const model of ['opencode-go/deepseek-v4.1-flash', 'opencode-go/beam-contributor']) {
+    const yaml = harnessAdapters.buildDshPatchYaml({ model, effort: 'high' });
+    const piAi = dshPatchBlock(yaml, 'llm-pi-ai');
+    const credentials = dshPatchBlock(yaml, 'credentials');
+    assert.ok(piAi, `AC4: patch for ${model} must declare llm-pi-ai: ${yaml}`);
+    assert.match(piAi, /^\s*providers:\s*$/m, `AC4: llm-pi-ai must declare providers: ${yaml}`);
+    assert.match(piAi, /^\s*["']?opencode-go["']?:\s*\{\}\s*$/m,
+      `AC4: llm-pi-ai.config.providers must activate "opencode-go": ${yaml}`);
+    assert.ok(credentials, `AC4: patch for ${model} must declare credentials: ${yaml}`);
+    assert.match(credentials, /^\s*disabled:\s*false\s*$/m,
+      `AC4: credentials must be re-enabled (disabled: false) for ${model}: ${yaml}`);
+  }
+
+  const hostileProvider = 'evil\n  injected: !!js/function "process.exit(1)"';
+  const hostileProviderYaml = harnessAdapters.buildDshPatchYaml({
+    model: `${hostileProvider}/model-x`,
+    effort: 'high'
+  });
+  assert.ok(!/^\s*injected:/m.test(hostileProviderYaml),
+    `NS4: hostile provider must not create a YAML key: ${hostileProviderYaml}`);
+  const hostileUnquoted = hostileProviderYaml.replace(/"(?:\\.|[^"\\])*"|'(?:''|[^'])*'/g, '');
+  assert.ok(!hostileUnquoted.includes('!!js'),
+    `NS4: !!js in provider must stay inside a quoted YAML scalar: ${hostileProviderYaml}`);
+  assert.match(dshPatchBlock(hostileProviderYaml, 'agent-default-model') || '',
+    /^\s*model:\s*["']?model-x["']?\s*$/m,
+    `NS4: model segment must remain intact: ${hostileProviderYaml}`);
+
+  // 00536 AC5: dsh formatDispatch is non-interactive with role-appropriate permission mode.
+  const dshRoleModes = {
+    judge: 'read-only',
+    reviewer: 'read-only',
+    implement: 'workspace-write',
+    test: 'workspace-write',
+    fixer: 'workspace-write'
+  };
+  for (const [dshRole, mode] of Object.entries(dshRoleModes)) {
+    const cmd = harnessAdapters.formatDispatch('dsh', {
+      taskId: '00536',
+      role: dshRole,
+      promptFile: '.sdw/state/task.prompt.md',
+      model: 'opencode-go/deepseek-v4.1-flash',
+      effort: 'high'
+    }, { patchPath }).command;
+    assert.ok(cmd.includes('--approval-policy never'),
+      `AC5: dsh formatDispatch for ${dshRole} must pass --approval-policy never: ${cmd}`);
+    assert.ok(cmd.includes(`--permission-mode ${mode}`),
+      `AC5: dsh formatDispatch for ${dshRole} must pass --permission-mode ${mode}: ${cmd}`);
+  }
+});
+
+await parent.test('00536 CR-001 / CR-002: dsh --patch and followUpRootFlag shell-escape $ and backticks, and #effort suffix applies when effort is absent or default', () => {
+  // CR-001: dsh --patch escapes \, ", $, and ` consistently with escapedPromptText and quoteShellValue.
+  const hostilePatchPath = '/tmp/opencode/probe-$HOME`id`-"q"\\x.yml';
+  const expectedEscaped = '/tmp/opencode/probe-\\$HOME\\`id\\`-\\"q\\"\\\\x.yml';
+  for (const [label, taskCtx, opts] of [
+    ['options.patchPath', { taskId: 'cr1', role: 'test', promptFile: '.sdw/state/p.md' }, { patchPath: hostilePatchPath }],
+    ['options.patchFile', { taskId: 'cr1', role: 'test', promptFile: '.sdw/state/p.md' }, { patchFile: hostilePatchPath }],
+    ['taskContext.patchPath', { taskId: 'cr1', role: 'test', promptFile: '.sdw/state/p.md', patchPath: hostilePatchPath }, {}],
+    ['taskContext.patchFile', { taskId: 'cr1', role: 'test', promptFile: '.sdw/state/p.md', patchFile: hostilePatchPath }, {}]
+  ]) {
+    const cmd = harnessAdapters.formatDispatch('dsh', taskCtx, opts).command;
+    assert.ok(cmd.includes(`--patch "${expectedEscaped}"`),
+      `CR-001 (${label}): --patch must escape \\, ", $, and \`: ${cmd}`);
+    assert.ok(!cmd.includes('$HOME`id`'),
+      `CR-001 (${label}): unescaped $HOME or backticks must never appear in command: ${cmd}`);
+  }
+
+  // CR-001 sibling sweep: followUpRootFlag escapes $, `, ", \ in sandbox root paths.
+  const sandboxParentDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cr001-'));
+  try {
+    const hostileRoot = path.join(sandboxParentDir, 'probe-$HOME`id`');
+    const markerDir = path.join(hostileRoot, '.sdw', 'sandbox');
+    fs.mkdirSync(markerDir, { recursive: true });
+    fs.writeFileSync(path.join(markerDir, '.sandbox-marker.json'), JSON.stringify({ runId: 'run-cr001' }), 'utf8');
+    const rootFlag = harnessAdapters.followUpRootFlag(hostileRoot);
+    assert.ok(rootFlag.includes('probe-\\$HOME\\`id\\`'),
+      `CR-001 sibling: followUpRootFlag must escape $ and backticks: ${rootFlag}`);
+    assert.ok(!rootFlag.includes('probe-$HOME`id`'),
+      `CR-001 sibling: unescaped $HOME or backticks must not appear in followUpRootFlag: ${rootFlag}`);
+  } finally {
+    fs.rmSync(sandboxParentDir, { recursive: true, force: true });
+  }
+
+  // CR-002: parseDshModelRef returns suffixEffort on every return path and preserves INV2 for current#effort.
+  assert.deepEqual(harnessAdapters.parseDshModelRef('opencode-go/beam-contributor#max'),
+    { provider: 'opencode-go', model: 'beam-contributor', suffixEffort: 'max' });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('opencode-go/beam-contributor#HIGH'),
+    { provider: 'opencode-go', model: 'beam-contributor', suffixEffort: 'high' });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('opencode-go/beam-contributor#default'),
+    { provider: 'opencode-go', model: 'beam-contributor', suffixEffort: null });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('opencode-go/beam-contributor#bogus'),
+    { provider: 'opencode-go', model: 'beam-contributor', suffixEffort: null });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('opencode-go/beam-contributor#max#extra'),
+    { provider: 'opencode-go', model: 'beam-contributor', suffixEffort: null });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('deepseek-reasoner#xhigh'),
+    { provider: null, model: 'deepseek-reasoner', suffixEffort: 'xhigh' });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('/deepseek-reasoner#medium'),
+    { provider: null, model: 'deepseek-reasoner', suffixEffort: 'medium' });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('current#max'),
+    { provider: null, model: null, suffixEffort: null });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('#max'),
+    { provider: null, model: null, suffixEffort: null });
+  assert.deepEqual(harnessAdapters.parseDshModelRef(null),
+    { provider: null, model: null, suffixEffort: null });
+
+  // CR-002: buildDshPatchYaml applies ranked #suffix when effort is absent, empty, or "default";
+  // explicit ranked effort still wins; invalid/default suffixes and current#effort stay safe.
+  for (const tc of [
+    { label: 'effort=default', input: { model: 'opencode-go/beam-contributor#max', effort: 'default' }, expected: 'max' },
+    { label: 'effort=undefined', input: { model: 'opencode-go/beam-contributor#xhigh' }, expected: 'xhigh' },
+    { label: 'effort=empty', input: { model: 'opencode-go/beam-contributor#high', effort: '' }, expected: 'high' },
+    { label: 'slashless+default', input: { model: 'deepseek-reasoner#medium', effort: 'default' }, expected: 'medium' },
+    { label: 'explicit ranked overrides suffix', input: { model: 'opencode-go/beam-contributor#max', effort: 'low' }, expected: 'low' },
+    { label: 'non-ranked #default suffix', input: { model: 'opencode-go/beam-contributor#default', effort: 'default' }, expected: null },
+    { label: 'non-ranked #bogus suffix', input: { model: 'opencode-go/beam-contributor#bogus', effort: 'default' }, expected: null },
+    { label: 'explicit invalid effort does not fall back', input: { model: 'opencode-go/beam-contributor#max', effort: 'bogus' }, expected: null }
+  ]) {
+    const yaml = harnessAdapters.buildDshPatchYaml(tc.input);
+    assert.ok(yaml.includes('agent-default-model'), `CR-002 (${tc.label}): expected patch YAML: ${yaml}`);
+    if (tc.expected) {
+      assert.match(yaml, new RegExp(`reasoningEffort:\\s*"${tc.expected}"`),
+        `CR-002 (${tc.label}): expected reasoningEffort "${tc.expected}": ${yaml}`);
+    } else {
+      assert.ok(!/reasoningEffort:/.test(yaml),
+        `CR-002 (${tc.label}): expected no reasoningEffort: ${yaml}`);
+    }
+  }
+  const positionalYaml = harnessAdapters.buildDshPatchYaml('opencode-go/beam-contributor#max', 'default');
+  assert.match(positionalYaml, /reasoningEffort:\s*"max"/,
+    `CR-002 positional signature must preserve #max with effort=default: ${positionalYaml}`);
+  assert.equal(harnessAdapters.buildDshPatchYaml({ model: 'current#max', effort: 'default' }), '',
+    'CR-002 / INV2: current#max must emit no patch override');
 });
 
 await parent.test('00199 CR-001: empty-string effort/requestedEffort falls through to llmConfig, subagent default, and low', () => {
