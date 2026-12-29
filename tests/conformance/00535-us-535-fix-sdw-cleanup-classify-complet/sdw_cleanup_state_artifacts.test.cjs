@@ -337,3 +337,127 @@ test('INV5: plan written before run becomes terminal is refused on re-scan and p
     repo.cleanup();
   }
 });
+
+// ---------------------------------------------------------------------------
+// AC4 & NS4: scm-created receipts
+// ---------------------------------------------------------------------------
+
+test('AC4: scm-created receipt naming a completed or archived specification classifies as disposable', () => {
+  const repo = makeTempRepo([
+    { prefix: '00500', slug: '00500-scm-done', status: 'completed', title: 'SCM Done' },
+    { prefix: '00501', slug: '00501-scm-arch', status: 'archived', title: 'SCM Archived' }
+  ]);
+  try {
+    const doneRel = '.sdw/state/scm-created/00500-scm-done.json';
+    const doneAbs = path.join(repo.root, doneRel);
+    writeJson(doneAbs, { specSlug: '00500-scm-done', issueNumber: 500 });
+    const beforeDone = fs.readFileSync(doneAbs, 'utf8');
+
+    const archRel = '.sdw/state/scm-created/00501-scm-arch.json';
+    const archAbs = path.join(repo.root, archRel);
+    writeJson(archAbs, { slug: '00501-scm-arch', issueNumber: 501 });
+    const beforeArch = fs.readFileSync(archAbs, 'utf8');
+
+    const scan = scanProject(repo.root);
+
+    const doneEntry = findEntry(scan, doneRel);
+    assert.ok(doneEntry, 'completed scm-created receipt must exist in scan');
+    assert.equal(doneEntry.category, 'disposable');
+    assert.match(doneEntry.evidence, /receipt|registry|completed/i);
+    assert.match(doneEntry.reason, /receipt|registry|completed/i);
+
+    const archEntry = findEntry(scan, archRel);
+    assert.ok(archEntry, 'archived scm-created receipt must exist in scan');
+    assert.equal(archEntry.category, 'disposable');
+    assert.match(archEntry.evidence, /receipt|registry|archived/i);
+    assert.match(archEntry.reason, /receipt|registry|archived/i);
+
+    // INV1: scm-created receipts are read-only
+    assert.equal(fs.readFileSync(doneAbs, 'utf8'), beforeDone);
+    assert.equal(fs.readFileSync(archAbs, 'utf8'), beforeArch);
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test('AC4/NS4: scm-created receipt naming a pending, missing, or ambiguous specification classifies as keep or warn', () => {
+  const repo = makeTempRepo([
+    { prefix: '00502', slug: '00502-scm-pending', status: 'pending', title: 'SCM Pending' }
+  ]);
+  try {
+    const pendingRel = '.sdw/state/scm-created/00502-scm-pending.json';
+    writeJson(path.join(repo.root, pendingRel), { specSlug: '00502-scm-pending' });
+
+    const missingRel = '.sdw/state/scm-created/00599-missing.json';
+    writeJson(path.join(repo.root, missingRel), { specSlug: '00599-missing' });
+
+    const ambiguousRel = '.sdw/state/scm-created/ambiguous-receipt.json';
+    writeJson(path.join(repo.root, ambiguousRel), { note: 'no spec reference' });
+
+    const scan = scanProject(repo.root);
+    for (const rel of [pendingRel, missingRel, ambiguousRel]) {
+      const entry = findEntry(scan, rel);
+      assert.ok(entry, `${rel} must exist in scan`);
+      assert.ok(['keep', 'warn'].includes(entry.category),
+        `expected keep or warn for ${rel}, got ${entry.category}`);
+      assert.ok(!scan.disposablePaths.includes(rel));
+    }
+  } finally {
+    repo.cleanup();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AC5 & NS5: no filename/size/mtime heuristics; symlink confinement stays warn
+// ---------------------------------------------------------------------------
+
+test('AC5/NS5: symlink under stateDir resolving outside project root stays warn regardless of matching artifact name', () => {
+  const repo = makeTempRepo([
+    { prefix: '00600', slug: '00600-sym', status: 'completed', title: 'Sym' }
+  ]);
+  const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cleanup-outside-'));
+  try {
+    const targetFile = path.join(outsideDir, 'outside.json');
+    fs.writeFileSync(targetFile, '{"status":"completed"}\n');
+
+    const symlinkRel = '.sdw/state/batch-symlink-completed.json';
+    const symlinkAbs = path.join(repo.root, symlinkRel);
+    fs.symlinkSync(targetFile, symlinkAbs);
+
+    const scan = scanProject(repo.root);
+    const entry = findEntry(scan, symlinkRel);
+    assert.ok(entry, 'symlink entry must exist in scan');
+    assert.equal(entry.category, 'warn');
+    assert.ok(!scan.disposablePaths.includes(symlinkRel));
+  } finally {
+    fs.rmSync(outsideDir, { recursive: true, force: true });
+    repo.cleanup();
+  }
+});
+
+test('AC5/INV2: unknown filename with old timestamp is not disposable and scan/plan schema stays stable', () => {
+  const repo = makeTempRepo([]);
+  try {
+    const unknownRel = '.sdw/state/batch-old-unknown.tmp';
+    const unknownAbs = path.join(repo.root, unknownRel);
+    fs.writeFileSync(unknownAbs, 'stale-looking\n');
+    const oldTime = new Date('2020-01-01T00:00:00Z');
+    fs.utimesSync(unknownAbs, oldTime, oldTime);
+
+    const scan = scanProject(repo.root);
+    const entry = findEntry(scan, unknownRel);
+    assert.ok(entry, 'unknown file entry must exist in scan');
+    assert.equal(entry.category, 'warn');
+    assert.ok(!scan.disposablePaths.includes(unknownRel));
+
+    // INV2: scan and plan expose the stable schema fields
+    assert.ok(Array.isArray(scan.entries));
+    assert.ok(Array.isArray(scan.disposablePaths));
+    assert.equal(typeof scan.counts, 'object');
+    const plan = buildPlan(scan, 'plan-inv2');
+    assert.ok(Array.isArray(plan.disposablePaths));
+    assert.ok(Array.isArray(plan.entries));
+  } finally {
+    repo.cleanup();
+  }
+});
