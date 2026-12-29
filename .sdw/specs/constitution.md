@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-29 · Specs folded: 267 · Areas: 16
+- Updated: 2026-12-29 · Specs folded: 268 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 267 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 268 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -56,7 +56,7 @@ The product is currently delivered by 267 implemented specification(s) across 16
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship loops across SDW. It accepts a JSON findings batch (`file`, `line`, `rule`... | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper for traps, gaps, patterns, and errors. It exposes one uniform entry model and delegates every read and ... | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` maintains an append-only delivery log for completed tasks, recording what was requested (`--prompt`), what work was performed (`--done`), and... | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
-| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all qu... | 15 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
+| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all qu... | 16 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews a single completed `sdw-run` run after delivery, surfacing deterministic friction signals and evidence-bound improvement candidates from ... | 17 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution—a mutable, current-state rollup of the product—and scaffolds new projects through guided `init`. Re... | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absen... | 8 | [area-sdw-config.md](constitution/area-sdw-config.md) |
@@ -332,6 +332,7 @@ The product is currently delivered by 267 implemented specification(s) across 16
 | 265 | 00483 | 00483-us-483-sync-area-general-constitution-m | Sync area-general constitution marker after 00453 fold reintroduces drift | general |
 | 266 | 00488 | 00488-us-488-sync-area-sdw-batch-constitution | Sync area-sdw-batch constitution marker after 00440 fold reintroduces drift | sdw-batch |
 | 267 | 00490 | 00490-us-490-sync-area-sdw-spec-constitution | Sync area-sdw-spec constitution marker after 00459 fold reintroduces drift | sdw-spec |
+| 268 | 00535 | 00535-us-535-fix-sdw-cleanup-classify-complet | fix(sdw-cleanup): classify completed batch manifests, ship logs, runner payloads, and scm-created receipts | sdw-batch |
 
 ## Delivered features
 
@@ -604,4 +605,5 @@ The product is currently delivered by 267 implemented specification(s) across 16
 | 00483-us-483-sync-area-general-constitution-m | 00483 | Sync area-general constitution marker after 00453 fold reintroduces drift |
 | 00488-us-488-sync-area-sdw-batch-constitution | 00488 | Sync area-sdw-batch constitution marker after 00440 fold reintroduces drift |
 | 00490-us-490-sync-area-sdw-spec-constitution | 00490 | Sync area-sdw-spec constitution marker after 00459 fold reintroduces drift |
+| 00535-us-535-fix-sdw-cleanup-classify-complet | 00535 | fix(sdw-cleanup): classify completed batch manifests, ship logs, runner payloads, and scm-created receipts |
 <!-- /sdw-constitution:managed -->
