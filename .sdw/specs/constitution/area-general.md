@@ -1,7 +1,7 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 270 -->
+<!-- synthesized-through: 271 -->
 ## Current state
 
 `general` collects cross-cutting execution controls that no single `sdw-*` skill owns: branching policy, specification metadata, test discipline, conformance evaluation, harness dispatch, model configuration, skill verification, and shared CI/site hygiene. Together, these contracts govern how specifications are authored, validated, executed across isolated workers, evaluated for quality, and shipped consistently across supported agent harnesses and repositories.
@@ -46,7 +46,7 @@ Surrounding ecosystem areas plug into these shared guarantees: `sdw-verify` loca
 - **Skill evals and packaging verification:** Every product skill directory ships an `evals.json` declaring `skill_name`, at least two consecutive-ID cases starting at `1`, and at least three non-empty assertions per case (plus dispatch-model assertions for subagent-dispatching skills). `scripts/validate_evals.cjs` and `scripts/verify_skills.cjs verify` fail packaging on any eval violation.
 - **Consumer install, autoload, and constitution site:** `sdw-config init` persists `{projectRoot}`-relative `skillsRoot` for local/canonical installs, omits it for global installs, and initializes `.sdw/specs/index.specs.md` when absent. `autoload-plan` detects `marker`, `semantic`, or `none` references, and `autoload-apply` inserts or idempotently updates a single canonical marker block after confirmation. `sdw-config check` warns on `autoload-not-configured` in consumer roots without failing. `sdw-project reverse-specs` converts a constitution bundle into authoring-valid specifications fenced under `{areasDir}/reverse-specs`, and `scripts/build-site.cjs` generates `docs/constitution.html` alongside the skills-data island.
 - **Multi-agent sandboxes and ship ergonomics:** Parallel features run in isolated sandboxes promoted sequentially by a coordinator merge, with an interactive post-promote cleanup prompt defaulting to `no` on `ship-ready` outcomes. Ship convergence falls back to polling on older `gh` versions lacking `pr checks --json`.
-- **Working-tree hygiene (`sdw-cleanup`):** Scans git status, worktrees, and sandboxes read-only, classifying every path as `disposable`, `needs-commit`, `warn`, or `keep` without mutating files. Confirmed cleanup writes a hashed plan artifact and re-scans before deleting, refusing stale plans or newly appearing in-scope paths, while stash/restore and merged-branch deletion remain reversible and protected-branch safe. `sdw-batch`, `sdw-run` sandbox teardown, and worktree cleanup all route deletions through `cleanup_core.cjs`. SCM-created receipts resolve in strict order—authoritative existing direct `specSlug`/`slug`, then numeric `(provider, id)` fallthrough, then unique case-insensitive `title`/`itemTitle`—marking only unblocked `completed`/`archived` matches `disposable`.
+- **Working-tree hygiene (`sdw-cleanup`):** Scans git status, worktrees, and sandboxes read-only, classifying every path as `disposable`, `needs-commit`, `warn`, or `keep` without mutating files. Confirmed cleanup writes a hashed plan artifact and re-scans before deleting, refusing stale plans or newly appearing in-scope paths, while stash/restore and merged-branch deletion remain reversible and protected-branch safe. `sdw-batch`, `sdw-run` sandbox teardown, and worktree cleanup all route deletions through `cleanup_core.cjs`. SCM-created receipts resolve in strict order—authoritative existing direct `specSlug`/`slug`, then numeric `(provider, id)` fallthrough, then unique case-insensitive `title`/`itemTitle`—marking only unblocked `completed`/`archived` matches `disposable`. When canonical run state is already absent, pre-existing terminal runner records (missing `evidenceFile` and empty/absent run dir) and ship-pr logs whose run id uniquely resolves to an unblocked `completed` or `archived` specification also classify `disposable` via a fail-safe registry-completed fallback.
 
 ## Data & state
 
@@ -203,4 +203,5 @@ Surrounding ecosystem areas plug into these shared guarantees: `sdw-verify` loca
 | 00159 | feat(config): make turbo size guardrail limits configurable (turboGuardrailMaxAcs, turboGuardrailMaxTargetFiles) |
 | 00483 | Sync area-general constitution marker after 00453 fold reintroduces drift |
 | 00538 | fix(sdw-cleanup): fall back to provider/id when scm-created receipt direct specSlug is missing |
+| 00539 | fix(sdw-cleanup): resolve pre-existing terminal runner/ship leftovers when run state files are absent |
 <!-- /sdw-constitution:managed -->
