@@ -299,7 +299,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00531 | 00531-us-531-feat-sdw-cleanup-add-working-tre | feat(sdw-cleanup): Add working-tree hygiene scan with confirmed, reversible cleanup actions | completed | mid | github | 2026-12-28 | PASS | - |
 | 00535 | 00535-us-535-fix-sdw-cleanup-classify-complet | fix(sdw-cleanup): classify completed batch manifests, ship logs, runner payloads, and scm-created receipts | completed | mid | github | 2026-12-29 | PASS | - |
 | 00536 | 00536-us-536-feat-sdw-run-sdw-config-adapt-ds | feat(sdw-run,sdw-config): adapt dsh CLI dispatch for per-role model, effort, and opencode-go provider selection | completed | mid | github | 2026-12-29 | PASS | - |
-| 00538 | 00538-us-538-fix-sdw-cleanup-fall-back-to-pro | fix(sdw-cleanup): fall back to provider/id when scm-created receipt direct specSlug is missing | pending | mid | github | 2026-12-29 | PASS | - |
+| 00538 | 00538-us-538-fix-sdw-cleanup-fall-back-to-pro | fix(sdw-cleanup): fall back to provider/id when scm-created receipt direct specSlug is missing | completed | mid | github | 2026-12-29 | PASS | - |
 | 00539 | 00539-us-539-fix-sdw-cleanup-resolve-pre-exis | fix(sdw-cleanup): resolve pre-existing terminal runner/ship leftovers when run state files are absent | pending | mid | github | 2026-12-29 | PASS | - |
 | 00540 | 00540-us-540-test-sdw-cleanup-add-durable-reg | test(sdw-cleanup): add durable regression coverage for 00535 state-artifact classifiers | pending | mid | github | 2026-12-29 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
