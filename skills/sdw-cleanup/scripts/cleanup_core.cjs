@@ -245,6 +245,17 @@ function collectRunEvidence(dirs) {
       if (relState.includes('/')) {
         runStateByDir.set(path.posix.dirname(relState), info);
       }
+      if (slug && runId) {
+        const derivedDir = `${slug}/${runId}`;
+        if (!runStateByDir.has(derivedDir)) runStateByDir.set(derivedDir, info);
+      }
+      if (parsed && typeof parsed.artifactsDir === 'string' && parsed.artifactsDir.trim()) {
+        const artAbs = path.resolve(dirs.root, parsed.artifactsDir);
+        if (isInside(dirs.stateDir, artAbs)) {
+          const artRel = relPosix(dirs.stateDir, artAbs).replace(/\/+$/, '');
+          if (artRel && !runStateByDir.has(artRel)) runStateByDir.set(artRel, info);
+        }
+      }
     }
     if (isBatchManifest) {
       batchByRel.set(relState, parsed);
