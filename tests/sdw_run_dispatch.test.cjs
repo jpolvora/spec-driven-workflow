@@ -4819,6 +4819,50 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
           `AC2: patch model must be ${tc.modelId} (without #effort suffix) for ${tc.model}`);
         assert.equal(patchScalar(run.patchContent, 'reasoningEffort'), tc.reasoningEffort,
           `AC3: patch reasoningEffort must be ${tc.reasoningEffort} for effort ${tc.effort}`);
+        assert.match(run.patchContent, /^\s*-\s*id:\s*["']?llm-pi-ai["']?\s*$/m,
+          `AC4: generated patch must declare llm-pi-ai for ${tc.model}: ${run.patchContent}`);
+        assert.match(run.patchContent, /^\s*["']?opencode-go["']?:\s*\{\}\s*$/m,
+          `AC4: generated patch must activate opencode-go provider route for ${tc.model}: ${run.patchContent}`);
+        assert.match(run.patchContent, /^\s*-\s*id:\s*["']?credentials["']?\s*$/m,
+          `AC4: generated patch must declare credentials for ${tc.model}: ${run.patchContent}`);
+        assert.match(run.patchContent, /^\s*disabled:\s*false\s*$/m,
+          `AC4: generated patch must re-enable saved credentials for ${tc.model}: ${run.patchContent}`);
+      }
+
+      // 00536 AC5: spawned dsh headless uses --approval-policy never and role-appropriate --permission-mode.
+      const dshRoleModes = {
+        judge: 'read-only',
+        reviewer: 'read-only',
+        implement: 'workspace-write',
+        test: 'workspace-write',
+        fixer: 'workspace-write'
+      };
+      for (const [dshRole, permissionMode] of Object.entries(dshRoleModes)) {
+        let dshArgs = null;
+        const dshRes = sdwRunner.dispatchEnvelope({
+          root: ws.tmpDir,
+          cwd: ws.tmpDir,
+          role: dshRole,
+          agent: 'dsh',
+          model: 'opencode-go/deepseek-v4.1-flash',
+          effort: 'high',
+          promptFile,
+          env: { ...mixedEnv, PATH: `${fakeBin}${path.delimiter}${mixedEnv.PATH}` },
+          spawnSync: (_bin, argv) => {
+            dshArgs = argv;
+            return { status: 0, stdout: 'ok', stderr: '' };
+          }
+        });
+        assert.equal(dshRes.ok, true,
+          `AC5: dsh dispatch for role ${dshRole} must succeed: ${dshRes.error}`);
+        assert.ok(Array.isArray(dshArgs) && dshArgs.includes('headless'),
+          `AC5: dsh argv must include headless for role ${dshRole}: ${JSON.stringify(dshArgs)}`);
+        const approvalIdx = dshArgs ? dshArgs.indexOf('--approval-policy') : -1;
+        assert.ok(approvalIdx >= 0 && dshArgs[approvalIdx + 1] === 'never',
+          `AC5: dsh argv must pass --approval-policy never for role ${dshRole}: ${JSON.stringify(dshArgs)}`);
+        const modeIdx = dshArgs ? dshArgs.indexOf('--permission-mode') : -1;
+        assert.ok(modeIdx >= 0 && dshArgs[modeIdx + 1] === permissionMode,
+          `AC5: dsh argv must pass --permission-mode ${permissionMode} for role ${dshRole}: ${JSON.stringify(dshArgs)}`);
       }
 
       const hostile = runDshDispatch('opencode-go/evil\n  injected: !!js/function "process.exit(1)"', 'high');

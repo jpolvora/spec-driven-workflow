@@ -2070,6 +2070,66 @@ await parent.test('00199 AC13: non-Antigravity adapters preserve dispatch comman
   }, { patchPath });
   assert.ok(dshDispatch.command.includes('--patch') && dshDispatch.command.includes(patchPath),
     `AC2: dsh formatDispatch must include --patch <file>: ${dshDispatch.command}`);
+
+  // 00536 AC4 / NS4: pi-ai provider route and saved credentials in the dsh patch.
+  const dshPatchBlock = (content, id) => {
+    const lines = String(content || '').split(/\r?\n/);
+    const start = lines.findIndex((line) => new RegExp(`^\\s*-\\s*id:\\s*["']?${id}["']?\\s*$`).test(line));
+    if (start < 0) return null;
+    let end = lines.length;
+    for (let i = start + 1; i < lines.length; i += 1) {
+      if (/^\s*-\s*id:/.test(lines[i])) { end = i; break; }
+    }
+    return lines.slice(start, end).join('\n');
+  };
+  for (const model of ['opencode-go/deepseek-v4.1-flash', 'opencode-go/beam-contributor']) {
+    const yaml = harnessAdapters.buildDshPatchYaml({ model, effort: 'high' });
+    const piAi = dshPatchBlock(yaml, 'llm-pi-ai');
+    const credentials = dshPatchBlock(yaml, 'credentials');
+    assert.ok(piAi, `AC4: patch for ${model} must declare llm-pi-ai: ${yaml}`);
+    assert.match(piAi, /^\s*providers:\s*$/m, `AC4: llm-pi-ai must declare providers: ${yaml}`);
+    assert.match(piAi, /^\s*["']?opencode-go["']?:\s*\{\}\s*$/m,
+      `AC4: llm-pi-ai.config.providers must activate "opencode-go": ${yaml}`);
+    assert.ok(credentials, `AC4: patch for ${model} must declare credentials: ${yaml}`);
+    assert.match(credentials, /^\s*disabled:\s*false\s*$/m,
+      `AC4: credentials must be re-enabled (disabled: false) for ${model}: ${yaml}`);
+  }
+
+  const hostileProvider = 'evil\n  injected: !!js/function "process.exit(1)"';
+  const hostileProviderYaml = harnessAdapters.buildDshPatchYaml({
+    model: `${hostileProvider}/model-x`,
+    effort: 'high'
+  });
+  assert.ok(!/^\s*injected:/m.test(hostileProviderYaml),
+    `NS4: hostile provider must not create a YAML key: ${hostileProviderYaml}`);
+  const hostileUnquoted = hostileProviderYaml.replace(/"(?:\\.|[^"\\])*"|'(?:''|[^'])*'/g, '');
+  assert.ok(!hostileUnquoted.includes('!!js'),
+    `NS4: !!js in provider must stay inside a quoted YAML scalar: ${hostileProviderYaml}`);
+  assert.match(dshPatchBlock(hostileProviderYaml, 'agent-default-model') || '',
+    /^\s*model:\s*["']?model-x["']?\s*$/m,
+    `NS4: model segment must remain intact: ${hostileProviderYaml}`);
+
+  // 00536 AC5: dsh formatDispatch is non-interactive with role-appropriate permission mode.
+  const dshRoleModes = {
+    judge: 'read-only',
+    reviewer: 'read-only',
+    implement: 'workspace-write',
+    test: 'workspace-write',
+    fixer: 'workspace-write'
+  };
+  for (const [dshRole, mode] of Object.entries(dshRoleModes)) {
+    const cmd = harnessAdapters.formatDispatch('dsh', {
+      taskId: '00536',
+      role: dshRole,
+      promptFile: '.sdw/state/task.prompt.md',
+      model: 'opencode-go/deepseek-v4.1-flash',
+      effort: 'high'
+    }, { patchPath }).command;
+    assert.ok(cmd.includes('--approval-policy never'),
+      `AC5: dsh formatDispatch for ${dshRole} must pass --approval-policy never: ${cmd}`);
+    assert.ok(cmd.includes(`--permission-mode ${mode}`),
+      `AC5: dsh formatDispatch for ${dshRole} must pass --permission-mode ${mode}: ${cmd}`);
+  }
 });
 
 await parent.test('00199 CR-001: empty-string effort/requestedEffort falls through to llmConfig, subagent default, and low', () => {
