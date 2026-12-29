@@ -4883,6 +4883,174 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
     }
   });
 
+  await t.test('00536 AC6 / AC7 / NS2 / NS3: dsh env forwards DSH_* and provider API keys without foreign markers, and patch cleanup survives completion, failure, and timeout', async () => {
+    const ws = makeWorkspace({ enableMultiAgent: true, harness: { adapter: 'auto' } });
+    const fakeBin = path.join(ws.tmpDir, 'bin');
+    fs.mkdirSync(fakeBin, { recursive: true });
+    fs.writeFileSync(path.join(fakeBin, process.platform === 'win32' ? 'dsh.cmd' : 'dsh'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    const promptFile = path.join(ws.stateDir, 'ac6-ac7.prompt.md');
+    fs.writeFileSync(promptFile, '# 00536 AC6/AC7\n', 'utf8');
+    const env = {
+      PATH: `${fakeBin}${path.delimiter}${process.env.PATH || '/usr/bin:/bin'}`,
+      HOME: '/tmp/home',
+      LANG: 'C.UTF-8',
+      NODE_TEST_CONTEXT: 'child-v8',
+      UNRELATED_SECRET: 'must-strip',
+      DSH_HOME: '/tmp/dsh',
+      DSH_USER_AGENT_SUFFIX: 'ci',
+      OPENCODE_API_KEY: 'oc-key',
+      OPENCODE_GO_API_KEY: 'oc-go-key',
+      DEEPSEEK_API_KEY: 'ds-key',
+      OPENCODE_SESSION_ID: 'ses-oc-leak',
+      OPENCODE_RUN: 'run-oc-leak',
+      ANTIGRAVITY_API_KEY: 'agy-secret',
+      AGY_MODE: 'plan',
+      CLAUDE_CODE_USE_BEDROCK: '1',
+      CURSOR_API_KEY: 'cur-secret',
+      MUSE_TOKEN: 'muse-secret'
+    };
+    const foreignMarkers = [
+      'OPENCODE_SESSION_ID', 'OPENCODE_RUN', 'ANTIGRAVITY_API_KEY', 'AGY_MODE',
+      'CLAUDE_CODE_USE_BEDROCK', 'CURSOR_API_KEY', 'MUSE_TOKEN',
+      'UNRELATED_SECRET', 'NODE_TEST_CONTEXT'
+    ];
+    const runnerDir = path.join(ws.stateDir, 'runner');
+    const strayPatches = () => fs.existsSync(runnerDir)
+      ? fs.readdirSync(runnerDir).filter((name) => name.endsWith('.dsh-patch.yml'))
+      : [];
+
+    try {
+      // AC6 / NS2: sanitizedEnv for dsh forwards DSH_* + provider API keys only.
+      const dshEnv = sdwRunner.sanitizedEnv(env, 'dsh');
+      assert.equal(dshEnv.PATH, env.PATH);
+      assert.equal(dshEnv.DSH_HOME, '/tmp/dsh', 'AC6: dsh must receive DSH_HOME');
+      assert.equal(dshEnv.DSH_USER_AGENT_SUFFIX, 'ci', 'AC6: dsh must receive DSH_* variables');
+      assert.equal(dshEnv.OPENCODE_API_KEY, 'oc-key', 'AC6: dsh must receive OPENCODE_API_KEY');
+      assert.equal(dshEnv.OPENCODE_GO_API_KEY, 'oc-go-key', 'AC6: dsh must receive OPENCODE_GO_API_KEY');
+      assert.equal(dshEnv.DEEPSEEK_API_KEY, 'ds-key', 'AC6: dsh must receive DEEPSEEK_API_KEY');
+      for (const marker of foreignMarkers) {
+        assert.equal(dshEnv[marker], undefined, `AC6: dsh must strip foreign marker ${marker}`);
+      }
+      // INV1: other harness env isolation stays unchanged.
+      const agyEnv = sdwRunner.sanitizedEnv(env, 'antigravity');
+      assert.equal(agyEnv.ANTIGRAVITY_API_KEY, 'agy-secret');
+      assert.equal(agyEnv.AGY_MODE, 'plan');
+      assert.equal(agyEnv.OPENCODE_API_KEY, undefined, 'INV1: antigravity must not receive dsh API keys');
+      assert.equal(agyEnv.OPENCODE_GO_API_KEY, undefined);
+      assert.equal(agyEnv.DEEPSEEK_API_KEY, undefined);
+      assert.equal(agyEnv.DSH_HOME, undefined);
+
+      // NS2: dsh child spawned from an opencode host receives API keys + DSH_* but no session markers.
+      let capturedEnv = null;
+      const spawned = sdwRunner.dispatchEnvelope({
+        root: ws.tmpDir,
+        cwd: ws.tmpDir,
+        role: 'test',
+        agent: 'dsh',
+        model: 'opencode-go/deepseek-v4.1-flash',
+        effort: 'high',
+        promptFile,
+        env,
+        spawnSync: (_bin, _argv, spawnOpts) => {
+          capturedEnv = spawnOpts.env;
+          return { status: 0, stdout: 'ok', stderr: '' };
+        }
+      });
+      assert.equal(spawned.ok, true, `NS2: dsh dispatch must succeed: ${spawned.error}`);
+      assert.ok(capturedEnv, 'NS2: dispatchEnvelope must pass sanitized env to dsh child');
+      assert.equal(capturedEnv.DSH_HOME, '/tmp/dsh', 'NS2: spawned dsh child must receive DSH_HOME');
+      assert.equal(capturedEnv.OPENCODE_API_KEY, 'oc-key', 'NS2: spawned dsh child must receive OPENCODE_API_KEY');
+      assert.equal(capturedEnv.OPENCODE_GO_API_KEY, 'oc-go-key', 'NS2: spawned dsh child must receive OPENCODE_GO_API_KEY');
+      assert.equal(capturedEnv.DEEPSEEK_API_KEY, 'ds-key', 'NS2: spawned dsh child must receive DEEPSEEK_API_KEY');
+      for (const marker of foreignMarkers) {
+        assert.equal(capturedEnv[marker], undefined, `NS2: spawned dsh child must strip ${marker}`);
+      }
+
+      // AC7 / NS3 (spawnSync path): patch exists during spawn and is removed on completion, failure, and timeout.
+      const outcomes = [
+        { label: 'completion', spawnResult: { status: 0, stdout: 'ok', stderr: '' }, ok: true },
+        { label: 'non-zero exit', spawnResult: { status: 1, stdout: '', stderr: 'dsh failed' }, ok: false },
+        { label: 'timeout', spawnResult: { status: null, error: Object.assign(new Error('spawn ETIMEDOUT'), { code: 'ETIMEDOUT' }), stdout: '', stderr: '' }, ok: false }
+      ];
+      for (const outcome of outcomes) {
+        let patchPath = null;
+        let patchExistedDuringSpawn = false;
+        const res = sdwRunner.dispatchEnvelope({
+          root: ws.tmpDir,
+          cwd: ws.tmpDir,
+          role: 'test',
+          agent: 'dsh',
+          model: 'opencode-go/deepseek-v4.1-flash',
+          effort: 'high',
+          promptFile,
+          env,
+          spawnSync: (_bin, argv) => {
+            const idx = argv.indexOf('--patch');
+            if (idx >= 0 && argv[idx + 1]) {
+              patchPath = argv[idx + 1];
+              patchExistedDuringSpawn = fs.existsSync(patchPath);
+            }
+            return outcome.spawnResult;
+          }
+        });
+        assert.equal(res.ok, outcome.ok, `AC7: ${outcome.label} outcome ok must be ${outcome.ok}`);
+        if (outcome.label === 'timeout') assert.equal(res.timedOut, true, 'NS3: timeout must be classified as timedOut');
+        assert.equal(patchExistedDuringSpawn, true, `AC7: patch file must exist during dsh ${outcome.label}`);
+        assert.ok(patchPath && patchPath.endsWith('.dsh-patch.yml'), `AC7: dsh ${outcome.label} must pass an ephemeral --patch file`);
+        assert.equal(fs.existsSync(patchPath), false, `AC7/NS3: patch file must be removed after ${outcome.label}`);
+        assert.deepEqual(strayPatches(), [], `AC7/NS3: no stray .dsh-patch.yml files remain after ${outcome.label}`);
+      }
+
+      // AC7 / NS3 (watchdog spawn path): patch is removed when the async child exits non-zero or times out.
+      const fakeChild = (exitCode) => ({
+        pid: null,
+        stdout: { on: () => {} },
+        stderr: { on: () => {} },
+        kill: () => {},
+        on: (event, handler) => {
+          if (event === 'close' && exitCode !== null) setImmediate(() => handler(exitCode, null));
+        }
+      });
+      const asyncCases = [
+        { label: 'watchdog non-zero exit', exitCode: 1, timeoutMs: 2000 },
+        { label: 'watchdog timeout', exitCode: null, timeoutMs: 120 }
+      ];
+      for (const ac of asyncCases) {
+        let patchPath = null;
+        let patchExistedDuringSpawn = false;
+        const res = await sdwRunner.dispatchEnvelope({
+          root: ws.tmpDir,
+          cwd: ws.tmpDir,
+          role: 'test',
+          agent: 'dsh',
+          model: 'opencode-go/deepseek-v4.1-flash',
+          effort: 'high',
+          promptFile,
+          env,
+          timeoutMs: ac.timeoutMs,
+          pollIntervalMs: 20,
+          idleTimeoutMs: 60000,
+          maxRetries: 0,
+          spawn: (_bin, argv) => {
+            const idx = argv.indexOf('--patch');
+            if (idx >= 0 && argv[idx + 1]) {
+              patchPath = argv[idx + 1];
+              patchExistedDuringSpawn = fs.existsSync(patchPath);
+            }
+            return fakeChild(ac.exitCode);
+          }
+        });
+        assert.equal(res.ok, false, `NS3: ${ac.label} must fail`);
+        assert.equal(patchExistedDuringSpawn, true, `AC7: patch file must exist during ${ac.label}`);
+        assert.ok(patchPath && patchPath.endsWith('.dsh-patch.yml'), `AC7: ${ac.label} must use an ephemeral --patch file`);
+        assert.equal(fs.existsSync(patchPath), false, `AC7/NS3: patch file must be removed after ${ac.label}`);
+        assert.deepEqual(strayPatches(), [], `AC7/NS3: no stray .dsh-patch.yml files remain after ${ac.label}`);
+      }
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
+
   await t.test('AC9 / NS5 / INV6: host-subagent invalid evidence fails closed across task, judge, reviewer, and fixer with no sdw_runner.cjs retry', () => {
     const hostVars = [...new Set([
       'OPENCODE_SESSION_ID', 'OPENCODE_SESSION', 'ANTIGRAVITY_SESSION_ID', 'ANTIGRAVITY_AGENT',
