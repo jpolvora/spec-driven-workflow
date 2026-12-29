@@ -461,3 +461,156 @@ test('AC5/INV2: unknown filename with old timestamp is not disposable and scan/p
     repo.cleanup();
   }
 });
+
+// ---------------------------------------------------------------------------
+// AC6 & INV4: Unresolvable state artifacts classify as keep/warn with no deletion
+// ---------------------------------------------------------------------------
+
+test('AC6/INV4: unresolvable batch manifest, ship log, runner record, and scm-created receipt classify as keep or warn and propose no deletion', () => {
+  const repo = makeTempRepo([
+    { prefix: '00700', slug: '00700-active', status: 'pending', title: 'Active Spec' }
+  ]);
+  try {
+    // 1. Unresolvable / malformed batch manifest (missing items & invalid JSON)
+    const badBatchRel = '.sdw/state/batch-corrupt.json';
+    fs.writeFileSync(path.join(repo.root, badBatchRel), '{not-valid-json\n');
+
+    const emptyBatchRel = '.sdw/state/batch-empty.json';
+    writeJson(path.join(repo.root, emptyBatchRel), { batchId: 'batch-empty' });
+
+    // 2. Ship log without a matching run state file
+    const orphanLogRel = '.sdw/state/ship-pr-run-1700000000999-missing.log';
+    fs.writeFileSync(path.join(repo.root, orphanLogRel), 'ship log with no state\n');
+
+    // 3. Runner record with missing/unresolvable evidenceFile and non-terminal status
+    const badRunnerRel = '.sdw/state/runner/dispatch-corrupt.json';
+    fs.mkdirSync(path.dirname(path.join(repo.root, badRunnerRel)), { recursive: true });
+    fs.writeFileSync(path.join(repo.root, badRunnerRel), '{broken-runner\n');
+
+    const pendingRunnerRel = '.sdw/state/runner/dispatch-pending.json';
+    writeJson(path.join(repo.root, pendingRunnerRel), {
+      status: 'completed',
+      endedAt: '2026-12-29T05:00:00Z',
+      evidenceFile: '.sdw/state/00700-active/run-nonexistent/task-1.evidence.json'
+    });
+
+    // 4. Unresolvable scm-created receipt (unknown spec & corrupt JSON)
+    const corruptReceiptRel = '.sdw/state/scm-created/corrupt.json';
+    fs.mkdirSync(path.dirname(path.join(repo.root, corruptReceiptRel)), { recursive: true });
+    fs.writeFileSync(path.join(repo.root, corruptReceiptRel), '{invalid\n');
+
+    const unknownReceiptRel = '.sdw/state/scm-created/unknown-item.json';
+    writeJson(path.join(repo.root, unknownReceiptRel), {
+      provider: 'github',
+      id: 99999,
+      title: 'Totally Unmatched Title'
+    });
+
+    const targets = [
+      badBatchRel,
+      emptyBatchRel,
+      orphanLogRel,
+      badRunnerRel,
+      pendingRunnerRel,
+      corruptReceiptRel,
+      unknownReceiptRel
+    ];
+
+    const scan = scanProject(repo.root);
+    const plan = buildPlan(scan, 'plan-ac6');
+
+    for (const rel of targets) {
+      const entry = findEntry(scan, rel);
+      assert.ok(entry, `${rel} must exist in scan`);
+      assert.ok(
+        ['keep', 'warn'].includes(entry.category),
+        `expected keep or warn for ${rel}, got ${entry.category}`
+      );
+      assert.notEqual(entry.category, 'disposable', `${rel} must never be disposable`);
+      assert.ok(!scan.disposablePaths.includes(rel), `${rel} must not be in scan.disposablePaths`);
+      assert.ok(!plan.disposablePaths.includes(rel), `${rel} must not be in plan.disposablePaths`);
+    }
+  } finally {
+    repo.cleanup();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AC7, INV3, INV4: Byte-identical scan JSON, sorted paths, preserved 00531 classes
+// ---------------------------------------------------------------------------
+
+test('AC7/INV3: repeated scan on an unchanged tree emits byte-identical JSON with entries sorted by project-relative path', () => {
+  const repo = makeTempRepo([
+    { prefix: '00800', slug: '00800-det', status: 'completed', title: 'Deterministic' }
+  ]);
+  try {
+    writeJson(path.join(repo.root, '.sdw/state/batch-det.json'), {
+      batchId: 'batch-det',
+      status: 'completed',
+      queue: [{ slug: '00800-det', runId: 'run-det-1', status: 'completed' }]
+    });
+    fs.writeFileSync(path.join(repo.root, '.sdw/state/ship-pr-run-det-1.log'), 'log\n');
+    writeJson(path.join(repo.root, '.sdw/state/scm-created/00800-det.json'), {
+      specSlug: '00800-det'
+    });
+
+    const scan1 = scanProject(repo.root);
+    const scan2 = scanProject(repo.root);
+
+    assert.equal(
+      JSON.stringify(scan1),
+      JSON.stringify(scan2),
+      'two scans on an unchanged tree must emit byte-identical JSON'
+    );
+
+    const paths = scan1.entries.map((e) => e.path);
+    const sortedPaths = [...paths].sort((a, b) => a.localeCompare(b));
+    assert.deepEqual(paths, sortedPaths, 'scan entries must be sorted by project-relative path');
+
+    const plan = buildPlan(scan1, 'plan-inv3');
+    const planPaths = plan.entries.map((e) => e.path);
+    const sortedPlanPaths = [...planPaths].sort((a, b) => a.localeCompare(b));
+    assert.deepEqual(planPaths, sortedPlanPaths, 'plan entries must be sorted by project-relative path');
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test('AC7/INV4: cleanup plan artifacts, verify history entries, and unknown legacy shapes keep 00531 classifications (keep or warn, never disposable)', () => {
+  const repo = makeTempRepo([
+    { prefix: '00801', slug: '00801-legacy', status: 'completed', title: 'Legacy' }
+  ]);
+  try {
+    const planRel = '.sdw/state/cleanup-plans/plan-legacy-1.json';
+    writeJson(path.join(repo.root, planRel), {
+      planId: 'plan-legacy-1',
+      disposablePaths: []
+    });
+
+    const verifyRel = '.sdw/state/verify/history-2026-01-01.json';
+    writeJson(path.join(repo.root, verifyRel), {
+      specSlug: '00801-legacy',
+      result: 'pass'
+    });
+
+    const legacyRel = '.sdw/state/legacy-unknown-shape.dat';
+    fs.writeFileSync(path.join(repo.root, legacyRel), 'legacy binary-like payload\n');
+
+    const scan = scanProject(repo.root);
+    const plan = buildPlan(scan, 'plan-ac7');
+
+    for (const rel of [planRel, verifyRel, legacyRel]) {
+      const entry = findEntry(scan, rel);
+      assert.ok(entry, `${rel} must exist in scan`);
+      assert.ok(
+        ['keep', 'warn'].includes(entry.category),
+        `expected keep or warn for ${rel}, got ${entry.category}`
+      );
+      assert.notEqual(entry.category, 'disposable', `${rel} must never be disposable`);
+      assert.ok(!scan.disposablePaths.includes(rel), `${rel} must not be in scan.disposablePaths`);
+      assert.ok(!plan.disposablePaths.includes(rel), `${rel} must not be in plan.disposablePaths`);
+    }
+  } finally {
+    repo.cleanup();
+  }
+});
