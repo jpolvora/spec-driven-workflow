@@ -80,6 +80,12 @@ const ENV_PREFIXES_BY_AGENT = {
 const ENV_EXCLUDE_PREFIXES_BY_AGENT = {
   cursor: ['CURSOR_SDK_']
 };
+// Spec 00536 AC6: exact provider API-key names a dsh child may receive.
+// Exact names only, never the OPENCODE_ prefix, so OPENCODE_SESSION_ID and
+// OPENCODE_RUN stay stripped (NS2).
+const ENV_ALLOWLIST_BY_AGENT = {
+  dsh: ['OPENCODE_API_KEY', 'OPENCODE_GO_API_KEY', 'DEEPSEEK_API_KEY']
+};
 
 const TASK_ROLE_TO_LLM_ROLE = {
   implementation: 'implement', implement: 'implement', implementation_worker: 'implement',
@@ -147,9 +153,13 @@ function sanitizedEnv(env, agent) {
   const canonical = normalizeAgent(agent) || (typeof agent === 'string' && agent.trim().toLowerCase() === 'agy' ? 'antigravity' : null);
   const prefixes = (canonical && ENV_PREFIXES_BY_AGENT[canonical]) || [];
   const excludePrefixes = (canonical && ENV_EXCLUDE_PREFIXES_BY_AGENT[canonical]) || [];
+  const exactAllowlist = (canonical && ENV_ALLOWLIST_BY_AGENT[canonical]) || [];
   for (const key of Object.keys(source)) {
     if (excludePrefixes.some((prefix) => key.startsWith(prefix))) continue;
-    if (prefixes.some((prefix) => key.startsWith(prefix)) && source[key] !== undefined) {
+    if (
+      (prefixes.some((prefix) => key.startsWith(prefix)) || exactAllowlist.includes(key))
+      && source[key] !== undefined
+    ) {
       out[key] = source[key];
     }
   }
