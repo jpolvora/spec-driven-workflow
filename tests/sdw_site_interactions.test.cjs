@@ -925,6 +925,12 @@ await parent.test('00500 AC6/NS5: offline repo validators exit 0 and fail closed
   assert.match(constitutionText, /\|\s*248\s*\|\s*00501\s*\|\s*00501-us-501-feat-sdw-batch-sdw-run-sdw-route\s*\|/, 'CR-001: 00501 must carry ledger order 248 in constitution.md');
   const areaBatchText = readRequired(path.join(repoRoot, '.sdw', 'specs', 'constitution', 'area-sdw-batch.md'), 'area-sdw-batch.md (CR-001 synthesized-through)');
   assertSynthesizedThroughAtLeast(areaBatchText, 248, 'area-sdw-batch');
+  // CR-001 (00535): the delivered 00535 spec must fold into the constitution
+  // ledger (order 268, area sdw-batch) with area-sdw-batch delivered row and
+  // monotonic synthesized-through >= 268 in the same delivery.
+  assert.match(constitutionText, /\|\s*268\s*\|\s*00535\s*\|\s*00535-us-535-fix-sdw-cleanup-classify-complet\s*\|[^|]+\|\s*sdw-batch\s*\|/, 'CR-001: 00535 must carry ledger order 268 under area sdw-batch in constitution.md');
+  assertSynthesizedThroughAtLeast(areaBatchText, 268, 'area-sdw-batch');
+  assert.match(areaBatchText, /\|\s*00535\s*\|/, 'CR-001: area-sdw-batch.md Delivered features must list 00535');
   // 00505 boundary checks (NS1/NS2): advanced markers pass; regressed,
   // missing, or non-numeric markers fail with a clear assertion message.
   const synthesizedThroughMarker = (order) => `<!-- synthesized-through: ${order} -->`;
@@ -991,6 +997,78 @@ await parent.test('00500 AC6/NS5: offline repo validators exit 0 and fail closed
     const res = spawnSync(process.execPath, args, { cwd: repoRoot, encoding: 'utf8', env: cleanEnv });
     assert.equal(res.status, 1, `NS5: ${label} must fail closed with exit 1; got ${res.status}; stdout=${res.stdout} stderr=${res.stderr}`);
   }
+
+  // CR-001 (00535) fail-closed constitution drift regression: completed spec
+  // missing from ledger and stale synthesized-through marker both fail
+  // sdw_project check (exit 1), then pass (exit 0) once folded and synced.
+  const driftRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00535-cr001-'));
+  t.after(() => fs.rmSync(driftRoot, { recursive: true, force: true }));
+  const driftSpecsDir = path.join(driftRoot, '.sdw', 'specs');
+  const driftAreasDir = path.join(driftSpecsDir, 'constitution');
+  fs.mkdirSync(driftAreasDir, { recursive: true });
+  fs.writeFileSync(path.join(driftRoot, '.sdw', 'config.json'), JSON.stringify({
+    constitution: { enabled: true, splitLines: 1 }
+  }, null, 2), 'utf8');
+  const driftSlug = '00535-us-535-fix-sdw-cleanup-classify-complet';
+  fs.writeFileSync(path.join(driftSpecsDir, `${driftSlug}.md`), [
+    '---',
+    'id: "00535"',
+    `slug: ${driftSlug}`,
+    'title: "fix(sdw-cleanup): classify completed batch manifests"',
+    'status: implemented',
+    'specDate: 2026-12-29',
+    '---',
+    '# fix(sdw-cleanup): classify completed batch manifests',
+    ''
+  ].join('\n'), 'utf8');
+  fs.writeFileSync(path.join(driftSpecsDir, 'index.specs.md'), [
+    '# Specification Index',
+    '',
+    '| Prefix | Slug | Title | Status | Priority | Source | Spec Date | Validation | Archival Date |',
+    '|---|---|---|---|---|---|---|---|---|',
+    `| 00535 | ${driftSlug} | fix(sdw-cleanup): classify completed batch manifests | completed | mid | github | 2026-12-29 | PASS | - |`,
+    ''
+  ].join('\n'), 'utf8');
+  fs.writeFileSync(path.join(driftSpecsDir, 'constitution.md'), [
+    '# Product Constitution — fixture',
+    '<!-- sdw-constitution:managed -->',
+    '## Implemented specs',
+    '',
+    '| Order | Prefix | Slug | Title | Area |',
+    '|---|---|---|---|---|',
+    '<!-- /sdw-constitution:managed -->',
+    ''
+  ].join('\n'), 'utf8');
+  const driftAreaFile = path.join(driftAreasDir, 'area-sdw-batch.md');
+  const renderDriftArea = (order) => [
+    '# Area — sdw-batch',
+    '<!-- sdw-constitution:managed area:sdw-batch -->',
+    '<!-- sdw-constitution:agent-state area:sdw-batch -->',
+    `<!-- synthesized-through: ${order} -->`,
+    '## Current state',
+    '',
+    'Batch coordination state.',
+    '<!-- /sdw-constitution:agent-state -->',
+    '<!-- /sdw-constitution:managed -->',
+    ''
+  ].join('\n');
+  fs.writeFileSync(driftAreaFile, renderDriftArea(0), 'utf8');
+
+  const projectScript = path.join(repoRoot, 'skills', 'sdw-project', 'scripts', 'sdw_project.cjs');
+  const missingLedgerRes = spawnSync(process.execPath, [projectScript, 'check', '--root', driftRoot], { cwd: repoRoot, encoding: 'utf8', env: cleanEnv });
+  assert.equal(missingLedgerRes.status, 1, `CR-001: missing ledger row must fail sdw_project check with exit 1; stdout=${missingLedgerRes.stdout} stderr=${missingLedgerRes.stderr}`);
+  assert.match(`${missingLedgerRes.stdout}\n${missingLedgerRes.stderr}`, new RegExp(`implemented specification missing from ledger:\\s*${driftSlug}`), 'CR-001: drift message must name missing completed spec');
+
+  const foldRes = spawnSync(process.execPath, [projectScript, 'update', '--spec', driftSlug, '--root', driftRoot], { cwd: repoRoot, encoding: 'utf8', env: cleanEnv });
+  assert.equal(foldRes.status, 0, `CR-001: sdw_project update must fold completed spec; stdout=${foldRes.stdout} stderr=${foldRes.stderr}`);
+
+  const staleMarkerRes = spawnSync(process.execPath, [projectScript, 'check', '--root', driftRoot], { cwd: repoRoot, encoding: 'utf8', env: cleanEnv });
+  assert.equal(staleMarkerRes.status, 1, `CR-001: stale synthesized-through marker must fail sdw_project check with exit 1; stdout=${staleMarkerRes.stdout} stderr=${staleMarkerRes.stderr}`);
+  assert.match(`${staleMarkerRes.stdout}\n${staleMarkerRes.stderr}`, /stale area prose:\s*sdw-batch/, 'CR-001: drift message must name stale area-sdw-batch prose');
+
+  fs.writeFileSync(driftAreaFile, fs.readFileSync(driftAreaFile, 'utf8').replace('<!-- synthesized-through: 0 -->', '<!-- synthesized-through: 1 -->'), 'utf8');
+  const syncedRes = spawnSync(process.execPath, [projectScript, 'check', '--root', driftRoot], { cwd: repoRoot, encoding: 'utf8', env: cleanEnv });
+  assert.equal(syncedRes.status, 0, `CR-001: folded ledger plus updated synthesized-through marker must pass sdw_project check; stdout=${syncedRes.stdout} stderr=${syncedRes.stderr}`);
 });
 
 await parent.test('constitution menu: grouped toc-topic/toc-subtopic hierarchy with toggles preserves exact anchor order', (t) => {

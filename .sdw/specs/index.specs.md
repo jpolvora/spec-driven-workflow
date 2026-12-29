@@ -147,7 +147,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00147 | 00147-v02-us-222-feat-check-analyze-and-adapt-pro | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) | completed | mid | github | 2026-12-15 | PASS | - |
 | 00148 | 00148-v01-us-223-feat-sdw-project-init-llm-guided | feat(sdw-project): init - LLM-guided new-project skeleton (config, skills, AGENTS.md, .sdw, constitution on, PROJECT.PRD draft, first specs) | completed | mid | github | 2026-12-15 | FAIL | - |
 | 00149 | 00149-us-225-feat-sdw-spec-sdw-run-sdw-projec | feat(sdw-spec, sdw-run, sdw-project): two-area spec, human prose on top and executor-grade agent instructions below, with enhanced constitution detailing | completed | mid | github | 2026-12-15 | FAIL | - |
-| 00150 | 00150-v01-us-226-chore-scripts-spike-checkjs-typi | chore(scripts): spike checkJs typing and per-entry bundle to evaluate a TypeScript migration | pending | mid | github | 2026-12-15 | FAIL | - |
+| 00150 | 00150-v02-us-226-chore-scripts-spike-checkjs-typi | chore(scripts): spike checkJs typing over sdw-config and core sdw-run modules | pending | mid | github | 2026-12-29 | PASS | - |
 | 00151 | 00151-us-235-perf-sdw-run-sdw-ship-pr-affecte | perf(sdw-run,sdw-ship-pr): affected-file test selection during the run; full suite only at ship | completed | mid | github | 2026-12-15 | FAIL | - |
 | 00152 | 00152-affected-file-test-selection-foundation- | affected-file test selection foundation config selector module and during-run gates (split 00151-a of issue 235) | completed | mid | local | 2026-12-15 | FAIL | - |
 | 00153 | 00153-affected-file-test-selection-completion- | affected-file test selection completion worker prompts full-tests flag and docs (split 00151-b of issue 235) | completed | mid | local | 2026-12-15 | FAIL | - |
@@ -297,6 +297,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00518 | 00518-us-518-feat-sdw-verify-use-merged-pr-th | feat(sdw-verify): Use merged PR threads and comments as context to adjudicate verification findings | completed | mid | github | 2026-12-28 | PASS | - |
 | 00521 | 00521-us-521-fix-tests-close-derived-root-and | fix(tests): Close derived-root and fail-closed gaps in the 00516 live-root guard | completed | mid | github | 2026-12-28 | PASS | - |
 | 00531 | 00531-us-531-feat-sdw-cleanup-add-working-tre | feat(sdw-cleanup): Add working-tree hygiene scan with confirmed, reversible cleanup actions | completed | mid | github | 2026-12-28 | PASS | - |
+| 00535 | 00535-us-535-fix-sdw-cleanup-classify-complet | fix(sdw-cleanup): classify completed batch manifests, ship logs, runner payloads, and scm-created receipts | completed | mid | github | 2026-12-29 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.

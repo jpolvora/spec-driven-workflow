@@ -1,7 +1,7 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 259 -->
+<!-- synthesized-through: 267 -->
 ## Current state
 
 `general` collects cross-cutting execution controls that no single `sdw-*` skill owns: branching policy, specification metadata, test discipline, conformance evaluation, harness dispatch, model configuration, skill verification, and shared CI/site hygiene. Together, these contracts govern how specifications are authored, validated, executed across isolated workers, evaluated for quality, and shipped consistently across supported agent harnesses and repositories.
@@ -200,4 +200,6 @@ Surrounding ecosystem areas plug into these shared guarantees: `sdw-verify` loca
 | 00518 | feat(sdw-verify): Use merged PR threads and comments as context to adjudicate verification findings |
 | 00521 | fix(tests): Close derived-root and fail-closed gaps in the 00516 live-root guard |
 | 00531 | feat(sdw-cleanup): Add working-tree hygiene scan with confirmed, reversible cleanup actions |
+| 00159 | feat(config): make turbo size guardrail limits configurable (turboGuardrailMaxAcs, turboGuardrailMaxTargetFiles) |
+| 00483 | Sync area-general constitution marker after 00453 fold reintroduces drift |
 <!-- /sdw-constitution:managed -->

@@ -1,7 +1,7 @@
 # Area — sdw-config
 <!-- sdw-constitution:managed area:sdw-config -->
 <!-- sdw-constitution:agent-state area:sdw-config -->
-<!-- synthesized-through: 251 -->
+<!-- synthesized-through: 267 -->
 ## Current state
 
 `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absent schema-defaulted keys without overwriting existing values (`sync`), audits configuration integrity and canonical model names (`check`), resolves path tokens into effective values (`parse`), and handles optional session-start router autoload placement through a read-only planner (`autoload-plan`) and a confirmation-gated writer (`autoload-apply`).
@@ -83,4 +83,6 @@ Config integrity is reinforced by durable automated checks: JSON configuration e
 | 00225 | feat(sdw-config,sdw-run,sdw-spec): add strictMode spec-readiness guardrail and sdw-spec grill/refine interview mode |
 | 00415 | Remove stale orch role examples from sdw-config reference docs |
 | 00510 | fix(tests): Guard unit tests from calling sdw-config check against live scmProvider github/ado |
+| 00145 | feat(sdw-config): optional harness autoload plan/apply for consumer instruction files (permission-gated, duplicate-checked) |
+| 00154 | sdw-config optional harness autoload plan and apply core flow (split 00145-a of issue 215) |
 <!-- /sdw-constitution:managed -->

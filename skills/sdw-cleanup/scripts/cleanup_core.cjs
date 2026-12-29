@@ -123,10 +123,11 @@ function resolveProjectDirs(rootAbs) {
 
 // Parse the specification registry by header name, mirroring
 // spec_index.readIndex (escaped pipes inside cells are honored).
-function parseRegistry(specsDir) {
+function parseRegistryMeta(specsDir) {
   const statuses = new Map();
+  const rows = [];
   const indexFile = path.join(specsDir, 'index.specs.md');
-  if (!fs.existsSync(indexFile)) return statuses;
+  if (!fs.existsSync(indexFile)) return { statuses, rows };
   const lines = fs.readFileSync(indexFile, 'utf8').split(/\r?\n/);
   let columns = null;
   let inTable = false;
@@ -157,9 +158,23 @@ function parseRegistry(specsDir) {
       return at >= 0 ? (cells[at] || '') : '';
     };
     const slug = pick('slug');
-    if (slug) statuses.set(slug, (pick('status') || 'pending').toLowerCase());
+    if (slug) {
+      const status = (pick('status') || 'pending').toLowerCase();
+      statuses.set(slug, status);
+      rows.push({
+        slug,
+        prefix: pick('prefix'),
+        source: pick('source').toLowerCase(),
+        title: pick('title'),
+        status
+      });
+    }
   }
-  return statuses;
+  return { statuses, rows };
+}
+
+function parseRegistry(specsDir) {
+  return parseRegistryMeta(specsDir).statuses;
 }
 
 function walkJsonFiles(dirAbs, skipDirNames) {
@@ -191,12 +206,21 @@ function walkJsonFiles(dirAbs, skipDirNames) {
 const TERMINAL_LEASE_STATUSES = new Set([
   'integrated', 'cleaned', 'removed', 'completed', 'closed', 'done', 'skipped'
 ]);
+const TERMINAL_BATCH_ITEM_STATUSES = new Set([
+  ...CLEAR_RUN_STATUSES, 'already_implemented'
+]);
+const TERMINAL_RUNNER_STATUSES = new Set([
+  ...CLEAR_RUN_STATUSES, 'completed_recovered', 'reconciled_orphan'
+]);
 
 function collectRunEvidence(dirs) {
   const blockingSlugs = new Set();
   const blockingRunIds = new Set();
   const leasedWorktrees = new Set();
   const runStateByRel = new Map();
+  const runStateById = new Map();
+  const runStateByDir = new Map();
+  const batchByRel = new Map();
   const files = walkJsonFiles(dirs.stateDir, new Set(['cleanup-plans']));
   for (const abs of files) {
     const relState = relPosix(dirs.stateDir, abs);
@@ -206,7 +230,36 @@ function collectRunEvidence(dirs) {
     if (!isRunState && !isBatchManifest) continue;
     let parsed = null;
     try { parsed = JSON.parse(fs.readFileSync(abs, 'utf8')); } catch (_) { parsed = null; }
-    if (isRunState) runStateByRel.set(relState, parsed);
+    if (isRunState) {
+      runStateByRel.set(relState, parsed);
+      const status = parsed && typeof parsed.status === 'string' ? parsed.status.toLowerCase() : '';
+      const runId = parsed && parsed.runId ? String(parsed.runId) : base.slice(0, -'.state.json'.length);
+      const slug = parsed && (parsed.specSlug || parsed.slug)
+        ? String(parsed.specSlug || parsed.slug)
+        : (relState.includes('/') ? relState.split('/')[0] : null);
+      const info = { relState, runId, slug, status, parsed };
+      const existing = runStateById.get(runId);
+      if (!existing || (!existing.relState.includes('/') && relState.includes('/'))) {
+        runStateById.set(runId, info);
+      }
+      if (relState.includes('/')) {
+        runStateByDir.set(path.posix.dirname(relState), info);
+      }
+      if (slug && runId) {
+        const derivedDir = `${slug}/${runId}`;
+        if (!runStateByDir.has(derivedDir)) runStateByDir.set(derivedDir, info);
+      }
+      if (parsed && typeof parsed.artifactsDir === 'string' && parsed.artifactsDir.trim()) {
+        const artAbs = path.resolve(dirs.root, parsed.artifactsDir);
+        if (isInside(dirs.stateDir, artAbs)) {
+          const artRel = relPosix(dirs.stateDir, artAbs).replace(/\/+$/, '');
+          if (artRel && !runStateByDir.has(artRel)) runStateByDir.set(artRel, info);
+        }
+      }
+    }
+    if (isBatchManifest) {
+      batchByRel.set(relState, parsed);
+    }
     if (!parsed || typeof parsed !== 'object') continue;
     const status = typeof parsed.status === 'string' ? parsed.status.toLowerCase() : '';
     if (!status || CLEAR_RUN_STATUSES.has(status)) continue;
@@ -226,8 +279,9 @@ function collectRunEvidence(dirs) {
           if (leasePath) leasedWorktrees.add(normalizeRel(String(leasePath).replace(/\/$/, '')));
         }
       }
-    } else if (Array.isArray(parsed.items)) {
-      for (const item of parsed.items) {
+    } else {
+      const batchItems = Array.isArray(parsed.queue) ? parsed.queue : (Array.isArray(parsed.items) ? parsed.items : []);
+      for (const item of batchItems) {
         if (!item || typeof item !== 'object') continue;
         const slug = item.slug || item.specSlug || null;
         if (slug) blockingSlugs.add(String(slug));
@@ -236,7 +290,7 @@ function collectRunEvidence(dirs) {
       if (parsed.batchId) blockingRunIds.add(String(parsed.batchId));
     }
   }
-  return { blockingSlugs, blockingRunIds, leasedWorktrees, runStateByRel };
+  return { blockingSlugs, blockingRunIds, leasedWorktrees, runStateByRel, runStateById, runStateByDir, batchByRel };
 }
 
 function parseGitStatus(rootAbs) {
@@ -383,10 +437,244 @@ function slugFromSandboxSegment(segment, registry) {
   return null;
 }
 
+function classifyBatchManifest(relState, relPath, ctx) {
+  const parsed = ctx.batchByRel && ctx.batchByRel.get(relState);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return makeEntry(relPath, 'keep',
+      'batch manifest is unreadable or invalid JSON',
+      `git status porcelain untracked entry; batch manifest ${relPath} could not be parsed`,
+      'keep in place; no action proposed');
+  }
+  const batchStatus = typeof parsed.status === 'string' ? parsed.status.toLowerCase() : '';
+  const listKey = Array.isArray(parsed.queue) ? 'queue' : (Array.isArray(parsed.items) ? 'items' : null);
+  if (!listKey) {
+    return makeEntry(relPath, 'keep',
+      'batch manifest has no queue or items array',
+      `git status porcelain untracked entry; batch manifest ${relPath} status=${batchStatus || 'missing'} lacks queue/items`,
+      'keep in place; no action proposed');
+  }
+  const items = parsed[listKey];
+  if (!batchStatus || !CLEAR_RUN_STATUSES.has(batchStatus)) {
+    return makeEntry(relPath, 'keep',
+      `batch manifest status ${batchStatus || 'missing'} is non-terminal`,
+      `git status porcelain untracked entry; batch manifest ${relPath} status=${batchStatus || 'missing'}`,
+      'keep in place; no action proposed');
+  }
+  const nonTerminal = items.find((item) => {
+    if (!item || typeof item !== 'object') return true;
+    const itemStatus = typeof item.status === 'string' ? item.status.toLowerCase() : '';
+    return !itemStatus || !TERMINAL_BATCH_ITEM_STATUSES.has(itemStatus);
+  });
+  if (nonTerminal) {
+    const itemSlug = nonTerminal && typeof nonTerminal === 'object' ? (nonTerminal.slug || nonTerminal.specSlug || 'unknown') : 'unknown';
+    const itemStatus = nonTerminal && typeof nonTerminal === 'object' && nonTerminal.status ? nonTerminal.status : 'missing';
+    return makeEntry(relPath, 'keep',
+      `batch manifest contains non-terminal item ${itemSlug} (status=${itemStatus})`,
+      `git status porcelain untracked entry; batch manifest ${relPath} status=${batchStatus} has non-terminal ${listKey} item ${itemSlug} (status=${itemStatus})`,
+      'keep in place; no action proposed');
+  }
+  return makeEntry(relPath, 'disposable',
+    `batch manifest has terminal status=${batchStatus} and all ${items.length} ${listKey} item(s) are terminal`,
+    `git status porcelain untracked entry; batch manifest ${relPath} status=${batchStatus} with ${items.length} terminal ${listKey} item(s)`,
+    'delete after confirmed cleanup plan');
+}
+
+function classifyShipPrLog(runId, relPath, ctx) {
+  const runInfo = ctx.runStateById && ctx.runStateById.get(runId);
+  if (!runInfo) {
+    return makeEntry(relPath, 'warn',
+      `ship-pr log names run ${runId} whose canonical run state is missing`,
+      `git status porcelain untracked entry; no run state file found for run ${runId} under stateDir`,
+      'review manually; no deletion proposed');
+  }
+  const blocked = ctx.blockingRunIds && ctx.blockingRunIds.has(runId);
+  if (runInfo.status && CLEAR_RUN_STATUSES.has(runInfo.status) && !blocked) {
+    return makeEntry(relPath, 'disposable',
+      `ship-pr log names terminal run ${runId} (status=${runInfo.status})`,
+      `git status porcelain untracked entry; run state ${runInfo.relState} for run ${runId} has terminal status=${runInfo.status}`,
+      'delete after confirmed cleanup plan');
+  }
+  return makeEntry(relPath, 'keep',
+    `ship-pr log names non-terminal run ${runId} (status=${runInfo.status || 'missing'})`,
+    `git status porcelain untracked entry; run state ${runInfo.relState} for run ${runId} has non-terminal status=${runInfo.status || 'missing'}`,
+    'keep in place; no action proposed');
+}
+
+function classifyRunnerRecord(relState, relPath, ctx) {
+  let rec = null;
+  try {
+    rec = JSON.parse(fs.readFileSync(path.join(ctx.stateDir, relState), 'utf8'));
+  } catch (_) {
+    rec = null;
+  }
+  if (!rec || typeof rec !== 'object' || Array.isArray(rec)) {
+    return makeEntry(relPath, 'keep',
+      'runner dispatch record is unreadable or invalid JSON',
+      `git status porcelain untracked entry; runner dispatch record ${relPath} could not be parsed`,
+      'keep in place; no action proposed');
+  }
+  const recStatus = typeof rec.status === 'string' ? rec.status.toLowerCase() : '';
+  if (!recStatus || !TERMINAL_RUNNER_STATUSES.has(recStatus)) {
+    return makeEntry(relPath, 'keep',
+      `runner dispatch record has non-terminal status=${recStatus || 'missing'}`,
+      `git status porcelain untracked entry; runner dispatch record ${relPath} status=${recStatus || 'missing'}`,
+      'keep in place; no action proposed');
+  }
+  const hasEndedAt = typeof rec.endedAt === 'string' ? rec.endedAt.trim().length > 0 : Boolean(rec.endedAt);
+  if (!hasEndedAt) {
+    return makeEntry(relPath, 'keep',
+      'runner dispatch record is missing endedAt',
+      `git status porcelain untracked entry; runner dispatch record ${relPath} status=${recStatus} has no endedAt value`,
+      'keep in place; no action proposed');
+  }
+  if (typeof rec.evidenceFile !== 'string' || !rec.evidenceFile.trim()) {
+    return makeEntry(relPath, 'keep',
+      'runner dispatch record has no evidenceFile path',
+      `git status porcelain untracked entry; runner dispatch record ${relPath} status=${recStatus} endedAt=${rec.endedAt} lacks evidenceFile`,
+      'keep in place; no action proposed');
+  }
+  const evidenceAbs = path.resolve(ctx.root, rec.evidenceFile);
+  if (!isInside(ctx.stateDir, evidenceAbs)) {
+    return makeEntry(relPath, 'keep',
+      'runner dispatch record evidenceFile resolves outside stateDir',
+      `git status porcelain untracked entry; runner dispatch record ${relPath} evidenceFile=${rec.evidenceFile} resolves outside stateDir`,
+      'keep in place; no action proposed');
+  }
+  const evParts = relPosix(ctx.stateDir, evidenceAbs).split('/');
+  const runDirKey = evParts.length >= 3 ? `${evParts[0]}/${evParts[1]}` : null;
+  const runInfo = runDirKey && ctx.runStateByDir ? ctx.runStateByDir.get(runDirKey) : null;
+  if (!runInfo) {
+    return makeEntry(relPath, 'keep',
+      'runner dispatch record evidenceFile does not resolve under a known run directory',
+      `git status porcelain untracked entry; runner dispatch record ${relPath} evidenceFile=${rec.evidenceFile} matches no canonical run directory under stateDir`,
+      'keep in place; no action proposed');
+  }
+  const blocked = ctx.blockingRunIds && ctx.blockingRunIds.has(runInfo.runId);
+  if (runInfo.status && CLEAR_RUN_STATUSES.has(runInfo.status) && !blocked) {
+    return makeEntry(relPath, 'disposable',
+      `runner dispatch record has terminal status=${recStatus} with endedAt and evidenceFile under terminal run ${runInfo.runId}`,
+      `git status porcelain untracked entry; runner dispatch record ${relPath} status=${recStatus} endedAt=${rec.endedAt}; evidenceFile resolves under run state ${runInfo.relState} (status=${runInfo.status})`,
+      'delete after confirmed cleanup plan');
+  }
+  return makeEntry(relPath, 'keep',
+    `runner dispatch record evidenceFile references non-terminal run ${runInfo.runId} (status=${runInfo.status || 'missing'})`,
+    `git status porcelain untracked entry; runner dispatch record ${relPath} evidenceFile resolves under run state ${runInfo.relState} (status=${runInfo.status || 'missing'})`,
+    'keep in place; no action proposed');
+}
+
+function classifyScmCreatedReceipt(relState, relPath, ctx) {
+  let rec = null;
+  try {
+    rec = JSON.parse(fs.readFileSync(path.join(ctx.stateDir, relState), 'utf8'));
+  } catch (_) {
+    rec = null;
+  }
+  if (!rec || typeof rec !== 'object' || Array.isArray(rec)) {
+    return makeEntry(relPath, 'keep',
+      'scm-created receipt is unreadable or invalid JSON',
+      `git status porcelain untracked entry; scm-created receipt ${relPath} could not be parsed`,
+      'keep in place; no action proposed');
+  }
+  const rows = Array.isArray(ctx.registryRows) ? ctx.registryRows : [];
+  let resolvedSlug = null;
+  let resolvedVia = null;
+
+  const directSlug = typeof rec.specSlug === 'string' && rec.specSlug.trim()
+    ? rec.specSlug.trim()
+    : (typeof rec.slug === 'string' && rec.slug.trim() ? rec.slug.trim() : null);
+  if (directSlug) {
+    if (!ctx.registry.has(directSlug)) {
+      return makeEntry(relPath, 'keep',
+        `scm-created receipt references missing specification ${directSlug}`,
+        `git status porcelain untracked entry; scm-created receipt ${relPath} references ${directSlug}, absent from specification registry index.specs.md`,
+        'keep in place; no action proposed');
+    }
+    resolvedSlug = directSlug;
+    resolvedVia = `receipt slug ${directSlug}`;
+  }
+
+  if (!resolvedSlug) {
+    const provider = typeof rec.provider === 'string' ? rec.provider.trim().toLowerCase() : '';
+    const idStr = rec.id !== undefined && rec.id !== null ? String(rec.id).trim() : '';
+    if (provider && idStr && /^\d+$/.test(idStr)) {
+      const normalizedId = String(Number(idStr));
+      const matches = rows.filter((r) => r.source === provider
+        && /^\d+$/.test(String(r.prefix || '').trim())
+        && String(Number(String(r.prefix).trim())) === normalizedId);
+      if (matches.length === 1) {
+        resolvedSlug = matches[0].slug;
+        resolvedVia = `receipt (${provider}, ${idStr})`;
+      } else if (matches.length > 1) {
+        return makeEntry(relPath, 'warn',
+          `scm-created receipt (${provider}, ${idStr}) matches multiple specifications in the registry`,
+          `git status porcelain untracked entry; scm-created receipt ${relPath} (${provider}, ${idStr}) is ambiguous across ${matches.length} registry rows`,
+          'review manually; no deletion proposed');
+      }
+    }
+  }
+
+  if (!resolvedSlug) {
+    const titleCandidate = typeof rec.title === 'string' && rec.title.trim()
+      ? rec.title.trim()
+      : (typeof rec.itemTitle === 'string' && rec.itemTitle.trim() ? rec.itemTitle.trim() : '');
+    if (titleCandidate) {
+      const needle = titleCandidate.toLowerCase();
+      const matches = rows.filter((r) => typeof r.title === 'string' && r.title.trim().toLowerCase() === needle);
+      if (matches.length === 1) {
+        resolvedSlug = matches[0].slug;
+        resolvedVia = 'receipt title';
+      } else if (matches.length > 1) {
+        return makeEntry(relPath, 'warn',
+          'scm-created receipt title matches multiple specifications in the registry',
+          `git status porcelain untracked entry; scm-created receipt ${relPath} title is ambiguous across ${matches.length} registry rows`,
+          'review manually; no deletion proposed');
+      }
+    }
+  }
+
+  if (!resolvedSlug) {
+    return makeEntry(relPath, 'warn',
+      'scm-created receipt has no resolvable specification reference',
+      `git status porcelain untracked entry; scm-created receipt ${relPath} matches no unique row in specification registry index.specs.md`,
+      'review manually; no deletion proposed');
+  }
+
+  const status = ctx.registry.get(resolvedSlug) || '';
+  if (status === 'completed' || status === 'archived') {
+    if (ctx.blockingSlugs && ctx.blockingSlugs.has(resolvedSlug)) {
+      return makeEntry(relPath, 'keep',
+        `scm-created receipt names ${resolvedSlug} which still has a non-terminal run state`,
+        `git status porcelain untracked entry; scm-created receipt ${relPath} (${resolvedVia}) resolves to ${resolvedSlug} with registry status=${status}, blocked by non-terminal run state`,
+        'keep in place; no action proposed');
+    }
+    return makeEntry(relPath, 'disposable',
+      `scm-created receipt names ${status} specification ${resolvedSlug} in the registry`,
+      `git status porcelain untracked entry; scm-created receipt ${relPath} (${resolvedVia}) matches specification registry index.specs.md status=${status} for ${resolvedSlug}`,
+      'delete after confirmed cleanup plan');
+  }
+  return makeEntry(relPath, 'keep',
+    `scm-created receipt names non-terminal specification ${resolvedSlug} (registry status=${status || 'missing'})`,
+    `git status porcelain untracked entry; scm-created receipt ${relPath} (${resolvedVia}) matches specification registry index.specs.md status=${status || 'missing'} for ${resolvedSlug}`,
+    'keep in place; no action proposed');
+}
+
 function classifyStatePath(relState, relPath, ctx) {
   const segments = relState.split('/');
   let slug = null;
   const parsedRun = ctx.runStateByRel.get(relState) || null;
+  if (segments.length === 1 && /^batch-.*\.json$/i.test(segments[0])) {
+    return classifyBatchManifest(relState, relPath, ctx);
+  }
+  if (segments.length === 1) {
+    const shipMatch = segments[0].match(/^ship-pr-(.+)\.log$/);
+    if (shipMatch) return classifyShipPrLog(shipMatch[1], relPath, ctx);
+  }
+  if (segments.length === 2 && segments[0] === 'runner' && segments[1].endsWith('.json')) {
+    return classifyRunnerRecord(relState, relPath, ctx);
+  }
+  if (segments.length === 2 && segments[0] === 'scm-created' && segments[1].endsWith('.json')) {
+    return classifyScmCreatedReceipt(relState, relPath, ctx);
+  }
   if (ctx.registry.has(segments[0])) {
     slug = segments[0];
   } else if (segments.length === 1) {
@@ -565,8 +853,10 @@ function scanProject(rootArg) {
     throw new Error(`${rootAbs} (${path.basename(rootAbs)}) is not a git repository: git rev-parse --show-toplevel failed`);
   }
   const dirs = resolveProjectDirs(rootAbs);
-  const registry = parseRegistry(dirs.specsDir);
-  const { blockingSlugs, blockingRunIds, leasedWorktrees, runStateByRel } = collectRunEvidence(dirs);
+  const { statuses: registry, rows: registryRows } = parseRegistryMeta(dirs.specsDir);
+  const {
+    blockingSlugs, blockingRunIds, leasedWorktrees, runStateByRel, runStateById, runStateByDir, batchByRel
+  } = collectRunEvidence(dirs);
   let rootReal = rootAbs;
   try { rootReal = fs.realpathSync(rootAbs); } catch (_) {}
   const ctx = {
@@ -576,13 +866,17 @@ function scanProject(rootArg) {
     sandboxDir: dirs.sandboxDir,
     worktreesRoot: dirs.worktreesRoot,
     registry,
+    registryRows,
     blockingSlugs,
     blockingRunIds,
     leasedWorktrees,
     workBranch: dirs.workBranch,
     integrationBranch: dirs.integrationBranch,
     targetBranch: resolveBranchTarget(rootAbs, dirs),
-    runStateByRel
+    runStateByRel,
+    runStateById,
+    runStateByDir,
+    batchByRel
   };
   const entries = parseGitStatus(rootAbs).map((raw) => classifyEntry(raw, ctx));
 
