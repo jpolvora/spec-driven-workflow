@@ -7,10 +7,9 @@ sourceIssue: 540
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/540
 type: task
-status: awaiting-approval
+status: implemented
 specDate: 2026-12-29
 ---
-
 # test(sdw-cleanup): add durable regression coverage for 00535 state-artifact classifiers
 
 **Goal:** Restore durable top-level regression coverage in `tests/` for the four `sdw-cleanup` state-artifact classifiers introduced by spec `00535` (batch manifests, ship-pr run logs, runner dispatch records, and scm-created receipts), alongside symlink confinement, deterministic scan JSON, and stale-plan refusal, while staying strictly within the `00434` test-corpus ceiling.
