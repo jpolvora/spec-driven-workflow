@@ -7075,5 +7075,392 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
     }
     assert.equal(fs.existsSync(path.join(repoRoot, 'tests', 'sdw_batch.test.cjs')), true);
   });
+
+  // 00538 (US-538): durable scm-created receipt resolution precedence.
+  // Subtests stay inside this existing async (t) top-level test() to honor
+  // the 00434 corpus ceiling (1,938 top-level test calls, 87 files).
+  const cleanupCore = require('../skills/sdw-cleanup/scripts/cleanup_core.cjs');
+  const specCreator = require('../skills/sdw-spec/scripts/spec_creator.cjs');
+  const { canonicalSpec } = require('./fixtures/canonical_spec.cjs');
+  const { scanProject, buildPlan } = cleanupCore;
+
+  const runCleanupGit = (cwd, args) => {
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    delete env.GIT_DIR;
+    delete env.GIT_WORK_TREE;
+    delete env.GIT_INDEX_FILE;
+    const res = spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8', env });
+    if (res.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${res.stderr || res.stdout}`);
+    return res.stdout;
+  };
+  const writeCleanupJson = (abs, data) => {
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, `${JSON.stringify(data, null, 2)}\n`);
+  };
+  const makeReceiptRepo = (rows) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cleanup-00538-'));
+    runCleanupGit(root, ['init', '-b', 'develop']);
+    runCleanupGit(root, ['config', 'user.email', 'test@example.com']);
+    runCleanupGit(root, ['config', 'user.name', 'Test User']);
+    const specsDir = path.join(root, '.sdw', 'specs');
+    fs.mkdirSync(specsDir, { recursive: true });
+    const lines = [
+      '# Specification Index',
+      '',
+      '| Prefix | Slug | Title | Status | Source | Spec Date | Validation | Archival Date |',
+      '|---|---|---|---|---|---|---|---|',
+      ...rows.map((r) => `| ${r.prefix} | ${r.slug} | ${r.title} | ${r.status} | ${r.source || 'github'} | 2026-12-29 | PASS | - |`),
+      ''
+    ];
+    fs.writeFileSync(path.join(specsDir, 'index.specs.md'), lines.join('\n'), 'utf8');
+    fs.writeFileSync(path.join(root, 'README.md'), '00538 fixture\n');
+    runCleanupGit(root, ['add', '.sdw/specs/index.specs.md', 'README.md']);
+    runCleanupGit(root, ['commit', '-m', 'init 00538 fixture']);
+    return { root, cleanup() { fs.rmSync(root, { recursive: true, force: true }); } };
+  };
+  const baseRows = () => [
+    { prefix: '00800', slug: '00800-done', title: 'Completed Alpha', status: 'completed', source: 'github' },
+    { prefix: '00802', slug: '00802-pend', title: 'Pending Beta', status: 'pending', source: 'github' },
+    { prefix: '00803', slug: '00803-arch', title: 'Archived Gamma', status: 'archived', source: 'ado' },
+    { prefix: '00804', slug: '00804-blocked', title: 'Blocked Delta', status: 'completed', source: 'github' },
+    { prefix: '00805', slug: '00805-dup-a', title: 'Duplicate Title', status: 'completed', source: 'github' },
+    { prefix: '00806', slug: '00806-dup-b', title: 'Duplicate Title', status: 'completed', source: 'github' }
+  ];
+  const receiptRel = (name) => `.sdw/state/scm-created/${name}.json`;
+  const receiptAbs = (root, name) => path.join(root, receiptRel(name));
+  const entryOf = (scan, rel) => scan.entries.find((e) => e.path === rel) || null;
+
+  await t.test('00538 AC1/NS1: an existing pending direct specSlug stays authoritative over provider/id and title', () => {
+    const repo = makeReceiptRepo(baseRows());
+    try {
+      const rel = receiptRel('ns1-pending-direct');
+      const abs = receiptAbs(repo.root, 'ns1-pending-direct');
+      writeCleanupJson(abs, {
+        specSlug: '00802-pend',
+        provider: 'github',
+        id: 800,
+        title: 'Completed Alpha'
+      });
+      const before = fs.readFileSync(abs, 'utf8');
+      const scan = scanProject(repo.root);
+      const entry = entryOf(scan, rel);
+      assert.equal(entry.category, 'keep', 'existing pending direct slug must never become disposable');
+      assert.match(entry.evidence, /\(receipt slug 00802-pend\)/, 'direct slug is the resolution source');
+      assert.match(entry.evidence, /status=pending for 00802-pend/, 'pending registry status blocks deletion');
+      assert.equal(scan.disposablePaths.includes(rel), false);
+      assert.equal(buildPlan(scan, 'plan-ns1').disposablePaths.includes(rel), false);
+      assert.equal(fs.readFileSync(abs, 'utf8'), before, 'receipts are read-only during classification');
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00538 AC1: an existing direct slug resolves without provider/id or title fallthrough', () => {
+    const repo = makeReceiptRepo(baseRows());
+    try {
+      const rel = receiptRel('ac1-direct-slug');
+      writeCleanupJson(receiptAbs(repo.root, 'ac1-direct-slug'), {
+        slug: '00800-done',
+        provider: 'github',
+        id: 802,
+        itemTitle: 'Pending Beta'
+      });
+      const scan = scanProject(repo.root);
+      const entry = entryOf(scan, rel);
+      assert.equal(entry.category, 'disposable');
+      assert.match(entry.evidence, /\(receipt slug 00800-done\)/, 'existing direct slug is authoritative');
+      assert.match(entry.evidence, /status=completed for 00800-done/);
+      assert.equal(entry.evidence.includes('receipt (github, 802)'), false, 'provider/id must not run');
+      assert.equal(entry.evidence.includes('(receipt title)'), false, 'title fallback must not run');
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00538 AC2: missing direct slug falls through to a unique numeric (provider, id) row', () => {
+    const repo = makeReceiptRepo(baseRows());
+    try {
+      const cases = [
+        { name: 'ac2-github-int', rec: { specSlug: '00999-missing', provider: 'github', id: 800 }, slug: '00800-done', status: 'completed', via: '(receipt (github, 800))' },
+        { name: 'ac2-ado-archived', rec: { slug: '00999-missing', provider: 'ado', id: 803, itemTitle: 'Pending Beta' }, slug: '00803-arch', status: 'archived', via: '(receipt (ado, 803))' },
+        { name: 'ac2-numeric-string', rec: { specSlug: '00999-missing', provider: 'GITHUB', id: '800' }, slug: '00800-done', status: 'completed', via: '(receipt (github, 800))' }
+      ];
+      for (const c of cases) {
+        const abs = receiptAbs(repo.root, c.name);
+        writeCleanupJson(abs, c.rec);
+        const before = fs.readFileSync(abs, 'utf8');
+        const scan = scanProject(repo.root);
+        const entry = entryOf(scan, receiptRel(c.name));
+        assert.equal(entry.category, 'disposable', `${c.name}: unique (provider, id) must resolve`);
+        assert.equal(entry.evidence.includes(c.via), true, `${c.name}: evidence must cite exact fallback ${c.via}`);
+        assert.match(entry.evidence, new RegExp(`status=${c.status} for ${c.slug}`), `${c.name}: registry status must be cited`);
+        assert.match(entry.reason, new RegExp(`${c.status} specification ${c.slug}`), `${c.name}: reason must cite the resolved row`);
+        assert.equal(fs.readFileSync(abs, 'utf8'), before, `${c.name}: classification must not mutate the receipt`);
+      }
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00538 AC2/NS2: missing direct slug with pending (provider, id) row classifies keep', () => {
+    const repo = makeReceiptRepo(baseRows());
+    try {
+      const rel = receiptRel('ns2-pending-fallback');
+      writeCleanupJson(receiptAbs(repo.root, 'ns2-pending-fallback'), {
+        specSlug: '00999-missing',
+        provider: 'github',
+        id: 802,
+        title: 'Completed Alpha'
+      });
+      const scan = scanProject(repo.root);
+      const entry = entryOf(scan, rel);
+      assert.equal(entry.category, 'keep');
+      assert.match(entry.evidence, /\(receipt \(github, 802\)\)/, 'fallback resolution is cited');
+      assert.match(entry.evidence, /status=pending for 00802-pend/, 'pending registry status blocks deletion');
+      assert.equal(scan.disposablePaths.includes(rel), false);
+      assert.equal(buildPlan(scan, 'plan-ns2').disposablePaths.includes(rel), false);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00538 AC3: missing direct slug with zero (provider, id) matches falls back to unique case-insensitive title/itemTitle', () => {
+    const repo = makeReceiptRepo(baseRows());
+    try {
+      const cases = [
+        { name: 'ac3-title-case', rec: { specSlug: '00999-missing', provider: 'github', id: 99999, title: 'completed alpha' }, slug: '00800-done', status: 'completed' },
+        { name: 'ac3-itemtitle-no-id', rec: { slug: '00999-missing', itemTitle: 'ARCHIVED GAMMA' }, slug: '00803-arch', status: 'archived' }
+      ];
+      for (const c of cases) {
+        writeCleanupJson(receiptAbs(repo.root, c.name), c.rec);
+      }
+      const scan = scanProject(repo.root);
+      for (const c of cases) {
+        const entry = entryOf(scan, receiptRel(c.name));
+        assert.equal(entry.category, 'disposable', `${c.name}: unique title fallback must resolve`);
+        assert.equal(entry.evidence.includes('(receipt title)'), true, `${c.name}: evidence must cite receipt title`);
+        assert.match(entry.evidence, new RegExp(`status=${c.status} for ${c.slug}`), `${c.name}: registry status must be cited`);
+      }
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00538 AC3/NS3: missing direct slug fallback into a run-blocked completed spec classifies keep', () => {
+    const repo = makeReceiptRepo(baseRows());
+    try {
+      writeCleanupJson(path.join(repo.root, '.sdw', 'state', '00804-blocked', 'run-rerun-1.state.json'), {
+        runId: 'run-rerun-1',
+        status: 'running',
+        specSlug: '00804-blocked'
+      });
+      const cases = [
+        { name: 'ns3-blocked-provider', rec: { specSlug: '00999-missing', provider: 'github', id: 804 }, via: '(receipt (github, 804))' },
+        { name: 'ns3-blocked-title', rec: { slug: '00999-missing', title: 'Blocked Delta' }, via: '(receipt title)' }
+      ];
+      for (const c of cases) writeCleanupJson(receiptAbs(repo.root, c.name), c.rec);
+      const scan = scanProject(repo.root);
+      const plan = buildPlan(scan, 'plan-ns3');
+      for (const c of cases) {
+        const rel = receiptRel(c.name);
+        const entry = entryOf(scan, rel);
+        assert.equal(entry.category, 'keep', `${c.name}: non-terminal run state blocks deletion`);
+        assert.equal(entry.evidence.includes(c.via), true, `${c.name}: resolvedVia must be cited`);
+        assert.match(entry.evidence, /blocked by non-terminal run state/);
+        assert.equal(scan.disposablePaths.includes(rel), false);
+        assert.equal(plan.disposablePaths.includes(rel), false);
+      }
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00538 AC3/NS4: ambiguous (provider, id) stops immediately without title fallthrough', () => {
+    const repo = makeReceiptRepo([
+      { prefix: '00800', slug: '00800-done', title: 'Alpha Done', status: 'completed', source: 'github' },
+      { prefix: '00800', slug: '00800-alt', title: 'Unique Fallback Title', status: 'completed', source: 'github' }
+    ]);
+    try {
+      const rel = receiptRel('ns4-ambiguous-id');
+      writeCleanupJson(receiptAbs(repo.root, 'ns4-ambiguous-id'), {
+        specSlug: '00999-missing',
+        provider: 'github',
+        id: 800,
+        title: 'Unique Fallback Title'
+      });
+      const scan = scanProject(repo.root);
+      const entry = entryOf(scan, rel);
+      assert.equal(entry.category, 'keep', 'ambiguous provider/id must classify keep, never warn or disposable');
+      assert.equal(entry.reason.includes('receipt title'), false, 'must stop before title fallback');
+      assert.equal(entry.evidence.includes('(receipt title)'), false, 'must stop before title fallback');
+      assert.equal(scan.disposablePaths.includes(rel), false);
+      assert.equal(buildPlan(scan, 'plan-ns4').disposablePaths.includes(rel), false);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00538 AC3/NS5: missing direct slug with unmatched or ambiguous fallback classifies keep', () => {
+    const repo = makeReceiptRepo(baseRows());
+    try {
+      const cases = [
+        { name: 'ns5-no-title-match', rec: { specSlug: '00999-missing', provider: 'github', id: 99999, title: 'No Such Title' } },
+        { name: 'ns5-no-title', rec: { specSlug: '00999-missing', provider: 'github', id: 99999 } },
+        { name: 'ns5-ambiguous-title', rec: { specSlug: '00999-missing', provider: 'github', id: 99999, itemTitle: 'Duplicate Title' } }
+      ];
+      for (const c of cases) writeCleanupJson(receiptAbs(repo.root, c.name), c.rec);
+      fs.mkdirSync(path.dirname(receiptAbs(repo.root, 'ns5-corrupt')), { recursive: true });
+      fs.writeFileSync(receiptAbs(repo.root, 'ns5-corrupt'), '{invalid\n');
+      const scan = scanProject(repo.root);
+      const plan = buildPlan(scan, 'plan-ns5');
+      for (const name of [...cases.map((c) => c.name), 'ns5-corrupt']) {
+        const rel = receiptRel(name);
+        const entry = entryOf(scan, rel);
+        assert.equal(entry.category, 'keep', `${name}: exact fallback value must be keep`);
+        assert.equal(scan.disposablePaths.includes(rel), false);
+        assert.equal(plan.disposablePaths.includes(rel), false);
+      }
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00538 INV1/INV4: producer-written no-slug receipt and stale-slug update classify deterministically read-only', async () => {
+    const repo = makeReceiptRepo([
+      { prefix: '00800', slug: '00800-done', title: 'Completed Alpha', status: 'completed', source: 'github' }
+    ]);
+    try {
+      const body = canonicalSpec({ source: 'github', title: 'Completed Alpha', slug: '00800-done', type: 'bugfix' });
+      const created = await specCreator.createRemoteIssue({
+        root: repo.root,
+        title: 'Completed Alpha',
+        body,
+        provider: 'github',
+        scmProvider: {
+          async createWorkItem(options) {
+            return { id: '800', title: options.title, url: 'https://github.com/org/repo/issues/800', state: 'closed' };
+          }
+        }
+      });
+      assert.equal(created.id, '800');
+      const dir = path.join(repo.root, '.sdw', 'state', 'scm-created');
+      const files = fs.readdirSync(dir).filter((n) => n.endsWith('.json'));
+      assert.equal(files.length, 1, 'producer writes one sha256 receipt');
+      const abs = path.join(dir, files[0]);
+      const rel = `.sdw/state/scm-created/${files[0]}`;
+      const rec = JSON.parse(fs.readFileSync(abs, 'utf8'));
+      for (const field of ['provider', 'id', 'title', 'itemTitle', 'body', 'status', 'url', 'state', 'createdAt']) {
+        assert.ok(rec[field] !== undefined, `producer receipt carries ${field}`);
+      }
+      assert.equal(rec.specSlug, undefined, 'v2 producer receipts omit specSlug');
+      assert.equal(rec.slug, undefined, 'v2 producer receipts omit slug');
+
+      const before = fs.readFileSync(abs, 'utf8');
+      const first = scanProject(repo.root);
+      const firstEntry = entryOf(first, rel);
+      assert.equal(firstEntry.category, 'disposable');
+      assert.equal(firstEntry.evidence.includes('(receipt (github, 800))'), true);
+      assert.match(firstEntry.evidence, /status=completed for 00800-done/);
+      assert.equal(fs.readFileSync(abs, 'utf8'), before, 'classifier reads receipts read-only');
+
+      // Legacy/stale direct slug added to an existing receipt must not strand it as keep.
+      writeCleanupJson(abs, { ...rec, specSlug: '00999-missing' });
+      const staleBytes = fs.readFileSync(abs, 'utf8');
+      const second = scanProject(repo.root);
+      const secondEntry = entryOf(second, rel);
+      assert.equal(secondEntry.category, 'disposable', 'stale missing direct slug falls through to provider/id');
+      assert.equal(secondEntry.evidence.includes('(receipt (github, 800))'), true);
+      assert.equal(secondEntry.evidence, firstEntry.evidence, 'resolution evidence stays identical');
+      assert.equal(fs.readFileSync(abs, 'utf8'), staleBytes, 'stale receipt is never migrated or rewritten');
+      assert.equal(JSON.stringify(second), JSON.stringify(scanProject(repo.root)), 'repeated scans are byte-identical');
+      const paths = second.entries.map((e) => e.path);
+      assert.deepEqual(paths, [...paths].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)), 'entries are sorted by POSIX path');
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00538 INV3: strict precedence (direct slug, provider/id, title) is timestamp-independent', () => {
+    const repo = makeReceiptRepo(baseRows());
+    try {
+      const rel1 = receiptRel('inv3-direct');
+      const rel2 = receiptRel('inv3-provider');
+      const rel3 = receiptRel('inv3-title');
+      writeCleanupJson(receiptAbs(repo.root, 'inv3-direct'), {
+        specSlug: '00802-pend', provider: 'github', id: 800, title: 'Completed Alpha'
+      });
+      writeCleanupJson(receiptAbs(repo.root, 'inv3-provider'), {
+        slug: '00999-missing', provider: 'github', id: 800, itemTitle: 'Pending Beta'
+      });
+      const titleAbs = receiptAbs(repo.root, 'inv3-title');
+      writeCleanupJson(titleAbs, {
+        specSlug: '00999-missing', provider: 'github', id: 99999, itemTitle: 'Completed Alpha'
+      });
+      fs.utimesSync(titleAbs, new Date('2000-01-01T00:00:00Z'), new Date('2000-01-01T00:00:00Z'));
+
+      const scan = scanProject(repo.root);
+      assert.equal(entryOf(scan, rel1).category, 'keep', 'precedence 1: existing direct slug wins');
+      assert.match(entryOf(scan, rel1).evidence, /\(receipt slug 00802-pend\)/);
+      assert.equal(entryOf(scan, rel2).category, 'disposable', 'precedence 2: provider/id wins over conflicting title');
+      assert.equal(entryOf(scan, rel2).evidence.includes('(receipt (github, 800))'), true);
+      assert.equal(entryOf(scan, rel2).evidence.includes('(receipt title)'), false);
+      assert.equal(entryOf(scan, rel3).category, 'disposable', 'precedence 3: title only when provider/id has zero matches');
+      assert.equal(entryOf(scan, rel3).evidence.includes('(receipt title)'), true);
+      assert.equal(JSON.stringify(scan), JSON.stringify(scanProject(repo.root)), 'old mtime produces byte-identical scan JSON');
+      const paths = scan.entries.map((e) => e.path);
+      assert.deepEqual(paths, [...paths].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)), 'entries sorted by POSIX path');
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test('00538 INV5: pending retry lacking an id, blocked fallback, terminal unblock, and failure after success', () => {
+    const repo = makeReceiptRepo(baseRows());
+    try {
+      const abs = receiptAbs(repo.root, 'inv5-sequence');
+      const rel = receiptRel('inv5-sequence');
+      const stateAbs = path.join(repo.root, '.sdw', 'state', '00804-blocked', 'run-rerun-1.state.json');
+
+      // Attempt 1: pending retry lacking id, stale direct slug, unmatched title.
+      writeCleanupJson(abs, { specSlug: '00999-missing', provider: 'github', status: 'pending', title: 'Unresolved Retry Title' });
+      let entry = entryOf(scanProject(repo.root), rel);
+      assert.equal(entry.category, 'keep', 'pending retry lacking id with no fallback match stays keep');
+
+      // Attempt 2: distinct error, provider/id now resolves to a pending registry row.
+      writeCleanupJson(abs, { specSlug: '00999-missing', provider: 'github', id: 802, status: 'pending' });
+      entry = entryOf(scanProject(repo.root), rel);
+      assert.equal(entry.category, 'keep');
+      assert.match(entry.evidence, /\(receipt \(github, 802\)\)/);
+      assert.match(entry.evidence, /status=pending for 00802-pend/);
+
+      // Attempt 3: completed row with an active non-terminal re-run in blockingSlugs.
+      writeCleanupJson(stateAbs, { runId: 'run-rerun-1', status: 'running', specSlug: '00804-blocked' });
+      writeCleanupJson(abs, { specSlug: '00999-missing', provider: 'github', id: 804 });
+      entry = entryOf(scanProject(repo.root), rel);
+      assert.equal(entry.category, 'keep');
+      assert.match(entry.evidence, /blocked by non-terminal run state/);
+
+      // Attempt 4: unblocked terminal evidence permits disposable.
+      writeCleanupJson(stateAbs, { runId: 'run-rerun-1', status: 'completed', specSlug: '00804-blocked' });
+      let scan = scanProject(repo.root);
+      entry = entryOf(scan, rel);
+      assert.equal(entry.category, 'disposable');
+      assert.equal(entry.evidence.includes('(receipt (github, 804))'), true);
+      assert.equal(scan.disposablePaths.includes(rel), true);
+
+      // Attempt 5: failure after success fails safe to keep with no deletion proposed.
+      fs.writeFileSync(abs, '{corrupt-after-success\n');
+      const corruptBytes = fs.readFileSync(abs, 'utf8');
+      scan = scanProject(repo.root);
+      entry = entryOf(scan, rel);
+      assert.equal(entry.category, 'keep');
+      assert.equal(scan.disposablePaths.includes(rel), false);
+      assert.equal(buildPlan(scan, 'plan-inv5').disposablePaths.includes(rel), false);
+      assert.equal(fs.readFileSync(abs, 'utf8'), corruptBytes);
+    } finally {
+      repo.cleanup();
+    }
+  });
 });
 }
