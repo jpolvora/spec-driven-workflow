@@ -5051,6 +5051,106 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
     }
   });
 
+  await t.test('00536 CR-001 / CR-002: dsh dispatch preserves #effort suffix on default/omitted effort (including with config) and buildDispatchCommand quotes shell metacharacters', () => {
+    const ws = makeWorkspace({ enableMultiAgent: true, harness: { adapter: 'auto' } });
+    const fakeBin = path.join(ws.tmpDir, 'bin');
+    fs.mkdirSync(fakeBin, { recursive: true });
+    fs.writeFileSync(path.join(fakeBin, process.platform === 'win32' ? 'dsh.cmd' : 'dsh'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    const promptFile = path.join(ws.stateDir, 'cr002.prompt.md');
+    fs.writeFileSync(promptFile, '# 00536 CR-002\n', 'utf8');
+    const env = { PATH: `${fakeBin}${path.delimiter}${process.env.PATH || '/usr/bin:/bin'}`, HOME: '/tmp/home' };
+
+    const readPatchScalar = (content, key) => {
+      const m = String(content || '').match(new RegExp(`^\\s*${key}:\\s*"([^"]*)"`, 'm'));
+      return m ? m[1] : null;
+    };
+    const runCase = (opts) => {
+      let patchContent = null;
+      let capturedArgs = null;
+      const res = sdwRunner.dispatchEnvelope({
+        root: ws.tmpDir,
+        cwd: ws.tmpDir,
+        role: 'test',
+        agent: 'dsh',
+        promptFile,
+        env,
+        ...opts,
+        spawnSync: (_bin, argv) => {
+          capturedArgs = argv;
+          const idx = argv.indexOf('--patch');
+          if (idx >= 0 && argv[idx + 1] && fs.existsSync(argv[idx + 1])) {
+            patchContent = fs.readFileSync(argv[idx + 1], 'utf8');
+          }
+          return { status: 0, stdout: 'ok', stderr: '' };
+        }
+      });
+      return { res, capturedArgs, patchContent };
+    };
+
+    try {
+      // Production multiAgentDispatchForRole shape: --model "opencode-go/beam-contributor#max" --effort "default".
+      const withDefault = runCase({ model: 'opencode-go/beam-contributor#max', effort: 'default' });
+      assert.equal(withDefault.res.ok, true);
+      assert.equal(withDefault.res.effort, 'max', 'CR-002: resolved effort must reflect #max suffix');
+      assert.equal(readPatchScalar(withDefault.patchContent, 'provider'), 'opencode-go');
+      assert.equal(readPatchScalar(withDefault.patchContent, 'model'), 'beam-contributor');
+      assert.equal(readPatchScalar(withDefault.patchContent, 'reasoningEffort'), 'max',
+        `CR-002: patch must emit reasoningEffort "max" when effort is default:\n${withDefault.patchContent}`);
+
+      // Omitted effort without config.
+      const omitted = runCase({ model: 'opencode-go/beam-contributor#xhigh' });
+      assert.equal(omitted.res.ok, true);
+      assert.equal(omitted.res.effort, 'xhigh');
+      assert.equal(readPatchScalar(omitted.patchContent, 'reasoningEffort'), 'xhigh');
+
+      // Sibling shape: omitted effort WITH options.config must not clobber #max with resolveDispatchModel default "low".
+      const omittedWithConfig = runCase({ model: 'opencode-go/beam-contributor#max', config: {} });
+      assert.equal(omittedWithConfig.res.ok, true);
+      assert.equal(omittedWithConfig.res.effort, 'max', 'CR-002 sibling: options.config must not clobber #max with default low');
+      assert.equal(readPatchScalar(omittedWithConfig.patchContent, 'reasoningEffort'), 'max');
+
+      // Sibling shape: model#effort resolved from options.config alongside effort="default".
+      const fromConfigDefault = runCase({
+        config: { llmConfig: { test: { agent: 'dsh', model: 'opencode-go/beam-contributor#high', effort: 'default' } } }
+      });
+      assert.equal(fromConfigDefault.res.ok, true);
+      assert.equal(fromConfigDefault.res.effort, 'high');
+      assert.equal(readPatchScalar(fromConfigDefault.patchContent, 'reasoningEffort'), 'high');
+
+      // Precedence: explicit ranked effort still overrides #suffix.
+      const explicitWins = runCase({ model: 'opencode-go/beam-contributor#max', effort: 'low' });
+      assert.equal(explicitWins.res.ok, true);
+      assert.equal(explicitWins.res.effort, 'low');
+      assert.equal(readPatchScalar(explicitWins.patchContent, 'reasoningEffort'), 'low');
+
+      // Non-ranked #suffix with effort=default omits reasoningEffort.
+      const bogusSuffix = runCase({ model: 'opencode-go/beam-contributor#bogus', effort: 'default' });
+      assert.equal(bogusSuffix.res.ok, true);
+      assert.equal(readPatchScalar(bogusSuffix.patchContent, 'reasoningEffort'), null);
+
+      // INV2: current#max emits no --patch flag or patch file.
+      const currentRef = runCase({ model: 'current#max', effort: 'default' });
+      assert.equal(currentRef.res.ok, true);
+      assert.ok(!currentRef.capturedArgs.includes('--patch'), 'CR-002 / INV2: current#max must not pass --patch');
+      assert.equal(currentRef.patchContent, null);
+
+      // CR-001 sibling verification: buildDispatchCommand escapes $, `, ", \ via quoteShellValue.
+      const cmd = sdwRunner.buildDispatchCommand({
+        scriptPath: '/tmp/runner-$HOME`id`.cjs',
+        role: 'test',
+        agent: 'dsh',
+        model: 'opencode-go/beam-contributor#max',
+        effort: 'default',
+        promptFile: '/tmp/probe-$HOME`id`-"q"\\x.md',
+        cwd: ws.tmpDir
+      });
+      assert.ok(cmd.includes('"/tmp/runner-\\$HOME\\`id\\`.cjs"'), `CR-001 sibling: scriptPath must be escaped: ${cmd}`);
+      assert.ok(cmd.includes('--prompt "/tmp/probe-\\$HOME\\`id\\`-\\"q\\"\\\\x.md"'), `CR-001 sibling: --prompt must be escaped: ${cmd}`);
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
+
   await t.test('AC9 / NS5 / INV6: host-subagent invalid evidence fails closed across task, judge, reviewer, and fixer with no sdw_runner.cjs retry', () => {
     const hostVars = [...new Set([
       'OPENCODE_SESSION_ID', 'OPENCODE_SESSION', 'ANTIGRAVITY_SESSION_ID', 'ANTIGRAVITY_AGENT',

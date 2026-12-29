@@ -1303,8 +1303,18 @@ function dispatchEnvelope(options = {}) {
   try { cwdStat = fs.statSync(cwd); } catch (_) {}
   if (!cwdStat || !cwdStat.isDirectory()) return fail(`dispatch cwd not found: "${cwd}".`);
 
+  const dshSuffixEffort = (ref) => {
+    if (agent !== 'dsh' || !ref || typeof harnessAdapters.parseDshModelRef !== 'function') return null;
+    const parsedRef = harnessAdapters.parseDshModelRef(ref);
+    return (parsedRef && parsedRef.suffixEffort) || null;
+  };
+  const isEffortUnsetOrDefault = (val) => !val || String(val).trim().toLowerCase() === 'default';
   let model = options.model || null;
   let effort = options.effort || null;
+  if (isEffortUnsetOrDefault(effort)) {
+    const fromModel = dshSuffixEffort(model);
+    if (fromModel) effort = fromModel;
+  }
   if ((!model || !effort) && options.config) {
     try {
       const resolved = harnessAdapters.resolveDispatchModel(
@@ -1312,6 +1322,10 @@ function dispatchEnvelope(options = {}) {
       if (!model) model = resolved.model;
       if (!effort) effort = resolved.effort;
     } catch (_) {}
+  }
+  if (isEffortUnsetOrDefault(effort)) {
+    const fromModel = dshSuffixEffort(model);
+    if (fromModel) effort = fromModel;
   }
   // Spec 00515 AC4: fail closed before building argv or spawning when the
   // requested agent equals the detected host and the model is incompatible

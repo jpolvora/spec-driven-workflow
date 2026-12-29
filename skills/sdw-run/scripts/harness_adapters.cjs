@@ -48,11 +48,23 @@ const SESSION_EVIDENCE_MARKERS = new Set([
 const EFFORT_RANK = ['low', 'medium', 'high', 'xhigh', 'max'];
 const DSH_RANKED_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
+function escapeDoubleQuotedShell(value) {
+  return String(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\$/g, '\\$')
+    .replace(/`/g, '\\`');
+}
+
 function parseDshModelRef(model) {
-  if (typeof model !== 'string') return { provider: null, model: null };
+  if (typeof model !== 'string') return { provider: null, model: null, suffixEffort: null };
   const trimmed = model.trim();
-  if (!trimmed || trimmed === 'current') return { provider: null, model: null };
-  const stripped = trimmed.split('#')[0];
+  if (!trimmed || trimmed === 'current') return { provider: null, model: null, suffixEffort: null };
+  const hashIdx = trimmed.indexOf('#');
+  const stripped = hashIdx >= 0 ? trimmed.slice(0, hashIdx) : trimmed;
+  const suffixRaw = hashIdx >= 0 ? trimmed.slice(hashIdx + 1).trim().toLowerCase() : '';
+  const suffixEffort = DSH_RANKED_EFFORTS.includes(suffixRaw) ? suffixRaw : null;
+  if (!stripped || stripped === 'current') return { provider: null, model: null, suffixEffort: null };
   const slash = stripped.indexOf('/');
   if (slash > 0) {
     // A provider is a single token: whitespace/control before the first slash
@@ -61,12 +73,16 @@ function parseDshModelRef(model) {
     const effectiveSlash = /\s/.test(stripped.slice(0, slash))
       ? stripped.lastIndexOf('/')
       : slash;
-    return { provider: stripped.slice(0, effectiveSlash) || null, model: stripped.slice(effectiveSlash + 1) || null };
+    return {
+      provider: stripped.slice(0, effectiveSlash) || null,
+      model: stripped.slice(effectiveSlash + 1) || null,
+      suffixEffort
+    };
   }
   if (slash === 0) {
-    return { provider: null, model: stripped.slice(1) || null };
+    return { provider: null, model: stripped.slice(1) || null, suffixEffort };
   }
-  return { provider: null, model: stripped || null };
+  return { provider: null, model: stripped || null, suffixEffort };
 }
 
 function dshYamlScalar(value) {
@@ -92,7 +108,10 @@ function buildDshPatchYaml(input, maybeEffort) {
   ];
   if (parsed.provider) lines.push(`    provider: ${dshYamlScalar(parsed.provider)}`);
   lines.push(`    model: ${dshYamlScalar(parsed.model)}`);
-  const normalizedEffort = typeof effort === 'string' ? effort.trim().toLowerCase() : null;
+  let normalizedEffort = typeof effort === 'string' ? effort.trim().toLowerCase() : null;
+  if (!normalizedEffort || normalizedEffort === 'default') {
+    normalizedEffort = parsed.suffixEffort || null;
+  }
   if (normalizedEffort && DSH_RANKED_EFFORTS.includes(normalizedEffort)) {
     lines.push(`    reasoningEffort: ${dshYamlScalar(normalizedEffort)}`);
   }
@@ -157,7 +176,9 @@ function resolveCanonicalAdapter(name) {
 // root is a sandbox clone (CR-002: one copy, no drift).
 function followUpRootFlag(root) {
   try {
-    return root && sandbox.readMarker(root) ? ` --root "${sandbox.normalizePath(path.resolve(root))}"` : '';
+    return root && sandbox.readMarker(root)
+      ? ` --root "${escapeDoubleQuotedShell(sandbox.normalizePath(path.resolve(root)))}"`
+      : '';
   } catch (_) {
     return '';
   }
@@ -478,11 +499,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
   const { model, modelRef, effort, requestedEffort, effectiveEffort, llmRole } = resolveDispatchModel(taskContext, options);
   // Escape order matters: backslash first, then the characters that stay
   // shell-active inside double quotes (" $ `), so the quoted argument is inert.
-  const escapedPromptText = promptText
-    .replace(/\\/g, '\\\\')
-    .replace(/"/g, '\\"')
-    .replace(/\$/g, '\\$')
-    .replace(/`/g, '\\`');
+  const escapedPromptText = escapeDoubleQuotedShell(promptText);
   // "current" is an inherit marker, not a harness model id: omit it so the
   // harness keeps its own model.
   const modelFlagValue = model && model !== 'current' ? model : null;
@@ -536,7 +553,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
       const patchPath = (options && (options.patchPath || options.patchFile))
         || taskContext.patchPath || taskContext.patchFile || null;
       const patchFlag = patchPath
-        ? ` --patch "${String(patchPath).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+        ? ` --patch "${escapeDoubleQuotedShell(patchPath)}"`
         : '';
       const dshModeFlagValue = llmRole && DSH_ROLE_MODES[llmRole] ? DSH_ROLE_MODES[llmRole] : null;
       const command = `dsh headless${patchFlag}`

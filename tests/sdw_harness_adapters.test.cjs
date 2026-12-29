@@ -2132,6 +2132,90 @@ await parent.test('00199 AC13: non-Antigravity adapters preserve dispatch comman
   }
 });
 
+await parent.test('00536 CR-001 / CR-002: dsh --patch and followUpRootFlag shell-escape $ and backticks, and #effort suffix applies when effort is absent or default', () => {
+  // CR-001: dsh --patch escapes \, ", $, and ` consistently with escapedPromptText and quoteShellValue.
+  const hostilePatchPath = '/tmp/opencode/probe-$HOME`id`-"q"\\x.yml';
+  const expectedEscaped = '/tmp/opencode/probe-\\$HOME\\`id\\`-\\"q\\"\\\\x.yml';
+  for (const [label, taskCtx, opts] of [
+    ['options.patchPath', { taskId: 'cr1', role: 'test', promptFile: '.sdw/state/p.md' }, { patchPath: hostilePatchPath }],
+    ['options.patchFile', { taskId: 'cr1', role: 'test', promptFile: '.sdw/state/p.md' }, { patchFile: hostilePatchPath }],
+    ['taskContext.patchPath', { taskId: 'cr1', role: 'test', promptFile: '.sdw/state/p.md', patchPath: hostilePatchPath }, {}],
+    ['taskContext.patchFile', { taskId: 'cr1', role: 'test', promptFile: '.sdw/state/p.md', patchFile: hostilePatchPath }, {}]
+  ]) {
+    const cmd = harnessAdapters.formatDispatch('dsh', taskCtx, opts).command;
+    assert.ok(cmd.includes(`--patch "${expectedEscaped}"`),
+      `CR-001 (${label}): --patch must escape \\, ", $, and \`: ${cmd}`);
+    assert.ok(!cmd.includes('$HOME`id`'),
+      `CR-001 (${label}): unescaped $HOME or backticks must never appear in command: ${cmd}`);
+  }
+
+  // CR-001 sibling sweep: followUpRootFlag escapes $, `, ", \ in sandbox root paths.
+  const sandboxParentDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cr001-'));
+  try {
+    const hostileRoot = path.join(sandboxParentDir, 'probe-$HOME`id`');
+    const markerDir = path.join(hostileRoot, '.sdw', 'sandbox');
+    fs.mkdirSync(markerDir, { recursive: true });
+    fs.writeFileSync(path.join(markerDir, '.sandbox-marker.json'), JSON.stringify({ runId: 'run-cr001' }), 'utf8');
+    const rootFlag = harnessAdapters.followUpRootFlag(hostileRoot);
+    assert.ok(rootFlag.includes('probe-\\$HOME\\`id\\`'),
+      `CR-001 sibling: followUpRootFlag must escape $ and backticks: ${rootFlag}`);
+    assert.ok(!rootFlag.includes('probe-$HOME`id`'),
+      `CR-001 sibling: unescaped $HOME or backticks must not appear in followUpRootFlag: ${rootFlag}`);
+  } finally {
+    fs.rmSync(sandboxParentDir, { recursive: true, force: true });
+  }
+
+  // CR-002: parseDshModelRef returns suffixEffort on every return path and preserves INV2 for current#effort.
+  assert.deepEqual(harnessAdapters.parseDshModelRef('opencode-go/beam-contributor#max'),
+    { provider: 'opencode-go', model: 'beam-contributor', suffixEffort: 'max' });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('opencode-go/beam-contributor#HIGH'),
+    { provider: 'opencode-go', model: 'beam-contributor', suffixEffort: 'high' });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('opencode-go/beam-contributor#default'),
+    { provider: 'opencode-go', model: 'beam-contributor', suffixEffort: null });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('opencode-go/beam-contributor#bogus'),
+    { provider: 'opencode-go', model: 'beam-contributor', suffixEffort: null });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('opencode-go/beam-contributor#max#extra'),
+    { provider: 'opencode-go', model: 'beam-contributor', suffixEffort: null });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('deepseek-reasoner#xhigh'),
+    { provider: null, model: 'deepseek-reasoner', suffixEffort: 'xhigh' });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('/deepseek-reasoner#medium'),
+    { provider: null, model: 'deepseek-reasoner', suffixEffort: 'medium' });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('current#max'),
+    { provider: null, model: null, suffixEffort: null });
+  assert.deepEqual(harnessAdapters.parseDshModelRef('#max'),
+    { provider: null, model: null, suffixEffort: null });
+  assert.deepEqual(harnessAdapters.parseDshModelRef(null),
+    { provider: null, model: null, suffixEffort: null });
+
+  // CR-002: buildDshPatchYaml applies ranked #suffix when effort is absent, empty, or "default";
+  // explicit ranked effort still wins; invalid/default suffixes and current#effort stay safe.
+  for (const tc of [
+    { label: 'effort=default', input: { model: 'opencode-go/beam-contributor#max', effort: 'default' }, expected: 'max' },
+    { label: 'effort=undefined', input: { model: 'opencode-go/beam-contributor#xhigh' }, expected: 'xhigh' },
+    { label: 'effort=empty', input: { model: 'opencode-go/beam-contributor#high', effort: '' }, expected: 'high' },
+    { label: 'slashless+default', input: { model: 'deepseek-reasoner#medium', effort: 'default' }, expected: 'medium' },
+    { label: 'explicit ranked overrides suffix', input: { model: 'opencode-go/beam-contributor#max', effort: 'low' }, expected: 'low' },
+    { label: 'non-ranked #default suffix', input: { model: 'opencode-go/beam-contributor#default', effort: 'default' }, expected: null },
+    { label: 'non-ranked #bogus suffix', input: { model: 'opencode-go/beam-contributor#bogus', effort: 'default' }, expected: null },
+    { label: 'explicit invalid effort does not fall back', input: { model: 'opencode-go/beam-contributor#max', effort: 'bogus' }, expected: null }
+  ]) {
+    const yaml = harnessAdapters.buildDshPatchYaml(tc.input);
+    assert.ok(yaml.includes('agent-default-model'), `CR-002 (${tc.label}): expected patch YAML: ${yaml}`);
+    if (tc.expected) {
+      assert.match(yaml, new RegExp(`reasoningEffort:\\s*"${tc.expected}"`),
+        `CR-002 (${tc.label}): expected reasoningEffort "${tc.expected}": ${yaml}`);
+    } else {
+      assert.ok(!/reasoningEffort:/.test(yaml),
+        `CR-002 (${tc.label}): expected no reasoningEffort: ${yaml}`);
+    }
+  }
+  const positionalYaml = harnessAdapters.buildDshPatchYaml('opencode-go/beam-contributor#max', 'default');
+  assert.match(positionalYaml, /reasoningEffort:\s*"max"/,
+    `CR-002 positional signature must preserve #max with effort=default: ${positionalYaml}`);
+  assert.equal(harnessAdapters.buildDshPatchYaml({ model: 'current#max', effort: 'default' }), '',
+    'CR-002 / INV2: current#max must emit no patch override');
+});
+
 await parent.test('00199 CR-001: empty-string effort/requestedEffort falls through to llmConfig, subagent default, and low', () => {
   assert.ok(harnessAdapters, 'harness_adapters module must be available');
   const configHigh = { llmConfig: { implement: { model: 'm', effort: 'high' } } };
