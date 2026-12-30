@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-30 16:12] Agent: agent
+- **Prompt**: sdw-release
+- **Done**: Bumped version to 0.31.0 and recorded the release since v0.30.0 (PR #551 / 00548: fix sdw-cleanup runner evidence resolution; PR #552 / 00549: fix sdw-run multi-agent deduplication; PR #554 / 00547: test sdw-cleanup missing-evidence isolation; PR #555 / 00553: docs correction for sdw-run 00549 behavior; PR #556 / 00550: remove hardcoded sdw-config root assumptions in tests; PR #557 / 00546: prepare skills package for clean consumer install, ISC LICENSE, cleaned package.json).
+- **Result**: Release v0.31.0 prepared for promotion from develop to master
+
 ### [2026-12-29 17:53] Agent: agent
 - **Prompt**: Release v0.30.0
 - **Done**: Released v0.30.0: added sdw-cleanup working-tree hygiene skill (00531) with completed-artifact classifiers (00535), scm-created fallback resolution (00538), pre-existing runner/ship-pr registry fallback (00539), and durable regression suite (00540); adapted dsh headless/patch support in sdw-run and sdw-config (00536); bumped version to 0.30.0 and rebuilt site.

@@ -1,6 +1,6 @@
 {
   "name": "spec-driven-workflow",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "description": "Spec-driven development framework for AI coding agents: specifications move through an 8-step gated pipeline to verified pull requests.",
   "main": "index.cjs",
   "engines": {
