@@ -1524,6 +1524,119 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     assert.deepEqual(corpusViolations00516, [], `AC1: no test file may invoke sdw_config check against the live root without isolation; got ${corpusViolations00516.join('; ')}`);
   });
   // 00516-GUARD-END
+
+  // Spec 00561: consumer directory-structure template synchronization (AC1-AC3, NS1-NS3).
+  // Nested subtests inside this existing top-level test keep the 00434 corpus counts flat.
+  const repoRoot00561 = path.resolve(__dirname, '..');
+  const cfgScript00561 = path.join(repoRoot00561, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+  const baselineStructure00561 = fs.readFileSync(path.join(repoRoot00561, '.sdw', 'directory-structure.md'), 'utf8').trim();
+  const env00561 = () => {
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    delete env.SDW_SKILLS_ROOT;
+    return env;
+  };
+  const init00561 = (root, extraArgs = []) =>
+    spawnSync00500(process.execPath, [cfgScript00561, 'init', '--root', root, '--json', ...extraArgs], {
+      cwd: root,
+      encoding: 'utf8',
+      env: env00561()
+    });
+
+  await t.test('00561 AC1/NS1/NS2: DEFAULT_DIRECTORY_STRUCTURE matches the consumer-relevant .sdw/directory-structure.md tree, Inventory, and installation topologies', () => {
+    const template = sdwConfig.DEFAULT_DIRECTORY_STRUCTURE;
+    assert.equal(typeof template, 'string', 'AC1: sdw_config.cjs must export DEFAULT_DIRECTORY_STRUCTURE');
+    const normalized = template.trim();
+    const baselineLines = baselineStructure00561.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const templateLines = normalized.split(/\r?\n/).map((line) => line.trim());
+    const drift = baselineLines.filter((line) => !templateLines.includes(line));
+    assert.deepEqual(drift, [], `NS1: DEFAULT_DIRECTORY_STRUCTURE drift from .sdw/directory-structure.md; missing lines: ${drift.join(' | ')}`);
+    assert.equal(normalized, baselineStructure00561, 'AC1: DEFAULT_DIRECTORY_STRUCTURE is synchronized with .sdw/directory-structure.md');
+    for (const token of [
+      'faults.json', 'index.specs.md', 'constitution.md', 'constitution/', 'verify/', 'sandbox/',
+      '## Inventory', '## Skills Installation Topologies',
+      'batch-{batchId}.json', 'runner/', 'cleanup-plans/', 'scm-created/',
+      'when worktrees are effective', '--worktrees'
+    ]) {
+      assert.ok(normalized.includes(token), `AC1: template must include ${token}`);
+    }
+    assert.equal(normalized.includes('(command mode only)'), false, 'AC1: template must not keep outdated worktrees (command mode only) wording');
+    assert.equal(normalized.includes('.sdw/harness'), false, 'NS2: repo-only .sdw/harness/ path must not leak into DEFAULT_DIRECTORY_STRUCTURE');
+  });
+
+  await t.test('00561 AC2/NS2: sdw-config init writes the synchronized directory-structure.md when absent or --force is supplied', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00561-ac2-'));
+    try {
+      const structurePath = path.join(root, '.sdw', 'directory-structure.md');
+      const first = init00561(root);
+      assert.equal(first.status, 0, `AC2: init exits 0; stderr=${first.stderr}`);
+      assert.ok(JSON.parse(first.stdout).created.includes('.sdw/directory-structure.md'), 'AC2: absent structure file is reported as created');
+      const initial = fs.readFileSync(structurePath, 'utf8').trim();
+      assert.equal(initial, baselineStructure00561, 'AC2: init writes synchronized DEFAULT_DIRECTORY_STRUCTURE content');
+      assert.equal(initial.includes('.sdw/harness'), false, 'NS2: init output must not leak repo-only .sdw/harness/');
+      for (const token of ['faults.json', 'index.specs.md', 'constitution.md', 'constitution/', 'verify/', 'sandbox/', 'batch-{batchId}.json', 'runner/', 'cleanup-plans/', 'scm-created/']) {
+        assert.ok(initial.includes(token), `AC2: init output must include ${token}`);
+      }
+
+      const custom = '# Custom consumer layout 00561\n';
+      fs.writeFileSync(structurePath, custom, 'utf8');
+      const forced = init00561(root, ['--force']);
+      assert.equal(forced.status, 0, `AC2: init --force exits 0; stderr=${forced.stderr}`);
+      assert.ok(JSON.parse(forced.stdout).created.includes('.sdw/directory-structure.md'), 'AC2: --force reports structure file as created');
+      const forcedText = fs.readFileSync(structurePath, 'utf8').trim();
+      assert.equal(forcedText, baselineStructure00561, 'AC2: --force replaces customized file with synchronized template');
+      assert.equal(forcedText.includes(custom), false, 'AC2: --force removes custom marker');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00561 AC3/NS3: sdw-config init preserves an existing customized directory-structure.md across repeated unforced attempts', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00561-ac3-'));
+    try {
+      const structurePath = path.join(root, '.sdw', 'directory-structure.md');
+      fs.mkdirSync(path.dirname(structurePath), { recursive: true });
+      const custom = '# Custom consumer layout 00561\n<!-- custom-preserve-marker -->\n- .sdw/custom-entry/\n';
+      fs.writeFileSync(structurePath, custom, 'utf8');
+      for (const attempt of [1, 2]) {
+        const res = init00561(root);
+        assert.equal(res.status, 0, `AC3 attempt ${attempt}: init exits 0; stderr=${res.stderr}`);
+        const json = JSON.parse(res.stdout);
+        assert.equal(json.created.includes('.sdw/directory-structure.md'), false, `AC3 attempt ${attempt}: structure file is not created`);
+        assert.ok(json.skipped.includes('.sdw/directory-structure.md (already exists)'), `AC3 attempt ${attempt}: structure file is reported as skipped`);
+        assert.equal(fs.readFileSync(structurePath, 'utf8'), custom, `NS3 attempt ${attempt}: customized layout stays byte-identical`);
+      }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00561 AC7/NS7/INV1: nested durable subtests stay within the 00434 top-level corpus ceiling', () => {
+    const auditScript = path.join(repoRoot00561, 'skills', 'sdw-run', 'scripts', 'conformance_tests.cjs');
+    const audit = spawnSync00500(process.execPath, [auditScript, 'audit', '--check', '--root', repoRoot00561], {
+      cwd: repoRoot00561,
+      encoding: 'utf8',
+      env: env00561()
+    });
+    assert.equal(audit.status, 0, `NS7: corpus audit --check exits 0; stderr=${audit.stderr}`);
+    const report = JSON.parse(audit.stdout);
+    assert.equal(report.summary.fileCount, 87, 'NS7: top-level test file count stays at 87');
+    assert.equal(report.summary.testCallCount, 1938, 'NS7: top-level test() call count stays at 1,938');
+    assert.deepEqual(report.summary.unexplainedCandidates, [], 'NS7: no unexplained conformance candidates');
+    assert.equal(report.summary.exceedsCeiling.files, false, 'NS7: file ceiling is not exceeded');
+    assert.equal(report.summary.exceedsCeiling.testCalls, false, 'NS7: test-call ceiling is not exceeded');
+
+    const configSuite = fs.readFileSync(path.join(repoRoot00561, 'tests', 'sdw_config.test.cjs'), 'utf8');
+    const projectSuite = fs.readFileSync(path.join(repoRoot00561, 'tests', 'sdw_project_constitution_reconstructive_workflows.test.cjs'), 'utf8');
+    assert.match(configSuite, /await t\.test\('00561 AC1\/NS1\/NS2:/, 'INV1: template sync subtest is nested in tests/sdw_config.test.cjs');
+    assert.match(configSuite, /await t\.test\('00561 AC7\/NS7\/INV1:/, 'INV1: corpus ceiling subtest is nested in tests/sdw_config.test.cjs');
+    assert.match(projectSuite, /await t\.test\('AC6\/NS6: reverse-specs keeps redaction active/, 'INV1: reverse-specs redaction subtest is nested in the constitution workflow suite');
+    assert.equal(
+      fs.existsSync(path.join(repoRoot00561, 'tests', 'conformance', '00561-us-561-fix-sdw-config-sdw-project-sync')),
+      false,
+      'INV1: no change-scoped conformance files remain for 00561'
+    );
+  });
 });
 
 test('00136 CR-003 regression: memory.backends constitution/history registered in schema copies, defaults, and validator', () => {
