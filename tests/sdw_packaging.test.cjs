@@ -416,7 +416,7 @@ test('AC6, AC7, AC8, AC9, AC10, AC16, AC17 & AC20: Agentic Code Review workflow'
   assert.ok(content.includes('vars.SDW_CODE_REVIEW_ENGINE'), 'Must check SDW_CODE_REVIEW_ENGINE');
   assert.ok(content.includes("'opencode-v2'"), 'Default engine must be opencode-v2');
   assert.ok(content.includes('vars.SDW_CODE_REVIEW_MODEL'), 'Must check SDW_CODE_REVIEW_MODEL');
-  assert.ok(content.includes("'opencode-go/beam-contributor'"), 'Default model must be opencode-go/beam-contributor');
+  assert.ok(content.includes("'opencode-go/subq-savant-1.5'"), 'Default model must be opencode-go/subq-savant-1.5');
   assert.ok(content.includes('vars.SDW_CODE_REVIEW_VARIANT'), 'Must check SDW_CODE_REVIEW_VARIANT');
   assert.ok(content.includes("'max'"), 'Default variant must be max');
 

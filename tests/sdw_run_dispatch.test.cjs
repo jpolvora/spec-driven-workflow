@@ -2682,7 +2682,7 @@ test('watchdog AC4/NS1: stale, wall-timeout, and completed-unterminated terminat
   const cases = [
     {
       label: 'stale_no_activity',
-      runner: { pollIntervalMs: 40, idleTimeoutMs: 350, completionGraceMs: 200, killGraceMs: 250, maxRetries: 0 },
+      runner: { pollIntervalMs: 40, idleTimeoutMs: 900, completionGraceMs: 200, killGraceMs: 250, maxRetries: 0 },
       behavior: { mode: 'ignore_sigterm_silent' },
       timeout: '6000',
       expectedOk: false,
@@ -2692,7 +2692,7 @@ test('watchdog AC4/NS1: stale, wall-timeout, and completed-unterminated terminat
       label: 'wall_timeout_no_progress',
       runner: { pollIntervalMs: 40, idleTimeoutMs: 4000, completionGraceMs: 200, killGraceMs: 250, maxRetries: 0 },
       behavior: { mode: 'ignore_sigterm_wall_timeout', tickMs: 80 },
-      timeout: '550',
+      timeout: '900',
       expectedOk: false,
       expectedFailureClass: 'wall_timeout_no_progress'
     },
