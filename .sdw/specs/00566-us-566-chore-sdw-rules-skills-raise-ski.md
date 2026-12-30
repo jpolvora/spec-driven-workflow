@@ -8,10 +8,9 @@ sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/566
 type: task
 priority: high
-status: draft
+status: implemented
 specDate: 2026-12-30
 ---
-
 # chore(sdw-rules,skills): raise SKILL.md budget from 120 to 150 lines, byte and word caps unchanged
 
 **Goal:** Raise the Tier 1 `SKILL.md` line budget from 120 to 150 lines for every skill except `sdw-rules` (which keeps its 80-line cap) so large orchestrator skills can be wrapped into scannable steps, subheads, and separated prohibitions while keeping byte (32,768) and word (4,000) ceilings unchanged.
