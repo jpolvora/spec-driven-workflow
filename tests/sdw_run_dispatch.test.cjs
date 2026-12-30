@@ -4552,6 +4552,25 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
     }
   });
 
+  await t.test('00553 AC1/AC2: 00549 validation commands name the surviving durable runner test file', () => {
+    const deletedPath = ['tests/sdw_', 'runner.test.cjs'].join('');
+    const specPath = path.resolve(__dirname, '..', '.sdw', 'specs', '00549-us-549-fix-sdw-run-deduplicate-multi-ag.md');
+    const specText = fs.readFileSync(specPath, 'utf8');
+    const validationIdx = specText.indexOf('### Validation commands');
+    assert.ok(validationIdx >= 0, 'AC1: 00549 spec must keep a Validation commands section');
+    const validationSection = specText.slice(validationIdx);
+    assert.ok(validationSection.includes('node --test tests/sdw_run_dispatch.test.cjs'),
+      'AC1: 00549 validation commands must run the surviving durable runner test file verbatim');
+    assert.ok(!validationSection.includes(deletedPath),
+      `AC1/NS1: 00549 validation commands must not name the deleted path ${deletedPath}`);
+    assert.ok(!specText.includes(deletedPath),
+      `AC2: 00549 spec must contain no live reference to the deleted path ${deletedPath}`);
+    assert.equal(fs.existsSync(path.resolve(__dirname, '..', deletedPath)), false,
+      `AC2/NS2: deleted path ${deletedPath} must not be recreated as an empty shell`);
+    assert.ok(fs.existsSync(path.resolve(__dirname, 'sdw_run_dispatch.test.cjs')),
+      'AC1: durable runner test file named by 00549 validation commands must exist');
+  });
+
   await t.test('AC6 / INV4 / INV6: host-subagent dispatch writes native_dispatched record without PID and matching finish closes only its dispatchId', () => {
     const hostVars = [...new Set([
       'OPENCODE_SESSION_ID', 'OPENCODE_SESSION', 'ANTIGRAVITY_SESSION_ID', 'ANTIGRAVITY_AGENT',
