@@ -15,7 +15,7 @@ const harnessAdapters = require('./harness_adapters.cjs');
 
 const LLM_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
 const DEFAULT_TIMEOUT_MS = 1800000;
-const PREFLIGHT_PROBE_TIMEOUT_MS = 3000;
+const PREFLIGHT_PROBE_TIMEOUT_MS = 15000;
 const RUNNER_DEFAULTS = {
   pollIntervalMs: 5000,
   idleTimeoutMs: 300000,
@@ -727,18 +727,52 @@ function resolveRoleAgent(role, config, env) {
   return { agent: null, model: null, effort: null, dispatchChannel: null, incompatible: false, host: null };
 }
 
-function probeRunnable(binaryPath, env, options = {}) {
-  if (typeof options.probe === 'function') return options.probe(binaryPath);
-  const result = spawnSync(binaryPath, ['--version'], {
-    encoding: 'utf8',
-    timeout: options.probeTimeoutMs || PREFLIGHT_PROBE_TIMEOUT_MS,
-    env: sanitizedEnv(env, null)
-  });
-  if (result.error) {
-    if (result.error.code === 'ETIMEDOUT') return false;
-    return false;
+function normalizeProbeResult(raw) {
+  if (raw === true) return { ok: true, errorCode: null, signal: null, timedOut: false };
+  if (raw === false || raw === undefined || raw === null) {
+    return { ok: false, errorCode: null, signal: null, timedOut: false };
   }
-  return true;
+  if (typeof raw === 'object') {
+    const errorCode = raw.errorCode || raw.code || (raw.error && raw.error.code) || null;
+    return {
+      ok: Boolean(raw.ok),
+      errorCode,
+      signal: raw.signal || null,
+      timedOut: Boolean(raw.timedOut || errorCode === 'ETIMEDOUT')
+    };
+  }
+  return { ok: Boolean(raw), errorCode: null, signal: null, timedOut: false };
+}
+
+// Spec 00549 AC2/AC3: retry exactly once on a transient ETIMEDOUT; every
+// other failure (ENOENT, EACCES, ...) fails immediately, fail-closed.
+function probeRunnable(binaryPath, env, options = {}) {
+  const attemptProbe = () => {
+    if (typeof options.probe === 'function') {
+      try {
+        return normalizeProbeResult(options.probe(binaryPath));
+      } catch (err) {
+        const errorCode = err && err.code ? err.code : null;
+        return { ok: false, errorCode, signal: null, timedOut: errorCode === 'ETIMEDOUT' };
+      }
+    }
+    const result = spawnSync(binaryPath, ['--version'], {
+      encoding: 'utf8',
+      timeout: options.probeTimeoutMs || PREFLIGHT_PROBE_TIMEOUT_MS,
+      env: sanitizedEnv(env, null)
+    });
+    if (result.error) {
+      const errorCode = result.error.code || null;
+      return { ok: false, errorCode, signal: result.signal || null, timedOut: errorCode === 'ETIMEDOUT' };
+    }
+    if (result.signal) {
+      return { ok: false, errorCode: null, signal: result.signal, timedOut: false };
+    }
+    return { ok: true, errorCode: null, signal: null, timedOut: false };
+  };
+  const first = attemptProbe();
+  if (first.ok || !first.timedOut) return first;
+  return attemptProbe();
 }
 
 function runPreflight(options = {}) {
@@ -755,6 +789,10 @@ function runPreflight(options = {}) {
     : [...LLM_ROLES];
   const checked = [];
   const failures = [];
+  // Spec 00549 AC1/NS3: probe each unique binaryPath at most once per
+  // runPreflight() call and reuse the cached outcome for every role
+  // sharing that binary, so shared roles never disagree within a call.
+  const probeCache = new Map();
   for (const role of requested) {
     const resolved = resolveRoleAgent(role, config, env);
     const agent = normalizeAgent(resolved.agent) || resolved.agent || 'generic';
@@ -801,12 +839,16 @@ function runPreflight(options = {}) {
       checked.push({ role, agent, binary, ok: false, dispatchChannel: resolved.dispatchChannel });
       continue;
     }
-    const runnable = probeRunnable(binaryPath, env, options);
-    if (!runnable) {
+    if (!probeCache.has(binaryPath)) {
+      probeCache.set(binaryPath, probeRunnable(binaryPath, env, options));
+    }
+    const runnable = normalizeProbeResult(probeCache.get(binaryPath));
+    if (!runnable.ok) {
+      const detail = runnable.errorCode || (runnable.signal ? `signal ${runnable.signal}` : null);
       failures.push({
         role, agent, binary, ok: false,
         dispatchChannel: resolved.dispatchChannel,
-        reason: `role "${role}" agent "${agent}" CLI "${binary}" is missing or unrunnable (probe failed at ${binaryPath})`
+        reason: `role "${role}" agent "${agent}" CLI "${binary}" is missing or unrunnable (probe failed at ${binaryPath}${detail ? `: ${detail}` : ''})`
       });
       checked.push({ role, agent, binary, binaryPath, ok: false, dispatchChannel: resolved.dispatchChannel });
       continue;
@@ -1610,6 +1652,8 @@ module.exports = {
   findBinaryOnPath,
   sanitizedEnv,
   runPreflight,
+  probeRunnable,
+  PREFLIGHT_PROBE_TIMEOUT_MS,
   formatPreflightFailure,
   buildDispatchArgv,
   buildDispatchCommand,

@@ -1,7 +1,7 @@
 # Area — sdw-run
 <!-- sdw-constitution:managed area:sdw-run -->
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 269 -->
+<!-- synthesized-through: 274 -->
 ## Current state
 
 `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated implementation, LLM-judge conformance scoring, delivery commit, delegated code review, and pull-request shipping. Every transition persists isolated state under `.sdw/state/` and step artifacts under `{stateDir}/{slug}/{runId}/`, so interrupted or paused runs resume without repeating accepted work.
@@ -10,7 +10,7 @@ In the default path, Step 1 validates readiness, activates the configured featur
 
 Steps 5 through 8 verify and deliver the change. Step 5 scores conformance with a fresh-context LLM judge fenced to acceptance criteria and a capped diff (reusing passing Step 4 gate records on matching tree hashes). Step 6 runs secret-leak scanning and commits remaining accepted files plus registry sync state. Step 7 delegates review to `sdw-code-review` and remediation to `sdw-fixer`, enforcing adversarial runtime probes (`probes[]`) for executable-code diffs and stamping `startedAt` and `completedAt` via a single timestamp helper. Step 8 delegates pre-PR verification gates, branch publishing, pull-request creation or reuse, review convergence, and constitution drift blocking to `sdw-ship-pr`, recording the delivery outcome in run state.
 
-`sdw-run` supports explicit alternative execution modes without breaking isolation: `--turbo` waives Steps 3, 5, and 7 while enforcing size guardrails and an AC-evidence completeness gate; `--second-pass` refines an already-delivered specification; `--dry-run` validates and prints the plan without side effects; and `--sandbox` runs the full pipeline in a local clone that never pushes or opens a pull request, later landed and re-evaluated on the feature branch through `sandbox promote`. Host-owned roles route through native `host-subagent` envelopes with PID-less `native_dispatched` records under `{stateDir}/runner/`, while cross-harness external models route through `sdw_runner.cjs` `cli-runner` dispatches with stripped foreign harness env prefixes; incompatible host/model pairs fail closed.
+`sdw-run` supports explicit alternative execution modes without breaking isolation: `--turbo` waives Steps 3, 5, and 7 while enforcing size guardrails and an AC-evidence completeness gate; `--second-pass` refines an already-delivered specification; `--dry-run` validates and prints the plan without side effects; and `--sandbox` runs the full pipeline in a local clone that never pushes or opens a pull request, later landed and re-evaluated on the feature branch through `sandbox promote`. Host-owned roles route through native `host-subagent` envelopes with PID-less `native_dispatched` records under `{stateDir}/runner/`, while cross-harness external models route through `sdw_runner.cjs` `cli-runner` dispatches with stripped foreign harness env prefixes; incompatible host/model pairs fail closed. Multi-agent pre-flight probes each unique resolved `binaryPath` once per call with a `15000ms` default timeout, retries once on transient `ETIMEDOUT` only, and includes the underlying error code in persistent failure messages.
 
 ## Architecture & stack
 
@@ -162,4 +162,5 @@ Steps 5 through 8 verify and deliver the change. Step 5 scores conformance with 
 | 00511 | fix(sdw-run): Stamp startedAt and completedAt on Step 7 code_review state |
 | 00151 | perf(sdw-run,sdw-ship-pr): affected-file test selection during the run; full suite only at ship |
 | 00536 | feat(sdw-run,sdw-config): adapt dsh CLI dispatch for per-role model, effort, and opencode-go provider selection |
+| 00549 | fix(sdw-run): deduplicate multi-agent preflight binary probes, raise timeout, and retry transient ETIMEDOUT |
 <!-- /sdw-constitution:managed -->
