@@ -4,15 +4,17 @@ description: Run the full repository release sequence for spec-driven-workflow, 
 invocation_names:
   - sdw-release
   - /sdw-release
+metadata:
+  internal: true
 ---
 # sdw-release
 
 > When this skill is loaded, output "sdw-release loaded."
 > Version: read `version` from `package.json` and render it as `v<version>`; never hardcode the version in this skill.
 
-Repository-only release instructions for `spec-driven-workflow`. This skill is development-harness content under `.sdw/harness/`, outside consumer skill discovery (`.agents/skills/` and `skills/`); it is not a shipped product skill, adds no script or executable file, and changes no site skill-catalog data. Invoking `/sdw-release` is explicit authorization to run the full sequence below without asking again for each step.
+Repository-only release instructions for `spec-driven-workflow`. This skill lives at `.agents/skills/sdw-release/` with `metadata.internal: true`, so local agent harnesses discover it natively while default consumer discovery (`npx skills`) excludes it unless `INSTALL_INTERNAL_SKILLS=1` is set; it is not a shipped product skill, adds no script or executable file, and changes no site skill-catalog data. Invoking `/sdw-release` is explicit authorization to run the full sequence below without asking again for each step.
 
-> **Rules:** apply [`sdw-rules`](../../../skills/sdw-rules/SKILL.md) and the release-relevant rules in `AGENTS.md` before changing anything. Preserve zero unowned work loss: never discard unowned changes, and stash or preserve unowned work instead of discarding it.
+> **Rules:** apply [sdw-rules](../../../skills/sdw-rules/SKILL.md) and the release-relevant rules in `AGENTS.md` before changing anything. Preserve zero unowned work loss: never discard unowned changes, and stash or preserve unowned work instead of discarding it.
 
 ## Sequence
 
