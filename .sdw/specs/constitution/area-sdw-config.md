@@ -1,14 +1,14 @@
 # Area — sdw-config
 <!-- sdw-constitution:managed area:sdw-config -->
 <!-- sdw-constitution:agent-state area:sdw-config -->
-<!-- synthesized-through: 267 -->
+<!-- synthesized-through: 277 -->
 ## Current state
 
 `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absent schema-defaulted keys without overwriting existing values (`sync`), audits configuration integrity and canonical model names (`check`), resolves path tokens into effective values (`parse`), and handles optional session-start router autoload placement through a read-only planner (`autoload-plan`) and a confirmation-gated writer (`autoload-apply`).
 
 `DEFAULT_SCHEMA` embedded in `skills/sdw-config/scripts/sdw_config.cjs` is the authoritative schema producer, mirrored into both `.sdw/config.schema.json` and `skills/sdw-config/references/config.schema.json`. That schema carries workspace and delivery controls including `retro.candidateMode`, `retro.candidateModel`, `retro.candidateEffort`, `includeStateArtifacts`, and `strictMode`, while `DEFAULT_CONFIG` supplies runtime fallbacks. `check` warns when defaulted keys are absent until `sync` adds them additively, and validates every configured `llmConfig` and `activeProfile` model ID against the resolved catalog (`--models`, `availableModels`, or `opencode models`), treating `current` as the valid host-inheritance default.
 
-Config integrity is reinforced by durable automated checks: JSON configuration examples in `sdw-config` reference documentation are validated against the live role list and schema so retired role tokens fail tests, and unit tests are guarded against invoking `sdw_config.cjs check` against a live repository config without a temporary `scmProvider: "none"` override. Neighboring skills across SDW consume the resolved `skillsRoot`, `skillsMode`, `activeProfile`, and feature flags exposed by this area.
+Config integrity is reinforced by durable automated checks: JSON configuration examples in `sdw-config` reference documentation are validated against the live role list and schema so retired role tokens fail tests, and unit tests are guarded against invoking `sdw_config.cjs check` against a live repository config without a temporary `scmProvider: "none"` override. Tests exercise profile resolution via isolated temp fixtures rather than pinning operator-selected `.sdw/config.json` values, and `validateConfigSchema` reserves `opencode-agy-testing` against being set as `activeProfile`. Neighboring skills across SDW consume the resolved `skillsRoot`, `skillsMode`, `activeProfile`, and feature flags exposed by this area.
 
 ## Architecture & stack
 
@@ -85,4 +85,5 @@ Config integrity is reinforced by durable automated checks: JSON configuration e
 | 00510 | fix(tests): Guard unit tests from calling sdw-config check against live scmProvider github/ado |
 | 00145 | feat(sdw-config): optional harness autoload plan/apply for consumer instruction files (permission-gated, duplicate-checked) |
 | 00154 | sdw-config optional harness autoload plan and apply core flow (split 00145-a of issue 215) |
+| 00550 | test: remove hardcoded .sdw/config.json profile values from tests or add an opencode-agy-testing profile |
 <!-- /sdw-constitution:managed -->
