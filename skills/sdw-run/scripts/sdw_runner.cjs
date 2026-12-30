@@ -768,6 +768,14 @@ function probeRunnable(binaryPath, env, options = {}) {
     if (result.signal) {
       return { ok: false, errorCode: null, signal: result.signal, timedOut: false };
     }
+    if (result.status !== 0) {
+      return {
+        ok: false,
+        errorCode: result.status === null ? null : `EXIT_${result.status}`,
+        signal: null,
+        timedOut: false
+      };
+    }
     return { ok: true, errorCode: null, signal: null, timedOut: false };
   };
   const first = attemptProbe();

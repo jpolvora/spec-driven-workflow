@@ -4552,6 +4552,26 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
     }
   });
 
+  await t.test('00549 AC3: probeRunnable fails closed when the binary --version probe exits non-zero', () => {
+    const fakeBin = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-probe-exit-'));
+    const probeName = process.platform === 'win32' ? 'fake-agy.cmd' : 'fake-agy';
+    fs.writeFileSync(
+      path.join(fakeBin, probeName),
+      process.platform === 'win32' ? '@echo off\r\nexit /b 1\r\n' : '#!/bin/sh\nexit 1\n',
+      { mode: 0o755 }
+    );
+    try {
+      const res = sdwRunner.probeRunnable(path.join(fakeBin, probeName), process.env, {});
+      assert.equal(res.ok, false, `AC3: non-zero --version exit must fail the probe closed; got=${JSON.stringify(res)}`);
+      if (process.platform !== 'win32') {
+        assert.equal(res.errorCode, 'EXIT_1', `AC3: non-zero exit must be reported as EXIT_1; got=${JSON.stringify(res)}`);
+      }
+      assert.equal(res.timedOut, false, 'AC3: non-zero exit must not be treated as a transient timeout');
+    } finally {
+      fs.rmSync(fakeBin, { recursive: true, force: true });
+    }
+  });
+
   await t.test('00553 AC1/AC2: 00549 validation commands name the surviving durable runner test file', () => {
     const deletedPath = ['tests/sdw_', 'runner.test.cjs'].join('');
     const specPath = path.resolve(__dirname, '..', '.sdw', 'specs', '00549-us-549-fix-sdw-run-deduplicate-multi-ag.md');
