@@ -1183,7 +1183,7 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, 'SKILL.md'), content, 'utf8');
       }
-      assert.deepEqual(listDiscoverableSkills00500(fixtureRoot), ['block-false', 'flow-false', 'noMetadata'], 'NS1/NS2: only metadata.internal: true (block and flow YAML) is excluded');
+      assert.deepEqual(listDiscoverableSkills00500(fixtureRoot), ['blockFalse', 'flowFalse', 'noMetadata'], 'NS1/NS2: only metadata.internal: true (block and flow YAML) is excluded');
       assert.deepEqual(listDiscoverableSkills00500(fixtureRoot, { includeInternal: true }), Object.keys(cases).sort(), 'AC2: includeInternal surfaces every skill with a SKILL.md');
     } finally {
       fs.rmSync(fixtureRoot, { recursive: true, force: true });
