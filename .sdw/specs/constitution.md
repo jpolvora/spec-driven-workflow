@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-30 · Specs folded: 276 · Areas: 16
+- Updated: 2026-12-30 · Specs folded: 277 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 276 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 277 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -59,7 +59,7 @@ The product is currently delivered by 276 implemented specification(s) across 16
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all qu... | 16 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews a single completed `sdw-run` run after delivery, surfacing deterministic friction signals and evidence-bound improvement candidates from ... | 17 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution—a mutable, current-state rollup of the product—and scaffolds new projects through guided `init`. Re... | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
-| sdw-config | `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absen... | 8 | [area-sdw-config.md](constitution/area-sdw-config.md) |
+| sdw-config | `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absen... | 9 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
 ## Implemented specs
 
@@ -341,6 +341,7 @@ The product is currently delivered by 276 implemented specification(s) across 16
 | 274 | 00549 | 00549-us-549-fix-sdw-run-deduplicate-multi-ag | fix(sdw-run): deduplicate multi-agent preflight binary probes, raise timeout, and retry transient ETIMEDOUT | sdw-run |
 | 275 | 00547 | 00547-us-547-test-sdw-cleanup-isolate-missing | test(sdw-cleanup): isolate missing-run-state ship-pr log case and align 00540 AC2 with 00539 fallback | general |
 | 276 | 00553 | 00553-us-553-docs-sdw-run-correct-the-00549-v | docs(sdw-run): correct the 00549 validation command naming the deleted tests/sdw_runner.test.cjs | sdw-run |
+| 277 | 00550 | 00550-us-550-test-remove-hardcoded-sdw-config | test: remove hardcoded .sdw/config.json profile values from tests or add an opencode-agy-testing profile | sdw-config |
 
 ## Delivered features
 
@@ -622,4 +623,5 @@ The product is currently delivered by 276 implemented specification(s) across 16
 | 00549-us-549-fix-sdw-run-deduplicate-multi-ag | 00549 | fix(sdw-run): deduplicate multi-agent preflight binary probes, raise timeout, and retry transient ETIMEDOUT |
 | 00547-us-547-test-sdw-cleanup-isolate-missing | 00547 | test(sdw-cleanup): isolate missing-run-state ship-pr log case and align 00540 AC2 with 00539 fallback |
 | 00553-us-553-docs-sdw-run-correct-the-00549-v | 00553 | docs(sdw-run): correct the 00549 validation command naming the deleted tests/sdw_runner.test.cjs |
+| 00550-us-550-test-remove-hardcoded-sdw-config | 00550 | test: remove hardcoded .sdw/config.json profile values from tests or add an opencode-agy-testing profile |
 <!-- /sdw-constitution:managed -->

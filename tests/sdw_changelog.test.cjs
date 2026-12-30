@@ -219,8 +219,10 @@ test('AC12: changelogEnabled and changelogFile are documented in the config sche
   assert.equal(schema.properties.changelogFile.default, '{projectRoot}/CHANGELOG.md');
 
   const config = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.sdw', 'config.json'), 'utf8'));
-  assert.equal(config.changelogEnabled, true);
-  assert.equal(config.changelogFile, '{projectRoot}/CHANGELOG.md');
+  assert.equal(typeof config.changelogEnabled, 'boolean', 'repo config types changelogEnabled as boolean');
+  assert.equal(typeof config.changelogFile, 'string', 'repo config types changelogFile as string');
+  const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+  assert.equal(sdwConfig.validateConfigSchema(config, REPO_ROOT).valid, true, 'repo config remains schema-valid');
 
   const reference = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'sdw-config', 'references', 'config_spec.md'), 'utf8');
   assert.match(reference, /\|\s*`changelogEnabled`\s*\|/);

@@ -419,7 +419,10 @@ test('AC7: retro.events (default []) is defined consistently across all 5 config
     repoConfig && repoConfig.retro && Array.isArray(repoConfig.retro.events),
     '.sdw/config.json must define retro.events as an array'
   );
-  assert.deepEqual(repoConfig.retro.events, [], '.sdw/config.json retro.events default must be []');
+  assert.ok(
+    repoConfig.retro.events.every((entry) => typeof entry === 'string' && entry.trim().length > 0),
+    '.sdw/config.json retro.events entries must be non-empty strings'
+  );
 
   assert.match(configSpecMd, /"events":\s*\{[\s\S]*?"default":\s*\[\]/, 'config_spec.md schema must define retro.events with default []');
   assert.match(configSpecMd, /`retro\.events`/, 'config_spec.md property table must document retro.events');
