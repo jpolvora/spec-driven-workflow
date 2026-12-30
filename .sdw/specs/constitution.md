@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-30 · Specs folded: 273 · Areas: 16
+- Updated: 2026-12-30 · Specs folded: 274 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 273 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 274 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -44,7 +44,7 @@ The product is currently delivered by 273 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 67 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 68 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 16 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 6 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -338,6 +338,7 @@ The product is currently delivered by 273 implemented specification(s) across 16
 | 271 | 00539 | 00539-us-539-fix-sdw-cleanup-resolve-pre-exis | fix(sdw-cleanup): resolve pre-existing terminal runner/ship leftovers when run state files are absent | general |
 | 272 | 00540 | 00540-us-540-test-sdw-cleanup-add-durable-reg | test(sdw-cleanup): add durable regression coverage for 00535 state-artifact classifiers | general |
 | 273 | 00548 | 00548-us-548-fix-sdw-cleanup-resolve-runner-e | fix(sdw-cleanup): resolve runner evidenceFile through symlinks before disposable classification | general |
+| 274 | 00549 | 00549-us-549-fix-sdw-run-deduplicate-multi-ag | fix(sdw-run): deduplicate multi-agent preflight binary probes, raise timeout, and retry transient ETIMEDOUT | sdw-run |
 
 ## Delivered features
 
@@ -616,4 +617,5 @@ The product is currently delivered by 273 implemented specification(s) across 16
 | 00539-us-539-fix-sdw-cleanup-resolve-pre-exis | 00539 | fix(sdw-cleanup): resolve pre-existing terminal runner/ship leftovers when run state files are absent |
 | 00540-us-540-test-sdw-cleanup-add-durable-reg | 00540 | test(sdw-cleanup): add durable regression coverage for 00535 state-artifact classifiers |
 | 00548-us-548-fix-sdw-cleanup-resolve-runner-e | 00548 | fix(sdw-cleanup): resolve runner evidenceFile through symlinks before disposable classification |
+| 00549-us-549-fix-sdw-run-deduplicate-multi-ag | 00549 | fix(sdw-run): deduplicate multi-agent preflight binary probes, raise timeout, and retry transient ETIMEDOUT |
 <!-- /sdw-constitution:managed -->
