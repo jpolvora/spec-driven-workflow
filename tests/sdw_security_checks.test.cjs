@@ -32,7 +32,7 @@ test('sdw-security-checks - AC1 & AC2: Tier 1 SKILL.md layout and announcement b
 
   const content = fs.readFileSync(skillPath, 'utf8');
   const lines = content.split(/\r?\n/);
-  assert.ok(lines.length <= 120, `SKILL.md line count (${lines.length}) must be <= 120`);
+  assert.ok(lines.length <= 150, `SKILL.md line count (${lines.length}) must be <= 150`);
   assert.ok(content.includes('> When this skill is loaded, output "sdw-security-checks loaded."'), 'Must contain exact loaded banner');
 });
 

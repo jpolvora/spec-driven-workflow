@@ -86,7 +86,7 @@ By default, an SDW agent investigates and proposes a plan before changing files;
 - **The spec is the contract:** EARS acceptance criteria in versioned files drive implementation, scoring, and review.
 - **Fail-closed gates:** missing/malformed verdicts or unmapped `NS<n>`/`INV<n>` risks block delivery; `sdw-rules audit-skills` inventories skill budgets and explicit-step compliance.
 - **Evidence, not claims:** `task finish` verifies schema-validated evidence and `riskEvidence` pointers against a dispatch hash baseline.
-- **Lean context:** Tier 1 `SKILL.md` entrypoints stay ≤ ~120 lines (`sdw-rules` ≤ 80) with progressive disclosure.
+- **Lean context:** Tier 1 `SKILL.md` entrypoints stay ≤ ~150 lines (`sdw-rules` ≤ 80) with progressive disclosure.
 - **Auditable runs:** step artifacts live under `.sdw/state/{slug}/{runId}/`; interrupted runs resume cleanly.
 - **Queue & turbo:** `sdw-batch` queues multiple single-spec runs; explicit `sdw-run --turbo` skips Steps 3, 5, and 7 for small fixes while keeping tests, security, and Step 8 gates (review delegates to CI).
 

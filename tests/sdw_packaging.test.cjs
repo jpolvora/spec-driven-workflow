@@ -127,12 +127,49 @@ test('AC5: verify flag validates three-tier architecture', () => {
   const result = verifyModule.verifySkills({ root: ROOT });
   assert.equal(result.ok, true);
   for (const s of result.skills) {
-    assert.ok(s.lineCount <= 120, `${s.name} Tier 1 line budget <= 120 (got ${s.lineCount})`);
+    const limit = s.name === 'sdw-rules' ? 80 : 150;
+    assert.ok(s.lineCount <= limit, `${s.name} Tier 1 line budget <= ${limit} (got ${s.lineCount})`);
     const content = fs.readFileSync(path.join(SKILLS_DIR, s.name, 'SKILL.md'), 'utf8');
     assert.ok(/>\s*When this skill is loaded,\s*output/i.test(content), `${s.name} has announcement header`);
     assert.ok(fs.existsSync(path.join(SKILLS_DIR, s.name, 'references')), `${s.name} has references/`);
     assert.ok(fs.existsSync(path.join(SKILLS_DIR, s.name, 'scripts')), `${s.name} has scripts/`);
   }
+
+  const verifyFixtureLines = (name, lineCount) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-pack-lines-'));
+    try {
+      const dir = path.join(tmp, 'skills', name);
+      fs.mkdirSync(path.join(dir, 'references'), { recursive: true });
+      fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
+      fs.mkdirSync(path.join(dir, 'evals'), { recursive: true });
+      const lines = [
+        '---',
+        `name: ${name}`,
+        'description: line budget fixture',
+        '---',
+        `# ${name}`,
+        '> Version: read `version` from `package.json` and render it as `v<version>`.',
+        `> When this skill is loaded, output "${name} loaded."`
+      ];
+      while (lines.length < lineCount) lines.push(`Line ${lines.length}`);
+      fs.writeFileSync(path.join(dir, 'SKILL.md'), lines.join('\n'), 'utf8');
+      fs.writeFileSync(path.join(dir, 'evals', 'evals.json'), `${JSON.stringify(compliantEvals(name), null, 2)}\n`, 'utf8');
+      return verifyModule.verifySkills({ root: tmp });
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  };
+
+  const pass121 = verifyFixtureLines('normal-skill', 121);
+  assert.equal(pass121.ok, true, `a 121-line non-sdw-rules skill passes verifySkills: ${errorText(pass121)}`);
+
+  const fail151 = verifyFixtureLines('bloated-skill', 151);
+  assert.equal(fail151.ok, false, 'a 151-line non-sdw-rules skill fails verifySkills');
+  assert.ok(errorText(fail151).includes('150 lines'), `error names the 150-line budget: ${errorText(fail151)}`);
+
+  const failRules81 = verifyFixtureLines('sdw-rules', 81);
+  assert.equal(failRules81.ok, false, 'an 81-line sdw-rules skill fails verifySkills');
+  assert.ok(errorText(failRules81).includes('80 lines'), `error names the 80-line sdw-rules cap: ${errorText(failRules81)}`);
 });
 
 test('AC6: missing SKILL.md aborts with exit 1', () => {

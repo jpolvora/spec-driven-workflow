@@ -28,12 +28,12 @@ function initRepoWithMain() {
   return dir;
 }
 
-test('AC1: Standalone skill adheres to 3-Tier standard (SKILL.md <= 120 lines)', () => {
+test('AC1: Standalone skill adheres to 3-Tier standard (SKILL.md <= 150 lines)', () => {
   const skillMd = path.join(SKILL_DIR, 'SKILL.md');
   assert.ok(fs.existsSync(skillMd), 'SKILL.md exists');
   const content = fs.readFileSync(skillMd, 'utf8');
   const lines = content.split(/\r?\n/);
-  assert.ok(lines.length <= 120, `SKILL.md must be <= 120 lines (got ${lines.length})`);
+  assert.ok(lines.length <= 150, `SKILL.md must be <= 150 lines (got ${lines.length})`);
   assert.ok(content.includes('> When this skill is loaded, output "sdw-code-review loaded."'), 'banner required');
   const fm = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   assert.ok(fm, 'frontmatter present');

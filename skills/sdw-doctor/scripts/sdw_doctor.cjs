@@ -34,7 +34,7 @@ const EXPECTED_SKILLS = [
 
 const CORE_SKILLS = ['sdw-config', 'sdw-run', 'sdw-router', 'sdw-rules', 'sdw-spec'];
 
-const SKILL_LINE_LIMIT = 120;
+const SKILL_LINE_LIMIT = 150;
 const RULES_LINE_LIMIT = 80;
 const REQUIRED_FRONTMATTER = ['name', 'description', 'invocation_names'];
 

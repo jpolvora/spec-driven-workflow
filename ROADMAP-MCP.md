@@ -53,7 +53,7 @@ Read-only **MCP Resources** (powered by `skills/sdw-monitor/scripts/sdw_monitor.
 
 MCP JSON schemas validate parameters, not workflow policy. Ship a 3-tier companion skill following `AGENTS.md` §3:
 
-1. **Tier 1 (`skills/sdw-mcp/SKILL.md`, ≤ 120 lines):**
+1. **Tier 1 (`skills/sdw-mcp/SKILL.md`, ≤ 150 lines):**
    - References `sdw-rules` (plan before change, explicit authorization, zero work loss).
    - Defines the host-local vs. MCP boundary so agents never try to route ad-hoc `sdw-spec` authoring through MCP.
    - Provides the 4-tool call matrix, pre-flight checklist (`plan` before `start`, explicit confirmation), and the host-native `awaiting_dispatch` -> subagent -> `task_finish` loop.

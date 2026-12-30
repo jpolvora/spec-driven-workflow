@@ -14,7 +14,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { spawnSync, execFileSync } = require('node:child_process');
+const sdwRulesModule = require('../skills/sdw-rules/scripts/sdw_rules.cjs');
+const verifySkillsModule = require('../scripts/verify_skills.cjs');
 
 const repoRoot = path.resolve(__dirname, '..');
 const indexPath = path.join(repoRoot, 'docs', 'index.html');
@@ -134,6 +136,79 @@ function runGenerator(root) {
   });
 }
 
+// 00566 AC4/NS3: single-skill fixture validated by all three enforcement
+// surfaces (sdw-rules doctor, sdw-rules audit-skills, verifySkills) so a cap
+// updated in only one script fails the integration boundary check.
+function makeAc4Fixture(t, name, targetLines, options = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-site-ac4-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dir = path.join(root, 'skills', name);
+  fs.mkdirSync(path.join(dir, 'references'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'evals'), { recursive: true });
+  const base = [
+    '---',
+    `name: ${name}`,
+    `description: Boundary fixture ${name} for the 150-line Tier 1 budget`,
+    '---',
+    `# ${name}`,
+    '',
+    `> When this skill is loaded, output "${name} loaded."`,
+    '> Version: read `version` from `package.json` and render it as `v<version>`; never hardcode the version in this skill.',
+    '',
+    ...(name === 'sdw-rules' ? [] : ['Follow sdw-rules for shared product guarantees.', '']),
+    '## Steps',
+    '',
+    '1. **Run the check**',
+    '   Run: `node skills/fixture/scripts/fixture.cjs check`',
+    '   - Done when: the fixture command exits 0.',
+    '   Never silently skip a failure or an invalid input.'
+  ];
+  const lines = [...base];
+  while (lines.length + 1 < targetLines) {
+    const index = lines.length - base.length;
+    lines.push(options.filler
+      ? options.filler(index)
+      : `Boundary filler ${index} for ${name} keeps this fixture unique (${index * 7 + 13}).`);
+  }
+  lines.push('');
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), lines.join('\n'), 'utf8');
+  fs.writeFileSync(path.join(dir, 'references', 'notes.md'), `# ${name} notes\nUnique fixture reference prose.\n`, 'utf8');
+  fs.writeFileSync(path.join(dir, 'scripts', 'fixture.cjs'), "'use strict';\n", 'utf8');
+  fs.writeFileSync(
+    path.join(dir, 'evals', 'evals.json'),
+    `${JSON.stringify({
+      skill_name: name,
+      evals: [
+        {
+          id: 1,
+          prompt: `Run ${name} through its primary flow.`,
+          expected_output: 'The primary flow completes and reports its gate.',
+          assertions: ['Loads the skill', 'Runs the gate', 'Reports the outcome']
+        },
+        {
+          id: 2,
+          prompt: `Ask ${name} to hold the request and report the deferral.`,
+          expected_output: 'The request is held and the deferral is reported.',
+          assertions: ['Holds the request', 'Reports the deferral', 'Leaves the request unprocessed']
+        }
+      ]
+    }, null, 2)}\n`,
+    'utf8'
+  );
+  return { root, lineCount: lines.length };
+}
+
+function ac4Verdicts(root) {
+  const verify = verifySkillsModule.verifySkills({ root });
+  return {
+    doctor: sdwRulesModule.cmdDoctor({ root }),
+    audit: sdwRulesModule.cmdAuditSkills({ root }),
+    verify,
+    verifyErrors: (verify.errors || []).map(e => `${e.skill}: ${e.message}`).join('\n')
+  };
+}
+
 test('00448 consolidated sdw_site_interactions group 6 (8 cases)', async (parent) => {
 await parent.test('AC9: index.html dialog markup is an accessible modal with Copy Raw and View-on-GitHub', () => {
   const html = readRequired(indexPath, 'docs/index.html (AC9 dialog)');
@@ -181,7 +256,7 @@ await parent.test('AC9: site.js opens the modal from a card, reads the embedded 
   assert.match(js, /skill-modal-close/, 'site.js must wire the dialog close button');
 });
 
-await parent.test('AC9: committed skills-data island holds all 20 skills verbatim, including sdw-run frontmatter and body', () => {
+await parent.test('AC9: committed skills-data island holds all 20 skills verbatim, including sdw-run frontmatter and body', (t) => {
   const html = readRequired(indexPath, 'docs/index.html (AC9 island)');
   const island = parseSkillsData(html, 'docs/index.html');
   const onDisk = skillsOnDisk();
@@ -201,6 +276,66 @@ await parent.test('AC9: committed skills-data island holds all 20 skills verbati
     fs.readFileSync(path.join(skillsDir, 'sdw-run', 'SKILL.md'), 'utf8'),
     'embedded sdw-run text must be the verbatim skills/sdw-run/SKILL.md embedded at build time'
   );
+  // 00566 AC2/AC3/NS4: regeneration after wrapping keeps the island verbatim
+  // and free of >60-word mega-lines for both rewrapped Tier 1 skills.
+  assert.equal(
+    island['sdw-ship-pr'],
+    fs.readFileSync(path.join(skillsDir, 'sdw-ship-pr', 'SKILL.md'), 'utf8'),
+    'embedded sdw-ship-pr text must be the verbatim skills/sdw-ship-pr/SKILL.md embedded at build time'
+  );
+  for (const name of ['sdw-run', 'sdw-ship-pr']) {
+    const over60 = island[name].split(/\r?\n/)
+      .map((line, i) => ({ line: i + 1, words: (line.match(/\S+/g) || []).length }))
+      .filter(entry => entry.words > 60);
+    assert.deepEqual(over60, [], `island ${name} text must have no line over 60 words`);
+  }
+
+  // 00566 AC4/NS1/NS3/NS5/INV2: all three enforcement surfaces must agree on
+  // 121 pass / 151 fail / sdw-rules 81 fail, keep 32,768 bytes and 4,000 words
+  // unchanged, and pin the 87-file / 1,938-call top-level corpus ceiling.
+  const ac4 = (name, targetLines, options = {}) => {
+    const fixture = makeAc4Fixture(t, name, targetLines, options);
+    return { ...ac4Verdicts(fixture.root), lineCount: fixture.lineCount };
+  };
+  const pass121 = ac4('normal-skill', 121);
+  assert.equal(pass121.lineCount, 121);
+  assert.equal(pass121.doctor.passed, true, `doctor must pass a 121-line non-sdw-rules skill: ${pass121.doctor.summary}`);
+  assert.equal(pass121.audit.passed, true, `audit-skills must pass a 121-line non-sdw-rules skill: ${pass121.audit.violations.map(v => v.message).join('; ')}`);
+  assert.equal(pass121.verify.ok, true, `verifySkills must pass a 121-line non-sdw-rules skill: ${pass121.verifyErrors}`);
+
+  const fail151 = ac4('bloated-skill', 151);
+  assert.equal(fail151.lineCount, 151);
+  assert.equal(fail151.doctor.passed, false, 'doctor must fail a 151-line non-sdw-rules skill');
+  assert.ok(fail151.doctor.violations.some(v => v.rule === 'line_budget_exceeded' && /150 lines \(151 lines\)/.test(v.message)), 'doctor must name the 150-line budget');
+  assert.equal(fail151.audit.passed, false, 'audit-skills must fail a 151-line non-sdw-rules skill');
+  assert.ok(fail151.audit.violations.some(v => v.rule === 'skill_md_budget_exceeded' && /151 lines \(budget 150\)/.test(v.message)), 'audit-skills must name the 150-line budget');
+  assert.equal(fail151.verify.ok, false, 'verifySkills must fail a 151-line non-sdw-rules skill');
+  assert.match(fail151.verifyErrors, /exceeds 150 lines \(151 lines\)/, 'verifySkills must name the 150-line budget');
+
+  const failRules81 = ac4('sdw-rules', 81);
+  assert.equal(failRules81.lineCount, 81);
+  assert.equal(failRules81.doctor.passed, false, 'doctor must fail an 81-line sdw-rules skill');
+  assert.ok(failRules81.doctor.violations.some(v => v.rule === 'line_budget_exceeded' && /80 lines \(81 lines\)/.test(v.message)), 'doctor must keep the 80-line sdw-rules cap');
+  assert.equal(failRules81.audit.passed, false, 'audit-skills must fail an 81-line sdw-rules skill');
+  assert.ok(failRules81.audit.violations.some(v => v.rule === 'skill_md_budget_exceeded' && /81 lines \(budget 80\)/.test(v.message)), 'audit-skills must keep the 80-line sdw-rules cap');
+  assert.equal(failRules81.verify.ok, false, 'verifySkills must fail an 81-line sdw-rules skill');
+  assert.match(failRules81.verifyErrors, /exceeds 80 lines \(81 lines\)/, 'verifySkills must keep the 80-line sdw-rules cap');
+
+  const failBytes = ac4('byte-heavy-skill', 140, { filler: i => `ByteFiller${i} ${'x'.repeat(300)}` });
+  assert.equal(failBytes.audit.passed, false, 'audit-skills must fail a skill over 32,768 bytes');
+  assert.ok(failBytes.audit.violations.some(v => v.rule === 'skill_md_budget_exceeded' && /bytes \(budget 32768\)/.test(v.message)), 'byte ceiling stays 32,768');
+
+  const failWords = ac4('word-heavy-skill', 140, {
+    filler: i => `WordFiller${i} ${Array.from({ length: 40 }, (_, j) => `term${j}`).join(' ')}`
+  });
+  assert.equal(failWords.audit.passed, false, 'audit-skills must fail a skill over 4,000 words');
+  assert.ok(failWords.audit.violations.some(v => v.rule === 'skill_md_budget_exceeded' && /words \(budget 4000\)/.test(v.message)), 'word ceiling stays 4,000');
+
+  const corpus = JSON.parse(execFileSync(process.execPath,
+    [path.join(repoRoot, 'skills', 'sdw-run', 'scripts', 'conformance_tests.cjs'), 'audit', '--check'],
+    { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })).summary;
+  assert.equal(corpus.fileCount, 87, 'top-level test corpus stays at 87 files');
+  assert.equal(corpus.testCallCount, 1938, 'top-level test corpus stays at 1,938 test() calls');
 });
 
 await parent.test('AC9: generator run on a tmp fixture embeds fixture skill texts in the island', (t) => {

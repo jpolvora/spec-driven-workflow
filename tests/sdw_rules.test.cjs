@@ -177,22 +177,39 @@ test('Negative Scenario 1: log-trap Rejects Missing Required Fields (avoid or ac
   }
 });
 
-test('Negative Scenario 2: doctor Fails on Line Budget Exceeded (> 120 lines)', (t) => {
-  const tempDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sdw-doc-fail-'));
-  try {
-    const skillsDir = path.join(tempDir, 'skills', 'bloated-skill');
+test('Negative Scenario 2: doctor enforces the 150-line budget with an 80-line sdw-rules cap', (t) => {
+  const doctorFixture = (name, lineCount) => {
+    const tempDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sdw-doc-fail-'));
+    t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+    const skillsDir = path.join(tempDir, 'skills', name);
     fs.mkdirSync(skillsDir, { recursive: true });
-    // Write 130 lines
-    const bloatedLines = ['---\nname: bloated-skill\n---\n# Bloated\n> When this skill is loaded, output "bloated-skill loaded."\n'];
-    for (let i = 0; i < 130; i++) bloatedLines.push(`Line ${i}`);
-    fs.writeFileSync(path.join(skillsDir, 'SKILL.md'), bloatedLines.join('\n'), 'utf8');
+    const lines = [
+      '---',
+      `name: ${name}`,
+      '---',
+      `# ${name}`,
+      `> When this skill is loaded, output "${name} loaded."`,
+      'Apply sdw-rules for shared rules.',
+      '1. **Do the work**',
+      '   - Done when: the command exits 0.'
+    ];
+    while (lines.length < lineCount) lines.push(`Line ${lines.length}`);
+    fs.writeFileSync(path.join(skillsDir, 'SKILL.md'), lines.join('\n'), 'utf8');
+    return sdwRules.cmdDoctor({ root: tempDir });
+  };
 
-    const result = sdwRules.cmdDoctor({ root: tempDir });
-    assert.equal(result.passed, false, 'Must fail when line budget is exceeded');
-    assert.ok(result.violations.some(v => v.rule === 'line_budget_exceeded'));
-  } finally {
-    fs.rmSync(tempDir, { recursive: true, force: true });
-  }
+  const pass121 = doctorFixture('normal-skill', 121);
+  assert.equal(pass121.passed, true, 'a 121-line non-sdw-rules skill passes the 150-line budget');
+
+  const fail151 = doctorFixture('bloated-skill', 151);
+  assert.equal(fail151.passed, false, 'a 151-line non-sdw-rules skill fails the 150-line budget');
+  const over151 = fail151.violations.find(v => v.rule === 'line_budget_exceeded');
+  assert.ok(over151 && /150/.test(over151.message) && /151 lines/.test(over151.message), over151 && over151.message);
+
+  const failRules81 = doctorFixture('sdw-rules', 81);
+  assert.equal(failRules81.passed, false, 'an 81-line sdw-rules skill fails its 80-line cap');
+  const over81 = failRules81.violations.find(v => v.rule === 'line_budget_exceeded');
+  assert.ok(over81 && /80/.test(over81.message) && /81 lines/.test(over81.message), over81 && over81.message);
 });
 
 test('Negative Scenario 3: doctor Fails on Missing Downstream sdw-rules Reference', (t) => {

@@ -313,7 +313,7 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     const skill = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
     const protocol = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
     const both = `${skill}\n${protocol}`;
-    assert.ok(skill.split('\n').length <= 120, 'sdw-verify SKILL.md stays within the 120-line budget');
+    assert.ok(skill.split('\n').length <= 150, 'sdw-verify SKILL.md stays within the 150-line budget');
     assert.match(both, /verifyDir/, 'docs name verifyDir');
     assert.match(both, /already verified/, 'docs require reporting an already-verified match');
     assert.match(both, /explicitly requests fresh verification|explicit fresh-verification/, 'docs name the fresh-verification bypass');
@@ -439,7 +439,7 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     const protocol = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
     const both = `${skill}\n${protocol}`;
 
-    assert.ok(skill.split('\n').length <= 120, 'sdw-verify SKILL.md stays within the 120-line budget');
+    assert.ok(skill.split('\n').length <= 150, 'sdw-verify SKILL.md stays within the 150-line budget');
 
     // AC1: merged-PR step sits between history check and adversarial plan in SKILL.md.
     const historyIdx = skill.indexOf('Check History for Duplicate Verification');
@@ -4300,11 +4300,11 @@ test('00155 AC5: GLOSSARY.md defines "harness instruction file" and "autoload bl
     'GLOSSARY.md defines "autoload block" exactly, not a vague autoload mention');
 });
 
-test('00155 AC5: sdw-config Tier 1 stays within its 120-line budget and references sdw-rules', () => {
+test('00155 AC5: sdw-config Tier 1 stays within its 150-line budget and references sdw-rules', () => {
   const skillPath = path.join(__dirname, '..', 'skills', 'sdw-config', 'SKILL.md');
   const text = fs.readFileSync(skillPath, 'utf8');
   const lines = text.split('\n').length;
-  assert.ok(lines <= 120, `sdw-config SKILL.md Tier 1 stays within its 120-line budget, found ${lines} lines`);
+  assert.ok(lines <= 150, `sdw-config SKILL.md Tier 1 stays within its 150-line budget, found ${lines} lines`);
   assert.ok(text.includes('sdw-rules'), 'sdw-config Tier 1 references sdw-rules');
 });
 

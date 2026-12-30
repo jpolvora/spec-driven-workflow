@@ -24,7 +24,7 @@ Deterministic reference for the audit run by `sdw_doctor.cjs`. Every check is re
 | `skill-frontmatter-key` | error | `name`, `description`, and `invocation_names` are present. The product version is read from `package.json`, never stored in the skill. |
 | `skill-name-mismatch` | error | Frontmatter `name` equals the folder name. |
 | `skill-announcement` | error | Load line `> When this skill is loaded, output "… loaded."` exists. |
-| `skill-line-budget` | error | `sdw-rules` ≤ 80 lines; every other `SKILL.md` ≤ 120 lines. |
+| `skill-line-budget` | error | `sdw-rules` ≤ 80 lines; every other `SKILL.md` ≤ 150 lines. |
 | `skill-rules-reference` | error | Every skill except `sdw-rules` references `sdw-rules`. |
 | `skill-link-missing` | error | Every relative Markdown link resolves on disk. |
 | `skill-script-syntax` | error | `node --check` passes for every `scripts/*.cjs`. |
