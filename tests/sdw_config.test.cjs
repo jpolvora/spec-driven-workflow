@@ -80,7 +80,8 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       'both published schema copies stay byte-identical');
     assert.equal(sdwConfig.DEFAULT_CONFIG.verifyDir, '{projectRoot}/.sdw/verify', 'DEFAULT_CONFIG carries verifyDir');
     const repoConfig = JSON.parse(fs.readFileSync(path.join(repoRoot00471, '.sdw', 'config.json'), 'utf8'));
-    assert.equal(repoConfig.verifyDir, '{projectRoot}/.sdw/verify', 'repo config.json sets verifyDir');
+    assert.equal(typeof repoConfig.verifyDir, 'string', 'repo config.json types verifyDir as string');
+    assert.ok(repoConfig.verifyDir.trim().length > 0, 'repo config.json sets a non-empty verifyDir');
     const configSpec = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-config', 'references', 'config_spec.md'), 'utf8');
     assert.ok(configSpec.includes('verifyDir') && configSpec.includes('.sdw/verify'), 'config_spec.md documents verifyDir and its default');
 
@@ -1543,8 +1544,8 @@ test('00136 CR-003 regression: memory.backends constitution/history registered i
   assert.strictEqual(sdwConfig.DEFAULT_CONFIG.memory.backends.constitution, true, 'DEFAULT_CONFIG enables constitution');
   assert.strictEqual(sdwConfig.DEFAULT_CONFIG.memory.backends.history, true, 'DEFAULT_CONFIG enables history');
   const repoConfig = JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.json'), 'utf8'));
-  assert.strictEqual(repoConfig.memory.backends.constitution, true, 'repo config.json enables constitution');
-  assert.strictEqual(repoConfig.memory.backends.history, true, 'repo config.json enables history');
+  assert.strictEqual(typeof repoConfig.memory.backends.constitution, 'boolean', 'repo config.json types constitution as boolean');
+  assert.strictEqual(typeof repoConfig.memory.backends.history, 'boolean', 'repo config.json types history as boolean');
 
   const valid = sdwConfig.validateConfigSchema({ specsDir: 'x', memory: { backends: { constitution: false, history: true } } });
   assert.ok(valid.valid, `documented config validates: ${JSON.stringify(valid.errors)}`);
@@ -2470,15 +2471,344 @@ test('00156 AC1-AC3 sequence: repeated plan/init attempts, legacy record, and re
   }
 });
 
-test('00106 AC4: repository .sdw/config.json sets scoreMin to exactly 10 (named consumers resolve exactly 10)', () => {
-  const repoRoot = path.join(__dirname, '..');
-  const config = JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.json'), 'utf8'));
-  assert.equal(config.scoreMin, 10, 'this repository .sdw/config.json sets "scoreMin": 10 exactly');
+test('00106 AC4 / 00550 AC1/AC2/AC3/AC4: repository config invariants and isolated fixture profile resolution', async (t) => {
+  if (process.env.SDW_00550_MUTATION_CHECK === '1') return;
+  const { spawnSync } = require('node:child_process');
+  const llmConfig = require('../skills/sdw-config/scripts/llm_config.cjs');
+  const repoRoot = path.resolve(__dirname, '..');
+  const configPath = path.join(repoRoot, '.sdw', 'config.json');
+  const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+  const configBytesBefore = fs.readFileSync(configPath, 'utf8');
+  const rawConfig = JSON.parse(configBytesBefore);
+  const roles = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+  const configTestTargets = [
+    'tests/sdw_step7_review_round_integrity.test.cjs',
+    'tests/sdw_config.test.cjs',
+    'tests/my_test.test.cjs',
+    'tests/sdw_auto_cleanup_feature_branches.test.cjs',
+    'tests/sdw_changelog.test.cjs'
+  ];
+  const configTestPattern = [
+    'AC5: downstream latest-round',
+    '00106 AC4 / 00550',
+    '00136 CR-003 regression',
+    '00223 AC1:',
+    '00225 AC1:',
+    'AC1: implementation.segregateTests',
+    '00117 AC1: repo .sdw/config.json',
+    'AC12: changelogEnabled'
+  ].map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
 
-  // Named consumers outside this file: sdw-config's loader and sdw-run's
-  // project-config loader must both resolve the repository config to 10.
-  assert.equal(sdwConfig.loadConfig(repoRoot).scoreMin, 10, 'sdw-config loadConfig resolves the repository config to exactly 10');
-  assert.equal(sdwRun.loadProjectConfig(repoRoot, {}).scoreMin, 10, 'sdw-run loadProjectConfig resolves the repository config to exactly 10');
+  function writeFixture(root, cfg) {
+    fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), path.join(root, '.sdw', 'config.schema.json'));
+    fs.copyFileSync(path.join(repoRoot, '.sdw', 'directory-structure.md'), path.join(root, '.sdw', 'directory-structure.md'));
+    fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify(cfg, null, 2), 'utf8');
+  }
+
+  function checkFixture(root, cfg) {
+    writeFixture(root, { ...cfg, scmProvider: 'none' });
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const proc = spawnSync(process.execPath, [
+      configScript, 'check', '--root', root, '--skills-root', path.join(repoRoot, 'skills'), '--json'
+    ], { cwd: root, encoding: 'utf8', env });
+    return { proc, parsed: proc.stdout ? JSON.parse(proc.stdout) : null };
+  }
+
+  function inferFallbackAgent(model, activeProfile) {
+    const lower = typeof model === 'string' ? model.trim().toLowerCase() : '';
+    if (lower.startsWith('gemini-')) return 'antigravity';
+    if (lower.startsWith('opencode-go/')) return 'opencode';
+    if (activeProfile === 'antigravity') return 'antigravity';
+    return 'opencode';
+  }
+
+  function toRoleObject(value, activeProfile) {
+    if (typeof value === 'string') {
+      return { model: value, effort: 'high', agent: inferFallbackAgent(value, activeProfile) };
+    }
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      return { ...value };
+    }
+    return { model: 'current', effort: 'high', agent: inferFallbackAgent('current', activeProfile) };
+  }
+
+  function buildMutatedProfileConfigs(baseCfg) {
+    const cfg1 = JSON.parse(JSON.stringify(baseCfg));
+    const active = cfg1.activeProfile;
+    const reviewer = toRoleObject(cfg1.profiles[active].reviewer, active);
+    const reviewerAgent = llmConfig.normalizeAgentName(reviewer.agent) || inferFallbackAgent(reviewer.model, active);
+    const catalog = Array.isArray(cfg1.availableModels) ? cfg1.availableModels : [];
+    const alternateModel = catalog.find(
+      (m) => m !== reviewer.model && llmConfig.isModelCompatibleWithAgent(reviewerAgent, m)
+    );
+    assert.ok(alternateModel, 'fixture requires another catalog model compatible with the reviewer agent');
+    cfg1.profiles[active].reviewer = { ...reviewer, model: alternateModel };
+
+    const cfg2 = JSON.parse(JSON.stringify(cfg1));
+    const alternateEffort = reviewer.effort === 'high' ? 'default' : 'high';
+    const ship = toRoleObject(cfg2.profiles[active].ship, active);
+    const shipAgent = llmConfig.normalizeAgentName(ship.agent) || inferFallbackAgent(ship.model, active);
+    const alternateAgent = ['opencode', 'dsh', 'antigravity', 'generic'].find(
+      (candidate) => candidate !== shipAgent && (candidate === 'generic' || llmConfig.isModelCompatibleWithAgent(candidate, ship.model))
+    );
+    assert.ok(alternateAgent, 'fixture requires an alternate compatible agent for ship');
+    cfg2.profiles[active].reviewer = { ...cfg2.profiles[active].reviewer, effort: alternateEffort };
+    cfg2.profiles[active].ship = { ...ship, agent: alternateAgent };
+
+    return { active, alternateModel, alternateEffort, alternateAgent, cfg1, cfg2 };
+  }
+
+  function buildUnknownModelConfig(baseCfg) {
+    const unknownCfg = JSON.parse(JSON.stringify(baseCfg));
+    const active = unknownCfg.activeProfile;
+    const reviewer = toRoleObject(unknownCfg.profiles[active].reviewer, active);
+    unknownCfg.profiles[active].reviewer = { ...reviewer, model: 'unlisted/model-not-in-catalog' };
+    if (unknownCfg.llmConfig && typeof unknownCfg.llmConfig === 'object') {
+      unknownCfg.llmConfig.reviewer = 'current';
+    }
+    return unknownCfg;
+  }
+
+  await t.test('AC4/INV1: repository config validates, activeProfile exists, and all roles resolve without pinning model names', (st) => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00550-structural-'));
+    st.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+    assert.equal(sdwConfig.validateConfigSchema(rawConfig, repoRoot).valid, true, 'repo config is schema-valid');
+    assert.equal(typeof rawConfig.activeProfile, 'string', 'activeProfile is configured');
+    assert.ok(rawConfig.profiles && rawConfig.profiles[rawConfig.activeProfile], 'activeProfile exists in profiles');
+    assert.equal(sdwConfig.loadConfig(repoRoot).scoreMin, sdwRun.loadProjectConfig(repoRoot, {}).scoreMin,
+      'named consumers resolve the repository config consistently');
+    assert.ok(Number.isInteger(sdwConfig.loadConfig(repoRoot).scoreMin), 'scoreMin resolves to an integer within schema bounds');
+
+    const { proc, parsed } = checkFixture(tmpRoot, rawConfig);
+    assert.equal(proc.status, 0, `sdw-config check must pass:\n${proc.stdout}\n${proc.stderr}`);
+    assert.equal(parsed.valid, true, 'check report is valid');
+    assert.equal(parsed.activeProfile, rawConfig.activeProfile, 'check reports the configured activeProfile');
+    for (const id of ['config_schema_validation', 'llm_models_canonical', 'llm_profile_harness']) {
+      const check = parsed.checks.find((c) => c.id === id || c.name === id);
+      assert.ok(check && check.passed === true, `check ${id} must pass`);
+    }
+    const harnessCheck = parsed.checks.find((c) => c.id === 'llm_profile_harness');
+    const resolvedRoles = Array.isArray(harnessCheck.resolvedRoles)
+      ? harnessCheck.resolvedRoles
+      : roles.map((role) => ({ role, ...(parsed.llmConfig && parsed.llmConfig[role]) }));
+    assert.deepEqual(
+      resolvedRoles.map((r) => r.role),
+      roles,
+      'sdw-config check resolves every harness role'
+    );
+    assert.ok(resolvedRoles.every((r) => typeof r.model === 'string' && r.model.length > 0),
+      'every resolved role carries a model');
+    assert.equal(fs.readFileSync(configPath, 'utf8'), configBytesBefore, 'NS2: repository config stays byte-identical');
+  });
+
+  await t.test('AC1/NS1/NS2: changing valid profile model, effort, and agent keeps config-reading tests green', (mt) => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00550-mutation-'));
+    mt.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+    fs.cpSync(path.join(repoRoot, 'skills'), path.join(tmpRoot, 'skills'), { recursive: true });
+    fs.cpSync(path.join(repoRoot, 'tests'), path.join(tmpRoot, 'tests'), { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, 'package.json'), path.join(tmpRoot, 'package.json'));
+    const {
+      active,
+      alternateModel,
+      alternateEffort,
+      alternateAgent,
+      cfg1,
+      cfg2
+    } = buildMutatedProfileConfigs(JSON.parse(configBytesBefore));
+    const env = { ...process.env, SDW_00550_MUTATION_CHECK: '1' };
+    delete env.NODE_TEST_CONTEXT;
+    const runConfigTests = (label) => {
+      const proc = spawnSync(process.execPath, ['--test', '--test-concurrency=1', '--test-name-pattern', configTestPattern, ...configTestTargets], {
+        cwd: tmpRoot, encoding: 'utf8', env
+      });
+      assert.equal(proc.status, 0,
+        `config-reading tests must stay green after ${label}:\n${proc.stdout}\n${proc.stderr}`);
+    };
+
+    writeFixture(tmpRoot, cfg1);
+    runConfigTests(`changing ${active}.reviewer.model to ${alternateModel}`);
+
+    writeFixture(tmpRoot, cfg2);
+    runConfigTests(`changing ${active}.reviewer.effort to ${alternateEffort} and ${active}.ship.agent to ${alternateAgent}`);
+    assert.equal(fs.readFileSync(configPath, 'utf8'), configBytesBefore, 'NS2: repository config stays byte-identical');
+  });
+
+  await t.test('AC3/NS3: opencode-agy-testing is rejected as activeProfile and never used as a live alias', (st) => {
+    assert.notEqual(rawConfig.activeProfile, 'opencode-agy-testing',
+      'AC3/NS3: opencode-agy-testing must never be activeProfile');
+    const reservedRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00550-reserved-'));
+    st.after(() => fs.rmSync(reservedRoot, { recursive: true, force: true }));
+    const reservedCfg = JSON.parse(configBytesBefore);
+    reservedCfg.profiles = {
+      ...(reservedCfg.profiles || {}),
+      'opencode-agy-testing': { ...(reservedCfg.profiles && reservedCfg.profiles[reservedCfg.activeProfile]) }
+    };
+    reservedCfg.activeProfile = 'opencode-agy-testing';
+    const reserved = checkFixture(reservedRoot, reservedCfg);
+    assert.notEqual(reserved.proc.status, 0, 'NS3: sdw-config check must reject activeProfile opencode-agy-testing');
+    assert.match(reserved.proc.stdout + reserved.proc.stderr, /opencode-agy-testing/,
+      'NS3: rejection message must name opencode-agy-testing');
+    const schemaCheck = reserved.parsed && reserved.parsed.checks.find((c) => (c.name || c.id) === 'config_schema_validation');
+    assert.ok(schemaCheck && schemaCheck.passed === false,
+      'NS3: config_schema_validation must fail when activeProfile is opencode-agy-testing');
+    for (const file of configTestTargets) {
+      if (file === 'tests/sdw_config.test.cjs') continue;
+      const source = fs.readFileSync(path.join(repoRoot, file), 'utf8');
+      assert.doesNotMatch(source, /\.profiles\[['"]opencode-agy-testing['"]\]|\.profiles\.opencode-agy-testing/,
+        `${file}: testing profile must be a temp fixture, not a live operator profile`);
+    }
+    assert.equal(fs.readFileSync(configPath, 'utf8'), configBytesBefore, 'NS2: repository config stays byte-identical');
+  });
+
+  await t.test('NS4: sdw-config check still rejects unknown models and invalid activeProfile', (st) => {
+    const unknownRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00550-unknown-'));
+    st.after(() => fs.rmSync(unknownRoot, { recursive: true, force: true }));
+    const unknownCfg = buildUnknownModelConfig(JSON.parse(configBytesBefore));
+    const unknown = checkFixture(unknownRoot, unknownCfg);
+    assert.notEqual(unknown.proc.status, 0, 'check must reject a model outside availableModels');
+    const modelCheck = unknown.parsed && unknown.parsed.checks.find((c) => c.id === 'llm_models_canonical');
+    assert.ok(modelCheck && modelCheck.passed === false && modelCheck.errors.length > 0,
+      'llm_models_canonical reports the unknown model');
+
+    const invalidRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00550-invalid-active-'));
+    st.after(() => fs.rmSync(invalidRoot, { recursive: true, force: true }));
+    const invalidCfg = { ...JSON.parse(configBytesBefore), activeProfile: 'profile-does-not-exist' };
+    const invalid = checkFixture(invalidRoot, invalidCfg);
+    assert.notEqual(invalid.proc.status, 0, 'check must reject an activeProfile missing from profiles');
+    assert.equal(fs.readFileSync(configPath, 'utf8'), configBytesBefore, 'NS2: repository config stays byte-identical');
+  });
+
+  await t.test('CR-001 regression: mutation and NS4 helpers handle bare catalog models, antigravity roles, string shorthand roles, and agentless or aliased roles', (st) => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00550-cr001-'));
+    st.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+    const cases = [
+      {
+        label: 'bare catalog model on opencode',
+        mutate: (cfg) => {
+          cfg.profiles[cfg.activeProfile].reviewer = {
+            model: 'claude-sonnet-5-5-high',
+            effort: 'default',
+            agent: 'opencode'
+          };
+        }
+      },
+      {
+        label: 'bare gemini model on antigravity for reviewer and ship',
+        mutate: (cfg) => {
+          cfg.profiles[cfg.activeProfile].reviewer = {
+            model: 'gemini-4-neon-high',
+            effort: 'high',
+            agent: 'antigravity'
+          };
+          cfg.profiles[cfg.activeProfile].ship = {
+            model: 'gemini-4-hydrogen-low',
+            effort: 'low',
+            agent: 'antigravity'
+          };
+        }
+      },
+      {
+        label: 'string shorthand role ("current") for reviewer and ship',
+        mutate: (cfg) => {
+          cfg.profiles[cfg.activeProfile].reviewer = 'current';
+          cfg.profiles[cfg.activeProfile].ship = 'current';
+        }
+      },
+      {
+        label: 'agentless antigravity profile roles and aliased opencode2 ship agent',
+        mutate: (cfg) => {
+          cfg.harness = { ...(cfg.harness || {}), adapter: 'antigravity' };
+          cfg.activeProfile = 'antigravity';
+          cfg.profiles.antigravity.ship = {
+            model: 'opencode-go/beam-contributor',
+            effort: 'low',
+            agent: 'opencode2'
+          };
+        }
+      }
+    ];
+
+    for (const tc of cases) {
+      const base = JSON.parse(configBytesBefore);
+      tc.mutate(base);
+      const { cfg1, cfg2, alternateModel, alternateAgent } = buildMutatedProfileConfigs(base);
+      assert.ok(typeof alternateModel === 'string' && alternateModel.length > 0, `${tc.label}: selects an alternate model`);
+      assert.ok(typeof alternateAgent === 'string' && alternateAgent.length > 0, `${tc.label}: selects an alternate ship agent`);
+      const res1 = checkFixture(tmpRoot, cfg1);
+      assert.equal(res1.proc.status, 0, `${tc.label} model mutation must pass check:\n${res1.proc.stdout}\n${res1.proc.stderr}`);
+      assert.equal(res1.parsed && res1.parsed.valid, true, `${tc.label} model mutation is valid`);
+      const res2 = checkFixture(tmpRoot, cfg2);
+      assert.equal(res2.proc.status, 0, `${tc.label} effort/agent mutation must pass check:\n${res2.proc.stdout}\n${res2.proc.stderr}`);
+      assert.equal(res2.parsed && res2.parsed.valid, true, `${tc.label} effort/agent mutation is valid`);
+
+      const unknown = checkFixture(tmpRoot, buildUnknownModelConfig(base));
+      assert.notEqual(unknown.proc.status, 0, `${tc.label} NS4 unknown model must fail check`);
+      const modelCheck = unknown.parsed && unknown.parsed.checks.find((c) => c.id === 'llm_models_canonical');
+      assert.ok(modelCheck && modelCheck.passed === false && modelCheck.errors.length > 0,
+        `${tc.label} NS4 reports llm_models_canonical failure`);
+    }
+    assert.equal(fs.readFileSync(configPath, 'utf8'), configBytesBefore, 'NS2: repository config stays byte-identical');
+  });
+
+  await t.test('CR-002 regression: changing mutable live config keys (verifyDir, scoreMin, faultInjectionCatalog, retro.events) keeps sibling repo-config tests green', (st) => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00550-cr002-'));
+    st.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+    fs.cpSync(path.join(repoRoot, 'skills'), path.join(tmpRoot, 'skills'), { recursive: true });
+    fs.cpSync(path.join(repoRoot, 'tests'), path.join(tmpRoot, 'tests'), { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, 'package.json'), path.join(tmpRoot, 'package.json'));
+
+    const mutated = JSON.parse(configBytesBefore);
+    mutated.verifyDir = '{projectRoot}/.sdw/verify-custom';
+    mutated.scoreMin = mutated.scoreMin === 10 ? 9 : 10;
+    mutated.verification = {
+      ...(mutated.verification || {}),
+      faultInjectionEnabled: !(mutated.verification && mutated.verification.faultInjectionEnabled),
+      faultInjectionCatalog: '.sdw/custom-faults.json'
+    };
+    mutated.retro = {
+      ...(mutated.retro || {}),
+      events: ['.sdw/state/monitor-events/custom.ndjson']
+    };
+    writeFixture(tmpRoot, mutated);
+
+    const cr002Targets = [
+      'tests/sdw_config.test.cjs',
+      'tests/sdw_review_loop_same_class_sweep.test.cjs',
+      'tests/sdw_fault_injection.test.cjs',
+      'tests/sdw_retro_events.test.cjs'
+    ];
+    const cr002Pattern = [
+      'sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
+      'AC4: sdw-run CLI adds no sweep option and keeps the exact scoring defaults (no CLI or scoring changes)',
+      '00377 AC1: fault-injection config keys are synced across config.json and both schema copies',
+      '00377 AC10: config schema/defaults, root config copies, config_spec, ship_protocol, and directory-structure stay synced',
+      '00377 AC1: config, published schemas, and embedded defaults expose the opt-in keys with exact defaults',
+      'AC7: retro.events (default []) is defined consistently across all 5 config and schema files'
+    ].map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const cr002Skip = '00500|00510|00516|00518|00471 (AC[1-467]|corrupt|docs|AC5 custom)';
+
+    const env = { ...process.env, SDW_00550_MUTATION_CHECK: '1' };
+    delete env.NODE_TEST_CONTEXT;
+    const proc = spawnSync(
+      process.execPath,
+      ['--test', '--test-concurrency=1', '--test-reporter=spec', '--test-name-pattern', cr002Pattern, '--test-skip-pattern', cr002Skip, ...cr002Targets],
+      { cwd: tmpRoot, encoding: 'utf8', env }
+    );
+    assert.equal(proc.status, 0, `CR-002 sibling repo-config tests must pass after mutating live tuning keys:\n${proc.stdout}\n${proc.stderr}`);
+    for (const marker of [
+      '00471 AC5/NS4: verifyDir defaults to .sdw/verify everywhere',
+      'AC4: sdw-run CLI adds no sweep option',
+      '00377 AC1: fault-injection config keys are synced',
+      '00377 AC10: config schema/defaults',
+      '00377 AC1: config, published schemas, and embedded defaults',
+      'AC7: retro.events (default []) is defined consistently'
+    ]) {
+      assert.ok(proc.stdout.includes(marker), `CR-002 regression must execute ${marker}:\n${proc.stdout}`);
+    }
+    assert.equal(fs.readFileSync(configPath, 'utf8'), configBytesBefore, 'NS2: repository config stays byte-identical');
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -4752,8 +5082,8 @@ test('00223 AC1: embedded and both published schemas declare includeStateArtifac
     fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8'),
     fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'),
     'both schema copies stay byte-identical');
-  assert.equal(readJson(path.join(repoRoot, '.sdw', 'config.json')).includeStateArtifacts, false,
-    'repo .sdw/config.json disables includeStateArtifacts (deliberate operator setting; default remains false in DEFAULT_CONFIG and both schemas)');
+  assert.equal(typeof readJson(path.join(repoRoot, '.sdw', 'config.json')).includeStateArtifacts, 'boolean',
+    'repo .sdw/config.json types includeStateArtifacts as boolean (operator value is not pinned)');
 });
 
 test('00223 AC1 sequence: init seeds false; sync adds absent as false and preserves configured true across repeated attempts', (t) => {
@@ -4831,8 +5161,8 @@ test('00225 AC1: embedded and both published schemas declare strictMode boolean 
     fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8'),
     fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'),
     'both schema copies stay byte-identical');
-  assert.equal(readJson(path.join(repoRoot, '.sdw', 'config.json')).strictMode, false,
-    'repo .sdw/config.json seeds strictMode exactly false');
+  assert.equal(typeof readJson(path.join(repoRoot, '.sdw', 'config.json')).strictMode, 'boolean',
+    'repo .sdw/config.json types strictMode as boolean (operator value is not pinned)');
 });
 
 test('00225 AC1 sequence: init seeds false; sync adds absent as false and preserves configured true across repeated attempts', (t) => {

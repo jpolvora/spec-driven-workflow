@@ -644,121 +644,76 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
     assert.equal(readState(docsRepo).steps[7].status, 'completed');
   });
 
-  await t.test('00504 AC4/INV3: sdw-config check resolves opencode-agy reviewer to muse-ember-1.1 max while preserving other roles and profiles', () => {
+  await t.test('00504 AC4/INV3 / 00550 AC2/AC4: sdw-config check resolves a test-owned fixture and preserves repository structural invariants', () => {
     const repoRoot = path.resolve(__dirname, '..');
     const configPath = path.join(repoRoot, '.sdw', 'config.json');
-    const rawConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    const configBytes = fs.readFileSync(configPath, 'utf8');
+    const repoConfig = JSON.parse(configBytes);
     const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
-
-    // Validate the repository config without depending on host SCM credentials:
-    // copy the config into a temp project with scmProvider "none" so the check
-    // stays deterministic in CI where the SCM CLI is unauthenticated (mirrors
-    // 00224/00377).
-    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00504-config-'));
-    let res;
+    const sdwConfig = require('../skills/sdw-config/scripts/sdw_config.cjs');
+    const roles = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00550-fixture-'));
     try {
       const tmpSdw = path.join(tmpRoot, '.sdw');
       fs.mkdirSync(path.join(tmpSdw, 'specs'), { recursive: true });
-      fs.copyFileSync(
-        path.join(repoRoot, '.sdw', 'config.schema.json'),
-        path.join(tmpSdw, 'config.schema.json')
-      );
-      fs.copyFileSync(
-        path.join(repoRoot, '.sdw', 'directory-structure.md'),
-        path.join(tmpSdw, 'directory-structure.md')
-      );
-      const configForCheck = JSON.parse(JSON.stringify(rawConfig));
-      configForCheck.scmProvider = 'none';
-      fs.writeFileSync(path.join(tmpSdw, 'config.json'), JSON.stringify(configForCheck, null, 2), 'utf8');
+      fs.copyFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), path.join(tmpSdw, 'config.schema.json'));
+      fs.copyFileSync(path.join(repoRoot, '.sdw', 'directory-structure.md'), path.join(tmpSdw, 'directory-structure.md'));
+      const fixture = {
+        specsDir: '{projectRoot}/.sdw/specs',
+        enableMultiAgent: true,
+        scmProvider: 'none',
+        harness: { adapter: 'opencode' },
+        availableModels: ['opencode-go/hy4-flash', 'opencode-go/beam-contributor'],
+        activeProfile: 'test-fixture',
+        profiles: {
+          default: Object.fromEntries(roles.map((role) => [role, 'current'])),
+          'test-fixture': Object.fromEntries(roles.map((role) => [role, {
+            model: role === 'reviewer' ? 'opencode-go/hy4-flash' : 'opencode-go/beam-contributor',
+            effort: 'high',
+            agent: 'opencode'
+          }]))
+        }
+      };
+      const checkFixture = () => spawnSync(process.execPath, [
+        configScript, 'check', '--root', tmpRoot, '--skills-root', path.join(repoRoot, 'skills'), '--json'
+      ], { cwd: tmpRoot, encoding: 'utf8' });
 
-      res = spawnSync(process.execPath, [
-        configScript,
-        'check',
-        '--root',
-        tmpRoot,
-        '--skills-root',
-        path.join(repoRoot, 'skills'),
-        '--json'
-      ], {
-        cwd: repoRoot,
-        encoding: 'utf8'
-      });
+      fs.writeFileSync(path.join(tmpSdw, 'config.json'), JSON.stringify(fixture, null, 2), 'utf8');
+      const first = checkFixture();
+      assert.equal(first.status, 0, `sdw-config check must accept the test-owned fixture:\n${first.stdout}\n${first.stderr}`);
+      const parsed = JSON.parse(first.stdout);
+      assert.equal(parsed.valid, true, 'fixture check report must be valid');
+      assert.equal(parsed.activeProfile, 'test-fixture', 'fixture activeProfile resolves');
+      for (const id of ['config_schema_validation', 'llm_models_canonical', 'llm_profile_harness']) {
+        const check = parsed.checks.find((c) => c.id === id || c.name === id);
+        assert.ok(check && check.passed === true, `INV3: fixture check ${id} must pass`);
+      }
+      const harnessCheck = parsed.checks.find((c) => c.id === 'llm_profile_harness');
+      assert.deepEqual((harnessCheck.resolvedRoles || []).map((r) => r.role), roles, 'all harness roles resolve');
+      const resolvedReviewer = harnessCheck.resolvedRoles.find((r) => r.role === 'reviewer');
+      assert.deepEqual(
+        resolvedReviewer && { agent: resolvedReviewer.agent, model: resolvedReviewer.model, effort: resolvedReviewer.effort },
+        { agent: 'opencode', model: 'opencode-go/hy4-flash', effort: 'high' },
+        'llm_profile_harness resolves reviewer from the test-owned fixture'
+      );
+
+      // AC2: changing a fixture role model keeps resolution green without editing any assertion.
+      fixture.profiles['test-fixture'].reviewer.model = 'opencode-go/beam-contributor';
+      fs.writeFileSync(path.join(tmpSdw, 'config.json'), JSON.stringify(fixture, null, 2), 'utf8');
+      const second = checkFixture();
+      assert.equal(second.status, 0, `check must stay green after a fixture model change:\n${second.stdout}\n${second.stderr}`);
+      assert.equal(JSON.parse(second.stdout).llmConfig.reviewer.model, 'opencode-go/beam-contributor',
+        'check reports the fixture-selected model');
+
+      // AC4/INV1: structural invariants only on the repository config, no operator model pins.
+      assert.equal(sdwConfig.validateConfigSchema(repoConfig, repoRoot).valid, true, 'repository config is schema-valid');
+      assert.equal(typeof repoConfig.activeProfile, 'string', 'repository activeProfile is set');
+      assert.ok(repoConfig.profiles && repoConfig.profiles[repoConfig.activeProfile],
+        'repository activeProfile exists in profiles');
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
-    assert.equal(res.status, 0, `sdw-config check must exit 0:\nstdout: ${res.stdout}\nstderr: ${res.stderr}`);
-
-    const parsed = JSON.parse(res.stdout);
-    assert.equal(parsed.valid, true, 'sdw-config check report must be valid');
-    assert.equal(parsed.activeProfile, 'opencode-agy', 'activeProfile must be opencode-agy');
-
-    assert.equal(parsed.llmConfig.reviewer.agent, 'opencode', 'reviewer agent must be opencode');
-    assert.equal(parsed.llmConfig.reviewer.model, 'opencode-go/hy4-flash', 'reviewer model must be opencode-go/hy4-flash');
-    assert.equal(parsed.llmConfig.reviewer.effort, 'high', 'reviewer effort must be high');
-
-    const schemaCheck = parsed.checks.find((c) => c.name === 'config_schema_validation');
-    assert.ok(schemaCheck && schemaCheck.passed === true, 'INV3: config_schema_validation must pass');
-    const modelsCheck = parsed.checks.find((c) => c.id === 'llm_models_canonical');
-    assert.ok(modelsCheck && modelsCheck.passed === true, 'INV3: llm_models_canonical must pass against availableModels');
-    const harnessCheck = parsed.checks.find((c) => c.id === 'llm_profile_harness');
-    assert.ok(harnessCheck && harnessCheck.passed === true, 'INV3: llm_profile_harness must pass');
-    const resolvedReviewer = harnessCheck.resolvedRoles.find((r) => r.role === 'reviewer');
-    assert.deepEqual(
-      resolvedReviewer && { agent: resolvedReviewer.agent, model: resolvedReviewer.model, effort: resolvedReviewer.effort },
-      { agent: 'opencode', model: 'opencode-go/hy4-flash', effort: 'high' },
-      'llm_profile_harness resolvedRoles.reviewer must match opencode / opencode-go/hy4-flash / high'
-    );
-
-    assert.equal(rawConfig.activeProfile, 'opencode-agy');
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].reviewer, {
-      model: 'opencode-go/hy4-flash',
-      effort: 'high',
-      agent: 'opencode'
-    }, 'profiles.opencode-agy.reviewer must be opencode-go/hy4-flash high opencode');
-    assert.ok(rawConfig.availableModels.includes('opencode-go/hy4-flash'), 'reviewer model must exist in availableModels');
-    assert.ok(
-      rawConfig.harness.effortVariants['opencode-go/hy4-flash'].includes('high'),
-      'effort "high" must be listed in effortVariants for opencode-go/hy4-flash'
-    );
-    assert.ok(rawConfig.availableModels.includes('opencode-go/muse-ember-1.1'), 'INV3: model must exist in availableModels');
-    assert.ok(
-      rawConfig.harness.effortVariants['opencode-go/muse-ember-1.1'].includes('max'),
-      'INV3: effort "max" must be listed in effortVariants for opencode-go/muse-ember-1.1'
-    );
-
-    // INV3: preserve every other profile entry; all roles reflect the active
-    // opencode-agy profile.
-    assert.deepEqual(Object.keys(rawConfig.profiles), [
-      'default',
-      'opencode',
-      'opencode-agy',
-      'opencode-cheaper',
-      'opencode-max',
-      'antigravity'
-    ], 'INV3: all profiles must be preserved');
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].implement, { model: 'opencode-go/muse-ember-1.1', effort: 'max', agent: 'opencode' });
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].test, { model: 'opencode-go/hy4-flash', effort: 'high', agent: 'opencode' });
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].judge, { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high', agent: 'opencode' });
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].fixer, { model: 'gemini-4-neon-xhigh', effort: 'xhigh', agent: 'antigravity' });
-    assert.ok(rawConfig.availableModels.includes('gemini-4-neon-xhigh'), 'fixer model must exist in availableModels');
-    assert.deepEqual(
-      { agent: parsed.llmConfig.fixer.agent, model: parsed.llmConfig.fixer.model, effort: parsed.llmConfig.fixer.effort },
-      { agent: 'antigravity', model: 'gemini-4-neon-xhigh', effort: 'xhigh' },
-      'sdw-config check llmConfig.fixer must resolve to antigravity / gemini-4-neon-xhigh / xhigh'
-    );
-    const resolvedFixer = harnessCheck.resolvedRoles.find((r) => r.role === 'fixer');
-    assert.deepEqual(
-      resolvedFixer && { agent: resolvedFixer.agent, model: resolvedFixer.model, effort: resolvedFixer.effort },
-      { agent: 'antigravity', model: 'gemini-4-neon-xhigh', effort: 'xhigh' },
-      'llm_profile_harness resolvedRoles.fixer must match antigravity / gemini-4-neon-xhigh / xhigh'
-    );
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].ship, { model: 'opencode-go/beam-contributor', effort: 'low', agent: 'opencode' });
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].retro, { model: 'gemini-helium-medium', effort: 'medium', agent: 'antigravity' });
-    assert.deepEqual(rawConfig.profiles['opencode-agy'].refine, { model: 'gemini-4-neon-high', effort: 'high', agent: 'antigravity' });
-    assert.equal(rawConfig.profiles.default.reviewer, 'current', 'INV3: default profile reviewer preserved');
-    assert.equal(rawConfig.profiles.default.fixer, 'current', 'INV3: default profile fixer preserved');
-    assert.equal(rawConfig.profiles.opencode.reviewer.model, 'opencode-go/beam-contributor', 'INV3: opencode profile reviewer preserved');
-    assert.equal(rawConfig.profiles.opencode.fixer.model, 'opencode-go/muse-ember-1.1', 'INV3: opencode profile fixer preserved');
+    assert.equal(fs.readFileSync(configPath, 'utf8'), configBytes, 'NS2: repository config stays byte-identical');
   });
 
   // CR-001 (review round 1): probe enforcement fails closed when

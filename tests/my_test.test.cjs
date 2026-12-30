@@ -59,10 +59,12 @@ function setupTestRepo() {
 test('AC1: implementation.segregateTests in .sdw/config.json defaults to true', () => {
   const repoConfigPath = path.join(REPO_ROOT, '.sdw', 'config.json');
   const repoConfig = JSON.parse(fs.readFileSync(repoConfigPath, 'utf8'));
-  assert.equal(repoConfig.implementation.segregateTests, true);
+  assert.equal(typeof repoConfig.implementation.segregateTests, 'boolean',
+    'repo config types segregateTests as boolean without pinning operator choice');
 
   const loaded = sdwConfig.loadConfig(REPO_ROOT);
-  assert.equal(loaded.implementation.segregateTests, true);
+  assert.equal(typeof loaded.implementation.segregateTests, 'boolean',
+    'loadConfig resolves segregateTests as a boolean');
 
   assert.equal(sdwConfig.DEFAULT_CONFIG.implementation.segregateTests, true);
 

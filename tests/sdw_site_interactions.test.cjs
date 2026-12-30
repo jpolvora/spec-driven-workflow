@@ -828,21 +828,21 @@ await parent.test('00500 AC5/NS4: README Quickstart and docs/index.html document
   const qsEndRel = qsRest.slice(1).search(/^## /m);
   const quickstart = qsEndRel === -1 ? qsRest : qsRest.slice(0, 1 + qsEndRel);
 
-  // README §Quickstart required documentation (AC5).
-  assert.match(quickstart, /audit/i, 'README Quickstart must document the skills.sh audit block');
+  // README §Quickstart required documentation (00500 AC5, superseded by 00546 AC6: no --bypass-audit instruction).
+  assert.match(quickstart, /audit/i, 'README Quickstart must document the skills.sh audit findings');
   assert.match(quickstart, /skills\.sh/i, 'README Quickstart must link or reference skills.sh findings');
-  assert.ok(quickstart.includes('--bypass-audit'), 'README Quickstart must document the --bypass-audit escape hatch');
-  assert.ok(quickstart.includes('--yes'), 'README Quickstart must document the --yes escape hatch');
+  assert.ok(!quickstart.includes('--bypass-audit'), 'README Quickstart must not instruct --bypass-audit (00546 AC6)');
+  assert.match(quickstart, /does not require an audit bypass flag/i, 'README Quickstart must state no audit bypass flag is required (00546 AC2/AC6)');
   assert.match(quickstart, /per-agent/i, 'README Quickstart must note optional per-agent link folders');
   assert.ok(quickstart.includes('.claude/skills'), 'README Quickstart must mention an example per-agent link folder (.claude/skills)');
   assert.match(quickstart, /\b20\s+sdw-\*/, 'README Quickstart must state 20 sdw-* skills');
-  assert.ok(quickstart.includes('ws-memo'), 'README Quickstart must mention ws-memo alongside the 20 sdw-* skills');
+  assert.ok(quickstart.includes('ws-memo'), 'README Quickstart must note ws-memo is marked internal');
 
-  // docs/index.html required documentation (AC5).
-  assert.match(html, /audit/i, 'docs/index.html must document the skills.sh audit block');
+  // docs/index.html required documentation (00500 AC5, superseded by 00546 AC6: no --bypass-audit instruction).
+  assert.match(html, /audit/i, 'docs/index.html must document the skills.sh audit findings');
   assert.match(html, /skills\.sh/i, 'docs/index.html must reference skills.sh findings');
-  assert.ok(html.includes('--bypass-audit'), 'docs/index.html must document the --bypass-audit escape hatch');
-  assert.ok(html.includes('--yes'), 'docs/index.html must document the --yes escape hatch');
+  assert.ok(!html.includes('--bypass-audit'), 'docs/index.html must not instruct --bypass-audit (00546 AC6)');
+  assert.match(html, /does not require an audit bypass flag/i, 'docs/index.html must state no audit bypass flag is required (00546 AC2/AC6)');
   assert.match(html, /per-agent/i, 'docs/index.html must note optional per-agent link folders');
   assert.ok(html.includes('.claude/skills'), 'docs/index.html must mention an example per-agent link folder (.claude/skills)');
 

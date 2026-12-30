@@ -66,7 +66,7 @@
   "parallelDagMinAcs": 6,
   "turboBatch": "auto",
   "turboGuardrailMaxAcs": 10,
-  "turboGuardrailMaxTargetFiles": 2,
+  "turboGuardrailMaxTargetFiles": 4,
   "useFeatureBranches": true,
   "branching": {
     "strategy": "gitflow",
@@ -109,12 +109,12 @@
     "testScope": "affected",
     "affectedTestCommand": "node --test {files}",
     "conformanceTestCommand": "node --test {files}",
-    "timeoutMs": 1200000,
+    "timeoutMs": 2400000,
     "faultInjectionEnabled": true,
     "faultInjectionCatalog": ".sdw/faults.json"
   },
   "requiredBuild": false,
-  "runAllTests": true,
+  "runAllTests": false,
   "prePrCommand": "",
   "prePrInstructions": "",
   "prePrDiscovery": "block",
@@ -191,8 +191,8 @@
         "agent": "opencode"
       },
       "reviewer": {
-        "model": "opencode-go/hy4-flash",
-        "effort": "high",
+        "model": "opencode-go/subq-savant-1.5",
+        "effort": "default",
         "agent": "opencode"
       },
       "fixer": {

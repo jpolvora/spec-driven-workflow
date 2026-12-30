@@ -302,6 +302,12 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00538 | 00538-us-538-fix-sdw-cleanup-fall-back-to-pro | fix(sdw-cleanup): fall back to provider/id when scm-created receipt direct specSlug is missing | completed | mid | github | 2026-12-29 | PASS | - |
 | 00539 | 00539-us-539-fix-sdw-cleanup-resolve-pre-exis | fix(sdw-cleanup): resolve pre-existing terminal runner/ship leftovers when run state files are absent | completed | mid | github | 2026-12-29 | PASS | - |
 | 00540 | 00540-us-540-test-sdw-cleanup-add-durable-reg | test(sdw-cleanup): add durable regression coverage for 00535 state-artifact classifiers | completed | mid | github | 2026-12-29 | PASS | - |
+| 00546 | 00546-us-546-prepare-skills-package-for-clean | Prepare skills package for clean skills.sh visibility and audit pass | completed | mid | github | 2026-12-30 | PASS | - |
+| 00547 | 00547-us-547-test-sdw-cleanup-isolate-missing | test(sdw-cleanup): isolate missing-run-state ship-pr log case and align 00540 AC2 with 00539 fallback | completed | mid | github | 2026-12-30 | PASS | - |
+| 00548 | 00548-us-548-fix-sdw-cleanup-resolve-runner-e | fix(sdw-cleanup): resolve runner evidenceFile through symlinks before disposable classification | completed | mid | github | 2026-12-30 | PASS | - |
+| 00549 | 00549-us-549-fix-sdw-run-deduplicate-multi-ag | fix(sdw-run): deduplicate multi-agent preflight binary probes, raise timeout, and retry transient ETIMEDOUT | completed | mid | github | 2026-12-30 | PASS | - |
+| 00550 | 00550-us-550-test-remove-hardcoded-sdw-config | test: remove hardcoded .sdw/config.json profile values from tests or add an opencode-agy-testing profile | completed | mid | github | 2026-12-30 | PASS | - |
+| 00553 | 00553-us-553-docs-sdw-run-correct-the-00549-v | docs(sdw-run): correct the 00549 validation command naming the deleted tests/sdw_runner.test.cjs | completed | mid | github | 2026-12-30 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.

@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-29 · Specs folded: 272 · Areas: 16
+- Updated: 2026-12-30 · Specs folded: 278 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 272 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 278 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -44,22 +44,22 @@ The product is currently delivered by 272 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 67 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 69 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 16 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 6 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
-| packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 2 | [area-packaging.md](constitution/area-packaging.md) |
+| packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 3 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only scanner for secrets, credentials, and PII leaks. It runs automatically before delivery commit... | 2 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
 | scm | `scm` is the repository's explicit source-control and automation surface. A single configured provider routes GitHub (`gh`) or Azure DevOps (`az`) operations... | 8 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail for SDW: pre-PR verification gates, dirty worktree selection, remote branch publishing, pull-request creation or reuse, ... | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` owns `sdw-code-review`, the standalone deep reviewer for committed branch diffs and uncommitted working-tree changes. It resolves a comparis... | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill owns: branching policy, specification metadata, test discipline, conformance... | 105 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill owns: branching policy, specification metadata, test discipline, conformance... | 107 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship loops across SDW. It accepts a JSON findings batch (`file`, `line`, `rule`... | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper for traps, gaps, patterns, and errors. It exposes one uniform entry model and delegates every read and ... | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` maintains an append-only delivery log for completed tasks, recording what was requested (`--prompt`), what work was performed (`--done`), and... | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all qu... | 16 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews a single completed `sdw-run` run after delivery, surfacing deterministic friction signals and evidence-bound improvement candidates from ... | 17 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution—a mutable, current-state rollup of the product—and scaffolds new projects through guided `init`. Re... | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
-| sdw-config | `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absen... | 8 | [area-sdw-config.md](constitution/area-sdw-config.md) |
+| sdw-config | `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absen... | 9 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
 ## Implemented specs
 
@@ -337,6 +337,12 @@ The product is currently delivered by 272 implemented specification(s) across 16
 | 270 | 00538 | 00538-us-538-fix-sdw-cleanup-fall-back-to-pro | fix(sdw-cleanup): fall back to provider/id when scm-created receipt direct specSlug is missing | general |
 | 271 | 00539 | 00539-us-539-fix-sdw-cleanup-resolve-pre-exis | fix(sdw-cleanup): resolve pre-existing terminal runner/ship leftovers when run state files are absent | general |
 | 272 | 00540 | 00540-us-540-test-sdw-cleanup-add-durable-reg | test(sdw-cleanup): add durable regression coverage for 00535 state-artifact classifiers | general |
+| 273 | 00548 | 00548-us-548-fix-sdw-cleanup-resolve-runner-e | fix(sdw-cleanup): resolve runner evidenceFile through symlinks before disposable classification | general |
+| 274 | 00549 | 00549-us-549-fix-sdw-run-deduplicate-multi-ag | fix(sdw-run): deduplicate multi-agent preflight binary probes, raise timeout, and retry transient ETIMEDOUT | sdw-run |
+| 275 | 00547 | 00547-us-547-test-sdw-cleanup-isolate-missing | test(sdw-cleanup): isolate missing-run-state ship-pr log case and align 00540 AC2 with 00539 fallback | general |
+| 276 | 00553 | 00553-us-553-docs-sdw-run-correct-the-00549-v | docs(sdw-run): correct the 00549 validation command naming the deleted tests/sdw_runner.test.cjs | sdw-run |
+| 277 | 00550 | 00550-us-550-test-remove-hardcoded-sdw-config | test: remove hardcoded .sdw/config.json profile values from tests or add an opencode-agy-testing profile | sdw-config |
+| 278 | 00546 | 00546-us-546-prepare-skills-package-for-clean | Prepare skills package for clean skills.sh visibility and audit pass | packaging |
 
 ## Delivered features
 
@@ -614,4 +620,10 @@ The product is currently delivered by 272 implemented specification(s) across 16
 | 00538-us-538-fix-sdw-cleanup-fall-back-to-pro | 00538 | fix(sdw-cleanup): fall back to provider/id when scm-created receipt direct specSlug is missing |
 | 00539-us-539-fix-sdw-cleanup-resolve-pre-exis | 00539 | fix(sdw-cleanup): resolve pre-existing terminal runner/ship leftovers when run state files are absent |
 | 00540-us-540-test-sdw-cleanup-add-durable-reg | 00540 | test(sdw-cleanup): add durable regression coverage for 00535 state-artifact classifiers |
+| 00548-us-548-fix-sdw-cleanup-resolve-runner-e | 00548 | fix(sdw-cleanup): resolve runner evidenceFile through symlinks before disposable classification |
+| 00549-us-549-fix-sdw-run-deduplicate-multi-ag | 00549 | fix(sdw-run): deduplicate multi-agent preflight binary probes, raise timeout, and retry transient ETIMEDOUT |
+| 00547-us-547-test-sdw-cleanup-isolate-missing | 00547 | test(sdw-cleanup): isolate missing-run-state ship-pr log case and align 00540 AC2 with 00539 fallback |
+| 00553-us-553-docs-sdw-run-correct-the-00549-v | 00553 | docs(sdw-run): correct the 00549 validation command naming the deleted tests/sdw_runner.test.cjs |
+| 00550-us-550-test-remove-hardcoded-sdw-config | 00550 | test: remove hardcoded .sdw/config.json profile values from tests or add an opencode-agy-testing profile |
+| 00546-us-546-prepare-skills-package-for-clean | 00546 | Prepare skills package for clean skills.sh visibility and audit pass |
 <!-- /sdw-constitution:managed -->

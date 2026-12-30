@@ -1,7 +1,7 @@
 # Area — general
 <!-- sdw-constitution:managed area:general -->
 <!-- sdw-constitution:agent-state area:general -->
-<!-- synthesized-through: 272 -->
+<!-- synthesized-through: 275 -->
 ## Current state
 
 `general` collects cross-cutting execution controls that no single `sdw-*` skill owns: branching policy, specification metadata, test discipline, conformance evaluation, harness dispatch, model configuration, skill verification, and shared CI/site hygiene. Together, these contracts govern how specifications are authored, validated, executed across isolated workers, evaluated for quality, and shipped consistently across supported agent harnesses and repositories.
@@ -10,7 +10,7 @@ Across a delivery lifecycle, configuration defaults resolve deterministically fr
 
 Quality enforcement separates concerns across context-fenced roles: test authoring and implementation are segregated when testing features are enabled, workers run focused checks during iteration while gates run affected or full test suites as configured, and an opt-in fault-injection gate proves tests can fail for the right reason. Conformance scoring delegates to a fenced LLM judge (default `scoreMin: 9`), and code review runs in a fresh context with proactive same-class defect sweeps. Harness adapters and `llmConfig` keep dispatch agent-agnostic across OpenCode, Claude Code, Cursor, Antigravity, DeepSeek Harness (`dsh`), and generic terminal CLIs, including the `opencode-agy` multi-agent profile mixing OpenCode and Antigravity agents per role under `enableMultiAgent`.
 
-Surrounding ecosystem areas plug into these shared guarantees: `sdw-verify` locates merged pull request context through the configured SCM provider, reads threads and comments read-only, classifies findings (`still-open`, `resolved-in-pr`, `intentional-decision`, `duplicate`, `inconclusive`), and suppresses cited non-`still-open` findings from follow-up suggestions while preserving history compatibility. `sdw-watch-verify` ships as a read-only watcher skill for verification loops, and the static site renders a dedicated constitution page linked from the main page. PR CI unit tests run without `GITHUB_TOKEN`, paired with an auth-independent guard in `tests/sdw_config.test.cjs` that catches live-root `sdw_config.cjs check` invocations (including derived `__dirname`/`__filename` roots and simple alias chains), while constitution `synthesized-through` markers are asserted as monotonic lower bounds rather than exact equalities.
+Surrounding ecosystem areas plug into these shared guarantees: `sdw-verify` locates merged pull request context through the configured SCM provider, reads threads and comments read-only, classifies findings (`still-open`, `resolved-in-pr`, `intentional-decision`, `duplicate`, `inconclusive`), and suppresses cited non-`still-open` findings from follow-up suggestions while preserving history compatibility. `sdw-watch-verify` ships as a read-only watcher skill for verification loops, and the static site renders a dedicated constitution page linked from the main page. PR CI unit tests run without `GITHUB_TOKEN`, paired with an auth-independent guard in `tests/sdw_config.test.cjs` that catches live-root `sdw_config.cjs check` invocations (including derived `__dirname`/`__filename` roots and simple alias chains), while constitution `synthesized-through` markers are asserted as monotonic lower bounds rather than exact equalities. `sdw-cleanup` resolves runner dispatch `evidenceFile` paths through symlinks and fails closed to `keep` when a segment is dangling, unreadable, or escapes `stateDir` or the project root; durable `ship-pr` log regression tests isolate missing-run-state cases (asserting `disposable` via the registry-completed fallback without a blocker, `warn` for pending/unknown, and `keep` when paused or batch-blocked).
 
 ## Architecture & stack
 
@@ -205,4 +205,6 @@ Surrounding ecosystem areas plug into these shared guarantees: `sdw-verify` loca
 | 00538 | fix(sdw-cleanup): fall back to provider/id when scm-created receipt direct specSlug is missing |
 | 00539 | fix(sdw-cleanup): resolve pre-existing terminal runner/ship leftovers when run state files are absent |
 | 00540 | test(sdw-cleanup): add durable regression coverage for 00535 state-artifact classifiers |
+| 00548 | fix(sdw-cleanup): resolve runner evidenceFile through symlinks before disposable classification |
+| 00547 | test(sdw-cleanup): isolate missing-run-state ship-pr log case and align 00540 AC2 with 00539 fallback |
 <!-- /sdw-constitution:managed -->

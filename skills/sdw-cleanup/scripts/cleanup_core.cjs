@@ -670,14 +670,74 @@ function classifyRunnerRecord(relState, relPath, ctx) {
       `git status porcelain untracked entry; runner dispatch record ${relPath} evidenceFile=${rec.evidenceFile} resolves outside stateDir`,
       'keep in place; no action proposed');
   }
+  // Symlink confinement (00548): resolve evidenceFile segments before the
+  // inside-stateDir classification; dangling/unreadable segments fail closed.
+  let rootReal = ctx.rootReal ? path.resolve(ctx.rootReal) : null;
+  if (!rootReal) {
+    try { rootReal = fs.realpathSync(ctx.root); } catch (_) { rootReal = path.resolve(ctx.root); }
+  }
+  let stateReal;
+  try { stateReal = fs.realpathSync(ctx.stateDir); } catch (_) { stateReal = resolvePathThroughSymlinks(ctx.stateDir); }
+  let symlinkResolutionFailed = false;
+  const walkBase = isInside(path.resolve(ctx.root), evidenceAbs)
+    ? path.resolve(ctx.root) : path.resolve(ctx.stateDir);
+  const walkRel = path.relative(walkBase, evidenceAbs);
+  if (walkRel && !walkRel.startsWith(`..${path.sep}`) && walkRel !== '..' && !path.isAbsolute(walkRel)) {
+    let cur = walkBase;
+    for (const part of walkRel.split(path.sep).filter(Boolean)) {
+      cur = path.join(cur, part);
+      let st;
+      try {
+        st = fs.lstatSync(cur);
+      } catch (err) {
+        if (!err || err.code !== 'ENOENT') symlinkResolutionFailed = true;
+        break;
+      }
+      if (st.isSymbolicLink()) {
+        try { fs.realpathSync(cur); } catch (_) { symlinkResolutionFailed = true; break; }
+      }
+    }
+  }
+  if (symlinkResolutionFailed) {
+    return makeEntry(relPath, 'keep',
+      'runner dispatch record evidenceFile symlink resolution failed; dangling or unreadable symlink segment fails safe to keep',
+      `git status porcelain untracked entry; runner dispatch record ${relPath} status=${recStatus} endedAt=${rec.endedAt} evidenceFile=${rec.evidenceFile} symlink resolution failed (dangling or unreadable segment)`,
+      'keep in place; no action proposed');
+  }
+  const resolvedEvidenceAbs = resolvePathThroughSymlinks(evidenceAbs);
+  if (!isInside(stateReal, resolvedEvidenceAbs) || !isInside(rootReal, resolvedEvidenceAbs)) {
+    return makeEntry(relPath, 'keep',
+      'runner dispatch record evidenceFile symlink resolves outside stateDir',
+      `git status porcelain untracked entry; runner dispatch record ${relPath} status=${recStatus} endedAt=${rec.endedAt} evidenceFile=${rec.evidenceFile} symlink-resolved evidenceFile resolves outside stateDir and project root`,
+      'keep in place; no action proposed');
+  }
   const recSpecSlug = typeof rec.specSlug === 'string' && rec.specSlug.trim() ? rec.specSlug.trim() : null;
   const recShortSlug = typeof rec.slug === 'string' && rec.slug.trim() ? rec.slug.trim() : null;
   const recRunId = rec.runId !== undefined && rec.runId !== null && String(rec.runId).trim()
     ? String(rec.runId).trim()
     : null;
+  const resolvedRelState = relPosix(stateReal, resolvedEvidenceAbs);
+  const resolvedParts = (resolvedRelState && !resolvedRelState.startsWith('..'))
+    ? resolvedRelState.split('/') : [];
+  const resolvedRunDirKey = resolvedParts.length >= 3 ? `${resolvedParts[0]}/${resolvedParts[1]}` : null;
+  const resolvedRunInfo = resolvedRunDirKey && ctx.runStateByDir ? ctx.runStateByDir.get(resolvedRunDirKey) : null;
   const evParts = relPosix(ctx.stateDir, evidenceAbs).split('/');
   const runDirKey = evParts.length >= 3 ? `${evParts[0]}/${evParts[1]}` : null;
   const runInfo = runDirKey && ctx.runStateByDir ? ctx.runStateByDir.get(runDirKey) : null;
+  if (!runInfo && resolvedRunInfo && resolvedRunDirKey !== runDirKey) {
+    const resolvedBlocked = Boolean(ctx.blockingRunIds)
+      && Boolean(ctx.blockingRunIds.has(resolvedRunInfo.runId) || (recRunId && ctx.blockingRunIds.has(recRunId)));
+    if (resolvedRunInfo.status && CLEAR_RUN_STATUSES.has(resolvedRunInfo.status) && !resolvedBlocked) {
+      return makeEntry(relPath, 'disposable',
+        `runner dispatch record has terminal status=${recStatus} with endedAt and evidenceFile under terminal run ${resolvedRunInfo.runId}`,
+        `git status porcelain untracked entry; runner dispatch record ${relPath} status=${recStatus} endedAt=${rec.endedAt}; evidenceFile resolves under run state ${resolvedRunInfo.relState} (status=${resolvedRunInfo.status})`,
+        'delete after confirmed cleanup plan');
+    }
+    return makeEntry(relPath, 'keep',
+      `runner dispatch record evidenceFile references non-terminal run ${resolvedRunInfo.runId} (status=${resolvedRunInfo.status || 'missing'})`,
+      `git status porcelain untracked entry; runner dispatch record ${relPath} evidenceFile resolves under run state ${resolvedRunInfo.relState} (status=${resolvedRunInfo.status || 'missing'})`,
+      'keep in place; no action proposed');
+  }
   if (!runInfo) {
     const fallbackSlug = evParts.length >= 3
       ? evParts[0]
@@ -734,6 +794,16 @@ function classifyRunnerRecord(relState, relPath, ctx) {
   }
   const blocked = Boolean(ctx.blockingRunIds)
     && Boolean(ctx.blockingRunIds.has(runInfo.runId) || (recRunId && ctx.blockingRunIds.has(recRunId)));
+  if (resolvedRunDirKey !== runDirKey) {
+    const resolvedBlocked = Boolean(ctx.blockingRunIds)
+      && Boolean((resolvedRunInfo && ctx.blockingRunIds.has(resolvedRunInfo.runId)) || (recRunId && ctx.blockingRunIds.has(recRunId)));
+    if (!resolvedRunInfo || !resolvedRunInfo.status || !CLEAR_RUN_STATUSES.has(resolvedRunInfo.status) || resolvedBlocked) {
+      return makeEntry(relPath, 'keep',
+        `runner dispatch record evidenceFile symlink-resolved path references non-terminal run ${resolvedRunInfo ? resolvedRunInfo.runId : 'unknown'} (status=${resolvedRunInfo && resolvedRunInfo.status ? resolvedRunInfo.status : 'missing'})`,
+        `git status porcelain untracked entry; runner dispatch record ${relPath} evidenceFile=${rec.evidenceFile} symlink-resolved evidenceFile does not resolve under a terminal unblocked run directory`,
+        'keep in place; no action proposed');
+    }
+  }
   if (runInfo.status && CLEAR_RUN_STATUSES.has(runInfo.status) && !blocked) {
     return makeEntry(relPath, 'disposable',
       `runner dispatch record has terminal status=${recStatus} with endedAt and evidenceFile under terminal run ${runInfo.runId}`,

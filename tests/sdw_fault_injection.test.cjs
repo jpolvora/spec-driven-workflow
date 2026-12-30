@@ -1156,9 +1156,13 @@ test('00377 AC1: fault-injection config keys are synced across config.json and b
     '.sdw/config.json must declare verification.faultInjectionEnabled as a boolean'
   );
   assert.equal(
-    config.verification && config.verification.faultInjectionCatalog,
-    '.sdw/faults.json',
-    '.sdw/config.json must set verification.faultInjectionCatalog to the exact default ".sdw/faults.json"'
+    typeof (config.verification && config.verification.faultInjectionCatalog),
+    'string',
+    '.sdw/config.json must declare verification.faultInjectionCatalog as a string'
+  );
+  assert.ok(
+    config.verification.faultInjectionCatalog.trim().length > 0,
+    '.sdw/config.json must set verification.faultInjectionCatalog to a non-empty string'
   );
 
   for (const [label, file] of [['.sdw/config.schema.json', SCHEMA_PATH],
@@ -1394,7 +1398,8 @@ test('00377 AC10: orchestrator_protocol documents precedence, ordering, report/a
 test('00377 AC10: config schema/defaults, root config copies, config_spec, ship_protocol, and directory-structure stay synced', () => {
   const config = readJson(CONFIG_PATH);
   assert.equal(typeof config.verification.faultInjectionEnabled, 'boolean');
-  assert.equal(config.verification.faultInjectionCatalog, '.sdw/faults.json');
+  assert.equal(typeof config.verification.faultInjectionCatalog, 'string');
+  assert.ok(config.verification.faultInjectionCatalog.trim().length > 0);
   assert.equal(
     fs.readFileSync(SCHEMA_PATH, 'utf8'),
     fs.readFileSync(REF_SCHEMA_PATH, 'utf8'),
@@ -1669,9 +1674,13 @@ test('00377 AC1: config, published schemas, and embedded defaults expose the opt
     '.sdw/config.json must declare verification.faultInjectionEnabled as a boolean'
   );
   assert.equal(
-    config.verification.faultInjectionCatalog,
-    '.sdw/faults.json',
-    '.sdw/config.json must set verification.faultInjectionCatalog to exactly ".sdw/faults.json"'
+    typeof config.verification.faultInjectionCatalog,
+    'string',
+    '.sdw/config.json must declare verification.faultInjectionCatalog as a string'
+  );
+  assert.ok(
+    config.verification.faultInjectionCatalog.trim().length > 0,
+    '.sdw/config.json must set verification.faultInjectionCatalog to a non-empty string'
   );
 
   for (const [label, file] of [

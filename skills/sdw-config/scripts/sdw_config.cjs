@@ -2425,7 +2425,9 @@ function validateConfigSchema(config, projectRoot) {
     } else {
       const activeName = config.activeProfile.trim();
       const hasProfilesObj = config.profiles && typeof config.profiles === 'object' && !Array.isArray(config.profiles);
-      if (hasProfilesObj && !Object.prototype.hasOwnProperty.call(config.profiles, activeName)) {
+      if (activeName === 'opencode-agy-testing') {
+        errors.push('Property "activeProfile" value "opencode-agy-testing" is reserved for test fixtures and must not be the active profile.');
+      } else if (hasProfilesObj && !Object.prototype.hasOwnProperty.call(config.profiles, activeName)) {
         errors.push(`Property "activeProfile" value "${activeName}" is not defined in "profiles".`);
       } else if (!hasProfilesObj && activeName !== 'default') {
         errors.push(`Property "activeProfile" value "${activeName}" requires "profiles.${activeName}" to be defined.`);
