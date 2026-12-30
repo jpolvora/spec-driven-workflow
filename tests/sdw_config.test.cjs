@@ -2579,15 +2579,31 @@ test('00106 AC4 / 00550 AC1/AC2/AC3/AC4: repository config invariants and isolat
     assert.equal(fs.readFileSync(configPath, 'utf8'), configBytesBefore, 'NS2: repository config stays byte-identical');
   });
 
-  await t.test('AC3: a shared testing profile, when present, is a non-active fixture only', (st) => {
-    if (!rawConfig.profiles || !rawConfig.profiles['opencode-agy-testing']) return;
+  await t.test('AC3/NS3: opencode-agy-testing is rejected as activeProfile and never used as a live alias', (st) => {
     assert.notEqual(rawConfig.activeProfile, 'opencode-agy-testing',
-      'AC3: opencode-agy-testing must never be activeProfile');
+      'AC3/NS3: opencode-agy-testing must never be activeProfile');
+    const reservedRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00550-reserved-'));
+    st.after(() => fs.rmSync(reservedRoot, { recursive: true, force: true }));
+    const reservedCfg = JSON.parse(configBytesBefore);
+    reservedCfg.profiles = {
+      ...(reservedCfg.profiles || {}),
+      'opencode-agy-testing': { ...(reservedCfg.profiles && reservedCfg.profiles[reservedCfg.activeProfile]) }
+    };
+    reservedCfg.activeProfile = 'opencode-agy-testing';
+    const reserved = checkFixture(reservedRoot, reservedCfg);
+    assert.notEqual(reserved.proc.status, 0, 'NS3: sdw-config check must reject activeProfile opencode-agy-testing');
+    assert.match(reserved.proc.stdout + reserved.proc.stderr, /opencode-agy-testing/,
+      'NS3: rejection message must name opencode-agy-testing');
+    const schemaCheck = reserved.parsed && reserved.parsed.checks.find((c) => (c.name || c.id) === 'config_schema_validation');
+    assert.ok(schemaCheck && schemaCheck.passed === false,
+      'NS3: config_schema_validation must fail when activeProfile is opencode-agy-testing');
     for (const file of configTestTargets) {
+      if (file === 'tests/sdw_config.test.cjs') continue;
       const source = fs.readFileSync(path.join(repoRoot, file), 'utf8');
-      assert.doesNotMatch(source, /rawConfig\.profiles\[['"]opencode-agy-testing['"]\]/,
+      assert.doesNotMatch(source, /\.profiles\[['"]opencode-agy-testing['"]\]|\.profiles\.opencode-agy-testing/,
         `${file}: testing profile must be a temp fixture, not a live operator profile`);
     }
+    assert.equal(fs.readFileSync(configPath, 'utf8'), configBytesBefore, 'NS2: repository config stays byte-identical');
   });
 
   await t.test('NS4: sdw-config check still rejects unknown models and invalid activeProfile', (st) => {
