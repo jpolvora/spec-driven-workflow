@@ -13,6 +13,7 @@ invocation_names:
   - ws-memo
   - memo
 managedBy: spec-memo
+metadata: { internal: true }
 ---
 
 # ws-memo
