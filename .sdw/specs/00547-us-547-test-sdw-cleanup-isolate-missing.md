@@ -7,10 +7,9 @@ sourceIssue: 547
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/547
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-30
 ---
-
 # test(sdw-cleanup): isolate missing-run-state ship-pr log case and align 00540 AC2 with 00539 fallback
 
 Goal: Align durable 00540 cleanup regression coverage with the delivered 00539 registry-completed fallback and make the missing-run-state ship-pr log case non-confounded.
