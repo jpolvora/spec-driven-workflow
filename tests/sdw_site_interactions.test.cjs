@@ -201,6 +201,19 @@ await parent.test('AC9: committed skills-data island holds all 20 skills verbati
     fs.readFileSync(path.join(skillsDir, 'sdw-run', 'SKILL.md'), 'utf8'),
     'embedded sdw-run text must be the verbatim skills/sdw-run/SKILL.md embedded at build time'
   );
+  // 00566 AC2/AC3/NS4: regeneration after wrapping keeps the island verbatim
+  // and free of >60-word mega-lines for both rewrapped Tier 1 skills.
+  assert.equal(
+    island['sdw-ship-pr'],
+    fs.readFileSync(path.join(skillsDir, 'sdw-ship-pr', 'SKILL.md'), 'utf8'),
+    'embedded sdw-ship-pr text must be the verbatim skills/sdw-ship-pr/SKILL.md embedded at build time'
+  );
+  for (const name of ['sdw-run', 'sdw-ship-pr']) {
+    const over60 = island[name].split(/\r?\n/)
+      .map((line, i) => ({ line: i + 1, words: (line.match(/\S+/g) || []).length }))
+      .filter(entry => entry.words > 60);
+    assert.deepEqual(over60, [], `island ${name} text must have no line over 60 words`);
+  }
 });
 
 await parent.test('AC9: generator run on a tmp fixture embeds fixture skill texts in the island', (t) => {
