@@ -1,7 +1,7 @@
 {
   "name": "spec-driven-workflow",
   "version": "0.30.0",
-  "description": "This is a rework of workflow-skills project\r The goal is to simplify.\r Today AI Models are smarter, it is not necessary a lot of instructions and complexity\r This will increase speed of execution and token consumption, minimize request load.",
+  "description": "Spec-driven development framework for AI coding agents: specifications move through an 8-step gated pipeline to verified pull requests.",
   "main": "index.cjs",
   "engines": {
     "node": ">=22.20.0"
@@ -12,7 +12,13 @@
     "review": "node bin/review-dry-run.cjs",
     "review:dry": "node bin/review-dry-run.cjs"
   },
-  "keywords": [],
+  "keywords": [
+    "agent-skills",
+    "spec-driven-development",
+    "ai-agents",
+    "workflow",
+    "sdw"
+  ],
   "author": "",
   "license": "ISC",
   "devDependencies": {
