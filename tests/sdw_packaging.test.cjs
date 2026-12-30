@@ -43,6 +43,8 @@ function addSkill(root, name, options = {}) {
     '---',
     `name: ${name}`,
     'description: fixture skill',
+    'invocation_names:',
+    `  - ${name}`,
     '---',
     `# ${name}`,
     '',
@@ -72,6 +74,80 @@ function errorText(result) {
   return (result.errors || [])
     .map(e => (typeof e === 'string' ? e : `${e.skill}: ${e.message}`))
     .join('\n');
+}
+
+const DOCTOR_SCRIPT = path.join(ROOT, 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs');
+const MATRIX_DOC = path.join(ROOT, 'skills', 'sdw-rules', 'references', 'skill_source_of_truth.md');
+
+function verifyCliStatus(root) {
+  try {
+    execSync(`node "${VERIFY_SCRIPT}" --root "${root}"`, { encoding: 'utf8', stdio: 'pipe' });
+    return 0;
+  } catch (err) {
+    return err.status;
+  }
+}
+
+function doctorCli(root) {
+  const parseFindings = stdout => {
+    try {
+      return JSON.parse(stdout || '{}').findings || [];
+    } catch (e) {
+      return [];
+    }
+  };
+  try {
+    const stdout = execSync(`node "${DOCTOR_SCRIPT}" check --root "${root}" --home "${root}" --json`, { encoding: 'utf8', stdio: 'pipe' });
+    return { status: 0, output: stdout, findings: parseFindings(stdout) };
+  } catch (err) {
+    return {
+      status: err.status,
+      output: `${err.stdout || ''}${err.stderr || ''}`,
+      findings: parseFindings(err.stdout)
+    };
+  }
+}
+
+function frontmatterFixture(mutate, options = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-pack-front-'));
+  try {
+    fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'scripts', 'verify_skills.cjs'), '', 'utf8');
+    const pkg = options.packageJson === undefined ? {} : options.packageJson;
+    fs.writeFileSync(path.join(root, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+    const skillName = options.skillName || 'alpha-skill';
+    const dir = addSkill(root, skillName, { writeEvals: true });
+    const skillMd = path.join(dir, 'SKILL.md');
+    let content = fs.readFileSync(skillMd, 'utf8');
+    if (mutate) content = mutate(content, { root, dir, skillName });
+    fs.writeFileSync(skillMd, content, 'utf8');
+    return root;
+  } catch (err) {
+    fs.rmSync(root, { recursive: true, force: true });
+    throw err;
+  }
+}
+
+function liveSkillsFixture() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-pack-doctor-'));
+  try {
+    fs.cpSync(SKILLS_DIR, path.join(root, 'skills'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'scripts', 'verify_skills.cjs'), '', 'utf8');
+    fs.writeFileSync(path.join(root, 'package.json'), '{}', 'utf8');
+    return root;
+  } catch (err) {
+    fs.rmSync(root, { recursive: true, force: true });
+    throw err;
+  }
+}
+
+function replaceFrontmatterLine(content, key, replacement) {
+  const lines = content.split('\n');
+  const idx = lines.findIndex(line => line.startsWith(`${key}:`));
+  assert.notEqual(idx, -1, `fixture frontmatter has ${key}`);
+  lines.splice(idx, 1, ...replacement);
+  return lines.join('\n');
 }
 
 test('AC1: distributable skills organized under skills/ with valid frontmatter', () => {
@@ -146,6 +222,8 @@ test('AC5: verify flag validates three-tier architecture', () => {
         '---',
         `name: ${name}`,
         'description: line budget fixture',
+        'invocation_names:',
+        `  - ${name}`,
         '---',
         `# ${name}`,
         '> Version: read `version` from `package.json` and render it as `v<version>`.',
@@ -192,7 +270,7 @@ test('AC6: missing SKILL.md aborts with exit 1', () => {
   }
 });
 
-test('AC6: broken frontmatter aborts with exit 1', () => {
+test('AC6: broken frontmatter aborts with exit 1', async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-pack-front-'));
   try {
     const dir = path.join(tmp, 'skills', 'bad-skill');
@@ -212,6 +290,220 @@ test('AC6: broken frontmatter aborts with exit 1', () => {
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+
+  await t.test('frontmatter and package metadata conformance matrix', () => {
+    const doc = fs.readFileSync(MATRIX_DOC, 'utf8');
+    const skillNames = fs.readdirSync(SKILLS_DIR, { withFileTypes: true })
+      .filter(e => e.isDirectory() && fs.existsSync(path.join(SKILLS_DIR, e.name, 'SKILL.md')))
+      .map(e => e.name)
+      .sort();
+    assert.equal(skillNames.length, 20, '20 canonical shipped skills present');
+    for (const name of skillNames) {
+      assert.ok(doc.includes(name), `conformance matrix mentions ${name}`);
+    }
+    for (const pathToken of [
+      '.agents/skills/sdw-release/SKILL.md',
+      '.agents/skills/ws-memo/SKILL.md',
+      'package.json',
+      'skills-lock.json'
+    ]) {
+      assert.ok(doc.includes(pathToken), `conformance matrix covers ${pathToken}`);
+    }
+    for (const field of [
+      'name', 'description', 'invocation_names', 'metadata', 'license',
+      'compatibility', 'allowed-tools', 'version', 'author', 'repository',
+      'homepage', 'bugs', 'keywords', 'files', 'skills'
+    ]) {
+      assert.ok(doc.includes(field), `conformance matrix covers field ${field}`);
+    }
+    assert.match(doc, /\bpresent\b/i, 'matrix records present dispositions');
+    assert.match(doc, /\bfixed\b/i, 'matrix records fixed dispositions');
+    assert.match(doc, /intentional/i, 'matrix records intentional exceptions');
+  });
+
+  await t.test('live package.json declares complete identity metadata', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    assert.equal(pkg.name, 'spec-driven-workflow');
+    assert.ok(String(pkg.author || '').trim(), 'author is non-empty');
+    const nonEmpty = value => typeof value === 'string'
+      ? value.trim().length > 0
+      : Boolean(value && typeof value.url === 'string' && value.url.trim());
+    assert.ok(nonEmpty(pkg.repository), 'repository is non-empty');
+    assert.ok(nonEmpty(pkg.homepage), 'homepage is non-empty');
+    assert.ok(nonEmpty(pkg.bugs), 'bugs is non-empty');
+    assert.ok(String(pkg.license || '').trim(), 'license is non-empty');
+    assert.ok(Array.isArray(pkg.keywords) && pkg.keywords.length > 0
+      && pkg.keywords.every(k => String(k || '').trim()), 'keywords is a non-empty list');
+    assert.equal(Object.keys(pkg.dependencies || {}).length, 0, 'zero runtime dependencies');
+    assert.equal(pkg.files, undefined, 'files is intentionally omitted');
+    assert.equal(pkg.skills, undefined, 'skills is intentionally omitted');
+  });
+
+  await t.test('shipped skills declare canonical frontmatter for downstream consumers', () => {
+    const doctorParser = require(DOCTOR_SCRIPT).parseFrontmatter;
+    const entries = fs.readdirSync(SKILLS_DIR, { withFileTypes: true })
+      .filter(e => e.isDirectory())
+      .map(e => e.name)
+      .sort();
+    assert.equal(entries.length, 20, '20 shipped skills');
+    for (const name of entries) {
+      const content = fs.readFileSync(path.join(SKILLS_DIR, name, 'SKILL.md'), 'utf8');
+      const fm = doctorParser(content);
+      assert.ok(fm, `${name}: frontmatter parses`);
+      assert.equal(fm.name, name, `${name}: name matches directory`);
+      const description = String(fm.description || '');
+      assert.equal(description, description.split('\n')[0], `${name}: description is single-line scalar`);
+      assert.doesNotMatch(description, /^[>|][+-]?$/, `${name}: description is not a YAML block scalar`);
+      assert.ok(Array.isArray(fm.invocation_names) && fm.invocation_names.length > 0,
+        `${name}: top-level invocation_names list is non-empty`);
+      assert.equal(fm.version, undefined, `${name}: no hardcoded version`);
+    }
+  });
+
+  await t.test('verifySkills exits 1 on noncanonical shipped-skill frontmatter', () => {
+    const cases = [
+      ['missing invocation_names', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, '')],
+      ['empty invocation_names', c => replaceFrontmatterLine(c, 'invocation_names', ['invocation_names:'])],
+      ['mismatched name', c => replaceFrontmatterLine(c, 'name', ['name: wrong-skill'])],
+      ['folded multiline description', c => replaceFrontmatterLine(c, 'description', ['description: >-', '  Folded multiline fixture description.'])],
+      ['literal multiline description', c => replaceFrontmatterLine(c, 'description', ['description: |', '  Literal multiline fixture description.'])],
+      ['hardcoded version', c => replaceFrontmatterLine(c, 'description', ['description: fixture skill', 'version: 9.9.9'])]
+    ];
+    for (const [label, mutate] of cases) {
+      const root = frontmatterFixture(mutate);
+      try {
+        const result = verifyModule.verifySkills({ root });
+        assert.equal(result.ok, false, `verifySkills fails closed on ${label}: ${errorText(result)}`);
+        assert.equal(verifyCliStatus(root), 1, `verify_skills.cjs exits 1 on ${label}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('sdw-doctor check exits 1 on multiline description and missing invocation_names', () => {
+    const cases = [
+      ['missing invocation_names', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, ''), 'skill-frontmatter-key'],
+      ['folded multiline description', c => replaceFrontmatterLine(c, 'description', ['description: >-', '  Folded multiline fixture description.']), 'skill-frontmatter-key'],
+      ['literal multiline description', c => replaceFrontmatterLine(c, 'description', ['description: |', '  Literal multiline fixture description.']), 'skill-frontmatter-key'],
+      ['mismatched name', c => replaceFrontmatterLine(c, 'name', ['name: wrong-router']), 'skill-name-mismatch']
+    ];
+    for (const [label, mutate, code] of cases) {
+      const root = liveSkillsFixture();
+      try {
+        const file = path.join(root, 'skills', 'sdw-router', 'SKILL.md');
+        fs.writeFileSync(file, mutate(fs.readFileSync(file, 'utf8')), 'utf8');
+        const result = doctorCli(root);
+        assert.equal(result.status, 1, `sdw-doctor check exits 1 on ${label}: ${result.output}`);
+        assert.ok(result.findings.some(f => f.level === 'error' && f.code === code && f.subject === 'sdw-router'),
+          `sdw-doctor reports ${code} for sdw-router on ${label}: ${result.output}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('verifySkills exits 1 on incomplete package.json identity', () => {
+    const validIdentity = {
+      name: 'spec-driven-workflow',
+      version: '0.31.2',
+      description: 'fixture identity metadata',
+      license: 'ISC',
+      keywords: ['spec-driven', 'workflow'],
+      author: 'jpolvora',
+      repository: { type: 'git', url: 'git+https://github.com/jpolvora/spec-driven-workflow.git' },
+      homepage: 'https://jpolvora.github.io/spec-driven-workflow/',
+      bugs: { url: 'https://github.com/jpolvora/spec-driven-workflow/issues' }
+    };
+    const control = frontmatterFixture(null, { packageJson: validIdentity });
+    try {
+      const result = verifyModule.verifySkills({ root: control });
+      assert.equal(result.ok, true, `control identity fixture passes: ${errorText(result)}`);
+    } finally {
+      fs.rmSync(control, { recursive: true, force: true });
+    }
+    const cases = [
+      ['empty author', pkg => { pkg.author = ''; }],
+      ['missing repository', pkg => { delete pkg.repository; }],
+      ['missing homepage', pkg => { delete pkg.homepage; }],
+      ['missing bugs', pkg => { delete pkg.bugs; }]
+    ];
+    for (const [label, mutate] of cases) {
+      const pkg = { ...validIdentity };
+      mutate(pkg);
+      const root = frontmatterFixture(null, { packageJson: pkg });
+      try {
+        const result = verifyModule.verifySkills({ root });
+        assert.equal(result.ok, false, `verifySkills fails closed on ${label}: ${errorText(result)}`);
+        assert.equal(verifyCliStatus(root), 1, `verify_skills.cjs exits 1 on ${label}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('internal skills carry metadata.internal and no stray lockfile or root SKILL.md', () => {
+    const release = fs.readFileSync(path.join(ROOT, '.agents', 'skills', 'sdw-release', 'SKILL.md'), 'utf8');
+    const wsMemo = fs.readFileSync(path.join(ROOT, '.agents', 'skills', 'ws-memo', 'SKILL.md'), 'utf8');
+    assert.match(release, /metadata:\s*\n\s*internal:\s*true/, 'sdw-release declares block internal flag');
+    assert.match(wsMemo, /metadata:\s*\{\s*internal:\s*true\s*\}/, 'ws-memo declares flow internal flag');
+    assert.equal(fs.existsSync(path.join(ROOT, 'SKILL.md')), false, 'no stray root SKILL.md');
+    assert.equal(fs.existsSync(path.join(ROOT, 'skills-lock.json')), false, 'no committed skills-lock.json');
+
+    const makeInternalRoot = (frontmatterExtra) => {
+      const root = frontmatterFixture(null);
+      const dir = path.join(root, '.agents', 'skills', 'internal-only');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'SKILL.md'), [
+        '---', 'name: internal-only', 'description: internal fixture skill',
+        'invocation_names:', '  - internal-only',
+        ...frontmatterExtra,
+        '---', '# internal-only', '',
+        '> When this skill is loaded, output "internal-only loaded."',
+        '> Version: read `version` from `package.json` and render it as `v<version>`.', ''
+      ].join('\n'), 'utf8');
+      return root;
+    };
+    const flagged = makeInternalRoot(['metadata:', '  internal: true']);
+    try {
+      const result = verifyModule.verifySkills({ root: flagged });
+      assert.equal(result.ok, true, `flagged internal skill accepted: ${errorText(result)}`);
+    } finally {
+      fs.rmSync(flagged, { recursive: true, force: true });
+    }
+    const unflagged = makeInternalRoot([]);
+    try {
+      const result = verifyModule.verifySkills({ root: unflagged });
+      assert.equal(result.ok, false, 'verifySkills rejects unflagged non-duplicate .agents/skills entry');
+      assert.equal(verifyCliStatus(unflagged), 1, 'verify_skills.cjs exits 1 on unflagged internal skill');
+    } finally {
+      fs.rmSync(unflagged, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('line budget constants preserved and verifier recovers after repair', () => {
+    const verifyCode = fs.readFileSync(VERIFY_SCRIPT, 'utf8');
+    const doctorCode = fs.readFileSync(DOCTOR_SCRIPT, 'utf8');
+    assert.match(verifyCode, /sdw-rules'\s*\?\s*80\s*:\s*150/, 'verify_skills keeps 80/150 line budgets');
+    assert.match(doctorCode, /SKILL_LINE_LIMIT\s*=\s*150/, 'sdw_doctor keeps 150-line budget');
+    assert.match(doctorCode, /RULES_LINE_LIMIT\s*=\s*80/, 'sdw_doctor keeps 80-line sdw-rules budget');
+    assert.doesNotMatch(verifyCode, /\?\s*80\s*:\s*120/, 'no revert to 120-line budget');
+
+    const root = frontmatterFixture(null);
+    try {
+      const md = path.join(root, 'skills', 'alpha-skill', 'SKILL.md');
+      const original = fs.readFileSync(md, 'utf8');
+      assert.equal(verifyModule.verifySkills({ root }).ok, true, 'clean fixture passes first');
+      fs.writeFileSync(md, replaceFrontmatterLine(original, 'description', ['description: fixture skill', 'version: 9.9.9']), 'utf8');
+      assert.equal(verifyModule.verifySkills({ root }).ok, false, 'hardcoded version fails after success');
+      fs.writeFileSync(md, original.replace(/^invocation_names:\n(?:  - .+\n)+/m, ''), 'utf8');
+      assert.equal(verifyModule.verifySkills({ root }).ok, false, 'missing invocation_names fails with distinct error');
+      fs.writeFileSync(md, original, 'utf8');
+      assert.equal(verifyModule.verifySkills({ root }).ok, true, 'repaired fixture passes again');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
 
 test('AC7: workflow definitions deferred to spec 011 (no workflow ownership in 006)', () => {

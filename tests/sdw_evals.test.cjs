@@ -472,6 +472,8 @@ function verifyFixtureRoot() {
       '---',
       `name: ${FIXTURE_SKILL}`,
       'description: fixture skill',
+      'invocation_names:',
+      `  - ${FIXTURE_SKILL}`,
       '---',
       `# ${FIXTURE_SKILL}`,
       '',
