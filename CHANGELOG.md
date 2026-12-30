@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-30 14:45] Agent: agent
+- **Prompt**: Release v0.31.2
+- **Done**: Released v0.31.2: fixed sdw-config DEFAULT_DIRECTORY_STRUCTURE template drift and sdw-project constitution router code-span stripping (00561 / PR #562, Closes #561); synced README, changelog, and site output for 0.31.2.
+- **Result**: Version 0.31.2 prepared and validated on develop for promotion to master.
+
 ### [2026-12-30 17:07] Agent: agent
 - **Prompt**: sdw-yolo docs sync, then release 0.31.1 (doc update)
 - **Done**: Bumped version to 0.31.1 (patch, documentation only) and recorded the release since v0.31.0 (PR #559 / docs-sync-0311: synced README.md, AGENTS.md, FEATURES.md, GLOSSARY.md, docs/index.html, docs/tutorial.html, docs/llms.txt, constitution area sources, docs/constitution.html, and .sdw/directory-structure.md with shipped v0.31.0 behavior: 20-skill inventory, 8 configured roles, sdw-cleanup/sdw-monitor/sdw-yolo/sdw-verify/sdw-watch-verify routing, sdw-run pre-flight EXIT_<status> fail-closed probes, priority/profile/evals/review-ceiling corrections, corpus counts 87 files / 1,938 declarations). Known follow-ups: DEFAULT_DIRECTORY_STRUCTURE template in sdw_config.cjs and sdw-project update router code-span generator defect.
