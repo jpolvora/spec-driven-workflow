@@ -168,6 +168,9 @@ function checkSkill(skillDir, skillName, findings) {
     if (fm.name && fm.name !== skillName) {
       findings.push(finding('error', 'skill-name-mismatch', skillName, `Frontmatter name "${fm.name}" does not match directory "${skillName}"`));
     }
+    if (typeof fm.description === 'string' && /^[>|][+-]?$/.test(fm.description.trim())) {
+      findings.push(finding('error', 'skill-frontmatter-key', skillName, `Frontmatter "description" in ${relative}/SKILL.md must be a single-line scalar, not a YAML block scalar (>, >-, |, |-)`));
+    }
   }
 
   if (!/>\s*When this skill is loaded,\s*output/i.test(content)) {
