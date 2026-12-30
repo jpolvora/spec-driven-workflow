@@ -419,6 +419,38 @@ test('AC8: committed catalog cards carry every skill frontmatter name, descripti
   const html = readRequired(indexPath, 'docs/index.html (AC8 catalog)');
   const onDisk = skillsOnDisk();
   assert.equal(onDisk.length, 20, `repo must ship 20 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
+
+  // 00566 AC5/NS6: the consumer discovery command used by the site install
+  // flow must expose exactly the 20 shipped sdw-* skills and exclude internal
+  // skills under .agents/skills/ by default.
+  const discovery = spawnSync('npx', ['--yes', 'skills', 'add', '.', '--list'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    env: process.env
+  });
+  assert.equal(
+    discovery.status,
+    0,
+    `npx --yes skills add . --list must exit 0: ${discovery.stdout}${discovery.stderr}`
+  );
+  const discoveryOut = `${discovery.stdout}\n${discovery.stderr}`.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
+  assert.match(discoveryOut, /Found 20 skills/, 'consumer discovery must report exactly 20 skills');
+  const discovered = [...new Set(
+    [...discoveryOut.matchAll(/^[│|]\s+(sdw-[a-z0-9-]+)\s*$/gm)].map((match) => match[1])
+  )].sort();
+  assert.equal(discovered.length, 20, `npx skills discovery must list exactly 20 skills, found ${discovered.join(', ')}`);
+  assert.deepEqual(discovered, onDisk, 'npx skills discovery must list exactly the 20 shipped sdw-* skills in skills/');
+  const agentsSkillsDir = path.join(repoRoot, '.agents', 'skills');
+  const internalSkills = fs.existsSync(agentsSkillsDir)
+    ? fs.readdirSync(agentsSkillsDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(agentsSkillsDir, entry.name, 'SKILL.md')))
+      .map((entry) => entry.name)
+    : [];
+  assert.ok(internalSkills.length > 0, 'fixture: internal .agents/skills/ skills exist for the exclusion check');
+  for (const internal of internalSkills) {
+    assert.ok(!discovered.includes(internal), `internal skill ${internal} must be excluded from default npx skills discovery`);
+  }
+
   for (const dirName of onDisk) {
     const fm = parseFrontmatter(fs.readFileSync(path.join(skillsDir, dirName, 'SKILL.md'), 'utf8'));
     assert.ok(fm.name, `${dirName}/SKILL.md frontmatter must declare name`);
