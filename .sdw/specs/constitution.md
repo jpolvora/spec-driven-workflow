@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-30 · Specs folded: 277 · Areas: 16
+- Updated: 2026-12-30 · Specs folded: 278 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 277 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 278 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -47,7 +47,7 @@ The product is currently delivered by 277 implemented specification(s) across 16
 | sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 69 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 16 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 6 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
-| packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 2 | [area-packaging.md](constitution/area-packaging.md) |
+| packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 3 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only scanner for secrets, credentials, and PII leaks. It runs automatically before delivery commit... | 2 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
 | scm | `scm` is the repository's explicit source-control and automation surface. A single configured provider routes GitHub (`gh`) or Azure DevOps (`az`) operations... | 8 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail for SDW: pre-PR verification gates, dirty worktree selection, remote branch publishing, pull-request creation or reuse, ... | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
@@ -342,6 +342,7 @@ The product is currently delivered by 277 implemented specification(s) across 16
 | 275 | 00547 | 00547-us-547-test-sdw-cleanup-isolate-missing | test(sdw-cleanup): isolate missing-run-state ship-pr log case and align 00540 AC2 with 00539 fallback | general |
 | 276 | 00553 | 00553-us-553-docs-sdw-run-correct-the-00549-v | docs(sdw-run): correct the 00549 validation command naming the deleted tests/sdw_runner.test.cjs | sdw-run |
 | 277 | 00550 | 00550-us-550-test-remove-hardcoded-sdw-config | test: remove hardcoded .sdw/config.json profile values from tests or add an opencode-agy-testing profile | sdw-config |
+| 278 | 00546 | 00546-us-546-prepare-skills-package-for-clean | Prepare skills package for clean skills.sh visibility and audit pass | packaging |
 
 ## Delivered features
 
@@ -624,4 +625,5 @@ The product is currently delivered by 277 implemented specification(s) across 16
 | 00547-us-547-test-sdw-cleanup-isolate-missing | 00547 | test(sdw-cleanup): isolate missing-run-state ship-pr log case and align 00540 AC2 with 00539 fallback |
 | 00553-us-553-docs-sdw-run-correct-the-00549-v | 00553 | docs(sdw-run): correct the 00549 validation command naming the deleted tests/sdw_runner.test.cjs |
 | 00550-us-550-test-remove-hardcoded-sdw-config | 00550 | test: remove hardcoded .sdw/config.json profile values from tests or add an opencode-agy-testing profile |
+| 00546-us-546-prepare-skills-package-for-clean | 00546 | Prepare skills package for clean skills.sh visibility and audit pass |
 <!-- /sdw-constitution:managed -->
