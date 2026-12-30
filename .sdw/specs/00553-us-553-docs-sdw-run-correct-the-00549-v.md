@@ -7,10 +7,9 @@ sourceIssue: 553
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/553
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-30
 ---
-
 # docs(sdw-run): correct the 00549 validation command naming the deleted tests/sdw_runner.test.cjs
 
 Goal: Keep every delivered specification's validation commands runnable verbatim against the merged tree.
