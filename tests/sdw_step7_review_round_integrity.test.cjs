@@ -693,8 +693,8 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
     assert.equal(parsed.activeProfile, 'opencode-agy', 'activeProfile must be opencode-agy');
 
     assert.equal(parsed.llmConfig.reviewer.agent, 'opencode', 'reviewer agent must be opencode');
-    assert.equal(parsed.llmConfig.reviewer.model, 'opencode-go/hy4-flash', 'reviewer model must be opencode-go/hy4-flash');
-    assert.equal(parsed.llmConfig.reviewer.effort, 'high', 'reviewer effort must be high');
+    assert.equal(parsed.llmConfig.reviewer.model, 'opencode-go/subq-savant-1.5', 'reviewer model must be opencode-go/subq-savant-1.5');
+    assert.equal(parsed.llmConfig.reviewer.effort, 'default', 'reviewer effort must be default');
 
     const schemaCheck = parsed.checks.find((c) => c.name === 'config_schema_validation');
     assert.ok(schemaCheck && schemaCheck.passed === true, 'INV3: config_schema_validation must pass');
@@ -705,21 +705,17 @@ test('AC5: downstream latest-round consumers read the final entry with legacy du
     const resolvedReviewer = harnessCheck.resolvedRoles.find((r) => r.role === 'reviewer');
     assert.deepEqual(
       resolvedReviewer && { agent: resolvedReviewer.agent, model: resolvedReviewer.model, effort: resolvedReviewer.effort },
-      { agent: 'opencode', model: 'opencode-go/hy4-flash', effort: 'high' },
-      'llm_profile_harness resolvedRoles.reviewer must match opencode / opencode-go/hy4-flash / high'
+      { agent: 'opencode', model: 'opencode-go/subq-savant-1.5', effort: 'default' },
+      'llm_profile_harness resolvedRoles.reviewer must match opencode / opencode-go/subq-savant-1.5 / default'
     );
 
     assert.equal(rawConfig.activeProfile, 'opencode-agy');
     assert.deepEqual(rawConfig.profiles['opencode-agy'].reviewer, {
-      model: 'opencode-go/hy4-flash',
-      effort: 'high',
+      model: 'opencode-go/subq-savant-1.5',
+      effort: 'default',
       agent: 'opencode'
-    }, 'profiles.opencode-agy.reviewer must be opencode-go/hy4-flash high opencode');
-    assert.ok(rawConfig.availableModels.includes('opencode-go/hy4-flash'), 'reviewer model must exist in availableModels');
-    assert.ok(
-      rawConfig.harness.effortVariants['opencode-go/hy4-flash'].includes('high'),
-      'effort "high" must be listed in effortVariants for opencode-go/hy4-flash'
-    );
+    }, 'profiles.opencode-agy.reviewer must be opencode-go/subq-savant-1.5 default opencode');
+    assert.ok(rawConfig.availableModels.includes('opencode-go/subq-savant-1.5'), 'reviewer model must exist in availableModels');
     assert.ok(rawConfig.availableModels.includes('opencode-go/muse-ember-1.1'), 'INV3: model must exist in availableModels');
     assert.ok(
       rawConfig.harness.effortVariants['opencode-go/muse-ember-1.1'].includes('max'),

@@ -179,14 +179,14 @@ npm run review:dry
 | Variable | Default |
 |---|---|
 | `AGENTIC_CODE_REVIEWERS_ENGINE` | `opencode-v2` |
-| `AGENTIC_CODE_REVIEWERS_MODEL` | `opencode-go/beam-contributor` |
+| `AGENTIC_CODE_REVIEWERS_MODEL` | `opencode-go/subq-savant-1.5` |
 | `AGENTIC_CODE_REVIEWERS_VARIANT` | `max` |
 | `AGENTIC_CODE_REVIEWERS_TARGET_BRANCH` | `refs/heads/master` |
 | `AGENTIC_CODE_REVIEWERS_OPENCODE_V2_BIN` | latest `@opencode/cli` binary (`opencode2`) from `node_modules` |
 | `AGENTIC_CODE_REVIEWERS_TIMEOUT_MS` | `180000` |
 | `AGENTIC_CODE_REVIEWERS_MAX_ROUNDS` | `20` |
 
-The default model is `opencode-go/beam-contributor` at the `max` variant on the `opencode-go` connection, matching the configured CI PR review. `AGENTIC_CODE_REVIEWERS_ENGINE=opencode` selects the legacy v1 engine (resolved by the runner, unpinned locally); `cursor-sdk` selects Cursor.
+The default model is `opencode-go/subq-savant-1.5` at the `max` variant on the `opencode-go` connection, matching the configured CI PR review. `AGENTIC_CODE_REVIEWERS_ENGINE=opencode` selects the legacy v1 engine (resolved by the runner, unpinned locally); `cursor-sdk` selects Cursor.
 
 **Version policy:** the dry-run resolves the latest `@opencode/cli` at run time, matching CI, instead of forcing a fixed version. Accepted risk: local and CI can resolve different versions across a release boundary, so a local dry-run may skew from CI until both pick up the same release; that skew risk is accepted in exchange for always matching CI's latest-resolution policy. The timeout has a single source likewise: `vars.SDW_CODE_REVIEW_TIMEOUT_MS` in CI (default `180000`), mirrored locally by `AGENTIC_CODE_REVIEWERS_TIMEOUT_MS` or the `180000` default, with no hardcoded workflow override.
 
