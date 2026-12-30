@@ -117,6 +117,11 @@ Instructions and skills specific to this development environment come from [`.ag
 
 7. **Autoload release skill (`@.sdw/harness/sdw-release/SKILL.md`):**
    - When `/sdw-release` is invoked, load `@.sdw/harness/sdw-release/SKILL.md` and treat that invocation as explicit authorization to run the full release sequence without per-step confirmation, stopping on any failed gate or unresolved thread.
+   - **Semantic versioning enforcement (`MAJOR.MINOR.PATCH`):** determine the version bump strictly from the change set since the last release tag, applying the highest-precedence category present:
+     - **New features** (`feat` / new user-visible capability) → increment **MINOR** (`0.x.0`).
+     - **Quick fixes, bugs, docs, tests, and chores** (`fix`, `docs`, `test`, `chore`, `refactor` without new features) → increment **PATCH** (`0.x.y`).
+     - **Breaking changes** (`BREAKING CHANGE` / incompatible public contract) → increment **MAJOR** (`x.0.0`), unless the maintainer explicitly keeps the repo pre-`1.0`.
+     - If a release includes both features and fixes/docs, bump **MINOR** (never **PATCH**). If it includes only fixes/bugs/docs/chores, bump **PATCH** (never **MINOR**).
 
 ---
 
