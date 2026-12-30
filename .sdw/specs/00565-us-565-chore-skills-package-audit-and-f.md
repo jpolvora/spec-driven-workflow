@@ -8,10 +8,9 @@ sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/565
 type: task
 priority: mid
-status: draft
+status: implemented
 specDate: 2026-12-30
 ---
-
 # chore(skills,package): audit and fix skills frontmatter, metadata, and package.json conformance
 
 Goal: Audit every shipped skill's YAML frontmatter and metadata plus the root `package.json` and repo-local lockfile model against SDW's authoring standard, the Agent Skills frontmatter schema, and `vercel-labs/skills` consumer discovery, fix verified metadata and verifier gaps, and document every intentional omission or exception so future skills cannot regress silently.
