@@ -7,10 +7,9 @@ sourceIssue: 549
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/549
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-30
 ---
-
 # fix(sdw-run): deduplicate multi-agent preflight binary probes, raise timeout, and retry transient ETIMEDOUT
 
 Goal: Prevent unattended `sdw-batch` and `sdw-run` runs from failing spuriously on multi-agent CLI pre-flight probes when a large agent binary (such as `opencode`, ~274 MB) briefly exceeds the current 3-second cold-start probe timeout.

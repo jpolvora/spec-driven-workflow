@@ -305,7 +305,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00546 | 00546-us-546-prepare-skills-package-for-clean | Prepare skills package for clean skills.sh visibility and audit pass | pending | mid | github | 2026-12-30 | PASS | - |
 | 00547 | 00547-us-547-test-sdw-cleanup-isolate-missing | test(sdw-cleanup): isolate missing-run-state ship-pr log case and align 00540 AC2 with 00539 fallback | pending | mid | github | 2026-12-30 | PASS | - |
 | 00548 | 00548-us-548-fix-sdw-cleanup-resolve-runner-e | fix(sdw-cleanup): resolve runner evidenceFile through symlinks before disposable classification | completed | mid | github | 2026-12-30 | PASS | - |
-| 00549 | 00549-us-549-fix-sdw-run-deduplicate-multi-ag | fix(sdw-run): deduplicate multi-agent preflight binary probes, raise timeout, and retry transient ETIMEDOUT | pending | mid | github | 2026-12-30 | PASS | - |
+| 00549 | 00549-us-549-fix-sdw-run-deduplicate-multi-ag | fix(sdw-run): deduplicate multi-agent preflight binary probes, raise timeout, and retry transient ETIMEDOUT | completed | mid | github | 2026-12-30 | PASS | - |
 | 00550 | 00550-us-550-test-remove-hardcoded-sdw-config | test: remove hardcoded .sdw/config.json profile values from tests or add an opencode-agy-testing profile | pending | mid | github | 2026-12-30 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
