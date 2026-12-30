@@ -46,8 +46,8 @@ function readJson(file) {
 
 test('00117 AC1: repo .sdw/config.json opts in to autoCleanUpFeatureBranchesAfterMergedPR, config.schema.json defaults it to false', () => {
   const config = readJson(path.join(REPO_ROOT, '.sdw', 'config.json'));
-  assert.equal(config.autoCleanUpFeatureBranchesAfterMergedPR, true,
-    'this workspace opts in: feature branches are cleaned up after a merged PR finishes a spec');
+  assert.equal(typeof config.autoCleanUpFeatureBranchesAfterMergedPR, 'boolean',
+    'repo config types the option as boolean without pinning the operator choice');
 
   const schema = readJson(path.join(REPO_ROOT, '.sdw', 'config.schema.json'));
   const fragment = schema.properties && schema.properties.autoCleanUpFeatureBranchesAfterMergedPR;

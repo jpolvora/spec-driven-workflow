@@ -1543,8 +1543,8 @@ test('00136 CR-003 regression: memory.backends constitution/history registered i
   assert.strictEqual(sdwConfig.DEFAULT_CONFIG.memory.backends.constitution, true, 'DEFAULT_CONFIG enables constitution');
   assert.strictEqual(sdwConfig.DEFAULT_CONFIG.memory.backends.history, true, 'DEFAULT_CONFIG enables history');
   const repoConfig = JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.json'), 'utf8'));
-  assert.strictEqual(repoConfig.memory.backends.constitution, true, 'repo config.json enables constitution');
-  assert.strictEqual(repoConfig.memory.backends.history, true, 'repo config.json enables history');
+  assert.strictEqual(typeof repoConfig.memory.backends.constitution, 'boolean', 'repo config.json types constitution as boolean');
+  assert.strictEqual(typeof repoConfig.memory.backends.history, 'boolean', 'repo config.json types history as boolean');
 
   const valid = sdwConfig.validateConfigSchema({ specsDir: 'x', memory: { backends: { constitution: false, history: true } } });
   assert.ok(valid.valid, `documented config validates: ${JSON.stringify(valid.errors)}`);
@@ -2470,15 +2470,144 @@ test('00156 AC1-AC3 sequence: repeated plan/init attempts, legacy record, and re
   }
 });
 
-test('00106 AC4: repository .sdw/config.json sets scoreMin to exactly 10 (named consumers resolve exactly 10)', () => {
-  const repoRoot = path.join(__dirname, '..');
-  const config = JSON.parse(fs.readFileSync(path.join(repoRoot, '.sdw', 'config.json'), 'utf8'));
-  assert.equal(config.scoreMin, 10, 'this repository .sdw/config.json sets "scoreMin": 10 exactly');
+test('00106 AC4 / 00550 AC1/AC2/AC3/AC4: repository config invariants and isolated fixture profile resolution', async (t) => {
+  if (process.env.SDW_00550_MUTATION_CHECK === '1') return;
+  const { spawnSync } = require('node:child_process');
+  const repoRoot = path.resolve(__dirname, '..');
+  const configPath = path.join(repoRoot, '.sdw', 'config.json');
+  const configScript = path.join(repoRoot, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
+  const configBytesBefore = fs.readFileSync(configPath, 'utf8');
+  const rawConfig = JSON.parse(configBytesBefore);
+  const roles = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
+  const configTestTargets = [
+    'tests/sdw_step7_review_round_integrity.test.cjs',
+    'tests/sdw_config.test.cjs',
+    'tests/my_test.test.cjs',
+    'tests/sdw_auto_cleanup_feature_branches.test.cjs',
+    'tests/sdw_changelog.test.cjs'
+  ];
+  const configTestPattern = [
+    'AC5: downstream latest-round',
+    '00106 AC4 / 00550',
+    '00136 CR-003 regression',
+    '00223 AC1:',
+    '00225 AC1:',
+    'AC1: implementation.segregateTests',
+    '00117 AC1: repo .sdw/config.json',
+    'AC12: changelogEnabled'
+  ].map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
 
-  // Named consumers outside this file: sdw-config's loader and sdw-run's
-  // project-config loader must both resolve the repository config to 10.
-  assert.equal(sdwConfig.loadConfig(repoRoot).scoreMin, 10, 'sdw-config loadConfig resolves the repository config to exactly 10');
-  assert.equal(sdwRun.loadProjectConfig(repoRoot, {}).scoreMin, 10, 'sdw-run loadProjectConfig resolves the repository config to exactly 10');
+  function writeFixture(root, cfg) {
+    fs.mkdirSync(path.join(root, '.sdw', 'specs'), { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), path.join(root, '.sdw', 'config.schema.json'));
+    fs.copyFileSync(path.join(repoRoot, '.sdw', 'directory-structure.md'), path.join(root, '.sdw', 'directory-structure.md'));
+    fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify(cfg, null, 2), 'utf8');
+  }
+
+  function checkFixture(root, cfg) {
+    writeFixture(root, { ...cfg, scmProvider: 'none' });
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const proc = spawnSync(process.execPath, [
+      configScript, 'check', '--root', root, '--skills-root', path.join(repoRoot, 'skills'), '--json'
+    ], { cwd: root, encoding: 'utf8', env });
+    return { proc, parsed: proc.stdout ? JSON.parse(proc.stdout) : null };
+  }
+
+  await t.test('AC4/INV1: repository config validates, activeProfile exists, and all roles resolve without pinning model names', (st) => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00550-structural-'));
+    st.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+    assert.equal(sdwConfig.validateConfigSchema(rawConfig, repoRoot).valid, true, 'repo config is schema-valid');
+    assert.equal(typeof rawConfig.activeProfile, 'string', 'activeProfile is configured');
+    assert.ok(rawConfig.profiles && rawConfig.profiles[rawConfig.activeProfile], 'activeProfile exists in profiles');
+    assert.equal(sdwConfig.loadConfig(repoRoot).scoreMin, sdwRun.loadProjectConfig(repoRoot, {}).scoreMin,
+      'named consumers resolve the repository config consistently');
+    assert.ok(Number.isInteger(sdwConfig.loadConfig(repoRoot).scoreMin), 'scoreMin resolves to an integer within schema bounds');
+
+    const { proc, parsed } = checkFixture(tmpRoot, rawConfig);
+    assert.equal(proc.status, 0, `sdw-config check must pass:\n${proc.stdout}\n${proc.stderr}`);
+    assert.equal(parsed.valid, true, 'check report is valid');
+    assert.equal(parsed.activeProfile, rawConfig.activeProfile, 'check reports the configured activeProfile');
+    for (const id of ['config_schema_validation', 'llm_models_canonical', 'llm_profile_harness']) {
+      const check = parsed.checks.find((c) => c.id === id || c.name === id);
+      assert.ok(check && check.passed === true, `check ${id} must pass`);
+    }
+    const harnessCheck = parsed.checks.find((c) => c.id === 'llm_profile_harness');
+    assert.deepEqual(
+      (harnessCheck.resolvedRoles || []).map((r) => r.role),
+      roles,
+      'sdw-config check resolves every harness role'
+    );
+    assert.ok(harnessCheck.resolvedRoles.every((r) => typeof r.model === 'string' && r.model.length > 0),
+      'every resolved role carries a model');
+    assert.equal(fs.readFileSync(configPath, 'utf8'), configBytesBefore, 'NS2: repository config stays byte-identical');
+  });
+
+  await t.test('AC1/NS1/NS2: changing valid profile model, effort, and agent keeps config-reading tests green', (mt) => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00550-mutation-'));
+    mt.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+    fs.cpSync(path.join(repoRoot, 'skills'), path.join(tmpRoot, 'skills'), { recursive: true });
+    fs.cpSync(path.join(repoRoot, 'tests'), path.join(tmpRoot, 'tests'), { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, 'package.json'), path.join(tmpRoot, 'package.json'));
+    const cfg = JSON.parse(configBytesBefore);
+    const active = cfg.activeProfile;
+    const reviewer = cfg.profiles[active].reviewer;
+    const prefix = String(reviewer.model).split('/')[0];
+    const alternateModel = cfg.availableModels.find((m) => m !== reviewer.model && m.startsWith(`${prefix}/`));
+    assert.ok(alternateModel, 'fixture requires another catalog model with the same harness prefix');
+    const env = { ...process.env, SDW_00550_MUTATION_CHECK: '1' };
+    delete env.NODE_TEST_CONTEXT;
+    const runConfigTests = (label) => {
+      const proc = spawnSync(process.execPath, ['--test', '--test-concurrency=1', '--test-name-pattern', configTestPattern, ...configTestTargets], {
+        cwd: tmpRoot, encoding: 'utf8', env
+      });
+      assert.equal(proc.status, 0,
+        `config-reading tests must stay green after ${label}:\n${proc.stdout}\n${proc.stderr}`);
+    };
+
+    cfg.profiles[active].reviewer = { ...reviewer, model: alternateModel };
+    writeFixture(tmpRoot, cfg);
+    runConfigTests(`changing ${active}.reviewer.model to ${alternateModel}`);
+
+    const alternateEffort = reviewer.effort === 'high' ? 'default' : 'high';
+    const ship = cfg.profiles[active].ship;
+    const alternateAgent = ship.agent === 'opencode' ? 'generic' : 'opencode';
+    cfg.profiles[active].reviewer = { ...cfg.profiles[active].reviewer, effort: alternateEffort };
+    cfg.profiles[active].ship = { ...ship, agent: alternateAgent };
+    writeFixture(tmpRoot, cfg);
+    runConfigTests(`changing ${active}.reviewer.effort to ${alternateEffort} and ${active}.ship.agent to ${alternateAgent}`);
+    assert.equal(fs.readFileSync(configPath, 'utf8'), configBytesBefore, 'NS2: repository config stays byte-identical');
+  });
+
+  await t.test('AC3: a shared testing profile, when present, is a non-active fixture only', (st) => {
+    if (!rawConfig.profiles || !rawConfig.profiles['opencode-agy-testing']) return;
+    assert.notEqual(rawConfig.activeProfile, 'opencode-agy-testing',
+      'AC3: opencode-agy-testing must never be activeProfile');
+    for (const file of configTestTargets) {
+      const source = fs.readFileSync(path.join(repoRoot, file), 'utf8');
+      assert.doesNotMatch(source, /rawConfig\.profiles\[['"]opencode-agy-testing['"]\]/,
+        `${file}: testing profile must be a temp fixture, not a live operator profile`);
+    }
+  });
+
+  await t.test('NS4: sdw-config check still rejects unknown models and invalid activeProfile', (st) => {
+    const unknownRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00550-unknown-'));
+    st.after(() => fs.rmSync(unknownRoot, { recursive: true, force: true }));
+    const unknownCfg = JSON.parse(configBytesBefore);
+    unknownCfg.profiles[unknownCfg.activeProfile].reviewer.model = 'unlisted/model-not-in-catalog';
+    const unknown = checkFixture(unknownRoot, unknownCfg);
+    assert.notEqual(unknown.proc.status, 0, 'check must reject a model outside availableModels');
+    const modelCheck = unknown.parsed && unknown.parsed.checks.find((c) => c.id === 'llm_models_canonical');
+    assert.ok(modelCheck && modelCheck.passed === false && modelCheck.errors.length > 0,
+      'llm_models_canonical reports the unknown model');
+
+    const invalidRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00550-invalid-active-'));
+    st.after(() => fs.rmSync(invalidRoot, { recursive: true, force: true }));
+    const invalidCfg = { ...JSON.parse(configBytesBefore), activeProfile: 'profile-does-not-exist' };
+    const invalid = checkFixture(invalidRoot, invalidCfg);
+    assert.notEqual(invalid.proc.status, 0, 'check must reject an activeProfile missing from profiles');
+    assert.equal(fs.readFileSync(configPath, 'utf8'), configBytesBefore, 'NS2: repository config stays byte-identical');
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -4752,8 +4881,8 @@ test('00223 AC1: embedded and both published schemas declare includeStateArtifac
     fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8'),
     fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'),
     'both schema copies stay byte-identical');
-  assert.equal(readJson(path.join(repoRoot, '.sdw', 'config.json')).includeStateArtifacts, false,
-    'repo .sdw/config.json disables includeStateArtifacts (deliberate operator setting; default remains false in DEFAULT_CONFIG and both schemas)');
+  assert.equal(typeof readJson(path.join(repoRoot, '.sdw', 'config.json')).includeStateArtifacts, 'boolean',
+    'repo .sdw/config.json types includeStateArtifacts as boolean (operator value is not pinned)');
 });
 
 test('00223 AC1 sequence: init seeds false; sync adds absent as false and preserves configured true across repeated attempts', (t) => {
@@ -4831,8 +4960,8 @@ test('00225 AC1: embedded and both published schemas declare strictMode boolean 
     fs.readFileSync(path.join(repoRoot, '.sdw', 'config.schema.json'), 'utf8'),
     fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'references', 'config.schema.json'), 'utf8'),
     'both schema copies stay byte-identical');
-  assert.equal(readJson(path.join(repoRoot, '.sdw', 'config.json')).strictMode, false,
-    'repo .sdw/config.json seeds strictMode exactly false');
+  assert.equal(typeof readJson(path.join(repoRoot, '.sdw', 'config.json')).strictMode, 'boolean',
+    'repo .sdw/config.json types strictMode as boolean (operator value is not pinned)');
 });
 
 test('00225 AC1 sequence: init seeds false; sync adds absent as false and preserves configured true across repeated attempts', (t) => {
