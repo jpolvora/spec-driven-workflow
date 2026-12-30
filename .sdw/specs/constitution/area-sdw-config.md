@@ -69,7 +69,7 @@ Config integrity is reinforced by durable automated checks: JSON configuration e
 - **Config schema**: authoritative `DEFAULT_SCHEMA` in `sdw_config.cjs` and its two published `config.schema.json` mirrors.
 - **`llmConfig`**: per-role model and effort configuration.
 - **Autoload**: optional marker-wrapped reference in a consumer instruction file that loads `sdw-router` at session start.
-- **Active profile**: named entry under `profiles` selected by `activeProfile` to supply role defaults across all 9 roles.
+- **Active profile**: named entry under `profiles` selected by `activeProfile` to supply role defaults across all 8 roles.
 
 <!-- /sdw-constitution:agent-state -->
 

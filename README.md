@@ -1,17 +1,17 @@
 # Spec-Driven Workflow (SDW)
 
 [![Website](https://img.shields.io/badge/Website-jpolvora.github.io-00a8e8)](https://jpolvora.github.io/spec-driven-workflow/)
-[![Version](https://img.shields.io/badge/Version-v0.31.0-2563eb)](https://github.com/jpolvora/spec-driven-workflow/releases/tag/v0.31.0)
+[![Version](https://img.shields.io/badge/Version-v0.31.1-2563eb)](https://github.com/jpolvora/spec-driven-workflow/releases/tag/v0.31.1)
 [![Agentic Code Review](https://github.com/jpolvora/spec-driven-workflow/actions/workflows/agentic-code-review.yml/badge.svg)](https://github.com/jpolvora/spec-driven-workflow/actions/workflows/agentic-code-review.yml)
 [![Node](https://img.shields.io/badge/Node-22.20%2B-339933)](package.json)
 
 > **Spec in. Verified PR out.** A deterministic, zero-dependency framework for spec-driven development with AI coding agents. Every specification moves through an 8-step `sdw-run` pipeline where named gates decide whether work advances.
 
-**[Product Website](https://jpolvora.github.io/spec-driven-workflow/)** · **[Constitution](https://jpolvora.github.io/spec-driven-workflow/constitution.html)** · **[Release v0.31.0](https://github.com/jpolvora/spec-driven-workflow/releases/tag/v0.31.0)** · **[Features](FEATURES.md)** · **[Glossary](GLOSSARY.md)** · **[Changelog](CHANGELOG.md)**
+**[Product Website](https://jpolvora.github.io/spec-driven-workflow/)** · **[Constitution](https://jpolvora.github.io/spec-driven-workflow/constitution.html)** · **[Release v0.31.1](https://github.com/jpolvora/spec-driven-workflow/releases/tag/v0.31.1)** · **[Features](FEATURES.md)** · **[Glossary](GLOSSARY.md)** · **[Changelog](CHANGELOG.md)**
 
 | At a glance | |
 |---|---|
-| Version | **v0.31.0** ([package.json](package.json)) |
+| Version | **v0.31.1** ([package.json](package.json)) |
 | Skills | **20** `sdw-*` skills, installable with `npx skills` |
 | Pipeline | `sdw-run`: 8 gated steps (explicit `--turbo` short path for small fixes) |
 | Quality gate | Per-criterion conformance score (default minimum **9/10**) + code review |
@@ -46,7 +46,7 @@ node .agents/skills/sdw-config/scripts/sdw_config.cjs autoload-plan
 node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check
 ```
 
-`sdw-config init` creates `.sdw/config.json` (persisting the detected `skillsRoot` for project-local installs; global installs omit `skillsRoot` and auto-detect `$HOME/.agents/skills/` at runtime, so no absolute path is committed), `.sdw/config.schema.json`, and `.sdw/directory-structure.md`, and creates `.sdw/specs/index.specs.md` when it is absent; existing files are preserved unless `--force` is passed. The `--all` install adds exactly the 20 discoverable `sdw-*` skills (`ws-memo` under `.agents/skills/` is marked internal and is not exposed by default skill discovery), and it may also create optional per-agent link folders such as `.claude/skills/` (or the equivalent folder for your agent) containing links to the installed skills; those per-agent links are optional, are not a second copy of the skills, and can be removed if your agent does not use them.
+`sdw-config init` creates `.sdw/config.json` (persisting the detected `skillsRoot` for project-local installs; global installs omit `skillsRoot` and auto-detect `$HOME/.agents/skills/` at runtime, so no absolute path is committed), `.sdw/config.schema.json`, and `.sdw/directory-structure.md`, and creates `.sdw/specs/index.specs.md` when absent; existing config/schema/structure files are preserved unless `--force`, and an existing index is preserved even with `--force`. The `--all` install adds exactly the 20 discoverable `sdw-*` skills (`ws-memo` under `.agents/skills/` is marked internal and is not exposed by default skill discovery), and it may also create optional per-agent link folders such as `.claude/skills/` (or the equivalent folder for your agent) containing links to the installed skills; those per-agent links are optional, are not a second copy of the skills, and can be removed if your agent does not use them.
 
 The install does not require an audit bypass flag: skills.sh shows its audit findings (Snyk/Socket) for review, and the install proceeds; those findings flag capabilities these skills use by design (running local Node scripts, reading and writing project files).
 
@@ -273,16 +273,16 @@ Durable regression tests live in `tests/`. Change-scoped spec conformance tests 
 
 ## Versioning & Releases
 
-- Current version: **0.31.0** ([`package.json`](package.json), mirrored in [`package-lock.json`](package-lock.json)).
+- Current version: **0.31.1** ([`package.json`](package.json), mirrored in [`package-lock.json`](package-lock.json)).
 - Tags follow `vMAJOR.MINOR.PATCH` and trigger [`.github/workflows/release.yml`](.github/workflows/release.yml) to validate specs, run `npm test`, verify packaging, and publish the GitHub Release.
 - Branch flow: `feature/*` → `develop` → `master` (protected by [`.github/rulesets/`](.github/rulesets/)).
 
 ```bash
 npm test
-git tag v0.31.0
-git push origin v0.31.0
+git tag v0.31.1
+git push origin v0.31.1
 ```
 
 ## License & Contribution
 
-Maintained under the Spec-Driven Workflow initiative. See [AGENTS.md](AGENTS.md) for contributor guidelines and PR checks.
+Licensed under the ISC License; see [LICENSE](LICENSE). Maintained under the Spec-Driven Workflow initiative. See [AGENTS.md](AGENTS.md) for contributor guidelines and PR checks.

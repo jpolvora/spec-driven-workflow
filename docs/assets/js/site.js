@@ -117,7 +117,7 @@
     });
   });
 
-  // How-it-works tabs (single run / batch / second-pass / sandbox).
+  // How-it-works tabs (single run / batch / second-pass / turbo / sandbox).
   document.querySelectorAll('[data-tabs]').forEach(function (container) {
     var tabs = container.querySelectorAll('[data-tab]');
     tabs.forEach(function (tab) {

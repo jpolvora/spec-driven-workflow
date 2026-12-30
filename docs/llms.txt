@@ -7,7 +7,7 @@ implementation, conformance scoring, delivery commit, code review, PR
 preparation) and only named gates decide whether work advances.
 
 Facts:
-- 20 sdw-* skills, installable with `npx skills` (21 discoverable including ws-memo)
+- 20 sdw-* skills, installable with `npx skills` (`ws-memo` marked internal, not exposed by default discovery)
 - 8-step pipeline from spec to converged pull request
 - Manual ad-hoc verification: `/sdw-verify <spec>` inspects the current branch with
   an approved adversarial probe plan, an evidence-backed report, and explicit
