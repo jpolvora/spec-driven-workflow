@@ -7,10 +7,9 @@ sourceIssue: 561
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/561
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-30
 ---
-
 # fix(sdw-config,sdw-project): sync directory-structure template and preserve code spans in constitution router generation
 
 Goal: Keep the consumer directory-structure template embedded in `sdw-config` synchronized with `.sdw/directory-structure.md` and keep `sdw-project` constitution router generation from stripping inline code spans and filenames out of area architecture prose.

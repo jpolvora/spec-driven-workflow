@@ -1,7 +1,7 @@
 # Area — sdw-config
 <!-- sdw-constitution:managed area:sdw-config -->
 <!-- sdw-constitution:agent-state area:sdw-config -->
-<!-- synthesized-through: 277 -->
+<!-- synthesized-through: 279 -->
 ## Current state
 
 `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absent schema-defaulted keys without overwriting existing values (`sync`), audits configuration integrity and canonical model names (`check`), resolves path tokens into effective values (`parse`), and handles optional session-start router autoload placement through a read-only planner (`autoload-plan`) and a confirmation-gated writer (`autoload-apply`).
@@ -26,7 +26,7 @@ Config integrity is reinforced by durable automated checks: JSON configuration e
 
 ## Features / behavior
 
-- Scaffolds `.sdw/`, `.sdw/specs/`, `config.json`, `config.schema.json`, and `directory-structure.md` via `init`.
+- Scaffolds `.sdw/`, `.sdw/specs/`, `config.json`, `config.schema.json`, and `directory-structure.md` via `init`. The exported `DEFAULT_DIRECTORY_STRUCTURE` template mirrors the consumer-relevant `.sdw/directory-structure.md` layout (including `faults.json`, `specs/index.specs.md`, constitution files, `verify/`, `sandbox/`, effective-mode `worktrees/` wording, and `state/` inventory entries, excluding repo-only `.sdw/harness/`), while `sdw-project` router architecture projection preserves inline code spans and filenames verbatim without weakening `reverse-specs` redaction.
 - Resolves `skillsRoot` from `--skills-root`, `SDW_SKILLS_ROOT`, configured `skillsRoot`, and auto-detection across canonical, consumer, and global `$HOME/.agents/skills`, reporting `skillsRoot` and `skillsMode` in `check`/`parse` JSON.
 - Performs read-only autoload discovery via `autoload-plan` (reporting `alreadyConfigured` as `marker`, `semantic`, or `none`, matching lines, duplicate warnings, and ranked placement options) and gated writes via `autoload-apply` (printing `created`, `inserted`, or `updated`).
 - Exposes `retro.candidateMode`, `retro.candidateModel`, `retro.candidateEffort`, `includeStateArtifacts`, and `strictMode` in the authoritative schema and mirrors.
@@ -86,4 +86,5 @@ Config integrity is reinforced by durable automated checks: JSON configuration e
 | 00145 | feat(sdw-config): optional harness autoload plan/apply for consumer instruction files (permission-gated, duplicate-checked) |
 | 00154 | sdw-config optional harness autoload plan and apply core flow (split 00145-a of issue 215) |
 | 00550 | test: remove hardcoded .sdw/config.json profile values from tests or add an opencode-agy-testing profile |
+| 00561 | fix(sdw-config,sdw-project): sync directory-structure template and preserve code spans in constitution router generation |
 <!-- /sdw-constitution:managed -->

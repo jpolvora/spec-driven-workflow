@@ -191,7 +191,18 @@ function headingsOf(content) {
   return [...content.matchAll(/^#{2,6}\s+(.+?)\s*$/gm)].map((m) => m[1]);
 }
 
-test('AC4: split mode serializes agent-authored reconstructive sections in the area subfile and projects architecture into the router', (t) => {
+function routerArchitecture(content) {
+  return (String(content || '').match(/^## Project architecture\r?\n([\s\S]*?)(?=\r?\n## )/m) || [])[1] || '';
+}
+
+function replaceArchitecture(body, architectureBody) {
+  return String(body).replace(
+    /## Architecture & stack\r?\n[\s\S]*?(?=\r?\n## |$)/,
+    `## Architecture & stack\n\n${architectureBody.trim()}\n`
+  );
+}
+
+test('AC4: split mode serializes agent-authored reconstructive sections in the area subfile and projects architecture into the router', async (t) => {
   const { root, areasDir, router } = richProject(t, { label: 'split' });
   assert.ok(listAreaFiles(areasDir).length >= 1, 'split mode writes area subfiles');
   const areaFile = path.join(areasDir, 'area-alpha-store.md');
@@ -211,6 +222,113 @@ test('AC4: split mode serializes agent-authored reconstructive sections in the a
 
   const check = runProject(root, 'check', ['--strict']);
   assert.equal(check.status, 0, `clean authored split constitution passes strict check: ${output(check)}`);
+
+  await t.test('AC4: router architecture preserves inline code spans and filenames verbatim in bullet mode', async (t) => {
+    const { root: bulletRoot, areasDir: bulletAreas, router: bulletRouter } = richProject(t, { label: 'arch-bullets' });
+    const areaFile = path.join(bulletAreas, 'area-alpha-store.md');
+    const architecture = [
+      '<!-- synthesized-through: 7 -->',
+      '- **Binding observable contracts:** the `validate_spec.cjs` CLI, `index.specs.md` nine-column escaped-pipe schema, and `00001-alpha-store.md` naming stay observable.',
+      '- Current stack choice: Node.js 22 with CommonJS modules; this stack is replaceable by an equivalent stack.'
+    ].join('\n');
+    writeFile(areaFile, injectBlock(
+      fs.readFileSync(areaFile, 'utf8'),
+      'alpha-store',
+      replaceArchitecture(areaBody('alpha-store', 'ALPHA'), architecture)
+    ));
+
+    const update = runProject(bulletRoot, 'update');
+    assert.equal(update.status, 0, `update exits 0: ${output(update)}`);
+    const arch = routerArchitecture(fs.readFileSync(bulletRouter, 'utf8'));
+    assert.ok(arch.includes('`index.specs.md` nine-column escaped-pipe schema'), 'bullet mode preserves backticked index.specs.md verbatim');
+    assert.ok(arch.includes('`00001-alpha-store.md`'), 'bullet mode preserves backticked spec filenames verbatim');
+    assert.ok(arch.includes('`validate_spec.cjs`'), 'bullet mode preserves inline code spans verbatim');
+    assert.ok(!arch.includes('``'), 'bullet mode emits no empty backtick code span');
+    assert.ok(!arch.includes('<!--') && !arch.includes('synthesized-through'), 'bullet mode strips HTML comments');
+  });
+
+  await t.test('AC4: router architecture preserves inline code spans verbatim in prose fallback', async (t) => {
+    const { root: proseRoot, areasDir: proseAreas, router: proseRouter } = richProject(t, { label: 'arch-prose' });
+    const areaFile = path.join(proseAreas, 'area-alpha-store.md');
+    const architecture = [
+      '<!-- synthesized-through: 7 -->',
+      'Area architecture prose references `index.specs.md` nine-column escaped-pipe schema as the registry format.',
+      'The `validate_spec.cjs` CLI enforces that schema.'
+    ].join('\n');
+    writeFile(areaFile, injectBlock(
+      fs.readFileSync(areaFile, 'utf8'),
+      'alpha-store',
+      replaceArchitecture(areaBody('alpha-store', 'ALPHA'), architecture)
+    ));
+
+    const update = runProject(proseRoot, 'update');
+    assert.equal(update.status, 0, `update exits 0: ${output(update)}`);
+    const arch = routerArchitecture(fs.readFileSync(proseRouter, 'utf8'));
+    assert.ok(arch.includes('`index.specs.md` nine-column escaped-pipe schema'), 'prose fallback preserves backticked index.specs.md verbatim');
+    assert.ok(arch.includes('`validate_spec.cjs`'), 'prose fallback preserves inline code spans verbatim');
+    assert.ok(!arch.includes('``'), 'prose fallback emits no empty backtick code span');
+    assert.ok(!arch.includes('<!--') && !arch.includes('synthesized-through'), 'prose fallback strips HTML comments');
+  });
+
+  await t.test('AC5: consecutive update emits verbatim code span and writes zero files on second run', async (t) => {
+    const { root: idemRoot, areasDir: idemAreas, router: idemRouter } = richProject(t, { label: 'arch-idempotent' });
+    const areaFile = path.join(idemAreas, 'area-alpha-store.md');
+    const architecture = '- **Binding observable contracts:** the `sdw-spec` CLI, `index.specs.md` nine-column escaped-pipe schema, and exit codes must remain observable across rebuilds.';
+    writeFile(areaFile, injectBlock(
+      fs.readFileSync(areaFile, 'utf8'),
+      'alpha-store',
+      replaceArchitecture(areaBody('alpha-store', 'ALPHA'), architecture)
+    ));
+
+    const first = runProject(idemRoot, 'update', ['--json']);
+    assert.equal(first.status, 0, `first update exits 0: ${output(first)}`);
+    const firstRouter = fs.readFileSync(idemRouter, 'utf8');
+    const firstArch = routerArchitecture(firstRouter);
+    assert.ok(firstArch.includes('`index.specs.md` nine-column'), 'first update emits the verbatim code span');
+    assert.ok(!firstArch.includes('``'), 'first update emits no empty backtick code span');
+
+    const second = runProject(idemRoot, 'update', ['--json']);
+    assert.equal(second.status, 0, `second update exits 0: ${output(second)}`);
+    const secondResult = JSON.parse(second.stdout);
+    assert.deepEqual(secondResult.written, [], 'second consecutive update writes zero files');
+    assert.ok(secondResult.unchanged.includes('.sdw/specs/constitution.md'), 'second consecutive update reports the router unchanged');
+    assert.equal(fs.readFileSync(idemRouter, 'utf8'), firstRouter, 'second consecutive update leaves router content byte-identical');
+  });
+
+  await t.test('AC6/NS6: reverse-specs keeps redaction active for spec filenames, slugs, specs/ paths, and index.specs.md', async (t) => {
+    const { root: revRoot, areasDir: revAreas, router: revRouter } = richProject(t, { label: 'reverse-redaction' });
+    const areaFile = path.join(revAreas, 'area-alpha-store.md');
+    const architecture = [
+      '<!-- synthesized-through: 7 -->',
+      '- **Binding observable contracts:** `index.specs.md` nine-column escaped-pipe schema, `00001-alpha-store.md`, specs/constitution/area-sdw-spec.md, and [the registry](specs/index.specs.md) stay observable.',
+      'Prose fallback records 00001-alpha-store in specs/ and `index.specs.md` without leaking the original slug.'
+    ].join('\n');
+    writeFile(areaFile, injectBlock(
+      fs.readFileSync(areaFile, 'utf8'),
+      'alpha-store',
+      replaceArchitecture(areaBody('alpha-store', 'ALPHA'), architecture)
+    ));
+
+    const update = runProject(revRoot, 'update');
+    assert.equal(update.status, 0, `update exits 0: ${output(update)}`);
+    const routerArch = routerArchitecture(fs.readFileSync(revRouter, 'utf8'));
+    assert.ok(routerArch.includes('`index.specs.md` nine-column escaped-pipe schema'), 'AC6 boundary: router projection preserves backticked index.specs.md verbatim');
+    assert.ok(routerArch.includes('`00001-alpha-store.md`'), 'AC6 boundary: router projection preserves backticked spec filenames verbatim');
+    assert.ok(!routerArch.includes('``'), 'AC6 boundary: router projection emits no empty backtick code span');
+
+    const reversed = runProject(revRoot, 'reverse-specs');
+    assert.equal(reversed.status, 0, `reverse-specs exits 0: ${output(reversed)}`);
+    const outDir = path.join(revAreas, 'reverse-specs');
+    const names = fs.readdirSync(outDir).sort();
+    assert.ok(names.length > 0, 'reverse-specs writes fenced output files');
+    const body = names.map((name) => fs.readFileSync(path.join(outDir, name), 'utf8')
+      .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, ''))
+      .join('\n');
+    for (const forbidden of ['00001-alpha-store.md', '00001-alpha-store', 'index.specs.md', 'specs/']) {
+      assert.equal(body.includes(forbidden), false, `NS6: reverse-specs redaction strips ${forbidden} from generated specifications`);
+    }
+    assert.ok(body.includes('nine-column escaped-pipe schema'), 'AC6: redaction keeps non-identifier prose intact');
+  });
 });
 
 test('AC4: inline mode serializes agent-authored reconstructive sections inline and projects architecture into the router', (t) => {

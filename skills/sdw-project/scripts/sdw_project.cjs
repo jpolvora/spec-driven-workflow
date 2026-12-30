@@ -775,20 +775,30 @@ function projectArchitectureLines(orderedSpecs, agentBlocks) {
     const sections = parseMarkdownSections(agentBlockInner(block))
       .filter((section) => /architecture/i.test(section.heading) && !/area\s*—/i.test(section.heading));
     if (sections.length === 0) continue;
-    const bullets = reverseBullets(sections[0].body);
+    // Verbatim extraction (comments stripped): router prose must preserve
+    // inline code spans and filenames; reverse-spec redaction stays in
+    // cleanReverseText/reverseBullets/reverseProse for reverse-specs only.
+    const bodyLines = stripHtmlComments(sections[0].body).split(/\r?\n/);
+    const bullets = [];
+    for (const rawLine of bodyLines) {
+      const match = rawLine.match(/^\s*[-*+]\s+(.*\S)\s*$/);
+      if (!match) continue;
+      const bullet = match[1].replace(/^\[[ xX]\]\s*/, '').trim();
+      if (bullet && !bullets.includes(bullet)) bullets.push(bullet);
+    }
     if (bullets.length > 0) {
       for (const bullet of bullets) {
         const line = `- ${bullet}`;
         if (!lines.includes(line)) lines.push(line);
       }
     } else {
-      const prose = reverseProse(sections[0].body, false);
-      for (const line of prose.split(/\n+/)) {
-        const cleaned = line.trim();
-        if (cleaned) {
-          const bulletLine = `- ${cleaned}`;
-          if (!lines.includes(bulletLine)) lines.push(bulletLine);
-        }
+      for (const rawLine of bodyLines) {
+        const line = rawLine.trim();
+        if (!line || /^#{1,6}\s/.test(line) || line.startsWith('|')) continue;
+        if (/^\[[^\]]*\]\([^)]*\)\s*$/.test(line)) continue;
+        if (/^[-*+]\s+/.test(line)) continue;
+        const bulletLine = `- ${line}`;
+        if (!lines.includes(bulletLine)) lines.push(bulletLine);
       }
     }
   }
