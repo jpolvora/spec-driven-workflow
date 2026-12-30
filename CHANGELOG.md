@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-30 17:07] Agent: agent
+- **Prompt**: sdw-yolo docs sync, then release 0.31.1 (doc update)
+- **Done**: Bumped version to 0.31.1 (patch, documentation only) and recorded the release since v0.31.0 (PR #559 / docs-sync-0311: synced README.md, AGENTS.md, FEATURES.md, GLOSSARY.md, docs/index.html, docs/tutorial.html, docs/llms.txt, constitution area sources, docs/constitution.html, and .sdw/directory-structure.md with shipped v0.31.0 behavior: 20-skill inventory, 8 configured roles, sdw-cleanup/sdw-monitor/sdw-yolo/sdw-verify/sdw-watch-verify routing, sdw-run pre-flight EXIT_<status> fail-closed probes, priority/profile/evals/review-ceiling corrections, corpus counts 87 files / 1,938 declarations). Known follow-ups: DEFAULT_DIRECTORY_STRUCTURE template in sdw_config.cjs and sdw-project update router code-span generator defect.
+- **Result**: Release v0.31.1 prepared for promotion from develop to master
+
 ### [2026-12-30 16:12] Agent: agent
 - **Prompt**: sdw-release
 - **Done**: Bumped version to 0.31.0 and recorded the release since v0.30.0 (PR #551 / 00548: fix sdw-cleanup runner evidence resolution; PR #552 / 00549: fix sdw-run multi-agent deduplication; PR #554 / 00547: test sdw-cleanup missing-evidence isolation; PR #555 / 00553: docs correction for sdw-run 00549 behavior; PR #556 / 00550: remove hardcoded sdw-config root assumptions in tests; PR #557 / 00546: prepare skills package for clean consumer install, ISC LICENSE, cleaned package.json).
