@@ -309,6 +309,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00550 | 00550-us-550-test-remove-hardcoded-sdw-config | test: remove hardcoded .sdw/config.json profile values from tests or add an opencode-agy-testing profile | completed | mid | github | 2026-12-30 | PASS | - |
 | 00553 | 00553-us-553-docs-sdw-run-correct-the-00549-v | docs(sdw-run): correct the 00549 validation command naming the deleted tests/sdw_runner.test.cjs | completed | mid | github | 2026-12-30 | PASS | - |
 | 00561 | 00561-us-561-fix-sdw-config-sdw-project-sync | fix(sdw-config,sdw-project): sync directory-structure template and preserve code spans in constitution router generation | completed | mid | github | 2026-12-30 | PASS | - |
+| 00564 | 00564-us-564-chore-sdw-release-relocate-sdw-r | chore(sdw-release): relocate sdw-release to .agents/skills/sdw-release/ with metadata.internal: true | pending | mid | github | 2026-12-30 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
