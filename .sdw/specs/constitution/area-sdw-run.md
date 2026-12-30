@@ -1,7 +1,7 @@
 # Area — sdw-run
 <!-- sdw-constitution:managed area:sdw-run -->
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 274 -->
+<!-- synthesized-through: 276 -->
 ## Current state
 
 `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated implementation, LLM-judge conformance scoring, delivery commit, delegated code review, and pull-request shipping. Every transition persists isolated state under `.sdw/state/` and step artifacts under `{stateDir}/{slug}/{runId}/`, so interrupted or paused runs resume without repeating accepted work.
@@ -163,4 +163,5 @@ Steps 5 through 8 verify and deliver the change. Step 5 scores conformance with 
 | 00151 | perf(sdw-run,sdw-ship-pr): affected-file test selection during the run; full suite only at ship |
 | 00536 | feat(sdw-run,sdw-config): adapt dsh CLI dispatch for per-role model, effort, and opencode-go provider selection |
 | 00549 | fix(sdw-run): deduplicate multi-agent preflight binary probes, raise timeout, and retry transient ETIMEDOUT |
+| 00553 | docs(sdw-run): correct the 00549 validation command naming the deleted tests/sdw_runner.test.cjs |
 <!-- /sdw-constitution:managed -->

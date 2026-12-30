@@ -15,7 +15,7 @@ specDate: 2026-12-30
 Goal: Prevent unattended `sdw-batch` and `sdw-run` runs from failing spuriously on multi-agent CLI pre-flight probes when a large agent binary (such as `opencode`, ~274 MB) briefly exceeds the current 3-second cold-start probe timeout.
 Why: During an unattended `sdw-batch --loop` run under `opencode-agy`, pre-flight failed twice with `role "implement" agent "opencode" CLI "opencode" is missing or unrunnable (probe failed at .../opencode)` and once also failed `role "test"` while other roles pointing to the exact same binary passed or succeeded on immediate retry (`opencode v2.7.0`, exit `0`). Inspection of `skills/sdw-run/scripts/sdw_runner.cjs` showed `PREFLIGHT_PROBE_TIMEOUT_MS = 3000` (line 18), `probeRunnable()` (lines 730-742) performing a single unretried `spawnSync(binaryPath, ['--version'], ...)` that discards `result.error.code`, and `runPreflight()` (lines 744-817) re-probing the exact same `binaryPath` separately for every role.
 User-visible change: Multi-agent pre-flight probes each unique resolved `binaryPath` once per run, uses a resilient default timeout (`15000ms`), retries once on transient `ETIMEDOUT`, and includes the underlying error code/signal (for example `ETIMEDOUT` vs `ENOENT` vs `EACCES`) in any real failure message.
-Scope: `skills/sdw-run/scripts/sdw_runner.cjs` (`PREFLIGHT_PROBE_TIMEOUT_MS`, `probeRunnable`, `runPreflight`), focused regression tests in `tests/sdw_runner.test.cjs` (or the existing durable runner test suite, keeping corpus ceiling intact).
+Scope: `skills/sdw-run/scripts/sdw_runner.cjs` (`PREFLIGHT_PROBE_TIMEOUT_MS`, `probeRunnable`, `runPreflight`), focused regression tests in the existing durable runner test suite `tests/sdw_run_dispatch.test.cjs`, keeping corpus ceiling intact.
 Out of scope: Changing `llmConfig` resolution, skipping pre-flight checks, or altering worker dispatch timeouts.
 Human-owned decisions: Keep pre-flight fail-closed for genuinely missing or non-executable binaries (`ENOENT`, `EACCES`, persistent timeout after retry).
 
@@ -77,7 +77,7 @@ Exact files and symbols: `skills/sdw-run/scripts/sdw_runner.cjs` (`PREFLIGHT_PRO
 
 ### Validation commands
 
-- `node --test tests/sdw_runner.test.cjs`
+- `node --test tests/sdw_run_dispatch.test.cjs`
 - `node skills/sdw-run/scripts/conformance_tests.cjs audit --check`
 - `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <spec>`
 
