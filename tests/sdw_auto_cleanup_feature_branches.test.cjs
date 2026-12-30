@@ -371,16 +371,88 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
     assert.equal(fs.readFileSync(logAbs, 'utf8'), beforeLog, 'ship-pr log must remain byte-identical');
   });
 
-  await t.test('00540 AC2/NS2: ship-pr logs naming non-terminal, batch-blocked, or missing runs classify keep or warn', (st) => {
+  // 00547 AC1/AC2: missing-run-state cases are isolated in their own repos
+  // with no blocking batch or non-terminal run state for the same slug, so
+  // the verdict proves the missing-state contract itself (00539 registry-
+  // completed fallback) rather than a same-slug blocker.
+  await t.test('00547 AC1: ship-pr log with missing canonical run state and no blocking batch classifies disposable via registry-completed fallback for a completed specification', (st) => {
+    const repo = makeCleanupRepo([{ prefix: '00200', slug: '00200-done', status: 'completed' }]);
+    st.after(repo.cleanup);
+    // Isolation: no canonical run state and no batch manifest are written.
+    const runId = 'run-1700000000000-00200-done';
+    const logRel = `.sdw/state/ship-pr-${runId}.log`;
+    const logAbs = path.join(repo.root, logRel);
+    fs.writeFileSync(logAbs, 'orphan log for completed spec\n');
+    const beforeLog = fs.readFileSync(logAbs, 'utf8');
+
+    const scan = scanProject(repo.root);
+    const entry = findCleanupEntry(scan, logRel);
+    assert.ok(entry, 'ship-pr log must appear in scan');
+    assert.equal(entry.category, 'disposable', `${logRel} must classify disposable via the registry-completed fallback`);
+    assertTokens(entry.reason, [/ship-pr/i, /registry-completed fallback/i, /\bcompleted\b/i, '00200-done', runId, /no canonical run state/i], `${logRel} reason`);
+    assertTokens(entry.evidence, [/registry-completed fallback/i, /index\.specs\.md/, /status=completed/i, '00200-done', runId, /no canonical run state/i], `${logRel} evidence`);
+    assert.equal(entry.action, 'delete after confirmed cleanup plan');
+    assert.ok(scan.disposablePaths.includes(logRel));
+    assert.ok(buildPlan(scan, 'plan-00547-ac1').disposablePaths.includes(logRel));
+    assert.equal(findCleanupEntry(cleanupScanCli(repo.root), logRel).category, 'disposable');
+    assert.equal(fs.readFileSync(logAbs, 'utf8'), beforeLog, 'ship-pr log must remain byte-identical');
+  });
+
+  await t.test('00547 AC2/NS2: ship-pr logs with missing canonical run state for pending or unknown specifications classify warn with no blocking artifact', (st) => {
+    const repo = makeCleanupRepo([
+      { prefix: '00201', slug: '00201-pend', status: 'pending' },
+      { prefix: '00202', slug: '00202-done-spec', status: 'completed' }
+    ]);
+    st.after(repo.cleanup);
+    // Isolation: no canonical run states and no batch manifests are written,
+    // so warn cannot be produced by a same-slug blocker (AC2).
+    const pendingRunId = 'run-1700000000001-00201-pend';
+    const pendingLogRel = `.sdw/state/ship-pr-${pendingRunId}.log`;
+    fs.writeFileSync(path.join(repo.root, pendingLogRel), 'pending orphan log\n');
+
+    const unknownRunId = 'run-1700000000004-unregistered-spec';
+    const unknownLogRel = `.sdw/state/ship-pr-${unknownRunId}.log`;
+    fs.writeFileSync(path.join(repo.root, unknownLogRel), 'unknown run log\n');
+
+    const scan = scanProject(repo.root);
+    const plan = buildPlan(scan, 'plan-00547-ac2-missing');
+    const expectations = [
+      { rel: pendingLogRel, runId: pendingRunId },
+      { rel: unknownLogRel, runId: unknownRunId }
+    ];
+    for (const c of expectations) {
+      const entry = findCleanupEntry(scan, c.rel);
+      assert.ok(entry, `${c.rel} must appear in scan`);
+      assert.equal(entry.category, 'warn', `${c.rel} exact category`);
+      assertTokens(entry.reason, [/ship-pr/i, c.runId, /canonical run state/i, /missing/i], `${c.rel} reason`);
+      assert.equal(entry.action, 'review manually; no deletion proposed', `${c.rel} exact action`);
+      assert.ok(!scan.disposablePaths.includes(c.rel), `${c.rel} must not be in scan.disposablePaths`);
+      assert.ok(!plan.disposablePaths.includes(c.rel), `${c.rel} must not be in plan.disposablePaths`);
+    }
+  });
+
+  await t.test('00547 AC2/NS2: ship-pr log naming a paused run state classifies keep in an isolated repo with no batch', (st) => {
     const repo = makeCleanupRepo([{ prefix: '00201', slug: '00201-done-spec', status: 'completed' }]);
     st.after(repo.cleanup);
-
     const pausedRunId = 'run-1700000000001-00201-done-spec';
     writeCleanupJson(path.join(repo.stateDir, `00201-done-spec/${pausedRunId}/${pausedRunId}.state.json`),
       { runId: pausedRunId, specSlug: '00201-done-spec', status: 'paused' });
     const pausedLogRel = `.sdw/state/ship-pr-${pausedRunId}.log`;
     fs.writeFileSync(path.join(repo.root, pausedLogRel), 'paused log\n');
 
+    const scan = scanProject(repo.root);
+    const entry = findCleanupEntry(scan, pausedLogRel);
+    assert.ok(entry, 'paused ship-pr log must appear in scan');
+    assert.equal(entry.category, 'keep');
+    assertTokens(entry.reason, [/ship-pr/i, /non-terminal/i, pausedRunId, /\bpaused\b/i], `${pausedLogRel} reason`);
+    assert.equal(entry.action, 'keep in place; no action proposed');
+    assert.ok(!scan.disposablePaths.includes(pausedLogRel));
+    assert.ok(!buildPlan(scan, 'plan-00547-ac2-paused').disposablePaths.includes(pausedLogRel));
+  });
+
+  await t.test('00547 AC2/NS2: batch-blocked completed ship-pr log classifies keep and never disposable in an isolated repo', (st) => {
+    const repo = makeCleanupRepo([{ prefix: '00201', slug: '00201-done-spec', status: 'completed' }]);
+    st.after(repo.cleanup);
     const blockedRunId = 'run-1700000000002-00201-done-spec';
     writeCleanupJson(path.join(repo.stateDir, `00201-done-spec/${blockedRunId}/${blockedRunId}.state.json`),
       { runId: blockedRunId, specSlug: '00201-done-spec', status: 'completed' });
@@ -392,39 +464,14 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
       items: [{ slug: '00201-done-spec', runId: blockedRunId, status: 'running' }]
     });
 
-    const missingRunId = 'run-1700000000003-00201-done-spec';
-    const missingLogRel = `.sdw/state/ship-pr-${missingRunId}.log`;
-    fs.writeFileSync(path.join(repo.root, missingLogRel), 'orphan log\n');
-
-    const unknownRunId = 'run-1700000000004-unregistered-spec';
-    const unknownLogRel = `.sdw/state/ship-pr-${unknownRunId}.log`;
-    fs.writeFileSync(path.join(repo.root, unknownLogRel), 'unknown run log\n');
-
     const scan = scanProject(repo.root);
-    const plan = buildPlan(scan, 'plan-00540-ns2');
-    const expectations = [
-      { rel: pausedLogRel, category: 'keep',
-        reasonTokens: [/ship-pr/i, /non-terminal/i, pausedRunId, /\bpaused\b/i],
-        action: 'keep in place; no action proposed' },
-      { rel: blockedLogRel, category: 'keep',
-        reasonTokens: [/ship-pr/i, /non-terminal|blocked/i, blockedRunId, /\bcompleted\b/i],
-        action: 'keep in place; no action proposed' },
-      { rel: missingLogRel, category: 'warn',
-        reasonTokens: [/ship-pr/i, missingRunId, /run state/i, /missing/i],
-        action: 'review manually; no deletion proposed' },
-      { rel: unknownLogRel, category: 'warn',
-        reasonTokens: [/ship-pr/i, unknownRunId, /run state/i, /missing/i],
-        action: 'review manually; no deletion proposed' }
-    ];
-    for (const c of expectations) {
-      const entry = findCleanupEntry(scan, c.rel);
-      assert.ok(entry, `${c.rel} must appear in scan`);
-      assert.equal(entry.category, c.category, `${c.rel} exact category`);
-      assertTokens(entry.reason, c.reasonTokens, `${c.rel} fallback reason`);
-      assert.equal(entry.action, c.action, `${c.rel} exact fallback action`);
-      assert.ok(!scan.disposablePaths.includes(c.rel), `${c.rel} must not be in scan.disposablePaths`);
-      assert.ok(!plan.disposablePaths.includes(c.rel), `${c.rel} must not be in plan.disposablePaths`);
-    }
+    const entry = findCleanupEntry(scan, blockedLogRel);
+    assert.ok(entry, 'batch-blocked ship-pr log must appear in scan');
+    assert.equal(entry.category, 'keep');
+    assertTokens(entry.reason, [/ship-pr/i, /non-terminal|blocked/i, blockedRunId, /\bcompleted\b/i], `${blockedLogRel} reason`);
+    assert.equal(entry.action, 'keep in place; no action proposed');
+    assert.ok(!scan.disposablePaths.includes(blockedLogRel), 'batch-blocked log must never be disposable');
+    assert.ok(!buildPlan(scan, 'plan-00547-ac2-blocked').disposablePaths.includes(blockedLogRel));
   });
 
   await t.test('00540 AC3: terminal runner dispatch record with endedAt and evidenceFile under terminal unblocked run classifies disposable', (st) => {
