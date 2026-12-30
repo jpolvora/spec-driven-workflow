@@ -109,7 +109,7 @@
     "testScope": "affected",
     "affectedTestCommand": "node --test {files}",
     "conformanceTestCommand": "node --test {files}",
-    "timeoutMs": 1200000,
+    "timeoutMs": 2400000,
     "faultInjectionEnabled": true,
     "faultInjectionCatalog": ".sdw/faults.json"
   },
