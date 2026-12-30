@@ -294,6 +294,41 @@ test('AC4: split mode serializes agent-authored reconstructive sections in the a
     assert.ok(secondResult.unchanged.includes('.sdw/specs/constitution.md'), 'second consecutive update reports the router unchanged');
     assert.equal(fs.readFileSync(idemRouter, 'utf8'), firstRouter, 'second consecutive update leaves router content byte-identical');
   });
+
+  await t.test('AC6/NS6: reverse-specs keeps redaction active for spec filenames, slugs, specs/ paths, and index.specs.md', async (t) => {
+    const { root: revRoot, areasDir: revAreas, router: revRouter } = richProject(t, { label: 'reverse-redaction' });
+    const areaFile = path.join(revAreas, 'area-alpha-store.md');
+    const architecture = [
+      '<!-- synthesized-through: 7 -->',
+      '- **Binding observable contracts:** `index.specs.md` nine-column escaped-pipe schema, `00001-alpha-store.md`, specs/constitution/area-sdw-spec.md, and [the registry](specs/index.specs.md) stay observable.',
+      'Prose fallback records 00001-alpha-store in specs/ and `index.specs.md` without leaking the original slug.'
+    ].join('\n');
+    writeFile(areaFile, injectBlock(
+      fs.readFileSync(areaFile, 'utf8'),
+      'alpha-store',
+      replaceArchitecture(areaBody('alpha-store', 'ALPHA'), architecture)
+    ));
+
+    const update = runProject(revRoot, 'update');
+    assert.equal(update.status, 0, `update exits 0: ${output(update)}`);
+    const routerArch = routerArchitecture(fs.readFileSync(revRouter, 'utf8'));
+    assert.ok(routerArch.includes('`index.specs.md` nine-column escaped-pipe schema'), 'AC6 boundary: router projection preserves backticked index.specs.md verbatim');
+    assert.ok(routerArch.includes('`00001-alpha-store.md`'), 'AC6 boundary: router projection preserves backticked spec filenames verbatim');
+    assert.ok(!routerArch.includes('``'), 'AC6 boundary: router projection emits no empty backtick code span');
+
+    const reversed = runProject(revRoot, 'reverse-specs');
+    assert.equal(reversed.status, 0, `reverse-specs exits 0: ${output(reversed)}`);
+    const outDir = path.join(revAreas, 'reverse-specs');
+    const names = fs.readdirSync(outDir).sort();
+    assert.ok(names.length > 0, 'reverse-specs writes fenced output files');
+    const body = names.map((name) => fs.readFileSync(path.join(outDir, name), 'utf8')
+      .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, ''))
+      .join('\n');
+    for (const forbidden of ['00001-alpha-store.md', '00001-alpha-store', 'index.specs.md', 'specs/']) {
+      assert.equal(body.includes(forbidden), false, `NS6: reverse-specs redaction strips ${forbidden} from generated specifications`);
+    }
+    assert.ok(body.includes('nine-column escaped-pipe schema'), 'AC6: redaction keeps non-identifier prose intact');
+  });
 });
 
 test('AC4: inline mode serializes agent-authored reconstructive sections inline and projects architecture into the router', (t) => {

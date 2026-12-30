@@ -1610,6 +1610,33 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
+
+  await t.test('00561 AC7/NS7/INV1: nested durable subtests stay within the 00434 top-level corpus ceiling', () => {
+    const auditScript = path.join(repoRoot00561, 'skills', 'sdw-run', 'scripts', 'conformance_tests.cjs');
+    const audit = spawnSync00500(process.execPath, [auditScript, 'audit', '--check', '--root', repoRoot00561], {
+      cwd: repoRoot00561,
+      encoding: 'utf8',
+      env: env00561()
+    });
+    assert.equal(audit.status, 0, `NS7: corpus audit --check exits 0; stderr=${audit.stderr}`);
+    const report = JSON.parse(audit.stdout);
+    assert.equal(report.summary.fileCount, 87, 'NS7: top-level test file count stays at 87');
+    assert.equal(report.summary.testCallCount, 1938, 'NS7: top-level test() call count stays at 1,938');
+    assert.deepEqual(report.summary.unexplainedCandidates, [], 'NS7: no unexplained conformance candidates');
+    assert.equal(report.summary.exceedsCeiling.files, false, 'NS7: file ceiling is not exceeded');
+    assert.equal(report.summary.exceedsCeiling.testCalls, false, 'NS7: test-call ceiling is not exceeded');
+
+    const configSuite = fs.readFileSync(path.join(repoRoot00561, 'tests', 'sdw_config.test.cjs'), 'utf8');
+    const projectSuite = fs.readFileSync(path.join(repoRoot00561, 'tests', 'sdw_project_constitution_reconstructive_workflows.test.cjs'), 'utf8');
+    assert.match(configSuite, /await t\.test\('00561 AC1\/NS1\/NS2:/, 'INV1: template sync subtest is nested in tests/sdw_config.test.cjs');
+    assert.match(configSuite, /await t\.test\('00561 AC7\/NS7\/INV1:/, 'INV1: corpus ceiling subtest is nested in tests/sdw_config.test.cjs');
+    assert.match(projectSuite, /await t\.test\('AC6\/NS6: reverse-specs keeps redaction active/, 'INV1: reverse-specs redaction subtest is nested in the constitution workflow suite');
+    assert.equal(
+      fs.existsSync(path.join(repoRoot00561, 'tests', 'conformance', '00561-us-561-fix-sdw-config-sdw-project-sync')),
+      false,
+      'INV1: no change-scoped conformance files remain for 00561'
+    );
+  });
 });
 
 test('00136 CR-003 regression: memory.backends constitution/history registered in schema copies, defaults, and validator', () => {
