@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-30 · Specs folded: 281 · Areas: 16
+- Updated: 2026-12-30 · Specs folded: 282 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 281 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 282 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -47,7 +47,7 @@ The product is currently delivered by 281 implemented specification(s) across 16
 | sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 69 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 16 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 7 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
-| packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 3 | [area-packaging.md](constitution/area-packaging.md) |
+| packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 4 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only scanner for secrets, credentials, and PII leaks. It runs automatically before delivery commit... | 2 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
 | scm | `scm` is the repository's explicit source-control and automation surface. A single configured provider routes GitHub (`gh`) or Azure DevOps (`az`) operations... | 8 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail for SDW: pre-PR verification gates, dirty worktree selection, remote branch publishing, pull-request creation or reuse, ... | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
@@ -346,6 +346,7 @@ The product is currently delivered by 281 implemented specification(s) across 16
 | 279 | 00561 | 00561-us-561-fix-sdw-config-sdw-project-sync | fix(sdw-config,sdw-project): sync directory-structure template and preserve code spans in constitution router generation | sdw-config |
 | 280 | 00564 | 00564-us-564-chore-sdw-release-relocate-sdw-r | chore(sdw-release): relocate sdw-release to .agents/skills/sdw-release/ with metadata.internal: true | general |
 | 281 | 00566 | 00566-us-566-chore-sdw-rules-skills-raise-ski | chore(sdw-rules,skills): raise SKILL.md budget from 120 to 150 lines, byte and word caps unchanged | agent-entrypoints |
+| 282 | 00565 | 00565-us-565-chore-skills-package-audit-and-f | chore(skills,package): audit and fix skills frontmatter, metadata, and package.json conformance | packaging |
 
 ## Delivered features
 
@@ -632,4 +633,5 @@ The product is currently delivered by 281 implemented specification(s) across 16
 | 00561-us-561-fix-sdw-config-sdw-project-sync | 00561 | fix(sdw-config,sdw-project): sync directory-structure template and preserve code spans in constitution router generation |
 | 00564-us-564-chore-sdw-release-relocate-sdw-r | 00564 | chore(sdw-release): relocate sdw-release to .agents/skills/sdw-release/ with metadata.internal: true |
 | 00566-us-566-chore-sdw-rules-skills-raise-ski | 00566 | chore(sdw-rules,skills): raise SKILL.md budget from 120 to 150 lines, byte and word caps unchanged |
+| 00565-us-565-chore-skills-package-audit-and-f | 00565 | chore(skills,package): audit and fix skills frontmatter, metadata, and package.json conformance |
 <!-- /sdw-constitution:managed -->
