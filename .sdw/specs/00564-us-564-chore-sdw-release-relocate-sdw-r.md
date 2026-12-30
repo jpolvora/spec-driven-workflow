@@ -7,10 +7,9 @@ sourceIssue: 564
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/564
 type: task
-status: draft
+status: implemented
 specDate: 2026-12-30
 ---
-
 # chore(sdw-release): relocate sdw-release to .agents/skills/sdw-release/ with metadata.internal: true
 
 Goal: Move the repository-only `sdw-release` skill back to the standard `.agents/skills/sdw-release/SKILL.md` location using `metadata.internal: true` (matching `.agents/skills/ws-memo/SKILL.md`) so local agent harnesses discover it natively while `npx skills` excludes it from default consumer discovery.
