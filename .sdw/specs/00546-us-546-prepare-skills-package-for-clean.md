@@ -7,10 +7,9 @@ sourceIssue: 546
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/546
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-30
 ---
-
 # Prepare skills package for clean skills.sh visibility and audit pass
 
 Goal: Make the 20 canonical `sdw-*` skills in `spec-driven-workflow` cleanly discoverable, audited, and trusted on skills.sh (`npx skills add jpolvora/spec-driven-workflow`).
