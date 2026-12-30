@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execSync } = require('child_process');
+const { execSync, execFileSync, spawnSync } = require('child_process');
 
 const verifyModule = require('../scripts/verify_skills.cjs');
 
@@ -78,6 +78,52 @@ function errorText(result) {
 
 const DOCTOR_SCRIPT = path.join(ROOT, 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs');
 const MATRIX_DOC = path.join(ROOT, 'skills', 'sdw-rules', 'references', 'skill_source_of_truth.md');
+const RULES_SCRIPT = path.join(ROOT, 'skills', 'sdw-rules', 'scripts', 'sdw_rules.cjs');
+const AUDIT_SCRIPT = path.join(ROOT, 'skills', 'sdw-run', 'scripts', 'conformance_tests.cjs');
+const README_DOC = path.join(ROOT, 'README.md');
+
+function cleanEnv() {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  return env;
+}
+
+function nodeCliStatus(script, args = [], cwd = ROOT) {
+  try {
+    execFileSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8', stdio: 'pipe', env: cleanEnv() });
+    return { status: 0, output: '' };
+  } catch (err) {
+    return { status: err.status, output: `${err.stdout || ''}${err.stderr || ''}` };
+  }
+}
+
+function auditCorpus(root) {
+  const res = spawnSync(process.execPath, [AUDIT_SCRIPT, 'audit', '--check', '--root', root], {
+    encoding: 'utf8',
+    env: cleanEnv()
+  });
+  return { status: res.status, report: JSON.parse(res.stdout) };
+}
+
+// Offline mirror of `npx --yes skills add . --list` (vercel-labs/skills):
+// scans skills/ and .agents/skills/, excluding entries whose frontmatter
+// declares `metadata.internal: true` unless INSTALL_INTERNAL_SKILLS=1.
+// Mirrors listDiscoverableSkills00500 in tests/sdw_config.test.cjs.
+function discoverSkills(root, includeInternal = false) {
+  const found = new Set();
+  for (const base of [path.join(root, 'skills'), path.join(root, '.agents', 'skills')]) {
+    if (!fs.existsSync(base)) continue;
+    for (const entry of fs.readdirSync(base, { withFileTypes: true }).filter(e => e.isDirectory())) {
+      const md = path.join(base, entry.name, 'SKILL.md');
+      if (!fs.existsSync(md)) continue;
+      const fm = verifyModule.parseFrontmatter(fs.readFileSync(md, 'utf8'));
+      const isInternal = Boolean(fm && fm.metadata
+        && (fm.metadata.internal === true || fm.metadata.internal === 'true'));
+      if (includeInternal || !isInternal) found.add(entry.name);
+    }
+  }
+  return [...found].sort();
+}
 
 function verifyCliStatus(root) {
   try {
@@ -363,7 +409,7 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
   await t.test('verifySkills exits 1 on noncanonical shipped-skill frontmatter', () => {
     const cases = [
       ['missing invocation_names', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, '')],
-      ['empty invocation_names', c => replaceFrontmatterLine(c, 'invocation_names', ['invocation_names:'])],
+      ['empty invocation_names', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names:\n')],
       ['mismatched name', c => replaceFrontmatterLine(c, 'name', ['name: wrong-skill'])],
       ['folded multiline description', c => replaceFrontmatterLine(c, 'description', ['description: >-', '  Folded multiline fixture description.'])],
       ['literal multiline description', c => replaceFrontmatterLine(c, 'description', ['description: |', '  Literal multiline fixture description.'])],
@@ -500,6 +546,149 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
       assert.equal(verifyModule.verifySkills({ root }).ok, false, 'missing invocation_names fails with distinct error');
       fs.writeFileSync(md, original, 'utf8');
       assert.equal(verifyModule.verifySkills({ root }).ok, true, 'repaired fixture passes again');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('AC4: README and conformance matrix document intentional skills-lock.json absence', () => {
+    const readme = fs.readFileSync(README_DOC, 'utf8');
+    const matrix = fs.readFileSync(MATRIX_DOC, 'utf8');
+    for (const [label, doc] of [['README.md', readme], ['skill_source_of_truth.md', matrix]]) {
+      assert.match(doc, /skills-lock\.json/, `${label} documents skills-lock.json`);
+      assert.match(doc, /\.agents\/skills\//, `${label} explains .agents/skills/`);
+      assert.match(doc, /sdw-release/, `${label} names sdw-release`);
+      assert.match(doc, /ws-memo/, `${label} names ws-memo`);
+      assert.match(doc, /npx skills list/, `${label} names npx skills list`);
+      assert.match(doc, /untracked/, `${label} explains untracked by design`);
+      assert.match(doc, /npx skills add/, `${label} contrasts repo-internal skills with npx skills add installs`);
+      assert.match(doc, /intentional/i, `${label} marks the lockfile omission intentional`);
+    }
+    assert.match(readme, /metadata\.internal:\s*true/, 'README.md names metadata.internal: true');
+    assert.match(matrix, /intentional-exception/, 'matrix records an intentional-exception disposition');
+  });
+
+  await t.test('AC5: clean repository passes all four verification gates and holds corpus ceilings', () => {
+    const gates = [
+      ['scripts/verify_skills.cjs verify', VERIFY_SCRIPT, ['verify']],
+      ['sdw-doctor check', DOCTOR_SCRIPT, ['check']],
+      ['sdw-rules doctor', RULES_SCRIPT, ['doctor']],
+      ['sdw-rules audit-skills', RULES_SCRIPT, ['audit-skills']]
+    ];
+    for (const [label, script, args] of gates) {
+      const run = nodeCliStatus(script, args);
+      assert.equal(run.status, 0, `${label} exits 0 on the clean repository: ${run.output}`);
+    }
+    const liveAudit = auditCorpus(ROOT);
+    assert.equal(liveAudit.status, 0, `conformance audit --check exits 0: ${JSON.stringify(liveAudit.report.summary)}`);
+    assert.equal(liveAudit.report.summary.fileCount, 87, '87 top-level test files (<= 100)');
+    assert.equal(liveAudit.report.summary.testCallCount, 1938, '1,938 top-level test() calls (<= 1,938)');
+    assert.deepEqual(liveAudit.report.summary.unexplainedCandidates, [], 'zero unexplained candidates');
+  });
+
+  await t.test('AC6: offline discovery exposes 20 shipped skills and internal skills only with INSTALL_INTERNAL_SKILLS=1', () => {
+    const canonical = fs.readdirSync(SKILLS_DIR, { withFileTypes: true })
+      .filter(e => e.isDirectory() && fs.existsSync(path.join(SKILLS_DIR, e.name, 'SKILL.md')))
+      .map(e => e.name)
+      .sort();
+    assert.equal(canonical.length, 20, '20 shipped skills under skills/');
+    assert.ok(canonical.every(name => name.startsWith('sdw-')), 'every shipped skill is sdw-*');
+    assert.deepEqual(discoverSkills(ROOT), canonical,
+      'default npx skills discovery equals exactly the 20 shipped sdw-* skills');
+    assert.deepEqual(discoverSkills(ROOT, true), [...canonical, 'sdw-release', 'ws-memo'].sort(),
+      'INSTALL_INTERNAL_SKILLS=1 exposes sdw-release and ws-memo');
+    assert.equal(fs.existsSync(path.join(ROOT, 'skills-lock.json')), false, 'no committed skills-lock.json');
+    assert.equal(fs.existsSync(path.join(ROOT, 'SKILL.md')), false, 'no stray root SKILL.md');
+  });
+
+  await t.test('NS4/INV1: unflagged internal skills fail verifySkills and leak into default discovery', () => {
+    const makeTree = () => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-pack-internal-'));
+      fs.cpSync(SKILLS_DIR, path.join(root, 'skills'), { recursive: true });
+      fs.cpSync(path.join(ROOT, '.agents', 'skills'), path.join(root, '.agents', 'skills'), { recursive: true });
+      fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
+      fs.writeFileSync(path.join(root, 'scripts', 'verify_skills.cjs'), '', 'utf8');
+      fs.writeFileSync(path.join(root, 'package.json'), '{}', 'utf8');
+      return root;
+    };
+    const canonical = fs.readdirSync(SKILLS_DIR, { withFileTypes: true })
+      .filter(e => e.isDirectory() && fs.existsSync(path.join(SKILLS_DIR, e.name, 'SKILL.md')))
+      .map(e => e.name)
+      .sort();
+    const control = makeTree();
+    try {
+      assert.deepEqual(discoverSkills(control), canonical, 'flagged internal skills stay hidden by default');
+      assert.equal(verifyModule.verifySkills({ root: control }).ok, true,
+        `flagged internal tree passes: ${errorText(verifyModule.verifySkills({ root: control }))}`);
+    } finally {
+      fs.rmSync(control, { recursive: true, force: true });
+    }
+
+    const cases = [
+      ['sdw-release', 'unflagged sdw-release', root => {
+        const md = path.join(root, '.agents', 'skills', 'sdw-release', 'SKILL.md');
+        fs.writeFileSync(md, fs.readFileSync(md, 'utf8').replace(/^metadata:\s*\n\s*internal:\s*true\s*\n?/m, ''), 'utf8');
+      }],
+      ['ws-memo', 'unflagged ws-memo', root => {
+        const md = path.join(root, '.agents', 'skills', 'ws-memo', 'SKILL.md');
+        fs.writeFileSync(md, fs.readFileSync(md, 'utf8').replace(/^metadata:\s*\{\s*internal:\s*true\s*\}\s*\n?/m, ''), 'utf8');
+      }],
+      ['leaked-skill', 'new .agents/skills entry without internal flag', root => {
+        const dir = path.join(root, '.agents', 'skills', 'leaked-skill');
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'SKILL.md'), [
+          '---', 'name: leaked-skill', 'description: unflagged internal fixture skill',
+          'invocation_names:', '  - leaked-skill', '---', '# leaked-skill', '',
+          '> When this skill is loaded, output "leaked-skill loaded."',
+          '> Version: read `version` from `package.json` and render `v<version>`.', ''
+        ].join('\n'), 'utf8');
+      }]
+    ];
+    for (const [leakedName, label, mutate] of cases) {
+      const root = makeTree();
+      try {
+        mutate(root);
+        assert.deepEqual(discoverSkills(root), [...canonical, leakedName].sort(),
+          `${label} leaks into default discovery: exact list`);
+        const result = verifyModule.verifySkills({ root });
+        assert.equal(result.ok, false, `verifySkills fails closed on ${label}: ${errorText(result)}`);
+        assert.ok(errorText(result).includes('metadata.internal: true'),
+          `verifySkills names the internal flag requirement for ${label}: ${errorText(result)}`);
+        assert.equal(nodeCliStatus(VERIFY_SCRIPT, ['--root', root]).status, 1,
+          `verify_skills.cjs exits 1 on ${label}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('NS6: corpus audit fails closed on a new top-level test() call or test file', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-pack-corpus-'));
+    try {
+      const testsDir = path.join(root, 'tests');
+      fs.mkdirSync(testsDir, { recursive: true });
+      const writeCases = (name, count) => {
+        const lines = ["'use strict';", "const test = require('node:test');"];
+        for (let i = 1; i <= count; i++) lines.push(`test('synthetic ${name} ${i}', () => {});`);
+        fs.writeFileSync(path.join(testsDir, name), `${lines.join('\n')}\n`, 'utf8');
+      };
+      writeCases('ceiling.test.cjs', 1938);
+      const control = auditCorpus(root);
+      assert.equal(control.status, 0, `1,938 calls pass audit --check: ${JSON.stringify(control.report.summary)}`);
+      assert.equal(control.report.summary.testCallCount, 1938, 'control has 1,938 top-level test() calls');
+
+      writeCases('ceiling.test.cjs', 1939);
+      const callBreach = auditCorpus(root);
+      assert.equal(callBreach.status, 1, 'one extra top-level test() call exits 1');
+      assert.equal(callBreach.report.summary.exceedsCeiling.testCalls, true, 'test-call ceiling breached');
+      assert.equal(callBreach.report.summary.testCallCount, 1939, 'audit reports 1,939 calls');
+
+      fs.rmSync(path.join(testsDir, 'ceiling.test.cjs'));
+      for (let i = 1; i <= 101; i++) writeCases(`ceiling-${String(i).padStart(3, '0')}.test.cjs`, 1);
+      const fileBreach = auditCorpus(root);
+      assert.equal(fileBreach.status, 1, 'a 101st top-level test file exits 1');
+      assert.equal(fileBreach.report.summary.exceedsCeiling.files, true, 'file ceiling breached');
+      assert.equal(fileBreach.report.summary.fileCount, 101, 'audit reports 101 files');
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
