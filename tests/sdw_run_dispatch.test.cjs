@@ -4411,6 +4411,147 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
     }
   });
 
+  await t.test('00549 AC1/NS3: runPreflight probes a shared binaryPath once and applies the cached result to every role', () => {
+    const ws = makeWorkspace({
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      llmConfig: {
+        implement: { agent: 'antigravity', model: 'gemini-helium-medium', effort: 'medium' },
+        test: { agent: 'antigravity', model: 'gemini-helium-medium', effort: 'medium' }
+      }
+    });
+    const fakeBin = path.join(ws.tmpDir, 'fake-bin');
+    fs.mkdirSync(fakeBin, { recursive: true });
+    const agyName = process.platform === 'win32' ? 'agy.cmd' : 'agy';
+    fs.writeFileSync(path.join(fakeBin, agyName), process.platform === 'win32' ? '@echo off\r\necho 1.0.0\r\n' : '#!/bin/sh\necho 1.0.0\n', { mode: 0o755 });
+    try {
+      const env = makeTempEnv({ HOME: ws.tmpDir, PATH: fakeBin, OPENCODE_SESSION_ID: 'ses-oc' });
+      let calls = 0;
+      const okRes = sdwRunner.runPreflight({
+        root: ws.tmpDir, config: ws.config, env, roles: ['implement', 'test'],
+        probe: () => { calls += 1; return true; }
+      });
+      assert.equal(calls, 1, 'AC1: two roles sharing one binaryPath must trigger exactly one probe');
+      assert.equal(okRes.ok, true, `AC1: shared-binary preflight must pass; failures=${JSON.stringify(okRes.failures)}`);
+      assert.equal(okRes.checked.length, 2, 'AC1: both roles must be checked');
+      assert.ok(okRes.checked.every((c) => c.ok === true), `AC1: both roles must pass; checked=${JSON.stringify(okRes.checked)}`);
+      assert.equal(okRes.checked[0].binaryPath, okRes.checked[1].binaryPath, 'AC1: both roles must resolve to the same binaryPath');
+
+      calls = 0;
+      const failRes = sdwRunner.runPreflight({
+        root: ws.tmpDir, config: ws.config, env, roles: ['implement', 'test'],
+        probe: () => { calls += 1; return { ok: false, errorCode: 'ENOENT' }; }
+      });
+      assert.equal(calls, 1, 'AC1/NS3: a cached failure must be reused without re-probing the shared binaryPath');
+      assert.equal(failRes.ok, false, 'NS3: shared-binary failure must fail preflight');
+      assert.equal(failRes.failures.length, 2, 'NS3: every role sharing the binary must fail consistently in one runPreflight call');
+      assert.ok(failRes.failures.every((f) => f.reason.includes('ENOENT')),
+        `AC3: every failure reason must include ENOENT; failures=${JSON.stringify(failRes.failures)}`);
+      assert.ok(failRes.checked.every((c) => c.ok === false), `NS3: no role may pass against a failed shared binary; checked=${JSON.stringify(failRes.checked)}`);
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00549 AC2/NS1: probeRunnable retries a transient ETIMEDOUT once and persistent ETIMEDOUT fails closed with the code', () => {
+    assert.equal(sdwRunner.PREFLIGHT_PROBE_TIMEOUT_MS, 15000, 'AC2: default pre-flight probe timeout must be 15000ms');
+
+    let calls = 0;
+    const transient = sdwRunner.probeRunnable(path.join(os.tmpdir(), 'fake-agy'), {}, {
+      probe: () => { calls += 1; return calls === 1 ? { ok: false, errorCode: 'ETIMEDOUT' } : true; }
+    });
+    assert.equal(calls, 2, 'AC2: a transient ETIMEDOUT must be probed exactly twice (attempt plus one retry)');
+    assert.equal(transient.ok, true, `AC2: transient ETIMEDOUT must succeed on retry; got=${JSON.stringify(transient)}`);
+
+    calls = 0;
+    const persistent = sdwRunner.probeRunnable(path.join(os.tmpdir(), 'fake-agy'), {}, {
+      probe: () => { calls += 1; return { ok: false, errorCode: 'ETIMEDOUT' }; }
+    });
+    assert.equal(calls, 2, 'NS1: persistent ETIMEDOUT must stop after exactly one retry');
+    assert.equal(persistent.ok, false, 'NS1: persistent ETIMEDOUT must fail closed');
+    assert.equal(persistent.errorCode, 'ETIMEDOUT', `NS1: persistent failure must report ETIMEDOUT; got=${JSON.stringify(persistent)}`);
+    assert.equal(persistent.timedOut, true, 'NS1: persistent failure must be marked timedOut');
+
+    const ws = makeWorkspace({
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      llmConfig: {
+        implement: { agent: 'antigravity', model: 'gemini-helium-medium', effort: 'medium' },
+        test: { agent: 'antigravity', model: 'gemini-helium-medium', effort: 'medium' }
+      }
+    });
+    const fakeBin = path.join(ws.tmpDir, 'fake-bin');
+    fs.mkdirSync(fakeBin, { recursive: true });
+    const agyName = process.platform === 'win32' ? 'agy.cmd' : 'agy';
+    fs.writeFileSync(path.join(fakeBin, agyName), process.platform === 'win32' ? '@echo off\r\necho 1.0.0\r\n' : '#!/bin/sh\necho 1.0.0\n', { mode: 0o755 });
+    try {
+      const env = makeTempEnv({ HOME: ws.tmpDir, PATH: fakeBin, OPENCODE_SESSION_ID: 'ses-oc' });
+      let preflightCalls = 0;
+      const recovered = sdwRunner.runPreflight({
+        root: ws.tmpDir, config: ws.config, env, roles: ['implement', 'test'],
+        probe: () => { preflightCalls += 1; return preflightCalls === 1 ? { ok: false, errorCode: 'ETIMEDOUT' } : true; }
+      });
+      assert.equal(preflightCalls, 2, 'AC2: transient ETIMEDOUT at preflight must retry once on the shared binary, not once per role');
+      assert.equal(recovered.ok, true, `AC2: preflight must recover after retry; failures=${JSON.stringify(recovered.failures)}`);
+
+      preflightCalls = 0;
+      const failed = sdwRunner.runPreflight({
+        root: ws.tmpDir, config: ws.config, env, roles: ['implement', 'test'],
+        probe: () => { preflightCalls += 1; return { ok: false, errorCode: 'ETIMEDOUT' }; }
+      });
+      assert.equal(preflightCalls, 2, 'NS1: persistent ETIMEDOUT at preflight must probe attempt plus one retry only (deduped across roles)');
+      assert.equal(failed.ok, false, 'NS1: persistent ETIMEDOUT must fail preflight closed');
+      assert.equal(failed.failures.length, 2, 'NS1: both roles sharing the binary must fail');
+      assert.ok(failed.failures.every((f) => f.reason.includes('ETIMEDOUT')),
+        `NS1/AC3: every failure reason must include ETIMEDOUT; failures=${JSON.stringify(failed.failures)}`);
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00549 AC3/NS2: ENOENT and EACCES fail immediately without retry and report the error code', () => {
+    for (const code of ['ENOENT', 'EACCES']) {
+      let calls = 0;
+      const direct = sdwRunner.probeRunnable(path.join(os.tmpdir(), 'fake-agy'), {}, {
+        probe: () => { calls += 1; return { ok: false, errorCode: code }; }
+      });
+      assert.equal(calls, 1, `NS2: ${code} probe must not retry`);
+      assert.equal(direct.ok, false, `NS2: ${code} must fail closed`);
+      assert.equal(direct.errorCode, code, `NS2: ${code} must be reported; got=${JSON.stringify(direct)}`);
+    }
+
+    const ws = makeWorkspace({
+      enableMultiAgent: true,
+      harness: { adapter: 'auto' },
+      llmConfig: {
+        implement: { agent: 'antigravity', model: 'gemini-helium-medium', effort: 'medium' }
+      }
+    });
+    const fakeBin = path.join(ws.tmpDir, 'fake-bin');
+    fs.mkdirSync(fakeBin, { recursive: true });
+    const agyName = process.platform === 'win32' ? 'agy.cmd' : 'agy';
+    fs.writeFileSync(path.join(fakeBin, agyName), process.platform === 'win32' ? '@echo off\r\necho 1.0.0\r\n' : '#!/bin/sh\necho 1.0.0\n', { mode: 0o755 });
+    try {
+      const env = makeTempEnv({ HOME: ws.tmpDir, PATH: fakeBin, OPENCODE_SESSION_ID: 'ses-oc' });
+      for (const code of ['ENOENT', 'EACCES']) {
+        let calls = 0;
+        const res = sdwRunner.runPreflight({
+          root: ws.tmpDir, config: ws.config, env, roles: ['implement'],
+          probe: () => { calls += 1; return { ok: false, errorCode: code }; }
+        });
+        assert.equal(calls, 1, `NS2/AC3: ${code} at preflight must probe exactly once without retry`);
+        assert.equal(res.ok, false, `NS2/AC3: ${code} must fail preflight closed`);
+        assert.equal(res.failures.length, 1, `NS2/AC3: ${code} must produce one failure`);
+        assert.ok(res.failures[0].reason.includes(code),
+          `AC3: failure reason must include ${code}; reason=${res.failures[0] && res.failures[0].reason}`);
+        assert.ok(res.failures[0].reason.includes('probe failed at'),
+          `AC3: failure reason must name the probe path; reason=${res.failures[0] && res.failures[0].reason}`);
+      }
+    } finally {
+      fs.rmSync(ws.tmpDir, { recursive: true, force: true });
+    }
+  });
+
   await t.test('AC6 / INV4 / INV6: host-subagent dispatch writes native_dispatched record without PID and matching finish closes only its dispatchId', () => {
     const hostVars = [...new Set([
       'OPENCODE_SESSION_ID', 'OPENCODE_SESSION', 'ANTIGRAVITY_SESSION_ID', 'ANTIGRAVITY_AGENT',
