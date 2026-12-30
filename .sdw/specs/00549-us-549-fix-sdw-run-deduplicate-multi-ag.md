@@ -53,14 +53,14 @@ Inspected `skills/sdw-run/scripts/sdw_runner.cjs` (`PREFLIGHT_PROBE_TIMEOUT_MS`,
 2. Add focused nested regression subtests in the existing runner test file (`tests/`) covering per-binary probe deduplication, single retry on transient `ETIMEDOUT`, persistent `ETIMEDOUT` failing closed with code reported, and `ENOENT`/`EACCES` failing immediately without retry.
    Done when: New subtests pass without exceeding the `conformance_tests.cjs audit --check` ceiling (87 files / 1,938 top-level test calls).
 
-Exact files and symbols: `skills/sdw-run/scripts/sdw_runner.cjs` (`PREFLIGHT_PROBE_TIMEOUT_MS`, `probeRunnable`, `runPreflight`), `tests/` (existing runner test suite, nested subtests).
+Exact files and symbols: `skills/sdw-run/scripts/sdw_runner.cjs` (`PREFLIGHT_PROBE_TIMEOUT_MS`, `probeRunnable`, `runPreflight`), `tests/sdw_run_dispatch.test.cjs`.
 
 ### Acceptance Criteria
 
 - AC1: When `runPreflight()` checks multiple roles resolving to the same `binaryPath`, the system shall invoke `probeRunnable()` only once for that `binaryPath` and reuse the cached result in `skills/sdw-run/scripts/sdw_runner.cjs`.
 - AC2: When `probeRunnable()` encounters a transient `ETIMEDOUT` on the first probe attempt, the system shall retry the probe once with `PREFLIGHT_PROBE_TIMEOUT_MS` (default `15000ms`) in `skills/sdw-run/scripts/sdw_runner.cjs` before failing.
 - AC3: When a probe fails after retry or fails with a non-timeout error (`ENOENT`, `EACCES`), the system shall fail closed in `skills/sdw-run/scripts/sdw_runner.cjs` and include the underlying error code in the failure message.
-- AC4: When adding regression tests for pre-flight probe deduplication and timeout retry, the system shall nest them inside an existing top-level test block in `tests/` so `conformance_tests.cjs audit --check` stays within the corpus ceiling.
+- AC4: When adding regression tests for pre-flight probe deduplication and timeout retry, the system shall nest them inside an existing top-level test block in `tests/sdw_run_dispatch.test.cjs` so `conformance_tests.cjs audit --check` stays within the corpus ceiling.
 
 ## Invariants & Edge Cases
 
