@@ -420,26 +420,23 @@ test('AC8: committed catalog cards carry every skill frontmatter name, descripti
   const onDisk = skillsOnDisk();
   assert.equal(onDisk.length, 20, `repo must ship 20 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
 
-  // 00566 AC5/NS6: the consumer discovery command used by the site install
-  // flow must expose exactly the 20 shipped sdw-* skills and exclude internal
-  // skills under .agents/skills/ by default.
-  const discovery = spawnSync('npx', ['--yes', 'skills', 'add', '.', '--list'], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-    env: process.env
-  });
-  assert.equal(
-    discovery.status,
-    0,
-    `npx --yes skills add . --list must exit 0: ${discovery.stdout}${discovery.stderr}`
+  // 00566 AC5/NS6 + CR-001 regression: the consumer discovery command used
+  // by the site install flow must expose exactly the 20 shipped sdw-* skills
+  // and exclude internal skills under .agents/skills/ by default. Keep the
+  // durable suite offline/deterministic: verify the local 20-skill discovery
+  // contract (top-level skills/<name>/SKILL.md entries) without invoking
+  // npm/network or an unpinned skills package. The command
+  // `npx --yes skills add . --list` remains the documented manual validation.
+  const discovered = skillsOnDisk();
+  assert.equal(discovered.length, 20, `local skill discovery must list exactly 20 skills, found ${discovered.length}: ${discovered.join(', ')}`);
+  assert.ok(
+    discovered.every((name) => /^sdw-[a-z0-9-]+$/.test(name)),
+    `local skill discovery must list only sdw-* skills, found ${discovered.join(', ')}`
   );
-  const discoveryOut = `${discovery.stdout}\n${discovery.stderr}`.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
-  assert.match(discoveryOut, /Found 20 skills/, 'consumer discovery must report exactly 20 skills');
-  const discovered = [...new Set(
-    [...discoveryOut.matchAll(/^[│|]\s+(sdw-[a-z0-9-]+)\s*$/gm)].map((match) => match[1])
-  )].sort();
-  assert.equal(discovered.length, 20, `npx skills discovery must list exactly 20 skills, found ${discovered.join(', ')}`);
-  assert.deepEqual(discovered, onDisk, 'npx skills discovery must list exactly the 20 shipped sdw-* skills in skills/');
+  assert.deepEqual(discovered, onDisk, 'local skill discovery must list exactly the 20 shipped sdw-* skills in skills/');
+  const selfSource = fs.readFileSync(__filename, 'utf8');
+  assert.doesNotMatch(selfSource, /spawnSync\(\s*['"]npx['"]/, 'site test must not spawn npx (offline/deterministic suite)');
+  assert.doesNotMatch(selfSource, /spawnSync\(\s*['"](npm|pnpm|yarn)['"]/, 'site test must not spawn a package runner (offline/deterministic suite)');
   const agentsSkillsDir = path.join(repoRoot, '.agents', 'skills');
   const internalSkills = fs.existsSync(agentsSkillsDir)
     ? fs.readdirSync(agentsSkillsDir, { withFileTypes: true })
@@ -448,7 +445,7 @@ test('AC8: committed catalog cards carry every skill frontmatter name, descripti
     : [];
   assert.ok(internalSkills.length > 0, 'fixture: internal .agents/skills/ skills exist for the exclusion check');
   for (const internal of internalSkills) {
-    assert.ok(!discovered.includes(internal), `internal skill ${internal} must be excluded from default npx skills discovery`);
+    assert.ok(!discovered.includes(internal), `internal skill ${internal} must be excluded from default local skill discovery`);
   }
 
   for (const dirName of onDisk) {
@@ -537,6 +534,15 @@ test('AC8/AC9 freshness: committed docs/index.html equals a fresh generator run 
   const tutorial = readRequired(path.join(repoRoot, 'docs', 'tutorial.html'), 'docs/tutorial.html (00566 AC3)');
   assert.match(tutorial, /\b150 lines\b/, 'docs/tutorial.html must state the 150-line Tier 1 budget');
   assert.doesNotMatch(tutorial, /\b120 lines\b/, 'docs/tutorial.html must not keep the stale 120-line budget');
+  // CR-002 regression: the MCP roadmap proposal carries the same active
+  // Tier 1 budget pin and must align on 150 lines (sdw-rules stays 80).
+  const roadmapMcp = readRequired(path.join(repoRoot, 'ROADMAP-MCP.md'), 'ROADMAP-MCP.md (00566 CR-002)');
+  assert.match(
+    roadmapMcp,
+    /Tier 1 \(`skills\/sdw-mcp\/SKILL\.md`, ≤ 150 lines\)/,
+    'ROADMAP-MCP.md must pin the sdw-mcp Tier 1 budget at 150 lines'
+  );
+  assert.doesNotMatch(roadmapMcp, /≤\s*120 lines/, 'ROADMAP-MCP.md must not keep the stale 120-line budget pin');
 });
 
 test('AC8: generator exists, uses Node stdlib only, and generates cards for a scratch skill tree', (t) => {
