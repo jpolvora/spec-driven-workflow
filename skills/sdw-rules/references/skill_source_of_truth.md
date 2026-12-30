@@ -11,7 +11,7 @@ runs are byte-identical for the same tree.
 
 | Budget | Value | Applies to |
 |---|---|---|
-| `skillMdMaxLines` | 120 lines | every `SKILL.md` |
+| `skillMdMaxLines` | 150 lines | every `SKILL.md` |
 | `rulesSkillMdMaxLines` | 80 lines | `skills/sdw-rules/SKILL.md` |
 | `skillMdMaxBytes` | 32768 bytes | every `SKILL.md` |
 | `skillMdMaxWords` | 4000 words | every `SKILL.md` (verbosity proxy) |

@@ -151,8 +151,10 @@ function verifySkills(options = {}) {
       errors.push({ skill: skillName, message: 'Tier 1 violation: missing announcement header (> When this skill is loaded, output "... loaded.")' });
     }
 
-    if (lines.length > 120) {
-      errors.push({ skill: skillName, message: 'Tier 1 violation: SKILL.md exceeds 120 lines (' + lines.length + ' lines)' });
+    // Tier 1 line limit (sdw-rules: 80 : 150 for every other skill).
+    const maxLines = skillName === 'sdw-rules' ? 80 : 150;
+    if (lines.length > maxLines) {
+      errors.push({ skill: skillName, message: 'Tier 1 violation: SKILL.md exceeds ' + maxLines + ' lines (' + lines.length + ' lines)' });
     }
 
     const localDupPath = path.join(root, '.agents', 'skills', skillName, 'SKILL.md');

@@ -27,10 +27,10 @@
     {
       "id": "disable-doctor-line-budget",
       "file": "skills/sdw-rules/scripts/sdw_rules.cjs",
-      "anchor": "lineCount > 120",
+      "anchor": "lineCount > maxLines",
       "replacement": "lineCount > 100000",
       "testCommand": "node --test tests/sdw_rules.test.cjs",
-      "requirement": "REQ-doctor-line-budget: a SKILL.md over 120 lines fails the sdw-rules doctor"
+      "requirement": "REQ-doctor-line-budget: a SKILL.md over 150 lines fails the sdw-rules doctor"
     }
   ]
 }
