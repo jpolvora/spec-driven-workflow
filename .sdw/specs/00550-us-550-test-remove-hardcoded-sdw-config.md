@@ -7,10 +7,9 @@ sourceIssue: 550
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/550
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-30
 ---
-
 # test: remove hardcoded .sdw/config.json profile values from tests or add an opencode-agy-testing profile
 
 Goal: Keep the test suite from breaking whenever maintainers change operator-selected models, efforts, or agents in `.sdw/config.json`, while preserving coverage that `sdw-config check` validates the active profile and resolves harness roles.
