@@ -1170,6 +1170,110 @@ test('00117 AC3: with the option true, after observed MERGED plus branch sync th
       '00540 AC1-AC7 refusal assertions must not pin internal refusal prose words (/stale/i, /nothing deleted/i, /confirm/i)');
   });
 
+  await t.test('00548 AC1/NS1: runner evidenceFile traversing a symlink directory or file outside the project root classifies keep', (st) => {
+    const repo = makeCleanupRepo([{ prefix: '00548', slug: '00548-symlink-runner', status: 'completed' }]);
+    st.after(repo.cleanup);
+    const external = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cleanup-00548-external-'));
+    st.after(() => fs.rmSync(external, { recursive: true, force: true }));
+    const runId = 'run-1700000000100-00548-symlink-runner';
+    const runDirAbs = path.join(repo.stateDir, '00548-symlink-runner', runId);
+    writeCleanupJson(path.join(runDirAbs, `${runId}.state.json`),
+      { runId, specSlug: '00548-symlink-runner', status: 'completed' });
+    const externalDir = path.join(external, 'evidence');
+    fs.mkdirSync(externalDir);
+    const externalFile = path.join(externalDir, 'task-1.evidence.json');
+    fs.writeFileSync(externalFile, '{"external":true}\n');
+    const externalDirectFile = path.join(external, 'direct.evidence.json');
+    fs.writeFileSync(externalDirectFile, '{"external":true}\n');
+    fs.symlinkSync(externalDir, path.join(runDirAbs, 'linkdir'));
+    fs.symlinkSync(externalDirectFile, path.join(runDirAbs, 'direct.evidence.json'));
+
+    const cases = [
+      { rel: '.sdw/state/runner/dispatch-00548-linkdir.json',
+        evidenceFile: `.sdw/state/00548-symlink-runner/${runId}/linkdir/task-1.evidence.json` },
+      { rel: '.sdw/state/runner/dispatch-00548-linkfile.json',
+        evidenceFile: `.sdw/state/00548-symlink-runner/${runId}/direct.evidence.json` }
+    ];
+    for (const c of cases) {
+      writeCleanupJson(path.join(repo.root, c.rel), {
+        status: 'completed', endedAt: '2026-12-30T05:00:00Z', evidenceFile: c.evidenceFile
+      });
+    }
+    const before = cases.map((c) => fs.readFileSync(path.join(repo.root, c.rel), 'utf8'));
+
+    const scan = scanProject(repo.root);
+    const plan = buildPlan(scan, 'plan-00548-ac1');
+    const cli = cleanupScanCli(repo.root);
+    for (const [i, c] of cases.entries()) {
+      const entry = findCleanupEntry(scan, c.rel);
+      assert.ok(entry, `${c.rel} must appear in scan`);
+      assert.equal(entry.category, 'keep', `${c.rel} exact category`);
+      assert.equal(entry.action, 'keep in place; no action proposed', `${c.rel} exact action`);
+      assert.ok(!scan.disposablePaths.includes(c.rel), `${c.rel} must not be in scan.disposablePaths`);
+      assert.ok(!plan.disposablePaths.includes(c.rel), `${c.rel} must not be in plan.disposablePaths`);
+      assert.equal(findCleanupEntry(cli, c.rel).category, 'keep', `${c.rel} CLI category`);
+      assert.equal(fs.readFileSync(path.join(repo.root, c.rel), 'utf8'), before[i], `${c.rel} unchanged`);
+    }
+    assert.equal(fs.readFileSync(externalFile, 'utf8'), '{"external":true}\n', 'external evidence unchanged');
+  });
+
+  await t.test('00548 AC2/AC3/NS2: symlink-resolved evidenceFile inside stateDir stays disposable while dangling symlink segments fail closed to keep', (st) => {
+    const repo = makeCleanupRepo([{ prefix: '00549', slug: '00549-inside-link', status: 'completed' }]);
+    st.after(repo.cleanup);
+    const runId = 'run-1700000000101-00549-inside-link';
+    const runDirAbs = path.join(repo.stateDir, '00549-inside-link', runId);
+    writeCleanupJson(path.join(runDirAbs, `${runId}.state.json`),
+      { runId, specSlug: '00549-inside-link', status: 'completed' });
+    const internalDir = path.join(runDirAbs, 'inside-evidence');
+    fs.mkdirSync(internalDir);
+    fs.writeFileSync(path.join(internalDir, 'task-1.evidence.json'), '{"inside":true}\n');
+    const linkDirAbs = path.join(runDirAbs, 'evidencelink');
+    const runnerRel = '.sdw/state/runner/dispatch-00549-inside.json';
+    const runnerAbs = path.join(repo.root, runnerRel);
+    writeCleanupJson(runnerAbs, {
+      status: 'completed',
+      endedAt: '2026-12-30T05:10:00Z',
+      evidenceFile: `.sdw/state/00549-inside-link/${runId}/evidencelink/task-1.evidence.json`
+    });
+    const beforeRunner = fs.readFileSync(runnerAbs, 'utf8');
+
+    fs.symlinkSync(internalDir, linkDirAbs);
+    const insideScan = scanProject(repo.root);
+    assert.equal(findCleanupEntry(insideScan, runnerRel).category, 'disposable',
+      'symlink-resolved evidenceFile inside stateDir under a terminal unblocked run stays disposable');
+    assert.equal(findCleanupEntry(cleanupScanCli(repo.root), runnerRel).category, 'disposable');
+    assert.ok(buildPlan(insideScan, 'plan-00548-ac2').disposablePaths.includes(runnerRel));
+
+    const external = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cleanup-00548-missing-'));
+    st.after(() => fs.rmSync(external, { recursive: true, force: true }));
+    fs.unlinkSync(linkDirAbs);
+    fs.symlinkSync(path.join(external, 'missing-evidence'), linkDirAbs);
+    const danglingScan = scanProject(repo.root);
+    const danglingPlan = buildPlan(danglingScan, 'plan-00548-ns2');
+    const entry = findCleanupEntry(danglingScan, runnerRel);
+    assert.ok(entry, 'runner record must appear in scan');
+    assert.equal(entry.category, 'keep', 'dangling symlink segment fails closed to keep');
+    assert.equal(entry.action, 'keep in place; no action proposed');
+    assert.ok(!danglingScan.disposablePaths.includes(runnerRel));
+    assert.ok(!danglingPlan.disposablePaths.includes(runnerRel));
+    assert.equal(findCleanupEntry(cleanupScanCli(repo.root), runnerRel).category, 'keep');
+    assert.equal(fs.readFileSync(runnerAbs, 'utf8'), beforeRunner, 'runner record unchanged');
+
+    fs.unlinkSync(linkDirAbs);
+    fs.symlinkSync(internalDir, linkDirAbs);
+    assert.equal(findCleanupEntry(scanProject(repo.root), runnerRel).category, 'disposable',
+      'restored inside-stateDir symlink returns to disposable');
+  });
+
+  await t.test('00548 AC3: cleanup protocol documents that symlink-resolved evidenceFile escape paths fail safe to keep', () => {
+    const protocol = fs.readFileSync(path.join(REPO_ROOT, 'skills/sdw-cleanup/references/cleanup_protocol.md'), 'utf8');
+    const runnerLine = protocol.split(/\r?\n/).find((line) => /\*\*Runner dispatch records/i.test(line));
+    assert.ok(runnerLine, 'cleanup_protocol.md must document runner dispatch records');
+    assertTokens(runnerLine,
+      [/symlink/i, /evidenceFile/i, /keep/i, /(?:fail[- ]?safe|fails? safe|fail closed|fall[s]? back)/i],
+      'runner dispatch record protocol wording');
+  });
+
   await t.test('00540 AC8: all new durable coverage stays nested in this top-level block inside the 00434 corpus ceiling', () => {
     const env = { ...process.env };
     delete env.NODE_TEST_CONTEXT;
