@@ -8,7 +8,7 @@
 
 During analysis, the deterministic helper scans diffs against `sdw-rules` simplicity and hygiene standards—flagging debugger statements, unresolved TODO comments, secret leaks, Python files in `skills/`, unrequested markers, and oversized diffs. Each finding receives a stable identifier (`CR-001` style), severity classification, `file:line` location, rule citation, and actionable fix plan. Output can be rendered as a human-executable Markdown report and as structured JSON (`passed`, `errorCount`, `warningCount`, `suggestionCount`, and `findings`) for automated callers.
 
-`sdw-code-review` integrates cleanly with neighboring delivery skills while preserving strict role separation. Under `sdw-run` Step 7, a fresh-context subagent or CLI runner invokes the reviewer and advances only when blocking findings reach zero or the iteration ceiling records residuals. Automated surgical fixes are bounded by the configured iteration limit (default `3`), `--dry-run` simulates without mutating files, and remediation authority stays separate in `sdw-fixer` so neither role approves its own output.
+`sdw-code-review` integrates cleanly with neighboring delivery skills while preserving strict role separation. Under `sdw-run` Step 7, a fresh-context subagent or CLI runner invokes the reviewer and advances only when blocking findings reach zero or the iteration ceiling records residuals. Automated surgical fixes stay bounded by the iteration ceiling the caller passes: `--max-iterations` defaults to `3` for the standalone `fix` command, while `sdw-run` Step 7 passes the configured `codeReview.maxIterations` (default `5`), `--dry-run` simulates without mutating files, and remediation authority stays separate in `sdw-fixer` so neither role approves its own output.
 
 ## Architecture & stack
 
@@ -19,7 +19,7 @@ During analysis, the deterministic helper scans diffs against `sdw-rules` simpli
 
 - Every finding cites concrete `file:line` evidence, a rule citation, severity, and a fix prescription, separating blocking defects from suggestions.
 - Review context stays fenced to the resolved base, diff, and acceptance criteria without inventing unrequested scope.
-- Automated fix iterations remain bounded by the configured ceiling (default `3`); unresolved blocking findings after the ceiling exit non-zero with the residual report.
+- Automated fix iterations remain bounded by the caller ceiling (`--max-iterations` default `3` standalone; configured `codeReview.maxIterations` default `5` under `sdw-run` Step 7); unresolved blocking findings after the ceiling exit non-zero with the residual report.
 - Reviewer and fixer stay separate roles: `sdw-code-review` reports findings, `sdw-fixer` owns broader remediation, and neither self-approves.
 
 ## Features / behavior
@@ -38,7 +38,7 @@ During analysis, the deterministic helper scans diffs against `sdw-rules` simpli
 
 ## Configuration
 
-- Review settings and iteration limits live under `codeReview` in `.sdw/config.json`; `--max-iterations` (and `--review-max-iterations` at the runner level) overrides the ceiling per run.
+- Standalone runs take the ceiling from `--max-iterations` (default `3`); under `sdw-run`, Step 7 rounds follow `codeReview.maxIterations` in `.sdw/config.json` (default `5`), overridable per run with `--review-max-iterations`. Review settings otherwise live under `codeReview`.
 - Honors the model passed in the dispatch envelope, defaulting to `current`.
 
 ## Interfaces

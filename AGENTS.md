@@ -111,8 +111,8 @@ Instructions and skills specific to this development environment come from [`.ag
    - Prefer scoped paths (`@.agents/skills/<name>`) when the harness supports them. If the harness silently resolves the global copy, warn the user and re-load the local file by relative path before proceeding.
 
 6. **Harness Profile Selection (`.sdw/config.json`):**
-   - When executing instructions on the **antigravity** harness, automatically set `activeProfile` in `.sdw/config.json` to `"antigravity"` (leaving `llmConfig` role entries as `"current"` unless explicitly overridden) so all 9 roles bind to the matching Antigravity models.
-   - When executing instructions on the **opencode** harness, automatically set `activeProfile` in `.sdw/config.json` to `"opencode"` (leaving `llmConfig` role entries as `"current"` unless explicitly overridden) so all 9 roles bind to the matching OpenCode models.
+   - When executing instructions on the **antigravity** harness, automatically set `activeProfile` in `.sdw/config.json` to `"antigravity"` (leaving `llmConfig` role entries as `"current"` unless explicitly overridden) so all 8 configured roles bind to the matching Antigravity models (the orchestrator remains the current host agent).
+   - When executing instructions on the **opencode** harness, automatically set `activeProfile` in `.sdw/config.json` to `"opencode"` (leaving `llmConfig` role entries as `"current"` unless explicitly overridden) so all 8 configured roles bind to the matching OpenCode models (the orchestrator remains the current host agent).
    - Validate `.sdw/config.json` with `node skills/sdw-config/scripts/sdw_config.cjs check` after changing `activeProfile`, and preserve existing entries under `profiles`.
 
 7. **Autoload release skill (`@.sdw/harness/sdw-release/SKILL.md`):**
@@ -128,6 +128,10 @@ At session start, or when receiving task instructions, inspect and apply [`skill
 - Spec authoring, formatting, validation, indexing → `sdw-spec`. **Authoring/registration never triggers `sdw-run`.**
 - Spec implementation, orchestration, delivery → `sdw-run`, only on an explicit implementation order (see `sdw-rules`). `sdw-run` executes exactly one specification.
 - Multiple specifications / a spec queue → `sdw-batch`, which loops single `sdw-run` runs.
+- Working-tree hygiene, cleanup → `sdw-cleanup` (read-only scan first; mutation only via confirmed plan-bound apply).
+- Skip workflow / yolo mode → `sdw-yolo` (opt-in, confirmation-gated fast path).
+- Monitor active runs/batches → `sdw-monitor` (read-only; `--once`/`--watch`/`--until`).
+- Watch merged PRs in parallel → `sdw-watch-verify` (read-only watcher feeding `sdw-batch --loop`).
 - Manual ad-hoc verification of a specification against the current branch → `sdw-verify` (not a pipeline step; reads the specification and branch read-only and waits for explicit plan approval before probes).
 - Release invocation → `sdw-release` (`@.sdw/harness/sdw-release/SKILL.md`). Invoking `/sdw-release` is explicit authorization to run the documented release workflow end to end without per-step confirmation; it stops on any failed gate or unresolved thread.
 - General conversational or non-SDW coding → pass through without interception.
@@ -148,7 +152,7 @@ At session start, or when receiving task instructions, inspect and apply [`skill
 
 ## 8. PR Checklist (feature branches)
 
-[`sdw-ship-pr`](skills/sdw-ship-pr/SKILL.md) owns this routine; `sdw-run` Step 8 delegates to it. Pre-PR gates are defined in [`ship_protocol.md`](skills/sdw-ship-pr/references/ship_protocol.md) § 1 and in [spec 00050](.sdw/specs/00050-sdw-ship-pr-native-pre-pr-enforcement-ga.md) (pending: run-state evidence and discovered prepare obligations), never restated here.
+[`sdw-ship-pr`](skills/sdw-ship-pr/SKILL.md) owns this routine; `sdw-run` Step 8 delegates to it. Pre-PR gates are defined in [`ship_protocol.md`](skills/sdw-ship-pr/references/ship_protocol.md) § 1 and in [spec 00050](.sdw/specs/00050-sdw-ship-pr-native-pre-pr-enforcement-ga.md) (run-state evidence and discovered prepare obligations), never restated here.
 
 1. Branch `feature/<spec-slug>` from `develop`. Stage only your delivery, by path, with a `feat|fix|chore|test|docs(<spec-slug>): <intent>` subject.
 2. Ship with `node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs --spec <slug> --push --poll-pr`, adding `--run-id <runId>` when shipping an orchestrator run. It runs the gates, publishes the branch, creates or reuses the pull request, and converges review threads.

@@ -46,7 +46,7 @@ node .agents/skills/sdw-config/scripts/sdw_config.cjs autoload-plan
 node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check
 ```
 
-`sdw-config init` creates `.sdw/config.json` (persisting the detected `skillsRoot` for project-local installs; global installs omit `skillsRoot` and auto-detect `$HOME/.agents/skills/` at runtime, so no absolute path is committed), `.sdw/config.schema.json`, and `.sdw/directory-structure.md`, and creates `.sdw/specs/index.specs.md` when it is absent; existing files are preserved unless `--force` is passed. The `--all` install adds exactly the 20 discoverable `sdw-*` skills (`ws-memo` under `.agents/skills/` is marked internal and is not exposed by default skill discovery), and it may also create optional per-agent link folders such as `.claude/skills/` (or the equivalent folder for your agent) containing links to the installed skills; those per-agent links are optional, are not a second copy of the skills, and can be removed if your agent does not use them.
+`sdw-config init` creates `.sdw/config.json` (persisting the detected `skillsRoot` for project-local installs; global installs omit `skillsRoot` and auto-detect `$HOME/.agents/skills/` at runtime, so no absolute path is committed), `.sdw/config.schema.json`, and `.sdw/directory-structure.md`, and creates `.sdw/specs/index.specs.md` when absent; existing config/schema/structure files are preserved unless `--force`, and an existing index is preserved even with `--force`. The `--all` install adds exactly the 20 discoverable `sdw-*` skills (`ws-memo` under `.agents/skills/` is marked internal and is not exposed by default skill discovery), and it may also create optional per-agent link folders such as `.claude/skills/` (or the equivalent folder for your agent) containing links to the installed skills; those per-agent links are optional, are not a second copy of the skills, and can be removed if your agent does not use them.
 
 The install does not require an audit bypass flag: skills.sh shows its audit findings (Snyk/Socket) for review, and the install proceeds; those findings flag capabilities these skills use by design (running local Node scripts, reading and writing project files).
 
@@ -285,4 +285,4 @@ git push origin v0.31.0
 
 ## License & Contribution
 
-Maintained under the Spec-Driven Workflow initiative. See [AGENTS.md](AGENTS.md) for contributor guidelines and PR checks.
+Licensed under the ISC License; see [LICENSE](LICENSE). Maintained under the Spec-Driven Workflow initiative. See [AGENTS.md](AGENTS.md) for contributor guidelines and PR checks.

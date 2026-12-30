@@ -25,14 +25,14 @@
 <h2>2. What SDW is</h2>
 <p>Three ideas carry the whole framework. One: the spec is the contract, acceptance criteria in EARS form, the list everything later is scored against. Two: gates fail closed. A missing score, a failed test, a secret in the diff, each one stops the pipeline instead of waving weak work through. Three: evidence, not claims. Every task ends with a structured report corroborated against a hash baseline captured at dispatch, so inherited edits never count as done.</p>
 <p>A specification is a document, not an order. Registering a spec, approving it, even finishing it, never authorizes the next change. Only an explicit instruction to implement does. That one rule prevents most agent accidents.</p>
-<p>SDW is opinionated about words. Its backlog is the spec index file, not a sprint queue. Its sandbox is a local git clone, not a security boundary. Its gate is a deterministic check, not a human nod. Read <a href="./glossary.html">GLOSSARY.md</a> before your first run.</p>
+<p>SDW is opinionated about words. Its backlog is the spec index file, not a sprint queue. Its sandbox is a local git clone, not a security boundary. Its gate is a deterministic check, not a human nod. Read <a href="https://github.com/jpolvora/spec-driven-workflow/blob/master/GLOSSARY.md">GLOSSARY.md</a> before your first run.</p>
 
 <h2>3. Install in one minute</h2>
 <pre><code>node --version   # 22.20 or later
 npx skills add jpolvora/spec-driven-workflow --all
 node .agents/skills/sdw-config/scripts/sdw_config.cjs init
 node .agents/skills/sdw-doctor/scripts/sdw_doctor.cjs check</code></pre>
-<p>Node 22.20 or later, then one install command. Fifteen <code>sdw-*</code> skills plus <code>ws-memo</code>, sixteen discoverable skills in total. Project scope installs into <code>./.agents/skills/</code> and versions with your project. Add <code>-g</code> for a global install. That global-plus-local-<code>.sdw/</code> shape is hybrid mode. Runtime cost is zero: no npm dependencies, Node.js 22.20+ standard library only. If doctor is red, fix the installation; do not start a pipeline on a broken harness. Canonical-repo paths use <code>node skills/...</code> instead of <code>node .agents/skills/...</code>; same names, same contracts.</p>
+<p>Node 22.20 or later, then one install command. Twenty <code>sdw-*</code> skills, twenty discoverable in total (<code>ws-memo</code> is internal and not exposed by default discovery). Project scope installs into <code>./.agents/skills/</code> and versions with your project. Add <code>-g</code> for a global install. That global-plus-local-<code>.sdw/</code> shape is hybrid mode. Runtime cost is zero: no npm dependencies, Node.js 22.20+ standard library only. If doctor is red, fix the installation; do not start a pipeline on a broken harness. Canonical-repo paths use <code>node skills/...</code> instead of <code>node .agents/skills/...</code>; same names, same contracts.</p>
 
 <h2>4. Tour the workspace</h2>
 <p>Four places matter. <code>config.json</code> is your project's knobs, schema-validated. <code>specs/</code> holds one Markdown file per specification, numbered <code>NNNNN-slug</code>. <code>index.specs.md</code> is the registry, SDW's backlog: every spec, its lifecycle status, <code>pending</code>, <code>completed</code>, or <code>archived</code>. And <code>state/</code> collects human-readable artifacts for every run, so an interrupted run can be inspected and resumed.</p>
@@ -53,7 +53,7 @@ node .agents/skills/sdw-spec/scripts/sdw_spec.cjs sync</code></pre>
 <li><strong>Step 1, ingestion.</strong> A human spec or tracker issue becomes an agent-ready specification; already-formatted specs skip it.</li>
 <li><strong>Step 2, refinement (grilling).</strong> A decision-tree walk hunts underspecified logic: bounds, failures, persistence. It consults <code>sdw-memory</code> constitution and history hints read-only for a non-blocking already-satisfied advisory. Resolved gaps and the blueprint persist as <code>{slug}-step-2.md</code>.</li>
 <li><strong>Step 3, planning.</strong> Scope and risk become a DAG: atomic tasks with covered criteria, target files, dependencies, persisted as <code>{slug}-step-3.md</code>. Target files come only from paths the spec names or declares new.</li>
-<li><strong>Step 4, implementation.</strong> One task at a time. <code>task next</code> emits a self-sufficient brief with a bounded, provenance-labeled <code>## Project context (sdw-memory)</code> section from constitution/history hints (omitted when neither source yields hints), <code>task finish</code> demands schema-validated evidence, corroboration checks the diff against the dispatch hash baseline. Build and test gates run when every task is accepted.</li>
+<li><strong>Step 4, implementation.</strong> One task at a time by default (opt-in <code>enableParallelDAG</code> co-dispatches independent wave tasks). <code>task next</code> emits a self-sufficient brief with a bounded, provenance-labeled <code>## Project context (sdw-memory)</code> section from constitution/history hints (omitted when neither source yields hints), <code>task finish</code> demands schema-validated evidence, corroboration checks the diff against the dispatch hash baseline. Build and test gates run when every task is accepted.</li>
 <li><strong>Step 5, scoring.</strong> An LLM judge, fenced to criteria plus diff (no enriched memory context), never the transcript, returns per-criterion verdicts. Below the minimum (default 9/10) loops back. Missing or malformed verdict fails closed at zero.</li>
 <li><strong>Step 6, delivery commit.</strong> Only when every gate passes, after a secrets scan, one structured commit lands: <code>feat(&lt;slug&gt;)</code>. No gate, no commit.</li>
 <li><strong>Step 7, code review.</strong> <code>sdw-code-review</code> reads the whole diff, writes an executable fix plan, <code>{slug}-step-7.md</code>, applies surgical fixes in a loop. Active <code>sdw-memory</code> traps are injected into reviewer and fixer briefs; delegated <code>sdw-fixer</code> remediation consults constitution, history, and defect-class knowledge through <code>sdw-memory</code>.</li>
@@ -78,7 +78,7 @@ node .agents/skills/sdw-spec/scripts/sdw_spec.cjs sync</code></pre>
 </table>
 <p>Dry-run is a preview, sandbox is a rehearsal. Turbo is a waiver with a paper trail: three steps recorded skipped. Urgency words never select it; type <code>--turbo</code> explicitly.</p>
 
-<h2>10. The 15 skills as one system</h2>
+<h2>10. The 20 skills as one system</h2>
 <table>
 <thead><tr><th>Group</th><th>Skills</th><th>Job</th></tr></thead>
 <tbody>
@@ -87,6 +87,7 @@ node .agents/skills/sdw-spec/scripts/sdw_spec.cjs sync</code></pre>
 <tr><td>The contract</td><td><code>sdw-spec</code></td><td>Author, grill, validate EARS, import, sync index, archive</td></tr>
 <tr><td>Delivery chain</td><td><code>sdw-run</code>, <code>sdw-batch</code>, <code>sdw-ship-pr</code>, <code>sdw-code-review</code>, <code>sdw-fixer</code></td><td>Orchestrate 8 steps; queue specs; ship and converge PRs; review deeply; remediate surgically</td></tr>
 <tr><td>Safety and learning</td><td><code>sdw-security-checks</code>, <code>sdw-memory</code>, <code>sdw-retro</code>, <code>sdw-changelog</code></td><td>Block secret leaks; record traps, gaps, patterns, errors; report friction; append delivery history</td></tr>
+<tr><td>Hygiene, monitoring, verification, fast paths</td><td><code>sdw-cleanup</code>, <code>sdw-monitor</code>, <code>sdw-yolo</code>, <code>sdw-verify</code>, <code>sdw-watch-verify</code></td><td>Working-tree cleanup; read-only run monitoring; confirmation-gated fast path; ad-hoc spec verification; parallel merged-PR watching</td></tr>
 </tbody>
 </table>
 <p>Each skill is three tiers: a lean <code>SKILL.md</code> of at most about 120 lines, references loaded on demand, and deterministic Node scripts with pass/fail exit codes.</p>
@@ -102,7 +103,7 @@ node .agents/skills/sdw-spec/scripts/sdw_spec.cjs sync</code></pre>
 </ol>
 
 <h2>12. Config knobs that matter</h2>
-<p>Five knobs you will actually touch. <code>scoreMin</code>, the conformance minimum, nine by default. <code>verification.buildCommand</code> and <code>testCommand</code>, your project's proof commands. <code>scmProvider</code>: <code>github</code>, <code>ado</code>, or <code>none</code>. <code>branching.strategy</code>: <code>trunk</code>, <code>github</code>, <code>develop</code>, <code>gitflow</code>, or <code>gitlab</code>. And <code>llmConfig</code>, per-role models for orchestrator, implementer, judge, reviewer, fixer, each defaulting to <code>current</code>.</p>
+<p>Five knobs you will actually touch. <code>scoreMin</code>, the conformance minimum, nine by default. <code>verification.buildCommand</code> and <code>testCommand</code>, your project's proof commands. <code>scmProvider</code>: <code>github</code>, <code>ado</code>, or <code>none</code>. <code>branching.strategy</code>: <code>trunk</code>, <code>github</code>, <code>develop</code>, <code>gitflow</code>, or <code>gitlab</code>. And <code>llmConfig</code>, per-role models for the eight roles <code>implement</code>, <code>test</code>, <code>judge</code>, <code>reviewer</code>, <code>fixer</code>, <code>ship</code>, <code>retro</code>, <code>refine</code> (the orchestrator is the host agent, not a configured role), each defaulting to <code>current</code>.</p>
 <p>Leave the rest at schema defaults until a run teaches you why. <code>sdw-config check</code> validates against the schema and canonical model names; <code>sync</code> adds missing keys without overwriting yours.</p>
 
 <h2>13. Myths and anti-patterns</h2>
