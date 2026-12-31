@@ -1,74 +1,40 @@
 'use strict';
 
+const runnerRegistry = require('../../sdw-run/scripts/runners/registry.cjs');
+const { modelCompatibleForAgent } = require('../../sdw-run/scripts/runners/base_runner.cjs');
+
 const LLM_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
 const VALID_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'default'];
-// Canonical per-role agent enum (spec 00410): the harness adapter ids a role
-// may target when enableMultiAgent is true. 'claude' is kept alongside the
-// registry id 'claude-code' as the spec-listed spelling.
-const CANONICAL_AGENTS = ['opencode', 'antigravity', 'dsh', 'claude', 'claude-code', 'cursor', 'cursor-sdk', 'muse', 'generic'];
+// Canonical per-role agent spellings derived from the runner registry
+// configAgentIds (spec 00573 AC5): the single source for agent enums and
+// alias resolution, including the legacy 'claude' config spelling.
+const CANONICAL_AGENTS = [];
+for (const RunnerClass of runnerRegistry.RUNNER_REGISTRY) {
+  const descriptor = RunnerClass.descriptor || {};
+  for (const configId of descriptor.configAgentIds || [descriptor.id]) {
+    if (configId && !CANONICAL_AGENTS.includes(configId)) CANONICAL_AGENTS.push(configId);
+  }
+}
+
+function canonicalFromRegistry(agent) {
+  try {
+    return runnerRegistry.createRunner(agent, {}).descriptor.id;
+  } catch (_) {
+    return null;
+  }
+}
 
 function normalizeAgentName(agent) {
   if (typeof agent !== 'string') return null;
   const trimmed = agent.trim().toLowerCase();
   if (!trimmed) return null;
-  if (trimmed === 'agy') return 'antigravity';
-  if (trimmed === 'claude') return 'claude-code';
-  if (trimmed === 'opencode2') return 'opencode';
-  if (trimmed === 'deepseek-harness') return 'dsh';
-  if (trimmed === 'cursor-cli' || trimmed === 'grok') return 'cursor';
-  if (trimmed === 'cursor-sdk-engine') return 'cursor-sdk';
-  if (trimmed === 'meta-muse') return 'muse';
-  if (trimmed === 'unknown') return 'generic';
-  return trimmed;
+  return canonicalFromRegistry(trimmed) || trimmed;
 }
 
-// Direct session evidence per adapter, in adapter-registry precedence order
-// (spec 00515 AC3): a marker the running host itself set for this session.
-// Ambient markers (config paths, API keys/tokens, install directories) are
-// NOT session evidence and never select a host. harness_adapters.cjs
-// consumes this same rule set via detectSessionHarness.
-const SESSION_MARKERS_BY_ADAPTER = [
-  {
-    id: 'antigravity',
-    prefixes: ['ANTIGRAVITY_', 'AGY_'],
-    keys: ['ANTIGRAVITY_CONVERSATION_ID', 'ANTIGRAVITY_ROOT_CONVERSATION_ID', 'ANTIGRAVITY_TRAJECTORY_ID', 'ANTIGRAVITY_AGENT', 'ANTIGRAVITY_APP']
-  },
-  {
-    id: 'dsh',
-    prefixes: [],
-    keys: [],
-    dshUserAgent: true
-  },
-  { id: 'claude-code', prefixes: ['CLAUDE_'], keys: ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE', 'CLAUDE_PROJECT_DIR'] },
-  { id: 'cursor-sdk', prefixes: ['CURSOR_SDK_'], keys: ['CURSOR_SDK_TOKEN', 'CURSOR_SDK_AGENT_ID'] },
-  { id: 'cursor', prefixes: ['CURSOR_', 'GROK_'], keys: ['CURSOR_PROJECT_DIR', 'GROK_SESSION'], excludePrefixes: ['CURSOR_SDK_'] },
-  { id: 'opencode', prefixes: ['OPENCODE_'], keys: ['OPENCODE_RUN'] },
-  { id: 'muse', prefixes: ['MUSE_'], keys: [] }
-];
-
-function hasSessionEvidenceFor(entry, env) {
-  if (entry.dshUserAgent) {
-    return typeof env.DSH_USER_AGENT_SUFFIX === 'string' && env.DSH_USER_AGENT_SUFFIX.startsWith('dsh-profile/');
-  }
-  for (const key of entry.keys) {
-    if (env[key]) return true;
-  }
-  for (const key of Object.keys(env)) {
-    if (!env[key] || !/SESSION_ID$/.test(key)) continue;
-    if (entry.excludePrefixes && entry.excludePrefixes.some((prefix) => key.startsWith(prefix))) continue;
-    if (entry.prefixes.some((prefix) => key.startsWith(prefix))) return true;
-  }
-  return false;
-}
-
-// Session-evidence winner for an env, else 'generic'. No filesystem or
-// ambient-marker tier: only direct evidence of the running host counts.
+// Session-evidence detection delegates to the runner registry (spec 00573):
+// only direct evidence of the running host counts, never ambient markers.
 function detectSessionHarness(env) {
-  const safeEnv = env && typeof env === 'object' && !Array.isArray(env) ? env : process.env;
-  for (const entry of SESSION_MARKERS_BY_ADAPTER) {
-    if (hasSessionEvidenceFor(entry, safeEnv)) return entry.id;
-  }
-  return 'generic';
+  return runnerRegistry.detectSessionHarness(env);
 }
 
 // Current host harness for a config: an explicit non-auto harness.adapter
@@ -90,18 +56,21 @@ function detectHostHarness(config, env) {
 }
 
 function canonicalAgentForCompare(agent) {
-  const normalized = normalizeAgentName(agent);
-  if (normalized === 'claude') return 'claude-code';
-  return normalized;
+  return normalizeAgentName(agent);
 }
 
 function isModelCompatibleWithAgent(agent, model) {
   if (typeof model !== 'string' || !model.trim() || model.trim() === 'current') return true;
-  const modelLower = model.trim().toLowerCase();
   const normalized = canonicalAgentForCompare(agent);
-  if (normalized !== 'opencode' && normalized !== 'dsh' && modelLower.startsWith('opencode-go/')) return false;
-  if (normalized !== 'antigravity' && modelLower.startsWith('gemini-')) return false;
-  return true;
+  const canonical = normalized ? canonicalFromRegistry(normalized) : null;
+  if (canonical) {
+    try {
+      return runnerRegistry.createRunner(canonical, {}).isModelCompatible(model);
+    } catch (_) {
+      return modelCompatibleForAgent(canonical, model);
+    }
+  }
+  return modelCompatibleForAgent(normalized, model);
 }
 
 const BUILTIN_PROFILES = {
@@ -432,14 +401,7 @@ function applyModelFallback(role, resolved, availableModels) {
 }
 
 function normalizeHarnessName(harness) {
-  if (typeof harness !== 'string') return null;
-  const trimmed = harness.trim().toLowerCase();
-  if (!trimmed) return null;
-  if (trimmed === 'agy') return 'antigravity';
-  if (trimmed === 'claude') return 'claude-code';
-  if (trimmed === 'opencode2') return 'opencode';
-  if (trimmed === 'unknown') return 'generic';
-  return trimmed;
+  return normalizeAgentName(harness);
 }
 
 function expectedHarnessForProfile(profile) {
@@ -488,7 +450,7 @@ function validateProfileHarnessCompatibility(config, harness, options = {}) {
       const rawAgent = rawExplicit
         || (isPlainObject(effective) && normStr(effective.agent))
         || null;
-      if (rawAgent && !CANONICAL_AGENTS.includes(normalizeAgentName(rawAgent))) {
+      if (rawAgent && !canonicalFromRegistry(normalizeAgentName(rawAgent))) {
         mismatches.push({
           profile: profileForMulti,
           role,
@@ -503,15 +465,18 @@ function validateProfileHarnessCompatibility(config, harness, options = {}) {
       }
       if (!model || model === 'current') continue;
       if (!agent || agent === 'generic' || agent === 'auto') continue;
+      if (isModelCompatibleWithAgent(agent, model)) continue;
       const modelLower = model.toLowerCase();
       const reasons = [];
-      if (agent !== 'opencode' && agent !== 'dsh' && modelLower.startsWith('opencode-go/')) {
+      if (modelLower.startsWith('opencode-go/')) {
         reasons.push(`model "${model}" uses the opencode-go provider, which the ${agent} agent cannot run`);
       }
-      if (agent !== 'antigravity' && modelLower.startsWith('gemini-')) {
+      if (modelLower.startsWith('gemini-')) {
         reasons.push(`model "${model}" is a slashless gemini model, which the ${agent} agent cannot run`);
       }
-      if (reasons.length === 0) continue;
+      if (reasons.length === 0) {
+        reasons.push(`model "${model}" is incompatible with agent "${agent}"`);
+      }
       const reason = reasons.join('; ');
       mismatches.push({
         profile: profileForMulti,
@@ -549,18 +514,17 @@ function validateProfileHarnessCompatibility(config, harness, options = {}) {
     const model = resolved && typeof resolved.model === 'string' ? resolved.model.trim() : null;
     if (!model || model === 'current') continue;
     const reasons = [];
-    const modelLower = model.toLowerCase();
-    if (normalizedHarness === 'antigravity' && modelLower.startsWith('opencode-go/')) {
-      reasons.push(`model "${model}" uses the opencode-go provider, which the antigravity harness cannot run`);
-    }
-    if (normalizedHarness === 'opencode' && modelLower.startsWith('gemini-')) {
-      reasons.push(`model "${model}" is a slashless gemini model, which the opencode harness cannot run`);
-    }
-    if (normalizedHarness === 'claude-code' && modelLower.startsWith('opencode-go/')) {
-      reasons.push(`model "${model}" uses the opencode-go provider, which the claude-code harness cannot run`);
-    }
-    if (normalizedHarness === 'claude-code' && modelLower.startsWith('gemini-')) {
-      reasons.push(`model "${model}" is a slashless gemini model, which the claude-code harness cannot run`);
+    if (!isModelCompatibleWithAgent(normalizedHarness, model)) {
+      const modelLower = model.toLowerCase();
+      if (modelLower.startsWith('opencode-go/')) {
+        reasons.push(`model "${model}" uses the opencode-go provider, which the ${normalizedHarness} harness cannot run`);
+      }
+      if (modelLower.startsWith('gemini-')) {
+        reasons.push(`model "${model}" is a slashless gemini model, which the ${normalizedHarness} harness cannot run`);
+      }
+      if (reasons.length === 0) {
+        reasons.push(`model "${model}" is incompatible with harness "${normalizedHarness}"`);
+      }
     }
     // Explicit llmConfig overrides win over the profile-name rule (model
     // family rules above still apply to the overridden model).
