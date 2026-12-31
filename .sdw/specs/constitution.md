@@ -1,6 +1,6 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-30 · Specs folded: 282 · Areas: 16
+- Updated: 2026-12-31 · Specs folded: 282 · Areas: 16
 
 ## Project summary
 
