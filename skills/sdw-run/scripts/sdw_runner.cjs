@@ -95,7 +95,22 @@ const ENV_EXCLUDE_PREFIXES_BY_AGENT = {
 // Exact names only, never the OPENCODE_ prefix, so OPENCODE_SESSION_ID and
 // OPENCODE_RUN stay stripped (NS2).
 const ENV_ALLOWLIST_BY_AGENT = {
-  dsh: ['OPENCODE_API_KEY', 'OPENCODE_GO_API_KEY', 'DEEPSEEK_API_KEY']
+  dsh: ['OPENCODE_API_KEY', 'OPENCODE_GO_API_KEY', 'DEEPSEEK_API_KEY'],
+  // Spec 00571 AC4: exact ANTHROPIC_* names a claude-code child may receive
+  // (auth, endpoint, model). Exact names only, never the ANTHROPIC_ prefix,
+  // so unrelated ANTHROPIC_* keys stay stripped (NS4/INV2).
+  'claude-code': [
+    'ANTHROPIC_API_KEY',
+    'ANTHROPIC_AUTH_TOKEN',
+    'ANTHROPIC_BASE_URL',
+    'ANTHROPIC_CUSTOM_HEADERS',
+    'ANTHROPIC_MODEL',
+    'ANTHROPIC_SMALL_FAST_MODEL',
+    'ANTHROPIC_DEFAULT_OPUS_MODEL',
+    'ANTHROPIC_DEFAULT_SONNET_MODEL',
+    'ANTHROPIC_DEFAULT_HAIKU_MODEL',
+    'ANTHROPIC_DEFAULT_FABLE_MODEL'
+  ]
 };
 
 const TASK_ROLE_TO_LLM_ROLE = {
