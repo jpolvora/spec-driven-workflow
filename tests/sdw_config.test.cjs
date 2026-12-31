@@ -7809,5 +7809,356 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, sessio
       fs.rmSync(base, { recursive: true, force: true });
     }
   });
+
+  // spec 00573: nested contract, pluggability, isolation, and single-source tests (00434 corpus cap)
+  await t.test('00573 AC2/NS1/NS2: createRunner fails closed on unknown/invalid ids and SdwRunnerBase fails closed on unimplemented hooks', () => {
+    const runnersRegistry = require('../skills/sdw-run/scripts/runners/registry.cjs');
+    const { SdwRunnerBase } = require('../skills/sdw-run/scripts/runners/base_runner.cjs');
+    const expectedIds = ['antigravity', 'dsh', 'claude-code', 'cursor-sdk', 'cursor', 'opencode', 'muse', 'generic'];
+
+    assert.deepEqual(runnersRegistry.getCanonicalAgents(), expectedIds,
+      'registry must expose the 8 built-in agents in exact precedence order');
+
+    for (const badId of ['nonexistent-agent', '', '   ', null, undefined, 42]) {
+      assert.throws(
+        () => runnersRegistry.createRunner(badId, {}),
+        (err) => {
+          assert.match(err.message, /unknown agent runner/i);
+          assert.ok(err.message.includes(String(badId)), `error must name offending id "${String(badId)}", got: ${err.message}`);
+          for (const id of expectedIds) {
+            assert.ok(err.message.includes(id), `error must list allowed agent "${id}", got: ${err.message}`);
+          }
+          return true;
+        },
+        `createRunner(${JSON.stringify(badId)}) must fail closed`
+      );
+    }
+
+    class MissingDescriptorRunner extends SdwRunnerBase {}
+    assert.throws(
+      () => new MissingDescriptorRunner({}),
+      (err) => /MissingDescriptorRunner/.test(err.message) && /descriptor/i.test(err.message),
+      'NS2: subclass omitting descriptor must fail closed naming class and descriptor'
+    );
+
+    class BlankIdRunner extends SdwRunnerBase {
+      static descriptor = { id: '   ' };
+    }
+    assert.throws(
+      () => new BlankIdRunner({}),
+      (err) => /BlankIdRunner/.test(err.message) && /descriptor/i.test(err.message),
+      'NS2: subclass with blank descriptor.id must fail closed'
+    );
+
+    class MinimalRunner extends SdwRunnerBase {
+      static descriptor = { id: 'minimal-test-runner' };
+    }
+    const minimal = new MinimalRunner({});
+    for (const hook of ['buildArgv', 'formatHostNative', 'isModelCompatible']) {
+      assert.throws(
+        () => minimal[hook]({}),
+        (err) => err.message.includes('MinimalRunner') && err.message.includes(hook),
+        `NS2: unimplemented ${hook}() must throw naming MinimalRunner and ${hook}`
+      );
+    }
+  });
+
+  await t.test('00573 AC4/NS3/NS4/INV2: ClaudeRunner preserves 00571 role modes, alias mapping, 10-key allowlist, flags, catalog, and non-Claude isolation', () => {
+    const runnersRegistry = require('../skills/sdw-run/scripts/runners/registry.cjs');
+    const { ClaudeRunner, CLAUDE_ROLE_MODES, CLAUDE_ANTHROPIC_ALLOWLIST } = require('../skills/sdw-run/scripts/runners/claude_runner.cjs');
+    const claude = runnersRegistry.createRunner('claude-code', {});
+
+    assert.deepEqual(CLAUDE_ROLE_MODES, {
+      judge: 'plan',
+      reviewer: 'plan',
+      retro: 'plan',
+      implement: 'acceptEdits',
+      test: 'acceptEdits',
+      fixer: 'acceptEdits',
+      ship: 'acceptEdits',
+      refine: 'acceptEdits'
+    });
+    assert.deepEqual(claude.descriptor.roleModes, CLAUDE_ROLE_MODES);
+
+    // Exact 10-key ANTHROPIC_* allowlist
+    const expectedAllowlist = [
+      'ANTHROPIC_API_KEY',
+      'ANTHROPIC_AUTH_TOKEN',
+      'ANTHROPIC_BASE_URL',
+      'ANTHROPIC_CUSTOM_HEADERS',
+      'ANTHROPIC_MODEL',
+      'ANTHROPIC_SMALL_FAST_MODEL',
+      'ANTHROPIC_DEFAULT_OPUS_MODEL',
+      'ANTHROPIC_DEFAULT_SONNET_MODEL',
+      'ANTHROPIC_DEFAULT_HAIKU_MODEL',
+      'ANTHROPIC_DEFAULT_FABLE_MODEL'
+    ];
+    assert.deepEqual(CLAUDE_ANTHROPIC_ALLOWLIST, expectedAllowlist);
+    assert.deepEqual(claude.descriptor.envAllowlist, expectedAllowlist);
+
+    // buildArgv: --permission-prompts none, never --dangerously-skip-permissions, explicit-only --effort
+    const noEffort = claude.buildArgv({ role: 'judge', model: 'sonnet', promptText: 'Check spec' });
+    assert.equal(noEffort.binary, 'claude');
+    assert.ok(noEffort.argv.includes('--permission-prompts'));
+    assert.equal(noEffort.argv[noEffort.argv.indexOf('--permission-prompts') + 1], 'none');
+    assert.equal(noEffort.argv[noEffort.argv.indexOf('--permission-mode') + 1], 'plan');
+    assert.equal(noEffort.argv.includes('--dangerously-skip-permissions'), false);
+    assert.equal(noEffort.argv.includes('--effort'), false, 'effort must be omitted when not explicitly configured');
+
+    const withEffort = claude.buildArgv({ role: 'implement', model: 'opus', effort: 'high', promptText: 'Write code' });
+    assert.equal(withEffort.argv[withEffort.argv.indexOf('--effort') + 1], 'high');
+    assert.equal(withEffort.argv[withEffort.argv.indexOf('--permission-mode') + 1], 'acceptEdits');
+    assert.equal(withEffort.argv.includes('--dangerously-skip-permissions'), false);
+
+    // mapClaudeHostModel happy paths
+    assert.equal(ClaudeRunner.mapClaudeHostModel('current', 'implement'), null);
+    assert.equal(ClaudeRunner.mapClaudeHostModel('opus', 'implement'), 'opus');
+    assert.equal(ClaudeRunner.mapClaudeHostModel('claude-sonnet-4-5', 'reviewer'), 'sonnet');
+    assert.equal(ClaudeRunner.mapClaudeHostModel('claude-haiku-3-5', 'test'), 'haiku');
+    assert.equal(ClaudeRunner.mapClaudeHostModel('claude-fable-1', 'judge'), 'fable');
+
+    // NS3: unmappable models throw exact 00571 fail-closed error
+    for (const badModel of ['opencode-go/beam-contributor', 'gemini-helium-high']) {
+      assert.throws(
+        () => claude.formatHostNative({ role: 'reviewer', model: badModel, promptText: 'Review diff' }),
+        (err) => {
+          assert.equal(
+            err.message,
+            `Claude host-subagent dispatch fail-closed for role "reviewer": model "${badModel}" is not mappable to a Claude Agent alias. Allowed aliases: opus, sonnet, haiku, fable.`
+          );
+          return true;
+        },
+        `NS3: ClaudeRunner.formatHostNative must fail closed on "${badModel}"`
+      );
+    }
+
+    // claude-aliases catalog without shelling out
+    let execCalled = false;
+    const catalog = claude.resolveModelCatalog({
+      ANTHROPIC_MODEL: 'claude-sonnet-custom',
+      ANTHROPIC_SMALL_FAST_MODEL: 'claude-haiku-fast',
+      ANTHROPIC_DEFAULT_OPUS_MODEL: 'claude-opus-4-6',
+      ANTHROPIC_DEFAULT_SONNET_MODEL: 'claude-sonnet-4-6',
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: 'claude-haiku-4-5',
+      ANTHROPIC_DEFAULT_FABLE_MODEL: 'claude-fable-1',
+      ANTHROPIC_ADMIN_KEY: 'must-not-appear'
+    }, () => {
+      execCalled = true;
+      throw new Error('ClaudeRunner.resolveModelCatalog must never shell out');
+    });
+    assert.equal(execCalled, false, 'AC4: resolveModelCatalog must not invoke runExec');
+    assert.equal(catalog.source, 'claude-aliases');
+    assert.deepEqual(catalog.models, [
+      'opus', 'sonnet', 'haiku', 'fable',
+      'claude-sonnet-custom', 'claude-haiku-fast',
+      'claude-opus-4-6', 'claude-sonnet-4-6',
+      'claude-haiku-4-5', 'claude-fable-1'
+    ]);
+    assert.equal(claude.matchesCatalogModel('claude-opus-99', catalog), true);
+    assert.equal(claude.matchesCatalogModel('gemini-helium-high', catalog), false);
+
+    // NS4 / INV2: hostile env sanitization for claude-code, cursor, opencode, and all non-Claude runners
+    const hostileEnv = {
+      PATH: '/usr/bin',
+      HOME: '/tmp/home',
+      NODE_TEST_CONTEXT: 'child-v8',
+      CLAUDECODE: '1',
+      CLAUDE_CODE_ENTRYPOINT: 'cli',
+      ANTHROPIC_API_KEY: 'sk-ant-ok',
+      ANTHROPIC_AUTH_TOKEN: 'tok-ok',
+      ANTHROPIC_BASE_URL: 'https://example.invalid',
+      ANTHROPIC_CUSTOM_HEADERS: 'x-test: 1',
+      ANTHROPIC_MODEL: 'claude-sonnet-4',
+      ANTHROPIC_SMALL_FAST_MODEL: 'claude-haiku-4',
+      ANTHROPIC_DEFAULT_OPUS_MODEL: 'claude-opus-4',
+      ANTHROPIC_DEFAULT_SONNET_MODEL: 'claude-sonnet-4',
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: 'claude-haiku-4',
+      ANTHROPIC_DEFAULT_FABLE_MODEL: 'claude-fable-1',
+      ANTHROPIC_ADMIN_KEY: 'must-strip',
+      ANTHROPIC_ORG_SECRET: 'must-strip',
+      OPENCODE_SESSION_ID: 'oc-123',
+      CURSOR_SDK_TOKEN: 'csdk-123',
+      ANTIGRAVITY_CONVERSATION_ID: 'agy-123'
+    };
+
+    const claudeEnv = claude.sanitizeEnv(hostileEnv);
+    for (const key of expectedAllowlist) {
+      assert.equal(claudeEnv[key], hostileEnv[key], `INV2: claude-code must retain allowlisted ${key}`);
+    }
+    assert.equal(claudeEnv.CLAUDE_CODE_ENTRYPOINT, 'cli');
+    for (const forbidden of ['ANTHROPIC_ADMIN_KEY', 'ANTHROPIC_ORG_SECRET', 'OPENCODE_SESSION_ID', 'CURSOR_SDK_TOKEN', 'ANTIGRAVITY_CONVERSATION_ID', 'NODE_TEST_CONTEXT']) {
+      assert.equal(claudeEnv[forbidden], undefined, `NS4/INV2: claude-code must strip ${forbidden}`);
+    }
+
+    const cursorEnv = runnersRegistry.createRunner('cursor', {}).sanitizeEnv(hostileEnv);
+    assert.equal(cursorEnv.CURSOR_SDK_TOKEN, undefined, 'NS4: cursor must strip CURSOR_SDK_TOKEN');
+    const opencodeEnv = runnersRegistry.createRunner('opencode', {}).sanitizeEnv(hostileEnv);
+    assert.equal(opencodeEnv.ANTIGRAVITY_CONVERSATION_ID, undefined, 'NS4: opencode must strip ANTIGRAVITY_CONVERSATION_ID');
+
+    for (const runner of runnersRegistry.listRunners()) {
+      if (runner.descriptor.id === 'claude-code') continue;
+      const sanitized = runner.sanitizeEnv(hostileEnv);
+      assert.equal(sanitized.CLAUDECODE, undefined, `INV2: ${runner.descriptor.id} must strip CLAUDECODE`);
+      for (const key of Object.keys(sanitized)) {
+        assert.equal(key.startsWith('ANTHROPIC_'), false, `INV2: ${runner.descriptor.id} must never inherit ${key}`);
+      }
+    }
+  });
+
+  await t.test('00573 INV1: runner layer module graph is strictly acyclic (std lib and sibling ./ runners only)', () => {
+    const runnersDir = path.join(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'runners');
+    const forbidden = ['llm_config', 'sdw_config', 'harness_adapters', 'sdw_runner'];
+    const files = fs.readdirSync(runnersDir).filter((f) => f.endsWith('.cjs')).sort();
+    assert.ok(files.length >= 9, `expected runner modules under ${runnersDir}`);
+
+    const requireRe = /require\(\s*['"]([^'"]+)['"]\s*\)/g;
+    for (const file of files) {
+      const content = fs.readFileSync(path.join(runnersDir, file), 'utf8');
+      let match;
+      while ((match = requireRe.exec(content)) !== null) {
+        const spec = match[1];
+        for (const banned of forbidden) {
+          assert.equal(spec.includes(banned), false, `INV1: ${file} must not require ${spec}`);
+        }
+        const isRelativeSibling = spec.startsWith('./') && !spec.slice(2).includes('/');
+        const isBuiltin = ['fs', 'os', 'path', 'child_process', 'crypto', 'util', 'node:fs', 'node:os', 'node:path', 'node:child_process', 'node:crypto', 'node:util'].includes(spec);
+        assert.ok(
+          isRelativeSibling || isBuiltin,
+          `INV1: ${file} may require only Node built-ins or sibling ./ modules, found "${spec}"`
+        );
+      }
+    }
+  });
+
+  await t.test('00573 AC5/NS5: core modules derive agent tables solely from runners/registry.cjs with no duplicate tables', () => {
+    const repoRoot = path.join(__dirname, '..');
+    const targetFiles = [
+      'skills/sdw-run/scripts/harness_adapters.cjs',
+      'skills/sdw-run/scripts/sdw_runner.cjs',
+      'skills/sdw-config/scripts/llm_config.cjs',
+      'skills/sdw-config/scripts/sdw_config.cjs'
+    ];
+    const duplicateTableNames = [
+      'AGY_ROLE_MODES',
+      'DSH_ROLE_MODES',
+      'CLAUDE_ROLE_MODES',
+      'AGENT_BINARIES',
+      'ENV_ALLOWLIST_BY_AGENT',
+      'SESSION_MARKERS_BY_ADAPTER'
+    ];
+    const duplicates = [];
+    const missingRegistry = [];
+
+    for (const relPath of targetFiles) {
+      const content = fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
+      if (!/runners\/registry\.cjs/.test(content)) {
+        missingRegistry.push(relPath);
+      }
+      for (const name of duplicateTableNames) {
+        const declRe = new RegExp(`^\\s*(?:const|let|var)\\s+${name}\\s*=`, 'm');
+        if (declRe.test(content)) {
+          duplicates.push(`${relPath}: ${name}`);
+        }
+      }
+    }
+
+    assert.deepEqual(
+      duplicates,
+      [],
+      `NS5: duplicate hardcoded per-agent tables must be deleted: ${duplicates.join(', ')}`
+    );
+    assert.deepEqual(
+      missingRegistry,
+      [],
+      `AC5: core modules must import runners/registry.cjs: ${missingRegistry.join(', ')}`
+    );
+  });
+
+  await t.test('00573 AC6/NS6/INV5: registerRunner rejects duplicates/invalid descriptors, routes custom runners through shared dispatch, and cleans up cleanly', () => {
+    const runnersRegistry = require('../skills/sdw-run/scripts/runners/registry.cjs');
+    const { SdwRunnerBase } = require('../skills/sdw-run/scripts/runners/base_runner.cjs');
+    const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+    const sdwRunner = require('../skills/sdw-run/scripts/sdw_runner.cjs');
+
+    const baselineIds = runnersRegistry.getCanonicalAgents().slice();
+
+    // NS6: invalid descriptors rejected fail-closed
+    assert.throws(() => runnersRegistry.registerRunner(null), /invalid descriptor/i);
+    assert.throws(() => runnersRegistry.registerRunner(class NoDesc {}), /invalid descriptor/i);
+    assert.throws(() => runnersRegistry.registerRunner(class BadAliases {
+      static descriptor = { id: 'bad-aliases-tmp', aliases: 'not-an-array' };
+    }), /invalid descriptor/i);
+    assert.throws(() => runnersRegistry.registerRunner(class BlankAlias {
+      static descriptor = { id: 'blank-alias-tmp', aliases: ['   '] };
+    }), /invalid descriptor/i);
+
+    // NS6: duplicate canonical id and duplicate alias rejected fail-closed
+    assert.throws(() => runnersRegistry.registerRunner(class DupId extends SdwRunnerBase {
+      static descriptor = { id: 'opencode', aliases: ['unique-dup-id-alias'] };
+    }), /duplicate runner id/i);
+    assert.throws(() => runnersRegistry.registerRunner(class DupAlias extends SdwRunnerBase {
+      static descriptor = { id: 'unique-dup-alias-runner', aliases: ['agy'] };
+    }), /duplicate runner alias/i);
+
+    class FakePluginRunner extends SdwRunnerBase {
+      static descriptor = {
+        id: 'fake-plugin',
+        aliases: ['fake-plug'],
+        configAgentIds: ['fake-plugin'],
+        binary: 'fake-plugin-bin',
+        supportsCli: true,
+        supportsHostSubagent: false,
+        supportsEffort: false,
+        supportsModelOverride: true,
+        envPrefixes: ['FAKE_PLUGIN_'],
+        envAllowlist: [],
+        envExcludePrefixes: [],
+        sessionEnvKeys: ['FAKE_PLUGIN_SESSION_ID'],
+        installMarkers: [],
+        roleModes: {},
+        confirmationModality: 'readline',
+        profilePrefixes: ['fake/']
+      };
+
+      buildArgv(ctx = {}) {
+        return { binary: 'fake-plugin-bin', argv: ['--custom-flag', String(ctx.promptText || '')] };
+      }
+
+      formatHostNative(ctx = {}) {
+        return { harness: 'fake-plugin', dispatchChannel: 'host-subagent', mode: 'host-subagent', instruction: 'fake-host', block: 'fake-host', text: 'fake-host' };
+      }
+
+      isModelCompatible(model) {
+        return typeof model === 'string' && model.startsWith('fake/');
+      }
+    }
+
+    try {
+      runnersRegistry.registerRunner(FakePluginRunner);
+
+      const created = runnersRegistry.createRunner('fake-plug', {});
+      assert.ok(created instanceof FakePluginRunner);
+      assert.deepEqual(created.buildArgv({ promptText: 'hello' }), {
+        binary: 'fake-plugin-bin',
+        argv: ['--custom-flag', 'hello']
+      });
+
+      // AC6: shared dispatch path must route through the custom registered runner without switch edits
+      assert.equal(harnessAdapters.resolveCanonicalAdapter('fake-plug'), 'fake-plugin',
+        'AC6: harnessAdapters.resolveCanonicalAdapter must resolve custom registered alias');
+      assert.equal(sdwRunner.normalizeAgent('fake-plug'), 'fake-plugin',
+        'AC6: sdwRunner.normalizeAgent must resolve custom registered alias');
+      const argvResult = sdwRunner.buildDispatchArgv('fake-plugin', { promptText: 'hello' });
+      assert.equal(argvResult.binary, 'fake-plugin-bin',
+        'AC6: sdwRunner.buildDispatchArgv must route through custom registered runner');
+      assert.deepEqual(argvResult.argv, ['--custom-flag', 'hello']);
+    } finally {
+      const removed = runnersRegistry.unregisterRunner('fake-plugin');
+      assert.equal(removed, true, 'INV5: unregisterRunner must remove registered test runner');
+    }
+
+    assert.deepEqual(runnersRegistry.getCanonicalAgents(), baselineIds,
+      'INV5: default registry order must be unchanged after unregisterRunner teardown');
+  });
 });
 });
