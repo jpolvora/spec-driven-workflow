@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-31 · Specs folded: 282 · Areas: 16
+- Updated: 2026-12-31 · Specs folded: 283 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 282 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 283 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -44,7 +44,7 @@ The product is currently delivered by 282 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 69 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 70 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 16 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 7 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 4 | [area-packaging.md](constitution/area-packaging.md) |
@@ -347,6 +347,7 @@ The product is currently delivered by 282 implemented specification(s) across 16
 | 280 | 00564 | 00564-us-564-chore-sdw-release-relocate-sdw-r | chore(sdw-release): relocate sdw-release to .agents/skills/sdw-release/ with metadata.internal: true | general |
 | 281 | 00566 | 00566-us-566-chore-sdw-rules-skills-raise-ski | chore(sdw-rules,skills): raise SKILL.md budget from 120 to 150 lines, byte and word caps unchanged | agent-entrypoints |
 | 282 | 00565 | 00565-us-565-chore-skills-package-audit-and-f | chore(skills,package): audit and fix skills frontmatter, metadata, and package.json conformance | packaging |
+| 283 | 00571 | 00571-us-571-feat-sdw-run-sdw-config-fully-ad | feat(sdw-run,sdw-config): fully adapt the claude-code harness for llmConfig agent "claude" | sdw-run |
 
 ## Delivered features
 
@@ -634,4 +635,5 @@ The product is currently delivered by 282 implemented specification(s) across 16
 | 00564-us-564-chore-sdw-release-relocate-sdw-r | 00564 | chore(sdw-release): relocate sdw-release to .agents/skills/sdw-release/ with metadata.internal: true |
 | 00566-us-566-chore-sdw-rules-skills-raise-ski | 00566 | chore(sdw-rules,skills): raise SKILL.md budget from 120 to 150 lines, byte and word caps unchanged |
 | 00565-us-565-chore-skills-package-audit-and-f | 00565 | chore(skills,package): audit and fix skills frontmatter, metadata, and package.json conformance |
+| 00571-us-571-feat-sdw-run-sdw-config-fully-ad | 00571 | feat(sdw-run,sdw-config): fully adapt the claude-code harness for llmConfig agent "claude" |
 <!-- /sdw-constitution:managed -->
