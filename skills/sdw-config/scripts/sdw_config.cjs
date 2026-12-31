@@ -3222,6 +3222,27 @@ function resolveModelCatalog(options, config) {
   const runExec = (options && typeof options.execSync === 'function') ? options.execSync : execSync;
   const env = (options && options.env && typeof options.env === 'object') ? options.env : process.env;
   const activeHarness = detectActiveHarnessForCatalog(config, env);
+  // Spec 00571 AC5: Claude Code has no `claude models` subcommand, so a
+  // claude-code harness validates against a deterministic built-in alias
+  // catalog (plus any ANTHROPIC_*MODEL env model IDs) and never shells out.
+  if (activeHarness === 'claude-code' || activeHarness === 'claude') {
+    const envModelKeys = [
+      'ANTHROPIC_MODEL',
+      'ANTHROPIC_SMALL_FAST_MODEL',
+      'ANTHROPIC_DEFAULT_OPUS_MODEL',
+      'ANTHROPIC_DEFAULT_SONNET_MODEL',
+      'ANTHROPIC_DEFAULT_HAIKU_MODEL',
+      'ANTHROPIC_DEFAULT_FABLE_MODEL'
+    ];
+    const models = ['opus', 'sonnet', 'haiku', 'fable'];
+    for (const key of envModelKeys) {
+      const value = env[key];
+      if (typeof value === 'string' && value.trim() && !models.includes(value.trim())) {
+        models.push(value.trim());
+      }
+    }
+    return { source: 'claude-aliases', models };
+  }
   const opencodeFilter = line => /^[^\s/]+\/[^\s]+$/.test(line);
   const candidates = activeHarness === 'antigravity'
     ? [
@@ -3443,7 +3464,10 @@ function cmdCheck(options) {
     } else {
       const knownModels = new Set(catalog.models);
       const modelErrors = configuredModels
-        .filter(entry => !knownModels.has(entry.model))
+        .filter(entry => !knownModels.has(entry.model)
+          // Spec 00571 AC5: canonical claude-* IDs validate against the
+          // deterministic claude-aliases source by pattern, not enumeration.
+          && !(catalog.source === 'claude-aliases' && /^claude-(opus|sonnet|haiku|fable)-[^\s]+$/i.test(entry.model)))
         .map(entry => `${entry.key}: model "${entry.model}" is not in the catalog (source: ${catalog.source}).`);
       checks.push({
         id: 'llm_models_canonical',

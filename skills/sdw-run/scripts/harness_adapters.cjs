@@ -22,6 +22,17 @@ const DSH_ROLE_MODES = {
   test: 'workspace-write',
   fixer: 'workspace-write'
 };
+const CLAUDE_ROLE_MODES = {
+  judge: 'plan',
+  reviewer: 'plan',
+  retro: 'plan',
+  implement: 'acceptEdits',
+  test: 'acceptEdits',
+  fixer: 'acceptEdits',
+  ship: 'acceptEdits',
+  refine: 'acceptEdits'
+};
+const CLAUDE_HOST_ALIASES = ['opus', 'sonnet', 'haiku', 'fable'];
 const AGY_SESSION_ENV_VARS = new Set([
   'ANTIGRAVITY_CONVERSATION_ID',
   'ANTIGRAVITY_ROOT_CONVERSATION_ID',
@@ -36,6 +47,8 @@ const AGY_SESSION_ENV_VARS = new Set([
 const SESSION_EVIDENCE_MARKERS = new Set([
   ...AGY_SESSION_ENV_VARS,
   'ANTIGRAVITY_APP',
+  'CLAUDECODE',
+  'CLAUDE_CODE_ENTRYPOINT',
   'CLAUDE_CODE',
   'CLAUDE_PROJECT_DIR',
   'OPENCODE_RUN',
@@ -228,6 +241,9 @@ function collectHarnessMatches(env, options = {}) {
           markers.push(key);
         }
       }
+      if (entry.id === 'claude-code' && env.CLAUDECODE) {
+        markers.push('CLAUDECODE');
+      }
     }
     if (homedir) {
       if (entry.id === 'antigravity' && fsExists(path.join(homedir, '.gemini', 'antigravity'))) {
@@ -267,6 +283,7 @@ function inspectedHarnessMarkers() {
     if (entry.id === 'dsh') {
       markers.push('DSH_USER_AGENT_SUFFIX', 'DSH_HOME', '~/.dsh/profiles', '$DSH_HOME/profiles');
     }
+    if (entry.id === 'claude-code') markers.push('CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT');
     if (entry.id === 'muse') markers.push('~/.config/muse', '$XDG_CONFIG_HOME/muse');
   }
   return markers;
@@ -456,6 +473,8 @@ function resolveDispatchModel(taskContext = {}, options = {}) {
   const model = taskContext.model || resolvedModel || subagentDefaults.defaultModel || 'flash';
   const requestedEffort = taskContext.requestedEffort
     || taskContext.effort
+    || options.requestedEffort
+    || options.effort
     || resolvedEffort
     || subagentDefaults.defaultEffort
     || 'low';
@@ -468,6 +487,63 @@ function resolveDispatchModel(taskContext = {}, options = {}) {
     effectiveEffort: resolved.effectiveEffort,
     llmRole
   };
+}
+
+// Maps a canonical Claude model ID to the host Agent alias; 'current' (and
+// empty) stays host-inherited (null). Unmapped IDs fail closed before any
+// host dispatch, naming the role, the rejected model, and allowed aliases.
+function mapClaudeHostModel(model, role) {
+  const roleLabel = role || 'implement';
+  if (typeof model !== 'string' || !model.trim() || model.trim() === 'current') return null;
+  const trimmed = model.trim();
+  const lower = trimmed.toLowerCase();
+  if (CLAUDE_HOST_ALIASES.includes(lower)) return lower;
+  for (const alias of CLAUDE_HOST_ALIASES) {
+    if (lower === `claude-${alias}` || lower.startsWith(`claude-${alias}-`)) return alias;
+  }
+  throw new Error(
+    `Claude host-subagent dispatch fail-closed for role "${roleLabel}": model "${trimmed}" is not mappable to a Claude Agent alias. `
+    + `Allowed aliases: ${CLAUDE_HOST_ALIASES.join(', ')}.`
+  );
+}
+
+// Claude effort is forwarded only when explicitly provided (context/options)
+// or configured via llmConfig/harness defaults; the resolveDispatchModel
+// built-in 'low' fallback is not explicit configuration and emits no flag.
+function configuredClaudeEffort(options, llmRole) {
+  const config = options && options.config;
+  if (!config || !llmRole) return null;
+  let configured = null;
+  try {
+    const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+    if (llmMod && typeof llmMod.resolveLlmConfig === 'function') {
+      const res = llmMod.resolveLlmConfig(config, llmRole);
+      if (res && typeof res.effort === 'string') configured = res.effort.trim().toLowerCase();
+    }
+  } catch (_) {
+    // fall through to harness defaults
+  }
+  if (!configured && config.harness && config.harness.subagent
+    && typeof config.harness.subagent.defaultEffort === 'string') {
+    configured = config.harness.subagent.defaultEffort.trim().toLowerCase();
+  }
+  return configured && EFFORT_RANK.includes(configured) ? configured : null;
+}
+
+function claudeEffortFlag(contextLike, options, llmRole, effectiveEffort) {
+  const ctx = contextLike && typeof contextLike === 'object' ? contextLike : {};
+  const opts = options && typeof options === 'object' ? options : {};
+  const raw = [ctx.effort, ctx.requestedEffort, opts.effort].find((value) => value !== undefined);
+  const effective = typeof effectiveEffort === 'string' ? effectiveEffort.trim().toLowerCase() : '';
+  if (raw !== undefined) {
+    if (typeof raw !== 'string') return null;
+    const lower = raw.trim().toLowerCase();
+    if (!EFFORT_RANK.includes(lower)) return null;
+    return EFFORT_RANK.includes(effective) ? effective : lower;
+  }
+  const configured = configuredClaudeEffort(opts, llmRole);
+  if (!configured) return null;
+  return EFFORT_RANK.includes(effective) ? effective : configured;
 }
 
 /**
@@ -572,8 +648,13 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
     }
 
     case 'claude-code': {
+      const claudeModeFlagValue = llmRole && CLAUDE_ROLE_MODES[llmRole] ? CLAUDE_ROLE_MODES[llmRole] : null;
+      const claudeEffortFlagValue = claudeEffortFlag(taskContext, options, llmRole, effectiveEffort);
       const command = `claude -p "${escapedPromptText}"`
-        + (modelFlagValue ? ` --model ${modelFlagValue}` : '');
+        + (modelFlagValue ? ` --model ${modelFlagValue}` : '')
+        + (claudeEffortFlagValue ? ` --effort ${claudeEffortFlagValue}` : '')
+        + (claudeModeFlagValue ? ` --permission-mode ${claudeModeFlagValue}` : '')
+        + ' --permission-prompts none';
       return {
         harness: 'claude-code',
         mode: 'cli',
@@ -699,6 +780,19 @@ function formatHostNativeDispatch(adapterName, taskContext = {}, options = {}) {
       + ` give it the prompt "${promptText}", configure the subagent model as "${model}",`
       + ` and set its effort to "${effort}". Antigravity spawns the child in-process;`
       + ` do not start an external CLI process for this role.`;
+  } else if (harness === 'claude-code') {
+    const roleLabel = role || 'implement';
+    const alias = mapClaudeHostModel(model, roleLabel);
+    const hostEffort = claudeEffortFlag(context, options, taskRoleToLlmRole(roleLabel) || roleLabel, effort);
+    const modelClause = alias
+      ? ` with Agent model alias "${alias}"`
+      : ' with no explicit model override (inherit the host model)';
+    const effortClause = hostEffort
+      ? ` and effort "${hostEffort}"`
+      : ' and no explicit effort override';
+    instruction = `Delegate this task to a single Claude Code subagent via the Agent tool for role ${roleLabel}:`
+      + ` give it the prompt "${promptText}"${modelClause}${effortClause}.`
+      + ` Claude Code spawns the child in-process; do not start an external CLI process for this role.`;
   } else if (harness === 'generic') {
     // The generic host has no concrete model catalog, so the fallback
     // names the model slot generically instead of a resolved model id.
@@ -781,6 +875,8 @@ module.exports = {
   parseDshModelRef,
   buildDshPatchYaml,
   formatHostNativeDispatch,
+  mapClaudeHostModel,
+  CLAUDE_ROLE_MODES,
   formatConfirmation,
   followUpRootFlag
 };

@@ -12,6 +12,7 @@ function normalizeAgentName(agent) {
   const trimmed = agent.trim().toLowerCase();
   if (!trimmed) return null;
   if (trimmed === 'agy') return 'antigravity';
+  if (trimmed === 'claude') return 'claude-code';
   if (trimmed === 'opencode2') return 'opencode';
   if (trimmed === 'deepseek-harness') return 'dsh';
   if (trimmed === 'cursor-cli' || trimmed === 'grok') return 'cursor';
@@ -38,7 +39,7 @@ const SESSION_MARKERS_BY_ADAPTER = [
     keys: [],
     dshUserAgent: true
   },
-  { id: 'claude-code', prefixes: ['CLAUDE_'], keys: ['CLAUDE_CODE', 'CLAUDE_PROJECT_DIR'] },
+  { id: 'claude-code', prefixes: ['CLAUDE_'], keys: ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE', 'CLAUDE_PROJECT_DIR'] },
   { id: 'cursor-sdk', prefixes: ['CURSOR_SDK_'], keys: ['CURSOR_SDK_TOKEN', 'CURSOR_SDK_AGENT_ID'] },
   { id: 'cursor', prefixes: ['CURSOR_', 'GROK_'], keys: ['CURSOR_PROJECT_DIR', 'GROK_SESSION'], excludePrefixes: ['CURSOR_SDK_'] },
   { id: 'opencode', prefixes: ['OPENCODE_'], keys: ['OPENCODE_RUN'] },
@@ -435,6 +436,7 @@ function normalizeHarnessName(harness) {
   const trimmed = harness.trim().toLowerCase();
   if (!trimmed) return null;
   if (trimmed === 'agy') return 'antigravity';
+  if (trimmed === 'claude') return 'claude-code';
   if (trimmed === 'opencode2') return 'opencode';
   if (trimmed === 'unknown') return 'generic';
   return trimmed;
@@ -442,6 +444,7 @@ function normalizeHarnessName(harness) {
 
 function expectedHarnessForProfile(profile) {
   if (profile === 'antigravity') return 'antigravity';
+  if (profile === 'claude' || profile.startsWith('claude-')) return 'claude-code';
   if (profile === 'opencode' || profile.startsWith('opencode-')) return 'opencode';
   return null;
 }
@@ -552,6 +555,12 @@ function validateProfileHarnessCompatibility(config, harness, options = {}) {
     }
     if (normalizedHarness === 'opencode' && modelLower.startsWith('gemini-')) {
       reasons.push(`model "${model}" is a slashless gemini model, which the opencode harness cannot run`);
+    }
+    if (normalizedHarness === 'claude-code' && modelLower.startsWith('opencode-go/')) {
+      reasons.push(`model "${model}" uses the opencode-go provider, which the claude-code harness cannot run`);
+    }
+    if (normalizedHarness === 'claude-code' && modelLower.startsWith('gemini-')) {
+      reasons.push(`model "${model}" is a slashless gemini model, which the claude-code harness cannot run`);
     }
     // Explicit llmConfig overrides win over the profile-name rule (model
     // family rules above still apply to the overridden model).

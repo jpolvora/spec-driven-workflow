@@ -5783,10 +5783,10 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
         effort: 'high'
       },
       {
-        label: 'claude-code-fallback',
-        host: 'claude-code',
-        env: { CLAUDE_CODE: '1' },
-        model: 'claude-sonnet-4',
+        label: 'cursor-fallback',
+        host: 'cursor',
+        env: { CURSOR_SESSION_ID: 'cur-ac11' },
+        model: 'example-model',
         effort: 'high'
       }
     ];
@@ -5826,10 +5826,10 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
 
     assert.notEqual(blocks.opencode, blocks.antigravity,
       `AC11: opencode and antigravity prompts must emit distinct concrete native subagent instruction blocks.\nopencode: ${blocks.opencode}\nantigravity: ${blocks.antigravity}`);
-    assert.notEqual(blocks.opencode, blocks['claude-code-fallback'],
-      `AC11: opencode prompt must emit a concrete block distinct from the generic fallback.\nopencode: ${blocks.opencode}\nfallback: ${blocks['claude-code-fallback']}`);
-    assert.notEqual(blocks.antigravity, blocks['claude-code-fallback'],
-      `AC11: antigravity prompt must emit a concrete block distinct from the generic fallback.\nantigravity: ${blocks.antigravity}\nfallback: ${blocks['claude-code-fallback']}`);
+    assert.notEqual(blocks.opencode, blocks['cursor-fallback'],
+      `AC11: opencode prompt must emit a concrete block distinct from the generic fallback.\nopencode: ${blocks.opencode}\nfallback: ${blocks['cursor-fallback']}`);
+    assert.notEqual(blocks.antigravity, blocks['cursor-fallback'],
+      `AC11: antigravity prompt must emit a concrete block distinct from the generic fallback.\nantigravity: ${blocks.antigravity}\nfallback: ${blocks['cursor-fallback']}`);
   });
 
   await t.test('CR-002: runner preflight, dispatchEnvelope, and sdw-config check fail closed without masking null dispatchChannel', () => {
@@ -6186,6 +6186,185 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
     assert.equal(cliEnv.CURSOR_SDK_TOKEN, undefined, 'CR-006: cursor must strip CURSOR_SDK_TOKEN');
     assert.equal(cliEnv.CURSOR_SDK_AGENT_ID, undefined, 'CR-006: cursor must strip CURSOR_SDK_AGENT_ID');
     assert.equal(cliEnv.OPENCODE_SESSION_ID, undefined, 'CR-006: cursor must not inherit OPENCODE_SESSION_ID');
+  });
+
+  await t.test('00571 AC3 / NS3 / INV3 / INV4: headless claude -p emits role permission modes, --permission-prompts none, conditional --effort, canonical --model, and never bypass flags', () => {
+    const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+    const flagValue = (argv, flag) => (argv.includes(flag) ? argv[argv.indexOf(flag) + 1] : undefined);
+    const roleModes = {
+      judge: 'plan', reviewer: 'plan', retro: 'plan',
+      implement: 'acceptEdits', test: 'acceptEdits', fixer: 'acceptEdits', ship: 'acceptEdits', refine: 'acceptEdits'
+    };
+    for (const [role, mode] of Object.entries(roleModes)) {
+      for (const agent of ['claude-code', 'claude']) {
+        const built = sdwRunner.buildDispatchArgv({
+          agent, role, model: 'claude-opus-5-5', effort: 'high', promptText: 'do work'
+        });
+        assert.ok(built, `AC3 ${agent}/${role}: buildDispatchArgv must return an argv`);
+        assert.equal(built.binary, 'claude', `AC3 ${agent}/${role}: binary must be claude`);
+        assert.deepEqual(built.argv.slice(0, 2), ['-p', 'do work'], `AC3 ${agent}/${role}: must invoke claude -p with prompt`);
+        assert.equal(flagValue(built.argv, '--permission-mode'), mode,
+          `AC3 ${agent}/${role}: --permission-mode must be ${mode}`);
+        assert.equal(flagValue(built.argv, '--permission-prompts'), 'none',
+          `INV4 ${agent}/${role}: --permission-prompts must be none`);
+        assert.equal(flagValue(built.argv, '--effort'), 'high', `INV3 ${agent}/${role}: --effort high must be emitted`);
+        assert.equal(flagValue(built.argv, '--model'), 'claude-opus-5-5',
+          `AC3 ${agent}/${role}: canonical --model ID must be kept verbatim`);
+        assert.ok(!built.argv.includes('--dangerously-skip-permissions'),
+          `INV4 ${agent}/${role}: buildDispatchArgv must never emit --dangerously-skip-permissions`);
+      }
+      const formatted = harnessAdapters.formatDispatch('claude-code', {
+        role, model: 'claude-opus-5-5', effort: 'high', promptContent: 'do work'
+      });
+      assert.ok(formatted.command.includes(`claude -p "do work"`), `AC3 ${role}: formatDispatch must emit claude -p`);
+      assert.ok(formatted.command.includes(`--permission-mode ${mode}`),
+        `AC3 ${role}: formatDispatch must emit --permission-mode ${mode}: ${formatted.command}`);
+      assert.ok(formatted.command.includes('--permission-prompts none'),
+        `INV4 ${role}: formatDispatch must pair --permission-prompts none: ${formatted.command}`);
+      assert.ok(formatted.command.includes('--effort high'), `INV3 ${role}: formatDispatch must emit --effort high: ${formatted.command}`);
+      assert.ok(formatted.command.includes('--model claude-opus-5-5'),
+        `AC3 ${role}: formatDispatch must keep canonical --model: ${formatted.command}`);
+      assert.ok(!formatted.command.includes('--dangerously-skip-permissions'),
+        `INV4 ${role}: formatDispatch must never emit --dangerously-skip-permissions`);
+    }
+
+    for (const effort of [undefined, null, 'default']) {
+      const argvOpts = { agent: 'claude-code', role: 'implement', model: 'claude-sonnet-4-5', promptText: 'do work' };
+      const ctx = { role: 'implement', model: 'claude-sonnet-4-5', promptContent: 'do work' };
+      if (effort !== undefined) {
+        argvOpts.effort = effort;
+        ctx.effort = effort;
+      }
+      const built = sdwRunner.buildDispatchArgv(argvOpts);
+      assert.ok(!built.argv.includes('--effort'),
+        `NS3 buildDispatchArgv effort=${String(effort)}: must not emit --effort`);
+      assert.equal(flagValue(built.argv, '--model'), 'claude-sonnet-4-5', 'AC3: canonical --model must remain');
+      assert.equal(flagValue(built.argv, '--permission-mode'), 'acceptEdits', 'AC3: role mode must remain');
+      assert.equal(flagValue(built.argv, '--permission-prompts'), 'none', 'INV4: prompt denial must remain');
+      const formatted = harnessAdapters.formatDispatch('claude-code', ctx);
+      assert.ok(!formatted.command.includes('--effort'),
+        `NS3 formatDispatch effort=${String(effort)}: must not emit --effort: ${formatted.command}`);
+      assert.ok(formatted.command.includes('--permission-prompts none'), 'INV4: formatDispatch must pair --permission-prompts none');
+    }
+    for (const effort of ['low', 'medium', 'high', 'xhigh', 'max']) {
+      const built = sdwRunner.buildDispatchArgv({ agent: 'claude-code', role: 'test', model: 'claude-haiku-5-5', effort, promptText: 'do work' });
+      assert.equal(flagValue(built.argv, '--effort'), effort, `INV3 buildDispatchArgv must forward --effort ${effort}`);
+      const formatted = harnessAdapters.formatDispatch('claude-code', { role: 'test', model: 'claude-haiku-5-5', effort, promptContent: 'do work' });
+      assert.ok(formatted.command.includes(`--effort ${effort}`), `INV3 formatDispatch must forward --effort ${effort}: ${formatted.command}`);
+    }
+  });
+
+  await t.test('00571 INV1: non-Claude dispatch flags, catalog order, and child env allowlists stay unchanged and never inherit ANTHROPIC_* keys', () => {
+    const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+    const mixedEnv = {
+      PATH: '/usr/bin',
+      HOME: '/tmp/home',
+      ANTHROPIC_API_KEY: 'anthropic-key',
+      ANTHROPIC_BASE_URL: 'https://example.invalid',
+      ANTHROPIC_MODEL: 'claude-sonnet-4',
+      CLAUDECODE: '1',
+      CLAUDE_CODE_ENTRYPOINT: 'cli',
+      OPENCODE_SESSION_ID: 'ses-oc',
+      ANTIGRAVITY_CONVERSATION_ID: 'agy-1',
+      DSH_USER_AGENT_SUFFIX: 'dsh-profile/x'
+    };
+    for (const agent of ['opencode', 'antigravity', 'dsh']) {
+      const env = sdwRunner.sanitizedEnv(mixedEnv, agent);
+      assert.equal(env.ANTHROPIC_API_KEY, undefined, `INV1 ${agent}: must strip ANTHROPIC_API_KEY`);
+      assert.equal(env.ANTHROPIC_BASE_URL, undefined, `INV1 ${agent}: must strip ANTHROPIC_BASE_URL`);
+      assert.equal(env.ANTHROPIC_MODEL, undefined, `INV1 ${agent}: must strip ANTHROPIC_MODEL`);
+      assert.equal(env.CLAUDECODE, undefined, `INV1 ${agent}: must strip CLAUDECODE`);
+      assert.equal(env.CLAUDE_CODE_ENTRYPOINT, undefined, `INV1 ${agent}: must strip CLAUDE_CODE_ENTRYPOINT`);
+    }
+    assert.equal(harnessAdapters.formatDispatch('opencode', {
+      role: 'implement', model: 'opencode-go/beam-contributor', effort: 'high', promptContent: 'do work'
+    }).command, 'opencode run -m opencode-go/beam-contributor#high "do work"');
+    assert.equal(harnessAdapters.formatDispatch('antigravity', {
+      role: 'judge', model: 'gemini-helium-2', effort: 'medium', promptContent: 'do work'
+    }).command, 'agy -p "do work" --disable-slash-commands --mode plan --model gemini-helium-2 --effort medium');
+    assert.equal(harnessAdapters.formatDispatch('dsh', {
+      role: 'judge', promptContent: 'do work'
+    }).command, 'dsh headless --permission-mode read-only --approval-policy never "do work"');
+    assert.deepEqual(sdwRunner.buildDispatchArgv({
+      agent: 'opencode', role: 'implement', model: 'opencode-go/beam-contributor', effort: 'high', promptText: 'do work'
+    }).argv, ['run', '--auto', '-m', 'opencode-go/beam-contributor#high', 'do work']);
+    assert.deepEqual(sdwRunner.buildDispatchArgv({
+      agent: 'antigravity', role: 'judge', model: 'gemini-helium-2', effort: 'medium', promptText: 'do work'
+    }).argv, ['-p', 'do work', '--disable-slash-commands', '--mode', 'plan', '--model', 'gemini-helium-2', '--effort', 'medium']);
+    assert.deepEqual(sdwRunner.buildDispatchArgv({
+      agent: 'dsh', role: 'judge', promptText: 'do work'
+    }).argv, ['headless', '--permission-mode', 'read-only', '--approval-policy', 'never', 'do work']);
+  });
+
+  await t.test('00571 AC4 / NS4 / INV2: sanitizedEnv for claude-code and alias claude retains exact ANTHROPIC_* allowlist plus CLAUDE_* and strips unrelated and foreign vars', () => {
+    const allowedAnthropic = [
+      'ANTHROPIC_API_KEY',
+      'ANTHROPIC_AUTH_TOKEN',
+      'ANTHROPIC_BASE_URL',
+      'ANTHROPIC_CUSTOM_HEADERS',
+      'ANTHROPIC_MODEL',
+      'ANTHROPIC_SMALL_FAST_MODEL',
+      'ANTHROPIC_DEFAULT_OPUS_MODEL',
+      'ANTHROPIC_DEFAULT_SONNET_MODEL',
+      'ANTHROPIC_DEFAULT_HAIKU_MODEL',
+      'ANTHROPIC_DEFAULT_FABLE_MODEL'
+    ];
+    const mixedEnv = {
+      PATH: '/usr/bin',
+      HOME: '/tmp/home',
+      CLAUDE_CODE_ENTRYPOINT: 'cli',
+      CLAUDE_CODE_SESSION_ID: 'ses-claude-allow',
+      OPENCODE_SESSION_ID: 'ses-oc-foreign',
+      OPENCODE_API_KEY: 'placeholder-oc',
+      ANTIGRAVITY_CONVERSATION_ID: 'agy-foreign',
+      DSH_HOME: '/tmp/dsh-foreign',
+      DSH_USER_AGENT_SUFFIX: 'dsh-foreign',
+      ANTHROPIC_UNRELATED_SECRET: 'placeholder-unrelated',
+      UNRELATED_SECRET: 'placeholder-other',
+      NODE_TEST_CONTEXT: 'child-v8'
+    };
+    for (const key of allowedAnthropic) {
+      mixedEnv[key] = `present-${key}`;
+    }
+
+    for (const agent of ['claude-code', 'claude']) {
+      const out = sdwRunner.sanitizedEnv(mixedEnv, agent);
+      assert.equal(out.PATH, '/usr/bin', `AC4 ${agent}: PATH must be preserved from ENV_ALLOWLIST`);
+      assert.equal(out.HOME, '/tmp/home', `AC4 ${agent}: HOME must be preserved from ENV_ALLOWLIST`);
+      assert.equal(Object.prototype.hasOwnProperty.call(out, 'CLAUDE_CODE_ENTRYPOINT'), true,
+        `AC4 ${agent}: CLAUDE_* prefix var CLAUDE_CODE_ENTRYPOINT must be retained`);
+      assert.equal(Object.prototype.hasOwnProperty.call(out, 'CLAUDE_CODE_SESSION_ID'), true,
+        `AC4 ${agent}: CLAUDE_* prefix var CLAUDE_CODE_SESSION_ID must be retained`);
+      for (const key of allowedAnthropic) {
+        assert.equal(Object.prototype.hasOwnProperty.call(out, key), true,
+          `AC4 ${agent}: allowlisted key ${key} must be retained`);
+      }
+      for (const strippedKey of [
+        'ANTHROPIC_UNRELATED_SECRET',
+        'OPENCODE_SESSION_ID',
+        'OPENCODE_API_KEY',
+        'ANTIGRAVITY_CONVERSATION_ID',
+        'DSH_HOME',
+        'DSH_USER_AGENT_SUFFIX',
+        'UNRELATED_SECRET',
+        'NODE_TEST_CONTEXT'
+      ]) {
+        assert.equal(out[strippedKey], undefined,
+          `NS4 ${agent}: key ${strippedKey} must be stripped`);
+      }
+      const leakedAnthropic = Object.keys(out).filter(
+        (key) => key.startsWith('ANTHROPIC_') && !allowedAnthropic.includes(key)
+      );
+      assert.deepEqual(leakedAnthropic, [],
+        `INV2 ${agent}: only exact allowlisted ANTHROPIC_* keys may pass through`);
+    }
+
+    for (const nonClaude of ['opencode', 'antigravity', 'dsh']) {
+      const out = sdwRunner.sanitizedEnv(mixedEnv, nonClaude);
+      const anthropicKeys = Object.keys(out).filter((key) => key.startsWith('ANTHROPIC_'));
+      assert.deepEqual(anthropicKeys, [],
+        `NS4 / INV1 ${nonClaude}: non-Claude child env must strip all ANTHROPIC_* keys`);
+    }
   });
 });
 });

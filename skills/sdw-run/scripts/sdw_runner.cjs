@@ -61,6 +61,16 @@ const DSH_ROLE_MODES = {
   test: 'workspace-write',
   fixer: 'workspace-write'
 };
+const CLAUDE_ROLE_MODES = {
+  judge: 'plan',
+  reviewer: 'plan',
+  retro: 'plan',
+  implement: 'acceptEdits',
+  test: 'acceptEdits',
+  fixer: 'acceptEdits',
+  ship: 'acceptEdits',
+  refine: 'acceptEdits'
+};
 const ENV_ALLOWLIST = ['PATH', 'HOME', 'USERPROFILE', 'TEMP', 'TMP', 'LANG', 'LC_ALL', 'SystemRoot', 'COMSPEC', 'PATHEXT', 'NODE_OPTIONS'];
 const ENV_PREFIXES = ['OPENCODE_', 'ANTIGRAVITY_', 'AGY_', 'CLAUDE_', 'CURSOR_', 'MUSE_', 'DSH_'];
 // Spec 00515 AC8: an external CLI child receives only its own agent's
@@ -85,7 +95,22 @@ const ENV_EXCLUDE_PREFIXES_BY_AGENT = {
 // Exact names only, never the OPENCODE_ prefix, so OPENCODE_SESSION_ID and
 // OPENCODE_RUN stay stripped (NS2).
 const ENV_ALLOWLIST_BY_AGENT = {
-  dsh: ['OPENCODE_API_KEY', 'OPENCODE_GO_API_KEY', 'DEEPSEEK_API_KEY']
+  dsh: ['OPENCODE_API_KEY', 'OPENCODE_GO_API_KEY', 'DEEPSEEK_API_KEY'],
+  // Spec 00571 AC4: exact ANTHROPIC_* names a claude-code child may receive
+  // (auth, endpoint, model). Exact names only, never the ANTHROPIC_ prefix,
+  // so unrelated ANTHROPIC_* keys stay stripped (NS4/INV2).
+  'claude-code': [
+    'ANTHROPIC_API_KEY',
+    'ANTHROPIC_AUTH_TOKEN',
+    'ANTHROPIC_BASE_URL',
+    'ANTHROPIC_CUSTOM_HEADERS',
+    'ANTHROPIC_MODEL',
+    'ANTHROPIC_SMALL_FAST_MODEL',
+    'ANTHROPIC_DEFAULT_OPUS_MODEL',
+    'ANTHROPIC_DEFAULT_SONNET_MODEL',
+    'ANTHROPIC_DEFAULT_HAIKU_MODEL',
+    'ANTHROPIC_DEFAULT_FABLE_MODEL'
+  ]
 };
 
 const TASK_ROLE_TO_LLM_ROLE = {
@@ -916,6 +941,10 @@ function buildDispatchArgv(opts = {}) {
     case 'claude': {
       const argv = ['-p', promptText];
       if (model) argv.push('--model', model);
+      if (effort && effort !== 'default') argv.push('--effort', effort);
+      const claudeMode = llmRole && CLAUDE_ROLE_MODES[llmRole] ? CLAUDE_ROLE_MODES[llmRole] : null;
+      if (claudeMode) argv.push('--permission-mode', claudeMode);
+      argv.push('--permission-prompts', 'none');
       return { binary, argv };
     }
     case 'cursor': {
