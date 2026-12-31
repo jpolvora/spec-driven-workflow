@@ -6187,6 +6187,114 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
     assert.equal(cliEnv.CURSOR_SDK_AGENT_ID, undefined, 'CR-006: cursor must strip CURSOR_SDK_AGENT_ID');
     assert.equal(cliEnv.OPENCODE_SESSION_ID, undefined, 'CR-006: cursor must not inherit OPENCODE_SESSION_ID');
   });
+
+  await t.test('00571 AC3 / NS3 / INV3 / INV4: headless claude -p emits role permission modes, --permission-prompts none, conditional --effort, canonical --model, and never bypass flags', () => {
+    const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+    const flagValue = (argv, flag) => (argv.includes(flag) ? argv[argv.indexOf(flag) + 1] : undefined);
+    const roleModes = {
+      judge: 'plan', reviewer: 'plan', retro: 'plan',
+      implement: 'acceptEdits', test: 'acceptEdits', fixer: 'acceptEdits', ship: 'acceptEdits', refine: 'acceptEdits'
+    };
+    for (const [role, mode] of Object.entries(roleModes)) {
+      for (const agent of ['claude-code', 'claude']) {
+        const built = sdwRunner.buildDispatchArgv({
+          agent, role, model: 'claude-opus-5-5', effort: 'high', promptText: 'do work'
+        });
+        assert.ok(built, `AC3 ${agent}/${role}: buildDispatchArgv must return an argv`);
+        assert.equal(built.binary, 'claude', `AC3 ${agent}/${role}: binary must be claude`);
+        assert.deepEqual(built.argv.slice(0, 2), ['-p', 'do work'], `AC3 ${agent}/${role}: must invoke claude -p with prompt`);
+        assert.equal(flagValue(built.argv, '--permission-mode'), mode,
+          `AC3 ${agent}/${role}: --permission-mode must be ${mode}`);
+        assert.equal(flagValue(built.argv, '--permission-prompts'), 'none',
+          `INV4 ${agent}/${role}: --permission-prompts must be none`);
+        assert.equal(flagValue(built.argv, '--effort'), 'high', `INV3 ${agent}/${role}: --effort high must be emitted`);
+        assert.equal(flagValue(built.argv, '--model'), 'claude-opus-5-5',
+          `AC3 ${agent}/${role}: canonical --model ID must be kept verbatim`);
+        assert.ok(!built.argv.includes('--dangerously-skip-permissions'),
+          `INV4 ${agent}/${role}: buildDispatchArgv must never emit --dangerously-skip-permissions`);
+      }
+      const formatted = harnessAdapters.formatDispatch('claude-code', {
+        role, model: 'claude-opus-5-5', effort: 'high', promptContent: 'do work'
+      });
+      assert.ok(formatted.command.includes(`claude -p "do work"`), `AC3 ${role}: formatDispatch must emit claude -p`);
+      assert.ok(formatted.command.includes(`--permission-mode ${mode}`),
+        `AC3 ${role}: formatDispatch must emit --permission-mode ${mode}: ${formatted.command}`);
+      assert.ok(formatted.command.includes('--permission-prompts none'),
+        `INV4 ${role}: formatDispatch must pair --permission-prompts none: ${formatted.command}`);
+      assert.ok(formatted.command.includes('--effort high'), `INV3 ${role}: formatDispatch must emit --effort high: ${formatted.command}`);
+      assert.ok(formatted.command.includes('--model claude-opus-5-5'),
+        `AC3 ${role}: formatDispatch must keep canonical --model: ${formatted.command}`);
+      assert.ok(!formatted.command.includes('--dangerously-skip-permissions'),
+        `INV4 ${role}: formatDispatch must never emit --dangerously-skip-permissions`);
+    }
+
+    for (const effort of [undefined, null, 'default']) {
+      const argvOpts = { agent: 'claude-code', role: 'implement', model: 'claude-sonnet-4-5', promptText: 'do work' };
+      const ctx = { role: 'implement', model: 'claude-sonnet-4-5', promptContent: 'do work' };
+      if (effort !== undefined) {
+        argvOpts.effort = effort;
+        ctx.effort = effort;
+      }
+      const built = sdwRunner.buildDispatchArgv(argvOpts);
+      assert.ok(!built.argv.includes('--effort'),
+        `NS3 buildDispatchArgv effort=${String(effort)}: must not emit --effort`);
+      assert.equal(flagValue(built.argv, '--model'), 'claude-sonnet-4-5', 'AC3: canonical --model must remain');
+      assert.equal(flagValue(built.argv, '--permission-mode'), 'acceptEdits', 'AC3: role mode must remain');
+      assert.equal(flagValue(built.argv, '--permission-prompts'), 'none', 'INV4: prompt denial must remain');
+      const formatted = harnessAdapters.formatDispatch('claude-code', ctx);
+      assert.ok(!formatted.command.includes('--effort'),
+        `NS3 formatDispatch effort=${String(effort)}: must not emit --effort: ${formatted.command}`);
+      assert.ok(formatted.command.includes('--permission-prompts none'), 'INV4: formatDispatch must pair --permission-prompts none');
+    }
+    for (const effort of ['low', 'medium', 'high', 'xhigh', 'max']) {
+      const built = sdwRunner.buildDispatchArgv({ agent: 'claude-code', role: 'test', model: 'claude-haiku-5-5', effort, promptText: 'do work' });
+      assert.equal(flagValue(built.argv, '--effort'), effort, `INV3 buildDispatchArgv must forward --effort ${effort}`);
+      const formatted = harnessAdapters.formatDispatch('claude-code', { role: 'test', model: 'claude-haiku-5-5', effort, promptContent: 'do work' });
+      assert.ok(formatted.command.includes(`--effort ${effort}`), `INV3 formatDispatch must forward --effort ${effort}: ${formatted.command}`);
+    }
+  });
+
+  await t.test('00571 INV1: non-Claude dispatch flags, catalog order, and child env allowlists stay unchanged and never inherit ANTHROPIC_* keys', () => {
+    const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+    const mixedEnv = {
+      PATH: '/usr/bin',
+      HOME: '/tmp/home',
+      ANTHROPIC_API_KEY: 'anthropic-key',
+      ANTHROPIC_BASE_URL: 'https://example.invalid',
+      ANTHROPIC_MODEL: 'claude-sonnet-4',
+      CLAUDECODE: '1',
+      CLAUDE_CODE_ENTRYPOINT: 'cli',
+      OPENCODE_SESSION_ID: 'ses-oc',
+      ANTIGRAVITY_CONVERSATION_ID: 'agy-1',
+      DSH_USER_AGENT_SUFFIX: 'dsh-profile/x'
+    };
+    for (const agent of ['opencode', 'antigravity', 'dsh']) {
+      const env = sdwRunner.sanitizedEnv(mixedEnv, agent);
+      assert.equal(env.ANTHROPIC_API_KEY, undefined, `INV1 ${agent}: must strip ANTHROPIC_API_KEY`);
+      assert.equal(env.ANTHROPIC_BASE_URL, undefined, `INV1 ${agent}: must strip ANTHROPIC_BASE_URL`);
+      assert.equal(env.ANTHROPIC_MODEL, undefined, `INV1 ${agent}: must strip ANTHROPIC_MODEL`);
+      assert.equal(env.CLAUDECODE, undefined, `INV1 ${agent}: must strip CLAUDECODE`);
+      assert.equal(env.CLAUDE_CODE_ENTRYPOINT, undefined, `INV1 ${agent}: must strip CLAUDE_CODE_ENTRYPOINT`);
+    }
+    assert.equal(harnessAdapters.formatDispatch('opencode', {
+      role: 'implement', model: 'opencode-go/beam-contributor', effort: 'high', promptContent: 'do work'
+    }).command, 'opencode run -m opencode-go/beam-contributor#high "do work"');
+    assert.equal(harnessAdapters.formatDispatch('antigravity', {
+      role: 'judge', model: 'gemini-helium-2', effort: 'medium', promptContent: 'do work'
+    }).command, 'agy -p "do work" --disable-slash-commands --mode plan --model gemini-helium-2 --effort medium');
+    assert.equal(harnessAdapters.formatDispatch('dsh', {
+      role: 'judge', promptContent: 'do work'
+    }).command, 'dsh headless --permission-mode read-only --approval-policy never "do work"');
+    assert.deepEqual(sdwRunner.buildDispatchArgv({
+      agent: 'opencode', role: 'implement', model: 'opencode-go/beam-contributor', effort: 'high', promptText: 'do work'
+    }).argv, ['run', '--auto', '-m', 'opencode-go/beam-contributor#high', 'do work']);
+    assert.deepEqual(sdwRunner.buildDispatchArgv({
+      agent: 'antigravity', role: 'judge', model: 'gemini-helium-2', effort: 'medium', promptText: 'do work'
+    }).argv, ['-p', 'do work', '--disable-slash-commands', '--mode', 'plan', '--model', 'gemini-helium-2', '--effort', 'medium']);
+    assert.deepEqual(sdwRunner.buildDispatchArgv({
+      agent: 'dsh', role: 'judge', promptText: 'do work'
+    }).argv, ['headless', '--permission-mode', 'read-only', '--approval-policy', 'never', 'do work']);
+  });
 });
 });
 }

@@ -7470,5 +7470,48 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, sessio
         `${tc.label}: resolveDispatchChannel must return exact cli-runner while enableMultiAgent is false`);
     }
   });
+
+  await t.test('00571 AC1 / NS1: detectSessionHarness recognizes each live Claude marker and returns generic without session evidence', () => {
+    const markerCases = [
+      { label: 'CLAUDECODE', env: { CLAUDECODE: '1' } },
+      { label: 'CLAUDE_CODE_ENTRYPOINT', env: { CLAUDE_CODE_ENTRYPOINT: 'cli' } },
+      { label: 'CLAUDE_CODE_SESSION_ID', env: { CLAUDE_CODE_SESSION_ID: 'ses-claude-1' } },
+      { label: 'legacy CLAUDE_CODE', env: { CLAUDE_CODE: '1' } },
+      { label: 'legacy CLAUDE_PROJECT_DIR', env: { CLAUDE_PROJECT_DIR: '/project' } }
+    ];
+    for (const tc of markerCases) {
+      assert.equal(llmConfig.detectSessionHarness(tc.env), 'claude-code',
+        `AC1 ${tc.label}: detectSessionHarness must detect claude-code`);
+      assert.equal(llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, tc.env), 'claude-code',
+        `AC1 ${tc.label}: detectHostHarness must detect claude-code`);
+    }
+
+    const ambientCases = [
+      { label: 'empty env', env: {} },
+      { label: 'CLAUDE_CODE_USE_BEDROCK only', env: { CLAUDE_CODE_USE_BEDROCK: '1' } },
+      { label: 'ANTHROPIC_API_KEY only', env: { ANTHROPIC_API_KEY: 'key-only' } }
+    ];
+    for (const tc of ambientCases) {
+      assert.equal(llmConfig.detectSessionHarness(tc.env), 'generic',
+        `NS1 ${tc.label}: detectSessionHarness must return exact generic`);
+      assert.equal(llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, tc.env), 'generic',
+        `NS1 ${tc.label}: detectHostHarness must return exact generic`);
+    }
+
+    const liveEnv = {
+      CLAUDECODE: '1',
+      CLAUDE_CODE_ENTRYPOINT: 'cli',
+      CLAUDE_CODE_SESSION_ID: 'ses-claude-live'
+    };
+    assert.equal(llmConfig.detectSessionHarness(liveEnv), 'claude-code',
+      'AC1: combined live Claude session markers must detect claude-code');
+    delete liveEnv.CLAUDECODE;
+    delete liveEnv.CLAUDE_CODE_ENTRYPOINT;
+    delete liveEnv.CLAUDE_CODE_SESSION_ID;
+    assert.equal(llmConfig.detectSessionHarness(liveEnv), 'generic',
+      'NS1: removing all live Claude session markers must return exact generic');
+    assert.equal(llmConfig.detectSessionHarness({ ...liveEnv, CLAUDE_CODE_USE_BEDROCK: '1', ANTHROPIC_API_KEY: 'key-only' }), 'generic',
+      'NS1: ambient Bedrock and Anthropic key vars after marker removal must return exact generic');
+  });
 });
 });

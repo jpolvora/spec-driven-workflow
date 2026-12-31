@@ -2573,5 +2573,125 @@ await parent.test('00515 AC3 / NS3: unified host detection requires direct sessi
     assert.equal(claudeNorm, genericNorm,
       `AC11: other matched hosts must reuse the generic contract fallback.\nclaude-code: ${claudeText}\ngeneric: ${genericText}`);
   });
+
+  await t.test('00571 AC1 / NS1: each live Claude session marker detects claude-code across detectors and stripped or ambient-only env resolves generic', () => {
+    const markerCases = [
+      { label: 'CLAUDECODE', env: { CLAUDECODE: '1' } },
+      { label: 'CLAUDE_CODE_ENTRYPOINT', env: { CLAUDE_CODE_ENTRYPOINT: 'cli' } },
+      { label: 'CLAUDE_CODE_SESSION_ID', env: { CLAUDE_CODE_SESSION_ID: 'ses-claude-1' } },
+      { label: 'legacy CLAUDE_CODE', env: { CLAUDE_CODE: '1' } },
+      { label: 'legacy CLAUDE_PROJECT_DIR', env: { CLAUDE_PROJECT_DIR: '/project' } }
+    ];
+    for (const tc of markerCases) {
+      const env = { HOME: bareHome, ...tc.env };
+      assert.equal(harnessAdapters.detectHarness(env, { homedir: bareHome }), 'claude-code',
+        `AC1 ${tc.label}: detectHarness must detect claude-code`);
+      assert.equal(harnessAdapters.diagnoseHarness(env, { homedir: bareHome }).adapter, 'claude-code',
+        `AC1 ${tc.label}: diagnoseHarness must detect claude-code`);
+      assert.equal(llmConfig.detectSessionHarness(env), 'claude-code',
+        `AC1 ${tc.label}: detectSessionHarness must detect claude-code`);
+    }
+
+    const diagnosed = harnessAdapters.diagnoseHarness({ HOME: bareHome, CLAUDECODE: '1' }, { homedir: bareHome });
+    assert.ok(diagnosed.inspectedMarkers.some((marker) => String(marker).includes('CLAUDECODE')),
+      'AC1: inspectedMarkers must include CLAUDECODE');
+    assert.ok(diagnosed.inspectedMarkers.some((marker) => String(marker).includes('CLAUDE_CODE_ENTRYPOINT')),
+      'AC1: inspectedMarkers must include CLAUDE_CODE_ENTRYPOINT');
+
+    const liveEnv = {
+      HOME: bareHome,
+      CLAUDECODE: '1',
+      CLAUDE_CODE_ENTRYPOINT: 'cli',
+      CLAUDE_CODE_SESSION_ID: 'ses-claude-live'
+    };
+    const stripped = { ...liveEnv };
+    delete stripped.CLAUDECODE;
+    delete stripped.CLAUDE_CODE_ENTRYPOINT;
+    delete stripped.CLAUDE_CODE_SESSION_ID;
+    const negativeCases = [
+      { label: 'all live session markers removed', env: stripped },
+      { label: 'ambient CLAUDE_CODE_USE_BEDROCK only', env: { HOME: bareHome, CLAUDE_CODE_USE_BEDROCK: '1' } },
+      { label: 'ambient ANTHROPIC_API_KEY only', env: { HOME: bareHome, ANTHROPIC_API_KEY: 'key-only' } },
+      { label: 'stripped snapshot plus CLAUDE_CODE_USE_BEDROCK', env: { ...stripped, CLAUDE_CODE_USE_BEDROCK: '1' } },
+      { label: 'stripped snapshot plus ANTHROPIC_API_KEY', env: { ...stripped, ANTHROPIC_API_KEY: 'key-only' } }
+    ];
+    for (const tc of negativeCases) {
+      assert.equal(harnessAdapters.detectHarness(tc.env, { homedir: bareHome }), 'generic',
+        `NS1 ${tc.label}: detectHarness must return exact generic`);
+      assert.equal(harnessAdapters.diagnoseHarness(tc.env, { homedir: bareHome }).adapter, 'generic',
+        `NS1 ${tc.label}: diagnoseHarness must return exact generic`);
+      assert.equal(llmConfig.detectSessionHarness(tc.env), 'generic',
+        `NS1 ${tc.label}: detectSessionHarness must return exact generic`);
+    }
+  });
+
+  await t.test('00571 AC2 / NS2 / INV3: Claude host-subagent dispatch maps canonical IDs to aliases, omits default effort and current model override, and fails closed on unmapped IDs', () => {
+    const body = (out) => String(out.instruction || out.block || out.text || '');
+    const hasWord = (text, word) => new RegExp(`(?:^|[^A-Za-z0-9_/-])${word}(?:$|[^A-Za-z0-9_/-])`).test(text);
+    const base = { role: 'implement', effort: 'high', promptFile: '.sdw/state/00515/task.prompt.md' };
+    const mappingCases = [
+      { model: 'claude-opus-6-1', alias: 'opus' },
+      { model: 'claude-sonnet-4-5', alias: 'sonnet' },
+      { model: 'claude-haiku-5-5', alias: 'haiku' },
+      { model: 'claude-fable-5', alias: 'fable' },
+      { model: 'opus', alias: 'opus' },
+      { model: 'sonnet', alias: 'sonnet' },
+      { model: 'haiku', alias: 'haiku' },
+      { model: 'fable', alias: 'fable' }
+    ];
+    for (const tc of mappingCases) {
+      const out = harnessAdapters.formatHostNativeDispatch('claude-code', { ...base, model: tc.model });
+      assert.equal(out.harness, 'claude-code', `AC2 ${tc.model}: harness must be claude-code`);
+      assert.equal(out.dispatchChannel, 'host-subagent', `AC2 ${tc.model}: dispatchChannel must be host-subagent`);
+      const text = body(out);
+      assert.ok(hasWord(text, tc.alias), `AC2 ${tc.model}: instruction must name Agent alias "${tc.alias}": ${text}`);
+      assert.ok(!text.includes(tc.model), `AC2 ${tc.model}: instruction must not pass canonical ID to Agent tool: ${text}`);
+    }
+
+    const current = harnessAdapters.formatHostNativeDispatch('claude-code', { ...base, model: 'current' });
+    assert.equal(current.dispatchChannel, 'host-subagent', 'AC2 current: dispatchChannel must be host-subagent');
+    assert.ok(!/\bmodel\s*["']?(?:current|opus|sonnet|haiku|fable)["']?\b/i.test(body(current)),
+      `AC2 current: instruction must omit explicit model override: ${body(current)}`);
+
+    for (const effort of [undefined, null, 'default']) {
+      const ctx = { ...base, model: 'claude-sonnet-4-5' };
+      if (effort === undefined) delete ctx.effort;
+      else ctx.effort = effort;
+      const out = harnessAdapters.formatHostNativeDispatch('claude-code', ctx);
+      assert.ok(!/\b(?:low|medium|high|xhigh|max)\b/i.test(body(out)),
+        `INV3 effort=${String(effort)}: Claude host-subagent instruction must omit effort: ${body(out)}`);
+    }
+    for (const effort of ['low', 'medium', 'high', 'xhigh', 'max']) {
+      const out = harnessAdapters.formatHostNativeDispatch('claude-code', { ...base, model: 'claude-sonnet-4-5', effort });
+      assert.ok(hasWord(body(out), effort),
+        `INV3 effort=${effort}: Claude host-subagent instruction must forward effort: ${body(out)}`);
+    }
+
+    for (const model of ['claude-unknown-9', 'opencode-go/beam-contributor', 'gemini-helium-medium']) {
+      assert.throws(
+        () => harnessAdapters.formatHostNativeDispatch('claude-code', { ...base, model }),
+        (err) => {
+          const msg = String((err && err.message) || err);
+          return ['implement', model, 'opus', 'sonnet', 'haiku', 'fable'].every((token) => msg.includes(token));
+        },
+        `NS2 model=${model}: must throw fail-closed naming role, rejected model, and allowed aliases`
+      );
+    }
+  });
+
+  await t.test('00571 INV1: opencode and antigravity host-native blocks stay concrete and distinct from Claude', () => {
+    const oc = harnessAdapters.formatHostNativeDispatch('opencode', {
+      role: 'implement', model: 'opencode-go/beam-contributor', effort: 'high',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    });
+    const agy = harnessAdapters.formatHostNativeDispatch('antigravity', {
+      role: 'implement', model: 'gemini-helium-2', effort: 'medium',
+      promptFile: '.sdw/state/00515/task.prompt.md'
+    });
+    assert.ok(String(oc.instruction).includes('opencode-go/beam-contributor'), 'INV1: opencode block must keep its resolved model');
+    assert.ok(String(oc.instruction).includes('high'), 'INV1: opencode block must keep its effort');
+    assert.ok(String(agy.instruction).includes('gemini-helium-2'), 'INV1: antigravity block must keep its resolved model');
+    assert.ok(String(agy.instruction).includes('medium'), 'INV1: antigravity block must keep its effort');
+  });
 });
 });
