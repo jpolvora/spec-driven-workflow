@@ -313,7 +313,7 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     const skill = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'SKILL.md'), 'utf8');
     const protocol = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
     const both = `${skill}\n${protocol}`;
-    assert.ok(skill.split('\n').length <= 120, 'sdw-verify SKILL.md stays within the 120-line budget');
+    assert.ok(skill.split('\n').length <= 150, 'sdw-verify SKILL.md stays within the 150-line budget');
     assert.match(both, /verifyDir/, 'docs name verifyDir');
     assert.match(both, /already verified/, 'docs require reporting an already-verified match');
     assert.match(both, /explicitly requests fresh verification|explicit fresh-verification/, 'docs name the fresh-verification bypass');
@@ -439,7 +439,7 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     const protocol = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-verify', 'references', 'verify_protocol.md'), 'utf8');
     const both = `${skill}\n${protocol}`;
 
-    assert.ok(skill.split('\n').length <= 120, 'sdw-verify SKILL.md stays within the 120-line budget');
+    assert.ok(skill.split('\n').length <= 150, 'sdw-verify SKILL.md stays within the 150-line budget');
 
     // AC1: merged-PR step sits between history check and adversarial plan in SKILL.md.
     const historyIdx = skill.indexOf('Check History for Duplicate Verification');
@@ -944,7 +944,7 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       if (fs.existsSync(repoAgents)) {
         for (const entry of fs.readdirSync(repoAgents, { withFileTypes: true })) {
           const src = path.join(repoAgents, entry.name);
-          if (entry.isDirectory() && fs.existsSync(path.join(src, 'SKILL.md'))) {
+          if (entry.isDirectory() && fs.existsSync(path.join(src, 'SKILL.md')) && !isInternalSkill00500(src)) {
             fs.cpSync(src, path.join(dest, entry.name), { recursive: true });
           }
         }
@@ -952,10 +952,29 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     }
     return dest;
   };
-  const listDiscoverableSkills00500 = (dir) => {
+  const isInternalSkill00500 = (skillDir) => {
+    const skillMd = path.join(skillDir, 'SKILL.md');
+    if (!fs.existsSync(skillMd)) return false;
+    const fm = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(fs.readFileSync(skillMd, 'utf8'));
+    if (!fm) return false;
+    const frontmatter = fm[1];
+    const flow = /^\s*metadata\s*:\s*\{([^}]*)\}\s*$/m.exec(frontmatter);
+    if (flow && /(?:^|[\s,])\binternal\s*:\s*true\s*(?:[,}]|$)/.test(flow[1])) return true;
+    const block = /^\s*metadata\s*:\s*$/m.exec(frontmatter);
+    if (block) {
+      const after = frontmatter.slice(block.index + block[0].length);
+      const nextTopLevel = /^\S/m.exec(after);
+      const metadataBlock = nextTopLevel ? after.slice(0, nextTopLevel.index) : after;
+      if (/^\s+internal\s*:\s*true\s*(?:#.*)?$/m.test(metadataBlock)) return true;
+    }
+    return false;
+  };
+  const listDiscoverableSkills00500 = (dir, options = {}) => {
+    const { includeInternal = false } = options;
     if (!fs.existsSync(dir)) return [];
     return fs.readdirSync(dir, { withFileTypes: true })
       .filter((e) => e.isDirectory() && fs.existsSync(path.join(dir, e.name, 'SKILL.md')))
+      .filter((e) => includeInternal || !isInternalSkill00500(path.join(dir, e.name)))
       .map((e) => e.name)
       .sort();
   };
@@ -1099,28 +1118,75 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
     }
   });
 
-  await t.test('00500 AC3/NS2: consumer skill discovery exposes only the 20 shipped sdw-* skills plus ws-memo and excludes sdw-release', () => {
+  await t.test('00500 AC3/NS2: consumer discovery excludes metadata.internal skills (block and flow YAML) and sdw-release is relocated out of .sdw/harness/', () => {
     const canonicalSkills = listDiscoverableSkills00500(path.join(repoRoot00500, 'skills'));
     const repoAgentsSkills = listDiscoverableSkills00500(path.join(repoRoot00500, '.agents', 'skills'));
+    const repoAgentsSkillsAll = listDiscoverableSkills00500(path.join(repoRoot00500, '.agents', 'skills'), { includeInternal: true });
     const expectedSorted = [...EXPECTED_SKILLS_00500].sort();
+    const releaseSkillPath = path.join(repoRoot00500, '.agents', 'skills', 'sdw-release', 'SKILL.md');
+    const wsMemoSkillPath = path.join(repoRoot00500, '.agents', 'skills', 'ws-memo', 'SKILL.md');
 
     assert.equal(expectedSorted.length, 20, 'expected shipped sdw-* count is 20');
     assert.deepEqual(canonicalSkills, expectedSorted, 'skills/ contains exactly the 20 shipped sdw-* skills');
-    assert.ok(repoAgentsSkills.includes('ws-memo'), '.agents/skills/ exposes ws-memo');
-    assert.equal(repoAgentsSkills.includes('sdw-release'), false, 'NS2: .agents/skills/ must not expose repository-local sdw-release');
+    assert.deepEqual(repoAgentsSkills, [], 'AC2/NS1/NS2: metadata.internal: true skills are excluded from default .agents/skills discovery');
+    assert.deepEqual(repoAgentsSkillsAll, ['sdw-release', 'ws-memo'], 'AC1/NS1: .agents/skills/ exposes both internal skills when INSTALL_INTERNAL_SKILLS=1');
 
     const discoveredAll = [...new Set([...canonicalSkills, ...repoAgentsSkills])].sort();
-    const discoveredSdw = discoveredAll.filter((name) => name.startsWith('sdw-'));
-    assert.equal(discoveredSdw.length, 20, 'NS2: discoverable sdw-* count must be 20, never 21');
-    assert.deepEqual(discoveredSdw, expectedSorted, 'discoverable sdw-* set matches EXPECTED_SKILLS exactly');
-    assert.deepEqual(discoveredAll, [...expectedSorted, 'ws-memo'].sort(), 'AC3: discoverable consumer skills are exactly the 20 sdw-* skills plus ws-memo');
+    assert.deepEqual(discoveredAll, expectedSorted, 'AC2/NS1/NS2: default consumer discovery equals exactly the 20 shipped sdw-* skills');
 
+    // AC1: relocated repository-only sdw-release skill.
+    assert.equal(fs.existsSync(releaseSkillPath), true, 'AC1/NS3: .agents/skills/sdw-release/SKILL.md exists');
+    const releaseSkill = fs.readFileSync(releaseSkillPath, 'utf8');
+    assert.equal(isInternalSkill00500(path.dirname(releaseSkillPath)), true, 'NS1: sdw-release frontmatter declares metadata.internal: true');
+    assert.match(releaseSkill, /\.agents\/skills\/sdw-release\//, 'AC1: location prose describes .agents/skills/sdw-release/');
+    assert.match(releaseSkill, /metadata\.internal:\s*true/, 'AC1: location prose mentions metadata.internal: true');
+    assert.equal(/\.sdw\/harness\//.test(releaseSkill), false, 'AC1: sdw-release location prose has no stale .sdw/harness/ reference');
+    const rulesLink = /\[sdw-rules\]\(([^)]+)\)/.exec(releaseSkill);
+    assert.ok(rulesLink, 'AC1: sdw-release keeps the sdw-rules link');
+    assert.equal(rulesLink[1], '../../../skills/sdw-rules/SKILL.md', 'AC1: relative sdw-rules link is preserved at depth 3');
+    assert.equal(fs.existsSync(path.resolve(path.dirname(releaseSkillPath), rulesLink[1])), true, 'AC1: relative sdw-rules link resolves on disk');
+
+    // AC1/NS2: ws-memo flow YAML internal marker stays effective.
+    assert.equal(fs.existsSync(wsMemoSkillPath), true, 'ws-memo skill exists');
+    assert.equal(isInternalSkill00500(path.dirname(wsMemoSkillPath)), true, 'NS2: ws-memo flow YAML metadata: { internal: true } is recognized');
+
+    // AC1/NS3: legacy .sdw/harness/ location removed.
+    assert.equal(fs.existsSync(path.join(repoRoot00500, '.sdw', 'harness', 'sdw-release', 'SKILL.md')), false, 'NS3: stale .sdw/harness/sdw-release/SKILL.md is removed');
+    assert.equal(fs.existsSync(path.join(repoRoot00500, '.sdw', 'harness')), false, 'NS3: empty .sdw/harness/ directory is removed');
+
+    // AC3/NS3: AGENTS.md autoload and routing pointers relocated.
     const agentsMd = fs.readFileSync(path.join(repoRoot00500, 'AGENTS.md'), 'utf8');
-    assert.equal(/\.agents\/skills\/sdw-release\/SKILL\.md/.test(agentsMd), false, 'AGENTS.md must not point /sdw-release at .agents/skills/sdw-release/SKILL.md');
+    assert.equal(/\.sdw\/harness\/sdw-release\/SKILL\.md/.test(agentsMd), false, 'NS3: AGENTS.md has zero .sdw/harness/sdw-release/SKILL.md references');
+    const releaseSection = /7\. \*\*Autoload release skill[^\n]*\n([\s\S]*?)\n## 6\./.exec(agentsMd);
+    assert.ok(releaseSection && /@\.agents\/skills\/sdw-release\/SKILL\.md/.test(releaseSection[1]), 'AC3: §5.7 autoload references @.agents/skills/sdw-release/SKILL.md');
+    const routerSection = /## 6\. SDW Router Autoload([\s\S]*?)\n## 7\./.exec(agentsMd);
+    assert.ok(routerSection && /@\.agents\/skills\/sdw-release\/SKILL\.md/.test(routerSection[1]), 'AC3: §6 routing references @.agents/skills/sdw-release/SKILL.md');
     const releaseRefs = [...agentsMd.matchAll(/`?@?([^`\s()]+sdw-release\/SKILL\.md)`?/g)].map((m) => m[1]);
     assert.ok(releaseRefs.length > 0, 'AGENTS.md still references the relocated sdw-release/SKILL.md');
     for (const relRef of releaseRefs) {
+      assert.equal(relRef, '.agents/skills/sdw-release/SKILL.md', `AC3: every sdw-release reference resolves to .agents/skills/sdw-release/SKILL.md (got ${relRef})`);
       assert.equal(fs.existsSync(path.join(repoRoot00500, relRef)), true, `relocated sdw-release reference exists: ${relRef}`);
+    }
+
+    // NS1/NS2: pin block and flow YAML filtering against malformed or false values.
+    const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00500-internal-'));
+    try {
+      const cases = {
+        blockTrue: '---\nname: block-true\nmetadata:\n  internal: true\n---\n# block-true\n',
+        flowTrue: '---\nname: flow-true\nmetadata: { internal: true }\n---\n# flow-true\n',
+        blockFalse: '---\nname: block-false\nmetadata:\n  internal: false\n---\n# block-false\n',
+        flowFalse: '---\nname: flow-false\nmetadata: { internal: false }\n---\n# flow-false\n',
+        noMetadata: '---\nname: public\n---\n# public\n'
+      };
+      for (const [name, content] of Object.entries(cases)) {
+        const dir = path.join(fixtureRoot, name);
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'SKILL.md'), content, 'utf8');
+      }
+      assert.deepEqual(listDiscoverableSkills00500(fixtureRoot), ['blockFalse', 'flowFalse', 'noMetadata'], 'NS1/NS2: only metadata.internal: true (block and flow YAML) is excluded');
+      assert.deepEqual(listDiscoverableSkills00500(fixtureRoot, { includeInternal: true }), Object.keys(cases).sort(), 'AC2: includeInternal surfaces every skill with a SKILL.md');
+    } finally {
+      fs.rmSync(fixtureRoot, { recursive: true, force: true });
     }
   });
 
@@ -4234,11 +4300,11 @@ test('00155 AC5: GLOSSARY.md defines "harness instruction file" and "autoload bl
     'GLOSSARY.md defines "autoload block" exactly, not a vague autoload mention');
 });
 
-test('00155 AC5: sdw-config Tier 1 stays within its 120-line budget and references sdw-rules', () => {
+test('00155 AC5: sdw-config Tier 1 stays within its 150-line budget and references sdw-rules', () => {
   const skillPath = path.join(__dirname, '..', 'skills', 'sdw-config', 'SKILL.md');
   const text = fs.readFileSync(skillPath, 'utf8');
   const lines = text.split('\n').length;
-  assert.ok(lines <= 120, `sdw-config SKILL.md Tier 1 stays within its 120-line budget, found ${lines} lines`);
+  assert.ok(lines <= 150, `sdw-config SKILL.md Tier 1 stays within its 150-line budget, found ${lines} lines`);
   assert.ok(text.includes('sdw-rules'), 'sdw-config Tier 1 references sdw-rules');
 });
 
@@ -5972,7 +6038,7 @@ function makeDoctorHome() {
     fs.writeFileSync(path.join(dir, 'scripts', 'tool.cjs'), "'use strict';\nconsole.log('ok');\n", 'utf8');
     const rules = name === 'sdw-rules' ? '' : '\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md).\n';
     fs.writeFileSync(path.join(dir, 'SKILL.md'),
-      `---\nname: ${name}\ndescription: Test skill ${name}.\nversion: 0.1.0\ninvocation_names:\n  - ${name}\n---\n# ${name}\n\n> When this skill is loaded, output "${name} loaded."\n${rules}See [notes](references/notes.md).\n`,
+      `---\nname: ${name}\ndescription: Test skill ${name}.\ninvocation_names:\n  - ${name}\n---\n# ${name}\n\n> When this skill is loaded, output "${name} loaded."\n${rules}See [notes](references/notes.md).\n`,
       'utf8');
   }
   const specsDir = path.join(root, '.sdw', 'specs');

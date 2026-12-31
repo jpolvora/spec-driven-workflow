@@ -364,7 +364,7 @@ test('AC1: the sdw-retro skill references sdw-rules and follows the Tier 1 layou
   assert.match(content, /^---\nname: sdw-retro\n/);
   assert.match(content, /sdw-rules/i, 'SKILL.md references sdw-rules');
   assert.match(content, />\s*When this skill is loaded,\s*output "sdw-retro loaded\."/i);
-  assert.ok(content.split(/\r?\n/).length <= 120, 'Tier 1 line budget');
+  assert.ok(content.split(/\r?\n/).length <= 150, 'Tier 1 line budget (150 lines)');
   assert.ok(fs.existsSync(path.join(REPO_ROOT, 'skills', 'sdw-retro', 'references')));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, 'skills', 'sdw-retro', 'scripts')));
 });

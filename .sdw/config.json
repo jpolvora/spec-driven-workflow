@@ -196,9 +196,9 @@
         "agent": "opencode"
       },
       "fixer": {
-        "model": "gemini-4-neon-xhigh",
-        "effort": "xhigh",
-        "agent": "antigravity"
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "max",
+        "agent": "opencode"
       },
       "ship": {
         "model": "opencode-go/beam-contributor",

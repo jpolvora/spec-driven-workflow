@@ -419,6 +419,35 @@ test('AC8: committed catalog cards carry every skill frontmatter name, descripti
   const html = readRequired(indexPath, 'docs/index.html (AC8 catalog)');
   const onDisk = skillsOnDisk();
   assert.equal(onDisk.length, 20, `repo must ship 20 skills, found ${onDisk.length}: ${onDisk.join(', ')}`);
+
+  // 00566 AC5/NS6 + CR-001 regression: the consumer discovery command used
+  // by the site install flow must expose exactly the 20 shipped sdw-* skills
+  // and exclude internal skills under .agents/skills/ by default. Keep the
+  // durable suite offline/deterministic: verify the local 20-skill discovery
+  // contract (top-level skills/<name>/SKILL.md entries) without invoking
+  // npm/network or an unpinned skills package. The command
+  // `npx --yes skills add . --list` remains the documented manual validation.
+  const discovered = skillsOnDisk();
+  assert.equal(discovered.length, 20, `local skill discovery must list exactly 20 skills, found ${discovered.length}: ${discovered.join(', ')}`);
+  assert.ok(
+    discovered.every((name) => /^sdw-[a-z0-9-]+$/.test(name)),
+    `local skill discovery must list only sdw-* skills, found ${discovered.join(', ')}`
+  );
+  assert.deepEqual(discovered, onDisk, 'local skill discovery must list exactly the 20 shipped sdw-* skills in skills/');
+  const selfSource = fs.readFileSync(__filename, 'utf8');
+  assert.doesNotMatch(selfSource, /spawnSync\(\s*['"]npx['"]/, 'site test must not spawn npx (offline/deterministic suite)');
+  assert.doesNotMatch(selfSource, /spawnSync\(\s*['"](npm|pnpm|yarn)['"]/, 'site test must not spawn a package runner (offline/deterministic suite)');
+  const agentsSkillsDir = path.join(repoRoot, '.agents', 'skills');
+  const internalSkills = fs.existsSync(agentsSkillsDir)
+    ? fs.readdirSync(agentsSkillsDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(agentsSkillsDir, entry.name, 'SKILL.md')))
+      .map((entry) => entry.name)
+    : [];
+  assert.ok(internalSkills.length > 0, 'fixture: internal .agents/skills/ skills exist for the exclusion check');
+  for (const internal of internalSkills) {
+    assert.ok(!discovered.includes(internal), `internal skill ${internal} must be excluded from default local skill discovery`);
+  }
+
   for (const dirName of onDisk) {
     const fm = parseFrontmatter(fs.readFileSync(path.join(skillsDir, dirName, 'SKILL.md'), 'utf8'));
     assert.ok(fm.name, `${dirName}/SKILL.md frontmatter must declare name`);
@@ -483,6 +512,37 @@ test('AC8/AC9 freshness: committed docs/index.html equals a fresh generator run 
     fresh,
     'committed docs/index.html must equal a fresh generator run on the current skills (a stale catalog card or text, skills-data island entry, footer version, or visible count would differ)'
   );
+
+  // 00566 AC3/NS4: site copy pins 150 lines and the regenerated island carries
+  // the wrapped sdw-run and sdw-ship-pr Tier 1 texts verbatim.
+  assert.match(committed, /\b150 lines\b/, 'docs/index.html copy must state the 150-line Tier 1 budget');
+  assert.doesNotMatch(committed, /~?120 lines/, 'docs/index.html copy must not keep the stale 120-line budget');
+  const islandMatch = committed.match(/<script[^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(islandMatch, 'docs/index.html must carry the skills-data island');
+  const island = JSON.parse(islandMatch[1].trim());
+  for (const name of ['sdw-run', 'sdw-ship-pr']) {
+    assert.equal(
+      island[name],
+      fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8'),
+      `island ${name} entry must match the regenerated SKILL.md verbatim`
+    );
+    const over60 = island[name].split(/\r?\n/)
+      .map((line, i) => ({ line: i + 1, words: (line.match(/\S+/g) || []).length }))
+      .filter(entry => entry.words > 60);
+    assert.deepEqual(over60, [], `island ${name} entry must have no line over 60 words`);
+  }
+  const tutorial = readRequired(path.join(repoRoot, 'docs', 'tutorial.html'), 'docs/tutorial.html (00566 AC3)');
+  assert.match(tutorial, /\b150 lines\b/, 'docs/tutorial.html must state the 150-line Tier 1 budget');
+  assert.doesNotMatch(tutorial, /\b120 lines\b/, 'docs/tutorial.html must not keep the stale 120-line budget');
+  // CR-002 regression: the MCP roadmap proposal carries the same active
+  // Tier 1 budget pin and must align on 150 lines (sdw-rules stays 80).
+  const roadmapMcp = readRequired(path.join(repoRoot, 'ROADMAP-MCP.md'), 'ROADMAP-MCP.md (00566 CR-002)');
+  assert.match(
+    roadmapMcp,
+    /Tier 1 \(`skills\/sdw-mcp\/SKILL\.md`, ≤ 150 lines\)/,
+    'ROADMAP-MCP.md must pin the sdw-mcp Tier 1 budget at 150 lines'
+  );
+  assert.doesNotMatch(roadmapMcp, /≤\s*120 lines/, 'ROADMAP-MCP.md must not keep the stale 120-line budget pin');
 });
 
 test('AC8: generator exists, uses Node stdlib only, and generates cards for a scratch skill tree', (t) => {

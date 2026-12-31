@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-30 22:01] Agent: agent
+- **Prompt**: Release v0.31.3
+- **Done**: Released v0.31.3 (patch): relocated repo-only sdw-release skill to .agents/skills/sdw-release/ with metadata.internal: true (00564 / PR #567), raised Tier 1 SKILL.md line budget from 120 to 150 lines with byte/word caps unchanged and rewrapped sdw-run/sdw-ship-pr mega-lines (00566 / PR #568), audited and hardened SKILL.md frontmatter/YAML parsing, package.json identity metadata, and conformance matrix across verify_skills/sdw-doctor/validate_evals/sdw-router/build-site (00565 / PR #569), and documented semver release bump enforcement in AGENTS.md.
+- **Result**: Version 0.31.3 prepared and validated on develop for promotion to master.
+
 ### [2026-12-30 14:45] Agent: agent
 - **Prompt**: Release v0.31.2
 - **Done**: Released v0.31.2: fixed sdw-config DEFAULT_DIRECTORY_STRUCTURE template drift and sdw-project constitution router code-span stripping (00561 / PR #562, Closes #561); synced README, changelog, and site output for 0.31.2.

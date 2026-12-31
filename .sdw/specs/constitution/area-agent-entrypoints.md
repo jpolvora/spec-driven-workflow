@@ -1,7 +1,7 @@
 # Area — agent-entrypoints
 <!-- sdw-constitution:managed area:agent-entrypoints -->
 <!-- sdw-constitution:agent-state area:agent-entrypoints -->
-<!-- synthesized-through: 245 -->
+<!-- synthesized-through: 281 -->
 ## Current state
 
 `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than loading every skill into context, while `sdw-rules` supplies the shared engineering rules that every product skill applies. Keeping the entrypoint compact follows progressive disclosure: only the matched skill body is loaded for a given request, and unrecognized prompts pass through without interception.
@@ -56,7 +56,7 @@ At runtime, `sdw-router` discovers skills across the canonical repository `skill
 
 - Zero runtime npm dependencies; helpers rely strictly on Node.js >=22.20.0 standard-library APIs.
 - Routing and shared rules remain harness-agnostic, vendor-independent, and file-based.
-- `sdw-router` and `sdw-rules` stay compact Tier 1 skills within their configured line budgets (`sdw-rules` ≤ 80 lines).
+- `sdw-router` and `sdw-rules` stay compact Tier 1 skills within their configured budgets (≤ 150 lines for non-`sdw-rules` skills, ≤ 80 lines for `sdw-rules`, ≤ 32,768 bytes, and ≤ 4,000 words), enforced across `sdw-rules doctor`/`audit-skills`, `scripts/verify_skills.cjs`, `sdw-doctor`, `sdw-fixer`, and `sdw-memory`.
 
 ## Vocabulary
 
@@ -77,4 +77,5 @@ At runtime, `sdw-router` discovers skills across the canonical repository `skill
 | 00218 | feat(sdw-yolo): add sdw-yolo workflow-skip skill and sdw-router integration |
 | 00403 | Audit all skills and sdw-router routes to cover missing prompt intents |
 | 00404 | Strengthen sdw-rules interaction_modes.md to prevent unconsented file edits |
+| 00566 | chore(sdw-rules,skills): raise SKILL.md budget from 120 to 150 lines, byte and word caps unchanged |
 <!-- /sdw-constitution:managed -->

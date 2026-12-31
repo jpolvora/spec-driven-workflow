@@ -9,13 +9,13 @@ const { execSync } = require('child_process');
 
 const sdwRouter = require('../skills/sdw-router/scripts/sdw_router.cjs');
 
-test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 120 lines)', async (t) => {
+test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 150 lines)', async (t) => {
   const skillPath = path.resolve(__dirname, '../skills/sdw-router/SKILL.md');
   assert.ok(fs.existsSync(skillPath), 'SKILL.md exists in skills/sdw-router/');
 
   const content = fs.readFileSync(skillPath, 'utf8');
   const lines = content.split(/\r?\n/);
-  assert.ok(lines.length <= 120, `SKILL.md must be <= 120 lines for minimal context budget. Current: ${lines.length}`);
+  assert.ok(lines.length <= 150, `SKILL.md must be <= 150 lines for minimal context budget. Current: ${lines.length}`);
 
   // Announcement heading
   assert.ok(content.includes('> When this skill is loaded, output "sdw-router loaded."'), 'Contains required load announcement');
@@ -52,7 +52,7 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 120 lin
 
     const watchContent = fs.readFileSync(watchSkillPath, 'utf8');
     const watchLines = watchContent.split(/\r?\n/);
-    assert.ok(watchLines.length <= 120, `skills/sdw-watch-verify/SKILL.md must be <= 120 lines (got ${watchLines.length})`);
+    assert.ok(watchLines.length <= 150, `skills/sdw-watch-verify/SKILL.md must be <= 150 lines (got ${watchLines.length})`);
 
     const watchMeta = sdwRouter.parseFrontmatter(watchContent);
     assert.equal(watchMeta.name, 'sdw-watch-verify');
