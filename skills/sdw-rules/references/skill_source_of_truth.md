@@ -98,7 +98,7 @@ Canonical shipped skills (`skills/*/SKILL.md`, all 20): `sdw-batch`,
 |---|---|---|---|
 | 20 canonical `skills/*/SKILL.md` | `name` | present | Directory-matching on all 20; both verifiers reject a mismatch. |
 | 20 canonical `skills/*/SKILL.md` | `description` | present | Single-line scalar on all 20; folded/literal block scalars (`>`, `>-`, `\|`, `\|-`) are rejected by both verifiers. |
-| 20 canonical `skills/*/SKILL.md` | `invocation_names` | present | Top-level list (1-7 entries) on all 20; documented SDW extension consumed at top level by router, site build, eval validation, and doctor. Empty or missing lists fail closed. |
+| 20 canonical `skills/*/SKILL.md` | `invocation_names` | present | Top-level list (1-8 entries) on all 20; documented SDW extension consumed at top level by router, site build, eval validation, and doctor. Empty or missing lists fail closed. |
 | 20 canonical `skills/*/SKILL.md` | `version` | fixed | Absent on all 20; the version directive reads `version` from `package.json`. A hardcoded `version:` fails verification. |
 | 20 canonical `skills/*/SKILL.md` | `metadata` | intentional-exception | No per-skill `metadata` on shipped skills; only internal skills carry `metadata.internal` (below). |
 | 20 canonical `skills/*/SKILL.md` | `license` | intentional-exception | Absent per skill; the root `LICENSE`/`license` (ISC) covers the package, avoiding per-skill duplication. |

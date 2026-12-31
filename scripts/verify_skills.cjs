@@ -41,6 +41,7 @@ function parseFrontmatter(text) {
   const match = normalized.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
   if (!match) return null;
   const values = {};
+  values.__blockScalars = {};
   let currentList = null;
   let inMetadata = false;
   for (const line of match[1].split('\n')) {
@@ -68,9 +69,12 @@ function parseFrontmatter(text) {
       values.metadata = flow ? { internal: flow[1] === 'true' } : {};
       continue;
     }
-    if (/^[>|][0-9+-]*(?:\s+#.*)?$/.test(rawVal)) {
+    if (/^[>|]/.test(rawVal)) {
       // Preserve the block-scalar indicator so callers can reject
       // multiline descriptions (folded/literal) on shipped skills.
+      // The flag is captured from the raw (still-quoted) value, so a
+      // quoted scalar such as ">-" is not misclassified as a block scalar.
+      values.__blockScalars[key] = true;
       values[key] = rawVal;
     } else if (rawVal === '') {
       values[key] = [];
@@ -187,31 +191,27 @@ function verifySkills(options = {}) {
       errors.push({ skill: skillName, message: 'Broken frontmatter: missing or invalid YAML frontmatter in SKILL.md' });
       continue;
     }
-    if (!fm.name || !String(fm.name).trim()) {
+    if (typeof fm.name !== 'string' || !fm.name.trim()) {
       errors.push({ skill: skillName, message: 'Broken frontmatter: missing required "name" in SKILL.md' });
     }
-    if (!fm.description || !String(fm.description).trim()) {
+    if (typeof fm.description !== 'string' || !fm.description.trim()) {
       errors.push({ skill: skillName, message: 'Broken frontmatter: missing required "description" in SKILL.md' });
     }
     if (fm.version) {
       errors.push({ skill: skillName, message: 'Hardcoded version: remove "version" from SKILL.md frontmatter; the product version is read from package.json' });
     }
-    // Canonical frontmatter schema (00565 AC2) applies at package roots:
-    // a root declaring package.json (or an .sdw workspace). Bare skill-tree
-    // fixtures without either keep the pre-existing tier/line checks only,
-    // preserving the 00566 line-budget boundary fixtures.
-    const schemaRoot = fs.existsSync(path.join(root, 'package.json')) || fs.existsSync(path.join(root, '.sdw'));
-    if (schemaRoot) {
-      if (fm.name && !Array.isArray(fm.name) && String(fm.name).trim() && String(fm.name) !== skillName) {
-        errors.push({ skill: skillName, message: 'Broken frontmatter: "name" "' + String(fm.name) + '" does not match directory "' + skillName + '"' });
-      }
-      if (typeof fm.description === 'string' && /^[>|][0-9+-]*(?:\s+#.*)?$/.test(fm.description.trim())) {
-        errors.push({ skill: skillName, message: 'Broken frontmatter: "description" must be a single-line scalar, not a YAML block scalar (>, >-, |, |-)' });
-      }
-      const invocationNames = fm.invocation_names;
-      if (!Array.isArray(invocationNames) || invocationNames.length === 0 || invocationNames.some(v => !String(v).trim())) {
-        errors.push({ skill: skillName, message: 'Broken frontmatter: missing or empty top-level "invocation_names" list in SKILL.md' });
-      }
+    // Canonical frontmatter schema (00565 AC2) applies to every parsed
+    // skill, regardless of filesystem shape (package.json/.sdw presence
+    // must not fail open on a bare skills tree).
+    if (typeof fm.name === 'string' && fm.name.trim() && fm.name.trim() !== skillName) {
+      errors.push({ skill: skillName, message: 'Broken frontmatter: "name" "' + fm.name.trim() + '" does not match directory "' + skillName + '"' });
+    }
+    if (fm.__blockScalars && fm.__blockScalars.description) {
+      errors.push({ skill: skillName, message: 'Broken frontmatter: "description" must be a single-line scalar, not a YAML block scalar (>, >-, |, |-)' });
+    }
+    const invocationNames = fm.invocation_names;
+    if (!Array.isArray(invocationNames) || invocationNames.length === 0 || invocationNames.some(v => typeof v !== 'string' || !v.trim())) {
+      errors.push({ skill: skillName, message: 'Broken frontmatter: missing or empty top-level "invocation_names" list in SKILL.md' });
     }
     if (!/read\s+`version`\s+from\s+`package\.json`/i.test(content)) {
       errors.push({ skill: skillName, message: 'Missing version directive: SKILL.md must tell the LLM to read `version` from `package.json` and render `v<version>`' });

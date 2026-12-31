@@ -150,6 +150,8 @@ function makeAc4Fixture(t, name, targetLines, options = {}) {
     '---',
     `name: ${name}`,
     `description: Boundary fixture ${name} for the 150-line Tier 1 budget`,
+    'invocation_names:',
+    `  - ${name}`,
     '---',
     `# ${name}`,
     '',

@@ -76,6 +76,7 @@ function parseFrontmatter(text) {
   const match = normalized.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
   if (!match) return null;
   const values = {};
+  values.__blockScalars = {};
   let currentList = null;
   for (const raw of match[1].split('\n')) {
     const listItem = raw.match(/^\s*-\s+(.+)$/) || raw.match(/^\s*-\s*$/);
@@ -87,6 +88,9 @@ function parseFrontmatter(text) {
     if (!item) continue;
     const key = item[1];
     const rawValue = item[2].trim();
+    // Capture the block-scalar flag from the raw (still-quoted) value so a
+    // quoted scalar such as ">-" is not misclassified as a block scalar.
+    if (/^[>|]/.test(rawValue)) values.__blockScalars[key] = true;
     const value = stripMatchingSurroundingQuotes(rawValue);
     if (value === '') {
       values[key] = [];
@@ -166,19 +170,19 @@ function checkSkill(skillDir, skillName, findings) {
     for (const key of REQUIRED_FRONTMATTER) {
       const value = fm[key];
       const missing = key === 'invocation_names'
-        ? (!Array.isArray(value) || value.length === 0 || value.some(v => !String(v).trim()))
-        : (Array.isArray(value) ? value.length === 0 : !value);
+        ? (!Array.isArray(value) || value.length === 0 || value.some(v => typeof v !== 'string' || !v.trim()))
+        : (typeof value !== 'string' || !value.trim());
       if (missing) {
         findings.push(finding('error', 'skill-frontmatter-key', skillName, `Missing frontmatter key "${key}" in ${relative}/SKILL.md`));
       }
     }
-    if (fm.name && fm.name !== skillName) {
-      findings.push(finding('error', 'skill-name-mismatch', skillName, `Frontmatter name "${fm.name}" does not match directory "${skillName}"`));
+    if (typeof fm.name === 'string' && fm.name.trim() && fm.name.trim() !== skillName) {
+      findings.push(finding('error', 'skill-name-mismatch', skillName, `Frontmatter name "${fm.name.trim()}" does not match directory "${skillName}"`));
     }
     if (fm.version) {
       findings.push(finding('error', 'skill-frontmatter-key', skillName, `Frontmatter "version" in ${relative}/SKILL.md must not be hardcoded; read version from package.json`));
     }
-    if (typeof fm.description === 'string' && /^[>|][0-9+-]*(?:\s+#.*)?$/.test(fm.description.trim())) {
+    if (fm.__blockScalars && fm.__blockScalars.description) {
       findings.push(finding('error', 'skill-frontmatter-key', skillName, `Frontmatter "description" in ${relative}/SKILL.md must be a single-line scalar, not a YAML block scalar (>, >-, |, |-)`));
     }
   }
@@ -257,7 +261,7 @@ function quickCheckGlobal(globalRoot, findings) {
       continue;
     }
     const fm = parseFrontmatter(content);
-    if (!fm || !fm.name) {
+    if (!fm || typeof fm.name !== 'string' || !fm.name.trim()) {
       findings.push(finding('warning', 'global-skill-frontmatter', skillName, `Global skill "${skillName}" has incomplete frontmatter`));
     }
   }

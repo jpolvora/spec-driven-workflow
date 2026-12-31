@@ -365,6 +365,12 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
     assert.match(doc, /\bpresent\b/i, 'matrix records present dispositions');
     assert.match(doc, /\bfixed\b/i, 'matrix records fixed dispositions');
     assert.match(doc, /intentional/i, 'matrix records intentional exceptions');
+    // CR-004 (round 2): sdw-spec carries 8 invocation_names, so the matrix
+    // range is 1-8 entries, not 1-7.
+    assert.match(doc, /Top-level list \(1-8 entries\)/, 'matrix records the 1-8 invocation_names range');
+    assert.doesNotMatch(doc, /Top-level list \(1-7 entries\)/, 'matrix must not claim a 1-7 invocation_names range');
+    const specFm = verifyModule.parseFrontmatter(fs.readFileSync(path.join(SKILLS_DIR, 'sdw-spec', 'SKILL.md'), 'utf8'));
+    assert.equal(specFm.invocation_names.length, 8, 'sdw-spec carries 8 invocation_names entries');
   });
 
   await t.test('live package.json declares complete identity metadata', () => {
@@ -419,6 +425,12 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
       ['scalar invocation_names', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names: alpha-skill\n')],
       ['indented literal description', c => replaceFrontmatterLine(c, 'description', ['description: |2', '  Indented literal fixture description.'])],
       ['commented folded description', c => replaceFrontmatterLine(c, 'description', ['description: >- # folded', '  Folded multiline fixture description.'])],
+      ['flow-list name', c => replaceFrontmatterLine(c, 'name', ['name: [alpha-skill]'])],
+      ['block-list name', c => replaceFrontmatterLine(c, 'name', ['name:', '  - alpha-skill'])],
+      ['flow-list description', c => replaceFrontmatterLine(c, 'description', ['description: [fixture skill]'])],
+      ['block-list description', c => replaceFrontmatterLine(c, 'description', ['description:', '  - fixture skill'])],
+      ['quoted-empty description', c => replaceFrontmatterLine(c, 'description', ['description: ""'])],
+      ['block-like description with trailing text', c => replaceFrontmatterLine(c, 'description', ['description: >- trailing junk', '  Folded multiline fixture description.'])],
       ['hardcoded version', c => replaceFrontmatterLine(c, 'description', ['description: fixture skill', 'version: 9.9.9'])]
     ];
     for (const [label, mutate] of cases) {
@@ -427,6 +439,22 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
         const result = verifyModule.verifySkills({ root });
         assert.equal(result.ok, false, `verifySkills fails closed on ${label}: ${errorText(result)}`);
         assert.equal(verifyCliStatus(root), 1, `verify_skills.cjs exits 1 on ${label}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+    // CR-002 (round 2): a quoted YAML scalar that merely looks like a block
+    // indicator is a valid single-line scalar and must pass; the unquoted
+    // forms above still fail.
+    for (const [label, mutate] of [
+      ['double-quoted block-like description', c => replaceFrontmatterLine(c, 'description', ['description: ">-"'])],
+      ['single-quoted block-like description', c => replaceFrontmatterLine(c, 'description', ["description: '|-'"])]
+    ]) {
+      const root = frontmatterFixture(mutate);
+      try {
+        const result = verifyModule.verifySkills({ root });
+        assert.equal(result.ok, true, `verifySkills accepts ${label}: ${errorText(result)}`);
+        assert.equal(verifyCliStatus(root), 0, `verify_skills.cjs exits 0 on ${label}`);
       } finally {
         fs.rmSync(root, { recursive: true, force: true });
       }
@@ -445,6 +473,12 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
       ['quoted-empty invocation_names item', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names:\n  - ""\n'), 'skill-frontmatter-key'],
       ['bare-dash invocation_names item', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names:\n  -\n'), 'skill-frontmatter-key'],
       ['scalar invocation_names', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names: sdw-router\n'), 'skill-frontmatter-key'],
+      ['flow-list name', c => replaceFrontmatterLine(c, 'name', ['name: [sdw-router]']), 'skill-frontmatter-key'],
+      ['block-list name', c => replaceFrontmatterLine(c, 'name', ['name:', '  - sdw-router']), 'skill-frontmatter-key'],
+      ['flow-list description', c => replaceFrontmatterLine(c, 'description', ['description: [fixture skill]']), 'skill-frontmatter-key'],
+      ['block-list description', c => replaceFrontmatterLine(c, 'description', ['description:', '  - fixture skill']), 'skill-frontmatter-key'],
+      ['quoted-empty description', c => replaceFrontmatterLine(c, 'description', ['description: ""']), 'skill-frontmatter-key'],
+      ['block-like description with trailing text', c => replaceFrontmatterLine(c, 'description', ['description: >- trailing junk', '  Folded multiline fixture description.']), 'skill-frontmatter-key'],
       ['mismatched name', c => replaceFrontmatterLine(c, 'name', ['name: wrong-router']), 'skill-name-mismatch']
     ];
     for (const [label, mutate, code] of cases) {
@@ -456,6 +490,22 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
         assert.equal(result.status, 1, `sdw-doctor check exits 1 on ${label}: ${result.output}`);
         assert.ok(result.findings.some(f => f.level === 'error' && f.code === code && f.subject === 'sdw-router'),
           `sdw-doctor reports ${code} for sdw-router on ${label}: ${result.output}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+    // CR-002 (round 2): quoted block-like descriptions are valid scalars.
+    for (const [label, mutate] of [
+      ['double-quoted block-like description', c => replaceFrontmatterLine(c, 'description', ['description: ">-"'])],
+      ['single-quoted block-like description', c => replaceFrontmatterLine(c, 'description', ["description: '|-'"])]
+    ]) {
+      const root = liveSkillsFixture();
+      try {
+        const file = path.join(root, 'skills', 'sdw-router', 'SKILL.md');
+        fs.writeFileSync(file, mutate(fs.readFileSync(file, 'utf8')), 'utf8');
+        const result = doctorCli(root);
+        assert.equal(result.findings.some(f => f.level === 'error' && f.subject === 'sdw-router'), false,
+          `sdw-doctor accepts ${label} for sdw-router: ${result.output}`);
       } finally {
         fs.rmSync(root, { recursive: true, force: true });
       }
@@ -522,9 +572,24 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
     try {
       fs.rmSync(path.join(absentRoot, 'package.json'));
       assert.equal(verifyModule.verifySkills({ root: absentRoot }).ok, true,
-        'absent package.json keeps the minimal-fixture skip (no identity or schemaRoot checks)');
+        'absent package.json keeps only the package-identity skip; frontmatter schema checks still run and pass on a valid fixture');
     } finally {
       fs.rmSync(absentRoot, { recursive: true, force: true });
+    }
+    // CR-003 round 2: a bare skills tree (no package.json/.sdw) must not
+    // fail open; broken frontmatter there still exits 1.
+    const bareBrokenRoot = frontmatterFixture(
+      c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, ''),
+      { packageJson: validIdentity }
+    );
+    try {
+      fs.rmSync(path.join(bareBrokenRoot, 'package.json'));
+      const bareResult = verifyModule.verifySkills({ root: bareBrokenRoot });
+      assert.equal(bareResult.ok, false, `verifySkills fails closed on a bare root with missing invocation_names: ${errorText(bareResult)}`);
+      assert.ok(errorText(bareResult).includes('invocation_names'), `bare-root error names invocation_names: ${errorText(bareResult)}`);
+      assert.equal(verifyCliStatus(bareBrokenRoot), 1, 'verify_skills.cjs exits 1 on a bare root with broken frontmatter');
+    } finally {
+      fs.rmSync(bareBrokenRoot, { recursive: true, force: true });
     }
   });
 
