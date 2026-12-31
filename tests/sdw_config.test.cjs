@@ -7513,5 +7513,98 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, sessio
     assert.equal(llmConfig.detectSessionHarness({ ...liveEnv, CLAUDE_CODE_USE_BEDROCK: '1', ANTHROPIC_API_KEY: 'key-only' }), 'generic',
       'NS1: ambient Bedrock and Anthropic key vars after marker removal must return exact generic');
   });
+
+  await t.test('00571 AC5 / NS5: resolveRoleConfig normalizes claude to claude-code, check uses claude-aliases without invoking claude models, rejects mixed families, and migration doc covers Claude', (st) => {
+    const resolvedAlias = llmConfig.resolveRoleConfig(
+      {
+        enableMultiAgent: true,
+        harness: { adapter: 'auto' },
+        llmConfig: { implement: { agent: 'claude', model: 'claude-sonnet-4-5', effort: 'high' } }
+      },
+      'implement',
+      { env: { CLAUDECODE: '1' } }
+    );
+    assert.equal(resolvedAlias.agent, 'claude-code',
+      'AC5: resolveRoleConfig must return canonical "claude-code" for agent "claude"');
+
+    const root = makeProject(st);
+    const logFile = path.join(root, 'claude-cli-calls.log');
+    const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00571-bin-'));
+    st.after(() => fs.rmSync(binDir, { recursive: true, force: true }));
+    const claudeShim = path.join(binDir, 'claude');
+    fs.writeFileSync(
+      claudeShim,
+      `#!/bin/sh\necho "claude $@" >> "${logFile}"\nexit 127\n`,
+      { mode: 0o755 }
+    );
+
+    const claudeEnv = { PATH: binDir, CLAUDECODE: '1' };
+    const claudeProfileCfg = {
+      activeProfile: 'claude',
+      harness: { adapter: 'auto' },
+      profiles: {
+        claude: {
+          implement: { agent: 'claude', model: 'claude-sonnet-4-5', effort: 'high' },
+          test: { agent: 'claude', model: 'opus', effort: 'medium' },
+          judge: { agent: 'claude', model: 'haiku', effort: 'low' },
+          reviewer: { agent: 'claude', model: 'fable', effort: 'default' }
+        }
+      }
+    };
+    writeConfig(root, claudeProfileCfg);
+    const okProc = runCheck(root, ['--json'], claudeEnv);
+    assert.equal(okProc.status, 0,
+      `AC5: Claude profile under claude-code must pass check: ${output(okProc)}`);
+    const okData = JSON.parse(okProc.stdout);
+    const okCatalog = (okData.checks || []).find((entry) => entry.id === 'llm_models_canonical');
+    assert.ok(okCatalog, 'AC5: JSON output must include llm_models_canonical');
+    assert.equal(okCatalog.status, 'pass', 'AC5: llm_models_canonical must pass for Claude aliases/canonical IDs');
+    assert.equal(okCatalog.source, 'claude-aliases',
+      `AC5: expected catalog source "claude-aliases", got ${String(okCatalog.source)}`);
+    assert.equal(fs.existsSync(logFile), false,
+      'NS5: resolveModelCatalog under claude-code must never invoke claude models');
+
+    // Precedence: --models and non-empty availableModels win over claude-aliases.
+    writeConfig(root, {
+      ...claudeProfileCfg,
+      availableModels: ['claude-sonnet-4-5', 'opus', 'haiku', 'fable']
+    });
+    const availProc = runCheck(root, ['--json'], claudeEnv);
+    assert.equal(availProc.status, 0, `AC5: availableModels must pass: ${output(availProc)}`);
+    const availCatalog = (JSON.parse(availProc.stdout).checks || []).find((entry) => entry.id === 'llm_models_canonical');
+    assert.equal(availCatalog.source, 'availableModels',
+      'AC5: non-empty availableModels must take precedence over claude-aliases');
+
+    // NS5: mixed models (opencode-go/*, gemini-*) under claude-code fail closed in llm_profile_harness.
+    for (const badModel of ['opencode-go/beam-contributor', 'gemini-helium-medium']) {
+      for (const enableMultiAgent of [true, false]) {
+        writeConfig(root, {
+          enableMultiAgent,
+          activeProfile: 'claude',
+          harness: { adapter: 'auto' },
+          profiles: {
+            claude: {
+              implement: { agent: 'claude', model: badModel, effort: 'high' }
+            }
+          }
+        });
+        const badProc = runCheck(root, ['--json'], claudeEnv);
+        assert.notEqual(badProc.status, 0,
+          `NS5 (${badModel}, multi=${enableMultiAgent}): sdw-config check must fail closed`);
+        const badData = JSON.parse(badProc.stdout);
+        const harnessCheck = (badData.checks || []).find((entry) => entry.id === 'llm_profile_harness');
+        assert.ok(harnessCheck, `NS5 (${badModel}): JSON output must include llm_profile_harness`);
+        assert.equal(harnessCheck.passed, false,
+          `NS5 (${badModel}, multi=${enableMultiAgent}): llm_profile_harness must fail`);
+      }
+    }
+
+    const migrationPath = path.resolve(SKILLS_ROOT, 'sdw-config', 'references', 'llm_config_migration.md');
+    const migrationText = fs.readFileSync(migrationPath, 'utf8');
+    assert.match(migrationText, /claude-aliases/,
+      'AC5: llm_config_migration.md must document the claude-aliases catalog source');
+    assert.match(migrationText, /"agent"\s*:\s*"claude"/,
+      'AC5: llm_config_migration.md must include a Claude profile example');
+  });
 });
 });

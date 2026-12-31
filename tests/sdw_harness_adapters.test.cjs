@@ -2539,28 +2539,28 @@ await parent.test('00515 AC3 / NS3: unified host detection requires direct sessi
     assert.ok(agyCurrentText.includes('current'), `AC11: block must name resolved model even when "current": ${agyCurrentText}`);
     assert.ok(agyCurrentText.includes('high'), `AC11: block must name resolved effort even when model is "current": ${agyCurrentText}`);
 
-    const claude = harnessAdapters.formatHostNativeDispatch('claude-code', {
+    const cursorFallback = harnessAdapters.formatHostNativeDispatch('cursor', {
       role: 'implement',
-      model: 'claude-sonnet-4',
+      model: 'example-model',
       effort: 'high',
       promptFile: '.sdw/state/00515/task.prompt.md'
     });
-    const claudeText = extractText(claude);
-    assert.equal(claude.harness, 'claude-code');
-    assert.equal(claude.model, 'claude-sonnet-4');
-    assert.equal(claude.effort, 'high');
-    assert.ok(claudeText.includes('claude-sonnet-4'), `AC11: generic fallback must name resolved model: ${claudeText}`);
-    assert.ok(claudeText.includes('high'), `AC11: generic fallback must name resolved effort: ${claudeText}`);
+    const cursorText = extractText(cursorFallback);
+    assert.equal(cursorFallback.harness, 'cursor');
+    assert.equal(cursorFallback.model, 'example-model');
+    assert.equal(cursorFallback.effort, 'high');
+    assert.ok(cursorText.includes('example-model'), `AC11: generic fallback must name resolved model: ${cursorText}`);
+    assert.ok(cursorText.includes('high'), `AC11: generic fallback must name resolved effort: ${cursorText}`);
 
     const ocNorm = normalizeBlock(ocText, 'opencode', 'opencode-go/beam-contributor', 'high');
     const agyNorm = normalizeBlock(agyText, 'antigravity', 'gemini-helium-medium', 'medium');
-    const claudeNorm = normalizeBlock(claudeText, 'claude-code', 'claude-sonnet-4', 'high');
+    const cursorNorm = normalizeBlock(cursorText, 'cursor', 'example-model', 'high');
     assert.notEqual(ocNorm, agyNorm,
       `AC11: opencode and antigravity must emit distinct concrete instruction blocks, not a shared template.\nopencode: ${ocText}\nantigravity: ${agyText}`);
-    assert.notEqual(ocNorm, claudeNorm,
-      `AC11: opencode must emit a concrete block distinct from the generic fallback.\nopencode: ${ocText}\nfallback: ${claudeText}`);
-    assert.notEqual(agyNorm, claudeNorm,
-      `AC11: antigravity must emit a concrete block distinct from the generic fallback.\nantigravity: ${agyText}\nfallback: ${claudeText}`);
+    assert.notEqual(ocNorm, cursorNorm,
+      `AC11: opencode must emit a concrete block distinct from the generic fallback.\nopencode: ${ocText}\nfallback: ${cursorText}`);
+    assert.notEqual(agyNorm, cursorNorm,
+      `AC11: antigravity must emit a concrete block distinct from the generic fallback.\nantigravity: ${agyText}\nfallback: ${cursorText}`);
 
     const generic = harnessAdapters.formatHostNativeDispatch('generic', {
       role: 'implement',
@@ -2570,8 +2570,8 @@ await parent.test('00515 AC3 / NS3: unified host detection requires direct sessi
     });
     const genericText = extractText(generic);
     const genericNorm = normalizeBlock(genericText, 'generic', 'generic-model', 'low');
-    assert.equal(claudeNorm, genericNorm,
-      `AC11: other matched hosts must reuse the generic contract fallback.\nclaude-code: ${claudeText}\ngeneric: ${genericText}`);
+    assert.equal(cursorNorm, genericNorm,
+      `AC11: other matched hosts must reuse the generic contract fallback.\ncursor: ${cursorText}\ngeneric: ${genericText}`);
   });
 
   await t.test('00571 AC1 / NS1: each live Claude session marker detects claude-code across detectors and stripped or ambient-only env resolves generic', () => {
@@ -2645,7 +2645,12 @@ await parent.test('00515 AC3 / NS3: unified host detection requires direct sessi
       assert.equal(out.dispatchChannel, 'host-subagent', `AC2 ${tc.model}: dispatchChannel must be host-subagent`);
       const text = body(out);
       assert.ok(hasWord(text, tc.alias), `AC2 ${tc.model}: instruction must name Agent alias "${tc.alias}": ${text}`);
-      assert.ok(!text.includes(tc.model), `AC2 ${tc.model}: instruction must not pass canonical ID to Agent tool: ${text}`);
+      if (tc.model === tc.alias) {
+        assert.ok(!/\bclaude-(?:opus|sonnet|haiku|fable)-/i.test(text),
+          `AC2 ${tc.model}: alias passthrough must not leak canonical claude-* prefix: ${text}`);
+      } else {
+        assert.ok(!text.includes(tc.model), `AC2 ${tc.model}: instruction must not pass canonical ID to Agent tool: ${text}`);
+      }
     }
 
     const current = harnessAdapters.formatHostNativeDispatch('claude-code', { ...base, model: 'current' });
