@@ -4861,9 +4861,13 @@ function makeProject(t) {
 }
 
 function run(root, subcommand, args = []) {
+  const childEnv = { ...process.env };
+  for (const key of ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SESSION_ID']) {
+    delete childEnv[key];
+  }
   return spawnSync(process.execPath, [CLI, subcommand, '--root', root, ...args], {
     encoding: 'utf8',
-    env: process.env
+    env: childEnv
   });
 }
 
@@ -5449,9 +5453,13 @@ function writeConfig(root, overrides) {
 }
 
 function runCheck(root, args = [], env = {}) {
+  const childEnv = { ...process.env, ...env };
+  for (const key of ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SESSION_ID']) {
+    if (!Object.prototype.hasOwnProperty.call(env, key)) delete childEnv[key];
+  }
   return spawnSync(process.execPath, [CLI, 'check', '--root', root, '--skills-root', SKILLS_ROOT, ...args], {
     encoding: 'utf8',
-    env: { ...process.env, ...env }
+    env: childEnv
   });
 }
 
@@ -5614,6 +5622,7 @@ test('AC7: sdw-config SKILL.md documents catalog sources, --models, and the curr
 
   assert.match(skill, /--models/, 'documents the --models option');
   assert.match(skill, /availableModels/, 'documents the config.availableModels catalog source');
+  assert.match(skill, /claude-aliases/, 'CR-004: documents the claude-aliases catalog source');
   assert.match(skill, /opencode models/, 'documents the host catalog command');
   assert.match(skill, /\bcurrent\b/, 'documents current as the default');
 });

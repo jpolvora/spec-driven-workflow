@@ -445,7 +445,9 @@ function buildReviewerPrompt(options = {}) {
         }, { config: options.config, env: options.env });
         nativeBlock = (formatted && (formatted.instruction || formatted.block || formatted.text)) || '';
       }
-    } catch (_) {}
+    } catch (e) {
+      if (e && /fail-closed/i.test(String(e.message || ''))) throw e;
+    }
     if (!nativeBlock) {
       nativeBlock = `Dispatch this task through the native subagent mechanism of host harness "${revMulti.agent}" (model: ${revMulti.model || options.model || 'current'}, effort: ${revMulti.effort || options.effort || 'default'}). No CLI runner command is used for this role.`;
     }
@@ -868,7 +870,9 @@ function buildFixerPrompt(options = {}) {
         }, { config: options.config, env: options.env });
         nativeBlock = (formatted && (formatted.instruction || formatted.block || formatted.text)) || '';
       }
-    } catch (_) {}
+    } catch (e) {
+      if (e && /fail-closed/i.test(String(e.message || ''))) throw e;
+    }
     if (!nativeBlock) {
       nativeBlock = `Dispatch this task through the native subagent mechanism of host harness "${fixMulti.agent}" (model: ${fixMulti.model || options.model || 'current'}, effort: ${fixMulti.effort || options.effort || 'default'}). No CLI runner command is used for this role.`;
     }

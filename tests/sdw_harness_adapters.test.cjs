@@ -2319,7 +2319,8 @@ await parent.test('00406 AC1: pinHarnessEnv isolates detection from ambient env 
     ANTIGRAVITY_CONVERSATION_ID: 'conv-hostile',
     OPENCODE_SESSION_ID: 'ses-hostile',
     DSH_USER_AGENT_SUFFIX: 'dsh-profile/headless',
-    CLAUDE_CODE: '1'
+    CLAUDE_CODE: '1',
+    CLAUDECODE: '1'
   };
   // Sanity: the unpinned hostile fixture really does leak a host harness.
   assert.equal(harnessAdapters.detectHarness(hostileBase), 'antigravity',
@@ -2335,6 +2336,11 @@ await parent.test('00406 AC1: pinHarnessEnv isolates detection from ambient env 
     'dsh', 'pinHarness env form must pin detection to dsh');
   assert.equal(harnessAdapters.detectHarness(cleanHarnessEnv({ ...hostileBase, NODE_TEST_CONTEXT: 'outer' }, { home: emptyHome })),
     'generic', 'clean env must drop the outer test-runner marker and all harness markers');
+  const cleanedHostile = cleanHarnessEnv({ ...hostileBase, NODE_TEST_CONTEXT: 'outer' }, { home: emptyHome });
+  assert.equal(cleanedHostile.CLAUDECODE, undefined,
+    'CR-003: cleanHarnessEnv must strip the CLAUDECODE session marker (not a CLAUDE_* prefix)');
+  assert.equal(harnessAdapters.detectHarness(cleanHarnessEnv({ CLAUDECODE: '1' }, { home: emptyHome }), { homedir: emptyHome }),
+    'generic', 'CR-003: detection on a cleaned CLAUDECODE-only env must resolve generic');
 
   const cfg = pinHarness({ harness: { subagent: { defaultModel: 'x-model' } } }, 'dsh');
   assert.equal(cfg.harness.adapter, 'dsh');
@@ -2697,6 +2703,124 @@ await parent.test('00515 AC3 / NS3: unified host detection requires direct sessi
     assert.ok(String(oc.instruction).includes('high'), 'INV1: opencode block must keep its effort');
     assert.ok(String(agy.instruction).includes('gemini-helium-2'), 'INV1: antigravity block must keep its resolved model');
     assert.ok(String(agy.instruction).includes('medium'), 'INV1: antigravity block must keep its effort');
+  });
+
+  await t.test('00571 CR-001: production prompt builders fail closed on unmapped Claude model IDs instead of rendering the rejected model', () => {
+    const badMulti = { agent: 'claude', model: 'claude-unknown-9', effort: 'high', dispatchChannel: 'host-subagent' };
+    const reviewEvaluator = require('../skills/sdw-run/scripts/review_evaluator.cjs');
+    const scoreEvaluator = require('../skills/sdw-run/scripts/score_evaluator.cjs');
+    assert.throws(
+      () => reviewEvaluator.buildReviewerPrompt({
+        slug: '00571-cr-fixture', runId: 'run-00571-cr', iteration: 1,
+        diff: { files: [], bytes: 0, text: '' }, acs: [{ id: 'AC1', text: 'Do work.' }],
+        multiAgent: badMulti
+      }),
+      /fail-closed/i, 'CR-001 reviewer prompt must throw fail-closed naming the unmapped Claude model');
+    assert.throws(
+      () => reviewEvaluator.buildFixerPrompt({
+        slug: '00571-cr-fixture', runId: 'run-00571-cr', iteration: 1,
+        findings: [], multiAgent: badMulti
+      }),
+      /fail-closed/i, 'CR-001 fixer prompt must throw fail-closed naming the unmapped Claude model');
+    assert.throws(
+      () => scoreEvaluator.buildJudgePrompt({
+        slug: '00571-cr-fixture', acs: [{ id: 'AC1', text: 'Do work.' }],
+        diff: { files: [], bytes: 0, truncated: false, text: '' },
+        multiAgent: badMulti
+      }),
+      /fail-closed/i, 'CR-001 judge prompt must throw fail-closed naming the unmapped Claude model');
+
+    const implRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00571-cr-'));
+    try {
+      const task = {
+        id: 'task-1-impl', role: 'implementation', title: 'Implement fixture',
+        description: 'Work on the fixture.', coveredAcs: ['AC1'], dependencies: [],
+        targetFiles: ['skills/example/fixture.cjs']
+      };
+      const baseOpts = {
+        targetRoot: tmpDir,
+        specSlug: '00571-cr-fixture',
+        specPath: '.sdw/specs/00571-cr-fixture.md',
+        runId: 'run-00571-cr',
+        task,
+        specAcs: [{ id: 'AC1', text: 'Do work.' }],
+        env: { CLAUDECODE: '1' }
+      };
+      const claudeConfig = (implement) => ({
+        enableMultiAgent: true,
+        activeProfile: 'claude',
+        profiles: { claude: { implement } }
+      });
+      assert.throws(
+        () => implRunner.renderTaskPrompt({
+          ...baseOpts,
+          config: claudeConfig({ agent: 'claude', model: 'claude-unknown-9', effort: 'high' })
+        }),
+        /fail-closed/i, 'CR-001 implementation prompt must throw fail-closed naming the unmapped Claude model');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00571 CR-002: options effort is forwarded to claude --effort and the built-in low fallback is not explicit Claude effort', () => {
+    const formatted = harnessAdapters.formatDispatch('claude-code', {
+      role: 'implement', model: 'claude-sonnet-4-5', promptContent: 'do work'
+    }, { effort: 'high' });
+    assert.ok(formatted.command.includes('--effort high'),
+      `CR-002: options.effort high must reach the Claude --effort flag verbatim: ${formatted.command}`);
+    assert.ok(!formatted.command.includes('--effort low'),
+      `CR-002: built-in low fallback must not override options.effort: ${formatted.command}`);
+
+    const implRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00571-cr2-'));
+    try {
+      const task = {
+        id: 'task-1-impl', role: 'implementation', title: 'Implement fixture',
+        description: 'Work on the fixture.', coveredAcs: ['AC1'], dependencies: [],
+        targetFiles: ['skills/example/fixture.cjs']
+      };
+      const config = {
+        enableMultiAgent: true,
+        activeProfile: 'claude',
+        profiles: { claude: { implement: { agent: 'claude', model: 'claude-sonnet-4-5' } } }
+      };
+      const baseOpts = {
+        targetRoot: tmpDir,
+        specSlug: '00571-cr-fixture',
+        specPath: '.sdw/specs/00571-cr-fixture.md',
+        runId: 'run-00571-cr',
+        task,
+        specAcs: [{ id: 'AC1', text: 'Do work.' }],
+        config,
+        env: { CLAUDECODE: '1' }
+      };
+      const fallbackRendered = implRunner.renderTaskPrompt({
+        ...baseOpts, requestedEffort: 'low', effectiveEffort: 'low'
+      });
+      const fallbackPrompt = fs.readFileSync(fallbackRendered.promptFileAbs, 'utf8');
+      assert.match(fallbackPrompt, /with Agent model alias "sonnet" and no explicit effort override/,
+        'CR-002: unconfigured Claude host-subagent block must omit effort instead of rendering the low fallback');
+      const explicitRendered = implRunner.renderTaskPrompt({ ...baseOpts, effort: 'high' });
+      const explicitPrompt = fs.readFileSync(explicitRendered.promptFileAbs, 'utf8');
+      assert.match(explicitPrompt, /with Agent model alias "sonnet" and effort "high"/,
+        'CR-002: explicitly configured task effort must be forwarded to the Claude host-subagent block');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00571 CR-004: harness protocol and sdw-config skill document current Claude detection, dispatch flags, and claude-aliases catalog', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const protocol = fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-run', 'references', 'orchestrator_protocol.md'), 'utf8');
+    assert.ok(protocol.includes('CLAUDECODE'), 'CR-004: protocol must name the CLAUDECODE session marker');
+    assert.ok(protocol.includes('CLAUDE_CODE_ENTRYPOINT'), 'CR-004: protocol must name CLAUDE_CODE_ENTRYPOINT');
+    assert.ok(protocol.includes('CLAUDE_CODE_SESSION_ID'), 'CR-004: protocol must name CLAUDE_CODE_SESSION_ID');
+    assert.ok(protocol.includes('[--effort <level>]'), 'CR-004: protocol claude-code dispatch bullet must document the conditional --effort flag');
+    assert.ok(protocol.includes('--permission-prompts none'), 'CR-004: protocol must document --permission-prompts none');
+    assert.ok(protocol.includes('--permission-mode'), 'CR-004: protocol must document per-role --permission-mode');
+    const skill = fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-config', 'SKILL.md'), 'utf8');
+    assert.ok(skill.includes('claude-aliases'), 'CR-004: sdw-config SKILL.md catalog order must include the claude-aliases source');
   });
 });
 });

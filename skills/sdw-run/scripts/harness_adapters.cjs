@@ -473,6 +473,8 @@ function resolveDispatchModel(taskContext = {}, options = {}) {
   const model = taskContext.model || resolvedModel || subagentDefaults.defaultModel || 'flash';
   const requestedEffort = taskContext.requestedEffort
     || taskContext.effort
+    || options.requestedEffort
+    || options.effort
     || resolvedEffort
     || subagentDefaults.defaultEffort
     || 'low';
