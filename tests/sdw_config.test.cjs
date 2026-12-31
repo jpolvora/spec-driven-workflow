@@ -7534,11 +7534,19 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, sessio
       };
       fs.writeFileSync(path.join(dir, '.sdw', 'config.json'), JSON.stringify(config, null, 2), 'utf8');
     };
-    const runCheck = (dir, args = [], env = {}) => spawnSync(
-      process.execPath,
-      [cliPath, 'check', '--root', dir, '--skills-root', skillsRoot, ...args],
-      { encoding: 'utf8', env: { ...process.env, ...env } }
-    );
+    const runCheck = (dir, args = [], env = {}) => {
+      const cleanEnv = { ...process.env };
+      for (const key of Object.keys(cleanEnv)) {
+        if (/^(ANTIGRAVITY_|AGY_|OPENCODE_|CURSOR_|MUSE_|DSH_|CLAUDE_|CLAUDECODE$)/.test(key)) {
+          delete cleanEnv[key];
+        }
+      }
+      return spawnSync(
+        process.execPath,
+        [cliPath, 'check', '--root', dir, '--skills-root', skillsRoot, ...args],
+        { encoding: 'utf8', env: { ...cleanEnv, ...env } }
+      );
+    };
     const output = (proc) => `${proc.stdout || ''}${proc.stderr || ''}`;
 
     const resolvedAlias = llmConfig.resolveRoleConfig(
