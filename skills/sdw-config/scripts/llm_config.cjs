@@ -38,7 +38,7 @@ const SESSION_MARKERS_BY_ADAPTER = [
     keys: [],
     dshUserAgent: true
   },
-  { id: 'claude-code', prefixes: ['CLAUDE_'], keys: ['CLAUDE_CODE', 'CLAUDE_PROJECT_DIR'] },
+  { id: 'claude-code', prefixes: ['CLAUDE_'], keys: ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE', 'CLAUDE_PROJECT_DIR'] },
   { id: 'cursor-sdk', prefixes: ['CURSOR_SDK_'], keys: ['CURSOR_SDK_TOKEN', 'CURSOR_SDK_AGENT_ID'] },
   { id: 'cursor', prefixes: ['CURSOR_', 'GROK_'], keys: ['CURSOR_PROJECT_DIR', 'GROK_SESSION'], excludePrefixes: ['CURSOR_SDK_'] },
   { id: 'opencode', prefixes: ['OPENCODE_'], keys: ['OPENCODE_RUN'] },

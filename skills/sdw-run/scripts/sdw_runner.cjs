@@ -61,6 +61,16 @@ const DSH_ROLE_MODES = {
   test: 'workspace-write',
   fixer: 'workspace-write'
 };
+const CLAUDE_ROLE_MODES = {
+  judge: 'plan',
+  reviewer: 'plan',
+  retro: 'plan',
+  implement: 'acceptEdits',
+  test: 'acceptEdits',
+  fixer: 'acceptEdits',
+  ship: 'acceptEdits',
+  refine: 'acceptEdits'
+};
 const ENV_ALLOWLIST = ['PATH', 'HOME', 'USERPROFILE', 'TEMP', 'TMP', 'LANG', 'LC_ALL', 'SystemRoot', 'COMSPEC', 'PATHEXT', 'NODE_OPTIONS'];
 const ENV_PREFIXES = ['OPENCODE_', 'ANTIGRAVITY_', 'AGY_', 'CLAUDE_', 'CURSOR_', 'MUSE_', 'DSH_'];
 // Spec 00515 AC8: an external CLI child receives only its own agent's
@@ -916,6 +926,10 @@ function buildDispatchArgv(opts = {}) {
     case 'claude': {
       const argv = ['-p', promptText];
       if (model) argv.push('--model', model);
+      if (effort && effort !== 'default') argv.push('--effort', effort);
+      const claudeMode = llmRole && CLAUDE_ROLE_MODES[llmRole] ? CLAUDE_ROLE_MODES[llmRole] : null;
+      if (claudeMode) argv.push('--permission-mode', claudeMode);
+      argv.push('--permission-prompts', 'none');
       return { binary, argv };
     }
     case 'cursor': {
