@@ -2823,4 +2823,410 @@ await parent.test('00515 AC3 / NS3: unified host detection requires direct sessi
     assert.ok(skill.includes('claude-aliases'), 'CR-004: sdw-config SKILL.md catalog order must include the claude-aliases source');
   });
 });
+
+await parent.test('00573 AC1-AC3: pluggable SdwRunnerBase contract, registry, fail-closed hooks, and byte-identical dispatch', async (t) => {
+  const EXPECTED_RUNNER_IDS = [
+    'antigravity',
+    'dsh',
+    'claude-code',
+    'cursor-sdk',
+    'cursor',
+    'opencode',
+    'muse',
+    'generic'
+  ];
+  const EXPECTED_CLAUDE_ANTHROPIC_ALLOWLIST = [
+    'ANTHROPIC_API_KEY',
+    'ANTHROPIC_AUTH_TOKEN',
+    'ANTHROPIC_BASE_URL',
+    'ANTHROPIC_CUSTOM_HEADERS',
+    'ANTHROPIC_MODEL',
+    'ANTHROPIC_SMALL_FAST_MODEL',
+    'ANTHROPIC_DEFAULT_OPUS_MODEL',
+    'ANTHROPIC_DEFAULT_SONNET_MODEL',
+    'ANTHROPIC_DEFAULT_HAIKU_MODEL',
+    'ANTHROPIC_DEFAULT_FABLE_MODEL'
+  ];
+  const runnersDir = path.resolve(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'runners');
+  const loadRunnerModules = () => ({
+    base: require(path.join(runnersDir, 'base_runner.cjs')),
+    registry: require(path.join(runnersDir, 'registry.cjs'))
+  });
+
+  await t.test('AC2 / NS1: createRunner rejects unknown, empty, and non-string agent ids without falling back to generic', () => {
+    const { base, registry } = loadRunnerModules();
+    const { SdwRunnerBase } = base;
+    const { createRunner, listRunners } = registry;
+
+    assert.deepEqual(
+      listRunners().map((runner) => runner.descriptor.id),
+      EXPECTED_RUNNER_IDS,
+      'AC2: registry must preserve the exact 8-agent precedence order'
+    );
+
+    const invalidInputs = [
+      { value: 'nonexistent-agent', token: 'nonexistent-agent' },
+      { value: '', token: null },
+      { value: '   ', token: null },
+      { value: null, token: null },
+      { value: undefined, token: null },
+      { value: 123, token: '123' }
+    ];
+    for (const tc of invalidInputs) {
+      assert.throws(
+        () => createRunner(tc.value, {}),
+        (err) => {
+          const msg = String((err && err.message) || err);
+          if (tc.token && !msg.includes(tc.token)) return false;
+          return EXPECTED_RUNNER_IDS.every((id) => msg.includes(id));
+        },
+        `NS1: createRunner(${JSON.stringify(tc.value)}) must fail closed naming offending value and allowed agents`
+      );
+    }
+
+    const aliasCases = [
+      ['agy', 'antigravity'],
+      ['deepseek-harness', 'dsh'],
+      ['claude', 'claude-code'],
+      ['cursor-sdk-engine', 'cursor-sdk'],
+      ['cursor-cli', 'cursor'],
+      ['grok', 'cursor'],
+      ['opencode2', 'opencode'],
+      ['meta-muse', 'muse'],
+      ['unknown', 'generic']
+    ];
+    for (const [alias, expectedId] of aliasCases) {
+      const runner = createRunner(alias, {});
+      assert.ok(runner instanceof SdwRunnerBase, `AC2: alias "${alias}" must return an SdwRunnerBase instance`);
+      assert.equal(runner.descriptor.id, expectedId, `AC2: alias "${alias}" must resolve to "${expectedId}"`);
+    }
+  });
+
+  await t.test('AC2 / NS2: SdwRunnerBase and incomplete subclasses fail closed on missing descriptor, buildArgv, and formatHostNative', () => {
+    const { base } = loadRunnerModules();
+    const { SdwRunnerBase } = base;
+
+    class MissingDescriptorRunner extends SdwRunnerBase {}
+    assert.throws(
+      () => new MissingDescriptorRunner(),
+      (err) => {
+        const msg = String((err && err.message) || err);
+        return msg.includes('descriptor') && msg.includes('MissingDescriptorRunner');
+      },
+      'NS2: subclass omitting descriptor must throw naming descriptor and class name'
+    );
+
+    class MinimalIncompleteRunner extends SdwRunnerBase {
+      static descriptor = {
+        id: 'minimal-incomplete',
+        aliases: [],
+        binary: null,
+        supportsCli: false,
+        supportsHostSubagent: false,
+        supportsEffort: false,
+        supportsModelOverride: false
+      };
+    }
+    const incomplete = new MinimalIncompleteRunner();
+    for (const method of ['buildArgv', 'formatHostNative']) {
+      assert.throws(
+        () => incomplete[method]({}),
+        (err) => {
+          const msg = String((err && err.message) || err);
+          return msg.includes(method) && msg.includes('MinimalIncompleteRunner');
+        },
+        `NS2: calling unimplemented ${method}() must throw naming method and class name`
+      );
+    }
+  });
+
+  await t.test('AC2 / NS6: registerRunner rejects duplicate canonical id, duplicate alias, and invalid descriptor and cleans up via unregisterRunner', () => {
+    const { base, registry } = loadRunnerModules();
+    const { SdwRunnerBase } = base;
+    const { registerRunner, unregisterRunner, createRunner, listRunners } = registry;
+
+    class DuplicateIdRunner extends SdwRunnerBase {
+      static descriptor = {
+        id: 'opencode',
+        aliases: [],
+        binary: 'fake-oc',
+        supportsCli: true,
+        supportsHostSubagent: false,
+        supportsEffort: false,
+        supportsModelOverride: false
+      };
+      buildArgv() { return { binary: 'fake-oc', argv: [] }; }
+      formatHostNative() { return { harness: 'opencode', dispatchChannel: 'host-subagent', mode: 'host-subagent', instruction: 'fake' }; }
+    }
+    assert.throws(() => registerRunner(DuplicateIdRunner), /opencode/,
+      'NS6: registering duplicate canonical id must fail closed');
+
+    class DuplicateAliasRunner extends SdwRunnerBase {
+      static descriptor = {
+        id: 'fake-dup-alias',
+        aliases: ['agy'],
+        binary: 'fake-agy',
+        supportsCli: true,
+        supportsHostSubagent: false,
+        supportsEffort: false,
+        supportsModelOverride: false
+      };
+      buildArgv() { return { binary: 'fake-agy', argv: [] }; }
+      formatHostNative() { return { harness: 'fake-dup-alias', dispatchChannel: 'host-subagent', mode: 'host-subagent', instruction: 'fake' }; }
+    }
+    assert.throws(() => registerRunner(DuplicateAliasRunner), /agy/,
+      'NS6: registering duplicate alias must fail closed');
+
+    class InvalidDescriptorRunner extends SdwRunnerBase {
+      static descriptor = { id: '', aliases: [] };
+      buildArgv() { return { binary: null, argv: [] }; }
+      formatHostNative() { return { harness: 'invalid', dispatchChannel: 'host-subagent', mode: 'host-subagent', instruction: 'fake' }; }
+    }
+    assert.throws(() => registerRunner(InvalidDescriptorRunner), /descriptor|id/i,
+      'NS6: registering invalid descriptor must fail closed');
+
+    class FakeCustomRunner extends SdwRunnerBase {
+      static descriptor = {
+        id: 'fake-custom-00573',
+        aliases: ['fc573'],
+        binary: 'fake-bin',
+        supportsCli: true,
+        supportsHostSubagent: true,
+        supportsEffort: true,
+        supportsModelOverride: true
+      };
+      buildArgv(ctx = {}) { return { binary: 'fake-bin', argv: ['run', ctx.promptText || ''] }; }
+      formatHostNative() { return { harness: 'fake-custom-00573', dispatchChannel: 'host-subagent', mode: 'host-subagent', instruction: 'fake custom' }; }
+      isModelCompatible() { return true; }
+    }
+    registerRunner(FakeCustomRunner);
+    try {
+      const created = createRunner('fc573', {});
+      assert.equal(created.descriptor.id, 'fake-custom-00573');
+      assert.deepEqual(created.buildArgv({ promptText: 'hello' }), { binary: 'fake-bin', argv: ['run', 'hello'] });
+    } finally {
+      unregisterRunner('fake-custom-00573');
+    }
+    assert.deepEqual(
+      listRunners().map((runner) => runner.descriptor.id),
+      EXPECTED_RUNNER_IDS,
+      'NS6/INV5: unregisterRunner must restore the exact default 8-runner precedence order'
+    );
+  });
+
+  await t.test('AC2 / INV1: runners directory is an acyclic leaf module graph requiring only built-ins and sibling runner modules', () => {
+    assert.ok(fs.existsSync(runnersDir), 'INV1: skills/sdw-run/scripts/runners/ directory must exist');
+    const files = fs.readdirSync(runnersDir).filter((name) => name.endsWith('.cjs')).sort();
+    assert.ok(files.includes('base_runner.cjs'), 'INV1: base_runner.cjs must exist');
+    assert.ok(files.includes('registry.cjs'), 'INV1: registry.cjs must exist');
+
+    const forbiddenTargets = ['llm_config', 'sdw_config', 'harness_adapters', 'sdw_runner'];
+    const requireRe = /require\(\s*['"]([^'"]+)['"]\s*\)/g;
+    for (const file of files) {
+      const src = fs.readFileSync(path.join(runnersDir, file), 'utf8');
+      let match;
+      while ((match = requireRe.exec(src)) !== null) {
+        const spec = match[1];
+        for (const forbidden of forbiddenTargets) {
+          assert.ok(
+            !spec.includes(forbidden),
+            `INV1: ${file} must not require "${spec}" (cycle/layering violation with ${forbidden})`
+          );
+        }
+        const isRelative = spec.startsWith('./') || spec.startsWith('../');
+        if (isRelative) {
+          assert.ok(
+            spec.startsWith('./') && !spec.slice(2).includes('/'),
+            `INV1: ${file} relative require "${spec}" must stay within skills/sdw-run/scripts/runners/`
+          );
+        }
+      }
+    }
+  });
+
+  await t.test('AC3 / NS3: ClaudeRunner.formatHostNative fails closed on unmappable models naming role, rejected model, and allowed aliases', () => {
+    const { registry } = loadRunnerModules();
+    const claudeRunner = registry.createRunner('claude-code', {});
+    for (const model of ['opencode-go/beam-contributor', 'gemini-helium-high']) {
+      assert.throws(
+        () => claudeRunner.formatHostNative({
+          role: 'implement',
+          model,
+          effort: 'high',
+          promptFile: '.sdw/state/00573/task.prompt.md'
+        }),
+        (err) => {
+          const msg = String((err && err.message) || err);
+          return ['implement', model, 'opus, sonnet, haiku, fable'].every((token) => msg.includes(token));
+        },
+        `NS3: ClaudeRunner.formatHostNative must fail closed for "${model}" naming role, model, and allowed aliases`
+      );
+    }
+  });
+
+  await t.test('AC3 / NS4 / INV2: sanitizeEnv enforces exact allowlists and strips hostile/foreign vars across Claude, Cursor, and OpenCode', () => {
+    const { registry } = loadRunnerModules();
+    const hostileEnv = {
+      PATH: '/usr/bin',
+      HOME: '/home/tester',
+      CLAUDECODE: '1',
+      CLAUDE_CODE_ENTRYPOINT: 'cli',
+      CLAUDE_CODE_SESSION_ID: 'ses-c',
+      ANTHROPIC_ADMIN_KEY: 'must-strip',
+      ANTHROPIC_EXTRA_SECRET: 'must-strip',
+      OPENCODE_SESSION_ID: 'ses-oc',
+      OPENCODE_RUN: '1',
+      ANTIGRAVITY_CONVERSATION_ID: 'agy-1',
+      CURSOR_API_KEY: 'cur-key',
+      CURSOR_SDK_TOKEN: 'sdk-tok',
+      NODE_TEST_CONTEXT: 'child-v8'
+    };
+    for (const key of EXPECTED_CLAUDE_ANTHROPIC_ALLOWLIST) {
+      hostileEnv[key] = `val-${key}`;
+    }
+
+    const claudeEnv = registry.createRunner('claude-code', {}).sanitizeEnv(hostileEnv);
+    for (const key of EXPECTED_CLAUDE_ANTHROPIC_ALLOWLIST) {
+      assert.equal(claudeEnv[key], `val-${key}`, `INV2: ClaudeRunner must preserve allowlisted ${key}`);
+    }
+    assert.equal(claudeEnv.CLAUDE_CODE_ENTRYPOINT, 'cli', 'INV2: ClaudeRunner must preserve CLAUDE_*');
+    assert.equal(claudeEnv.ANTHROPIC_ADMIN_KEY, undefined, 'NS4/INV2: ClaudeRunner must strip ANTHROPIC_ADMIN_KEY');
+    assert.equal(claudeEnv.ANTHROPIC_EXTRA_SECRET, undefined, 'NS4/INV2: ClaudeRunner must strip arbitrary ANTHROPIC_*');
+    assert.equal(claudeEnv.OPENCODE_SESSION_ID, undefined, 'NS4: ClaudeRunner must strip OPENCODE_SESSION_ID');
+    assert.equal(claudeEnv.ANTIGRAVITY_CONVERSATION_ID, undefined, 'NS4: ClaudeRunner must strip ANTIGRAVITY_CONVERSATION_ID');
+    assert.equal(claudeEnv.NODE_TEST_CONTEXT, undefined, 'INV2: sanitizeEnv must strip NODE_TEST_CONTEXT');
+
+    const cursorEnv = registry.createRunner('cursor', {}).sanitizeEnv(hostileEnv);
+    assert.equal(cursorEnv.CURSOR_API_KEY, 'cur-key', 'CursorRunner must keep CURSOR_API_KEY');
+    assert.equal(cursorEnv.CURSOR_SDK_TOKEN, undefined, 'NS4: CursorRunner must strip CURSOR_SDK_TOKEN');
+    assert.equal(cursorEnv.ANTHROPIC_API_KEY, undefined, 'INV2: CursorRunner must strip ANTHROPIC_API_KEY');
+    assert.equal(cursorEnv.CLAUDECODE, undefined, 'INV2: CursorRunner must strip CLAUDECODE');
+
+    const opencodeEnv = registry.createRunner('opencode', {}).sanitizeEnv(hostileEnv);
+    assert.equal(opencodeEnv.OPENCODE_SESSION_ID, 'ses-oc', 'OpencodeRunner must keep OPENCODE_SESSION_ID');
+    assert.equal(opencodeEnv.ANTIGRAVITY_CONVERSATION_ID, undefined, 'NS4: OpencodeRunner must strip ANTIGRAVITY_CONVERSATION_ID');
+    assert.equal(opencodeEnv.ANTHROPIC_API_KEY, undefined, 'INV2: OpencodeRunner must strip ANTHROPIC_API_KEY');
+    assert.equal(opencodeEnv.CLAUDECODE, undefined, 'INV2: OpencodeRunner must strip CLAUDECODE');
+
+    const claudeArgv = registry.createRunner('claude-code', {}).buildArgv({
+      role: 'implement',
+      model: 'claude-sonnet-4-5',
+      promptText: 'do work'
+    });
+    assert.ok(!claudeArgv.argv.includes('--dangerously-skip-permissions'),
+      `INV2: ClaudeRunner must never emit --dangerously-skip-permissions: ${JSON.stringify(claudeArgv.argv)}`);
+    assert.ok(!claudeArgv.argv.includes('--effort'),
+      `INV2: ClaudeRunner must omit --effort unless explicitly configured: ${JSON.stringify(claudeArgv.argv)}`);
+    assert.ok(claudeArgv.argv.includes('--permission-prompts') && claudeArgv.argv.includes('none'),
+      `INV2: ClaudeRunner must emit --permission-prompts none: ${JSON.stringify(claudeArgv.argv)}`);
+  });
+
+  await t.test('AC3 / INV3 / INV4: OpencodeRunner toggles --auto via nonInteractive and buildArgv keeps raw unquoted argv while formatShellCommand escapes', () => {
+    const { registry } = loadRunnerModules();
+    const rawPrompt = 'say "hello" $HOME `id`';
+    const opencode = registry.createRunner('opencode', {});
+
+    const cliRes = opencode.buildArgv({
+      role: 'implement',
+      model: 'opencode-go/beam-contributor',
+      effort: 'high',
+      promptText: rawPrompt,
+      nonInteractive: true
+    });
+    assert.equal(cliRes.binary, 'opencode');
+    assert.deepEqual(cliRes.argv, ['run', '--auto', '-m', 'opencode-go/beam-contributor#high', rawPrompt],
+      'INV3/INV4: nonInteractive=true must include --auto and raw unquoted promptText');
+
+    const shellArgvRes = opencode.buildArgv({
+      role: 'implement',
+      model: 'opencode-go/beam-contributor',
+      effort: 'high',
+      promptText: rawPrompt,
+      nonInteractive: false
+    });
+    assert.deepEqual(shellArgvRes.argv, ['run', '-m', 'opencode-go/beam-contributor#high', rawPrompt],
+      'INV3/INV4: nonInteractive=false must omit --auto and keep raw unquoted promptText');
+
+    const shellCmd = opencode.formatShellCommand({
+      role: 'implement',
+      model: 'opencode-go/beam-contributor',
+      effort: 'high',
+      promptText: rawPrompt,
+      nonInteractive: false
+    });
+    assert.equal(
+      shellCmd,
+      'opencode run -m opencode-go/beam-contributor#high "say \\"hello\\" \\$HOME \\`id\\`"',
+      'INV4: formatShellCommand must apply double-quoted shell escaping only for the shell string'
+    );
+
+    const rawPatchPath = '/tmp/sdw "patch" dir/override.yaml';
+    const dshRes = registry.createRunner('dsh', {}).buildArgv({
+      role: 'judge',
+      patchPath: rawPatchPath,
+      promptText: rawPrompt
+    });
+    assert.ok(dshRes.argv.includes(rawPatchPath),
+      `INV4: DshRunner.buildArgv must pass raw unquoted --patch path: ${JSON.stringify(dshRes.argv)}`);
+    assert.ok(dshRes.argv.includes(rawPrompt),
+      `INV4: DshRunner.buildArgv must pass raw unquoted promptText: ${JSON.stringify(dshRes.argv)}`);
+  });
+
+  await t.test('AC3: all eight registered agents match harness_adapters.cjs byte-for-byte for commands, host-native blocks, confirmation modalities, and session detection', () => {
+    const { registry } = loadRunnerModules();
+    const bareHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00573-parity-'));
+    try {
+      for (const id of EXPECTED_RUNNER_IDS) {
+        const runner = registry.createRunner(id, {});
+        const expectedConfirm = harnessAdapters.formatConfirmation(id, { question: 'Proceed?' });
+        const actualConfirm = runner.formatConfirmation({ question: 'Proceed?' });
+        assert.deepEqual(actualConfirm, expectedConfirm,
+          `AC3: confirmation modality must match harness_adapters for "${id}"`);
+
+        if (runner.descriptor.supportsCli) {
+          const ctx = {
+            role: 'judge',
+            model: id === 'claude-code' ? 'claude-sonnet-4-5' : 'test-model',
+            effort: 'medium',
+            promptContent: 'do work',
+            promptText: 'do work',
+            nonInteractive: false
+          };
+          const legacyDispatch = harnessAdapters.formatDispatch(id, ctx, { effort: 'medium' });
+          const runnerCmd = runner.formatShellCommand(ctx, { effort: 'medium' });
+          assert.equal(runnerCmd, legacyDispatch.command,
+            `AC3: formatShellCommand must match formatDispatch byte-for-byte for "${id}"`);
+        } else {
+          assert.equal(runner.descriptor.binary, null,
+            `AC3: instruction-only runner "${id}" must have binary: null`);
+        }
+      }
+
+      const detectionCases = [
+        { env: { HOME: bareHome, ANTIGRAVITY_CONVERSATION_ID: 'agy-1' }, expected: 'antigravity' },
+        { env: { HOME: bareHome, DSH_USER_AGENT_SUFFIX: 'dsh-profile/test' }, expected: 'dsh' },
+        { env: { HOME: bareHome, CLAUDECODE: '1' }, expected: 'claude-code' },
+        { env: { HOME: bareHome, CURSOR_SDK_SESSION_ID: 'csdk-1' }, expected: 'cursor-sdk' },
+        { env: { HOME: bareHome, CURSOR_PROJECT_DIR: '/proj' }, expected: 'cursor' },
+        { env: { HOME: bareHome, OPENCODE_SESSION_ID: 'oc-1' }, expected: 'opencode' },
+        { env: { HOME: bareHome, MUSE_SESSION_ID: 'muse-1' }, expected: 'muse' },
+        { env: { HOME: bareHome }, expected: 'generic' }
+      ];
+      for (const tc of detectionCases) {
+        assert.equal(
+          registry.detectSessionHarness(tc.env, { homedir: bareHome }),
+          harnessAdapters.detectHarness(tc.env, { homedir: bareHome }),
+          `AC3: registry.detectSessionHarness must agree with detectHarness for expected="${tc.expected}"`
+        );
+        assert.equal(
+          registry.detectSessionHarness(tc.env, { homedir: bareHome }),
+          tc.expected,
+          `AC3: registry.detectSessionHarness must detect "${tc.expected}"`
+        );
+      }
+    } finally {
+      fs.rmSync(bareHome, { recursive: true, force: true });
+    }
+  });
+});
 });
