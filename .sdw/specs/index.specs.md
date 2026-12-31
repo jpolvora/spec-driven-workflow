@@ -313,6 +313,8 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00565 | 00565-us-565-chore-skills-package-audit-and-f | chore(skills,package): audit and fix skills frontmatter, metadata, and package.json conformance | completed | mid | github | 2026-12-30 | PASS | - |
 | 00566 | 00566-us-566-chore-sdw-rules-skills-raise-ski | chore(sdw-rules,skills): raise SKILL.md budget from 120 to 150 lines, byte and word caps unchanged | completed | high | github | 2026-12-30 | PASS | - |
 | 00571 | 00571-us-571-feat-sdw-run-sdw-config-fully-ad | feat(sdw-run,sdw-config): fully adapt the claude-code harness for llmConfig agent "claude" | completed | mid | github | 2026-12-31 | PASS | - |
+| 00572 | 00572-us-572-feat-sdw-run-sdw-batch-reload-sd | feat(sdw-run,sdw-batch): reload .sdw/config.json at each workflow step boundary | pending | mid | github | 2026-12-31 | PASS | - |
+| 00573 | 00573-us-573-refactor-sdw-run-sdw-config-abst | refactor(sdw-run,sdw-config): abstract agent runners behind pluggable base-class interface, one implementation per agent CLI | pending | mid | github | 2026-12-31 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
