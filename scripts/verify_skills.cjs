@@ -36,6 +36,30 @@ function stripMatchingSurroundingQuotes(value) {
   return trimmed;
 }
 
+function stripYamlComment(value) {
+  const text = String(value == null ? '' : value);
+  let quote = null;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (quote === '"' && ch === '\\') { i++; continue; }
+      if (ch === quote) {
+        if (quote === "'" && text[i + 1] === "'") { i++; continue; }
+        quote = null;
+      }
+      continue;
+    }
+    if ((ch === '"' || ch === "'") && (i === 0 || /[\s:[,\-]/.test(text[i - 1]))) {
+      quote = ch;
+      continue;
+    }
+    if (ch === '#' && (i === 0 || /\s/.test(text[i - 1]))) {
+      return text.slice(0, i);
+    }
+  }
+  return text;
+}
+
 function parseFrontmatter(text) {
   const normalized = String(text || '').replace(/\r\n?/g, '\n');
   const match = normalized.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
@@ -47,12 +71,12 @@ function parseFrontmatter(text) {
   for (const line of match[1].split('\n')) {
     const listItem = line.match(/^\s*-\s+(.+)$/) || line.match(/^\s*-\s*$/);
     if (listItem && currentList) {
-      values[currentList].push(listItem[1] ? stripMatchingSurroundingQuotes(listItem[1]) : '');
+      values[currentList].push(listItem[1] ? stripMatchingSurroundingQuotes(stripYamlComment(listItem[1])) : '');
       continue;
     }
     const nested = line.match(/^\s+([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
     if (nested && inMetadata) {
-      const nestedVal = stripMatchingSurroundingQuotes(nested[2]);
+      const nestedVal = stripMatchingSurroundingQuotes(stripYamlComment(nested[2]));
       if (!values.metadata || typeof values.metadata !== 'object') values.metadata = {};
       values.metadata[nested[1]] = nestedVal === 'true' ? true : nestedVal;
       continue;
@@ -60,7 +84,7 @@ function parseFrontmatter(text) {
     const item = line.match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
     if (!item) continue;
     const key = item[1];
-    const rawVal = item[2].trim();
+    const rawVal = stripYamlComment(item[2]).trim();
     const val = stripMatchingSurroundingQuotes(rawVal);
     inMetadata = key === 'metadata';
     currentList = null;
@@ -82,7 +106,7 @@ function parseFrontmatter(text) {
       if (key === 'metadata') values.metadata = {};
     } else if (Array.isArray(values[key]) || (rawVal.startsWith('[') && rawVal.endsWith(']'))) {
       const inner = rawVal.slice(1, -1).trim();
-      values[key] = inner ? inner.split(',').map(part => stripMatchingSurroundingQuotes(part)) : [];
+      values[key] = inner ? inner.split(',').map(part => stripMatchingSurroundingQuotes(stripYamlComment(part))) : [];
     } else {
       values[key] = val;
     }
@@ -197,7 +221,7 @@ function verifySkills(options = {}) {
     if (typeof fm.description !== 'string' || !fm.description.trim()) {
       errors.push({ skill: skillName, message: 'Broken frontmatter: missing required "description" in SKILL.md' });
     }
-    if (fm.version) {
+    if (Object.prototype.hasOwnProperty.call(fm, 'version')) {
       errors.push({ skill: skillName, message: 'Hardcoded version: remove "version" from SKILL.md frontmatter; the product version is read from package.json' });
     }
     // Canonical frontmatter schema (00565 AC2) applies to every parsed

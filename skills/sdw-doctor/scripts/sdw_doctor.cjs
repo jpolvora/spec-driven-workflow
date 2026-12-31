@@ -71,6 +71,30 @@ function stripMatchingSurroundingQuotes(value) {
   return trimmed;
 }
 
+function stripYamlComment(value) {
+  const text = String(value == null ? '' : value);
+  let quote = null;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (quote === '"' && ch === '\\') { i++; continue; }
+      if (ch === quote) {
+        if (quote === "'" && text[i + 1] === "'") { i++; continue; }
+        quote = null;
+      }
+      continue;
+    }
+    if ((ch === '"' || ch === "'") && (i === 0 || /[\s:[,\-]/.test(text[i - 1]))) {
+      quote = ch;
+      continue;
+    }
+    if (ch === '#' && (i === 0 || /\s/.test(text[i - 1]))) {
+      return text.slice(0, i);
+    }
+  }
+  return text;
+}
+
 function parseFrontmatter(text) {
   const normalized = String(text || '').replace(/\r\n?/g, '\n');
   const match = normalized.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
@@ -81,13 +105,13 @@ function parseFrontmatter(text) {
   for (const raw of match[1].split('\n')) {
     const listItem = raw.match(/^\s*-\s+(.+)$/) || raw.match(/^\s*-\s*$/);
     if (listItem && currentList) {
-      values[currentList].push(listItem[1] ? stripMatchingSurroundingQuotes(listItem[1]) : '');
+      values[currentList].push(listItem[1] ? stripMatchingSurroundingQuotes(stripYamlComment(listItem[1])) : '');
       continue;
     }
     const item = raw.match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
     if (!item) continue;
     const key = item[1];
-    const rawValue = item[2].trim();
+    const rawValue = stripYamlComment(item[2]).trim();
     // Capture the block-scalar flag from the raw (still-quoted) value so a
     // quoted scalar such as ">-" is not misclassified as a block scalar.
     if (/^[>|]/.test(rawValue)) values.__blockScalars[key] = true;
@@ -97,7 +121,7 @@ function parseFrontmatter(text) {
       currentList = key;
     } else if (rawValue.startsWith('[') && rawValue.endsWith(']')) {
       const inner = rawValue.slice(1, -1).trim();
-      values[key] = inner ? inner.split(',').map(part => stripMatchingSurroundingQuotes(part)) : [];
+      values[key] = inner ? inner.split(',').map(part => stripMatchingSurroundingQuotes(stripYamlComment(part))) : [];
       currentList = null;
     } else {
       values[key] = value;
@@ -179,7 +203,7 @@ function checkSkill(skillDir, skillName, findings) {
     if (typeof fm.name === 'string' && fm.name.trim() && fm.name.trim() !== skillName) {
       findings.push(finding('error', 'skill-name-mismatch', skillName, `Frontmatter name "${fm.name.trim()}" does not match directory "${skillName}"`));
     }
-    if (fm.version) {
+    if (Object.prototype.hasOwnProperty.call(fm, 'version')) {
       findings.push(finding('error', 'skill-frontmatter-key', skillName, `Frontmatter "version" in ${relative}/SKILL.md must not be hardcoded; read version from package.json`));
     }
     if (fm.__blockScalars && fm.__blockScalars.description) {

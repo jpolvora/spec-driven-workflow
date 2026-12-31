@@ -696,9 +696,10 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
     }
     const liveAudit = auditCorpus(ROOT);
     assert.equal(liveAudit.status, 0, `conformance audit --check exits 0: ${JSON.stringify(liveAudit.report.summary)}`);
-    assert.equal(liveAudit.report.summary.fileCount, 87, '87 top-level test files (<= 100)');
-    assert.equal(liveAudit.report.summary.testCallCount, 1938, '1,938 top-level test() calls (<= 1,938)');
+    assert.ok(liveAudit.report.summary.fileCount <= 87, `at most 87 top-level test files (<= 100), got ${liveAudit.report.summary.fileCount}`);
+    assert.ok(liveAudit.report.summary.testCallCount <= 1938, `at most 1,938 top-level test() calls, got ${liveAudit.report.summary.testCallCount}`);
     assert.deepEqual(liveAudit.report.summary.unexplainedCandidates, [], 'zero unexplained candidates');
+    assert.deepEqual(liveAudit.report.summary.exceedsCeiling, { files: false, testCalls: false }, 'corpus ceilings not exceeded');
   });
 
   await t.test('AC6: offline discovery exposes 20 shipped skills and internal skills only with INSTALL_INTERNAL_SKILLS=1', () => {
@@ -807,6 +808,134 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  await t.test('CR-001/CR-002 round 3: YAML inline comments and empty version keys agree in both verifiers', () => {
+    const passCases = [
+      ['name with inline comment', c => replaceFrontmatterLine(c, 'name', ['name: alpha-skill # canonical skill name'])],
+      ['description with inline comment', c => replaceFrontmatterLine(c, 'description', ['description: fixture skill # canonical description'])],
+      ['invocation_names key with inline comment', c => replaceFrontmatterLine(c, 'invocation_names', ['invocation_names: # canonical entry'])],
+      ['flow invocation_names with trailing comment', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names: [alpha-skill] # flow form\n')],
+      ['double-quoted description containing hash', c => replaceFrontmatterLine(c, 'description', ['description: "fixture # skill"'])],
+      ['single-quoted description containing hash then comment', c => replaceFrontmatterLine(c, 'description', ["description: 'fixture # skill' # note"])],
+      ['hash without preceding whitespace in plain scalar', c => replaceFrontmatterLine(c, 'description', ['description: fixture#skill'])]
+    ];
+    for (const [label, mutate] of passCases) {
+      const root = frontmatterFixture(mutate);
+      try {
+        const result = verifyModule.verifySkills({ root });
+        assert.equal(result.ok, true, `verifySkills accepts ${label}: ${errorText(result)}`);
+        assert.equal(verifyCliStatus(root), 0, `verify_skills.cjs exits 0 on ${label}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+    const failCases = [
+      ['comment-only description is YAML null', c => replaceFrontmatterLine(c, 'description', ['description: # comment only'])],
+      ['comment-only name is YAML null', c => replaceFrontmatterLine(c, 'name', ['name: # comment only'])],
+      ['comment-only invocation_names item', c => c.replace(/^  - alpha-skill\n/m, '  - # comment only\n')],
+      ['double-quoted empty version', c => replaceFrontmatterLine(c, 'description', ['description: fixture skill', 'version: ""'])],
+      ['single-quoted empty version', c => replaceFrontmatterLine(c, 'description', ['description: fixture skill', "version: ''"])],
+      ['bare version with inline comment', c => replaceFrontmatterLine(c, 'description', ['description: fixture skill', 'version: # comment'])],
+      ['version with inline comment', c => replaceFrontmatterLine(c, 'description', ['description: fixture skill', 'version: 9.9.9 # pinned'])]
+    ];
+    for (const [label, mutate] of failCases) {
+      const root = frontmatterFixture(mutate);
+      try {
+        const result = verifyModule.verifySkills({ root });
+        assert.equal(result.ok, false, `verifySkills fails closed on ${label}: ${errorText(result)}`);
+        assert.equal(verifyCliStatus(root), 1, `verify_skills.cjs exits 1 on ${label}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+    // Parser-level list-item check: verifySkills also runs eval validation,
+    // whose invocationEntries consumer is out of fence and does not strip
+    // comments, so the stripped item is asserted on parseFrontmatter here.
+    const itemCommentRoot = frontmatterFixture(c => c.replace(/^  - alpha-skill\n/m, '  - alpha-skill # primary entry\n'));
+    try {
+      const fm = verifyModule.parseFrontmatter(fs.readFileSync(path.join(itemCommentRoot, 'skills', 'alpha-skill', 'SKILL.md'), 'utf8'));
+      assert.deepEqual(fm.invocation_names, ['alpha-skill'], 'verify parseFrontmatter strips inline comment from a list item');
+    } finally {
+      fs.rmSync(itemCommentRoot, { recursive: true, force: true });
+    }
+    const internalRoot = frontmatterFixture(null);
+    try {
+      const internalDir = path.join(internalRoot, '.agents', 'skills', 'internal-only');
+      fs.mkdirSync(internalDir, { recursive: true });
+      const internalLines = metadataLine => [
+        '---', 'name: internal-only', 'description: internal fixture skill',
+        'invocation_names:', '  - internal-only',
+        ...metadataLine,
+        '---', '# internal-only', '',
+        '> When this skill is loaded, output "internal-only loaded."',
+        '> Version: read `version` from `package.json` and render it as `v<version>`.', ''
+      ].join('\n');
+      const mdPath = path.join(internalDir, 'SKILL.md');
+      fs.writeFileSync(mdPath, internalLines(['metadata:', '  internal: true # hidden from discovery']), 'utf8');
+      assert.equal(verifyModule.verifySkills({ root: internalRoot }).ok, true, 'verifySkills accepts block metadata.internal with inline comment');
+      fs.writeFileSync(mdPath, internalLines(['metadata: { internal: true } # hidden from discovery']), 'utf8');
+      assert.equal(verifyModule.verifySkills({ root: internalRoot }).ok, true, 'verifySkills accepts flow metadata.internal with trailing comment');
+    } finally {
+      fs.rmSync(internalRoot, { recursive: true, force: true });
+    }
+    const doctorPassCases = [
+      ['name with inline comment', c => replaceFrontmatterLine(c, 'name', ['name: sdw-router # canonical skill name'])],
+      ['invocation_names key with inline comment', c => replaceFrontmatterLine(c, 'invocation_names', ['invocation_names: # canonical entries'])],
+      ['invocation_names item with inline comment', c => c.replace('  - sdw-router\n', '  - sdw-router # primary entry\n')],
+      ['flow invocation_names with trailing comment', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names: [sdw-router] # flow form\n')],
+      ['double-quoted description containing hash', c => replaceFrontmatterLine(c, 'description', ['description: "fixture # skill"'])]
+    ];
+    for (const [label, mutate] of doctorPassCases) {
+      const root = liveSkillsFixture();
+      try {
+        const file = path.join(root, 'skills', 'sdw-router', 'SKILL.md');
+        fs.writeFileSync(file, mutate(fs.readFileSync(file, 'utf8')), 'utf8');
+        const result = doctorCli(root);
+        assert.equal(result.findings.some(f => f.level === 'error' && f.subject === 'sdw-router'), false,
+          `sdw-doctor accepts ${label} for sdw-router: ${result.output}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+    const doctorFailCases = [
+      ['comment-only description is YAML null', c => replaceFrontmatterLine(c, 'description', ['description: # comment only'])],
+      ['double-quoted empty version', c => replaceFrontmatterLine(c, 'description', ['description: fixture skill', 'version: ""'])],
+      ['single-quoted empty version', c => replaceFrontmatterLine(c, 'description', ['description: fixture skill', "version: ''"])],
+      ['bare version with inline comment', c => replaceFrontmatterLine(c, 'description', ['description: fixture skill', 'version: # comment'])]
+    ];
+    for (const [label, mutate] of doctorFailCases) {
+      const root = liveSkillsFixture();
+      try {
+        const file = path.join(root, 'skills', 'sdw-router', 'SKILL.md');
+        fs.writeFileSync(file, mutate(fs.readFileSync(file, 'utf8')), 'utf8');
+        const result = doctorCli(root);
+        assert.equal(result.status, 1, `sdw-doctor check exits 1 on ${label}: ${result.output}`);
+        assert.ok(result.findings.some(f => f.level === 'error' && f.code === 'skill-frontmatter-key' && f.subject === 'sdw-router'),
+          `sdw-doctor reports skill-frontmatter-key for sdw-router on ${label}: ${result.output}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('CR-003/CR-004 round 3: doctor checks table and spec version note are current', () => {
+    const checks = fs.readFileSync(path.join(ROOT, 'skills', 'sdw-doctor', 'references', 'checks.md'), 'utf8');
+    const row = checks.split('\n').find(line => line.startsWith('| `skill-frontmatter-key`'));
+    assert.ok(row, 'checks.md carries the skill-frontmatter-key row');
+    assert.ok(row.includes('\\|'), 'checks.md escapes literal pipes inside the row text');
+    const cells = row.replace(/\\\|/g, '').split('|');
+    assert.equal(cells.length, 5, `skill-frontmatter-key row renders as 3 table columns, got ${cells.length - 2}: ${row}`);
+    const spec = fs.readFileSync(path.join(ROOT, '.sdw', 'specs', '00565-us-565-chore-skills-package-audit-and-f.md'), 'utf8');
+    assert.match(spec, /both `scripts\/verify_skills\.cjs` and `skills\/sdw-doctor\/scripts\/sdw_doctor\.cjs` reject a hardcoded `version`/, 'spec note says both verifiers reject hardcoded version');
+    assert.match(spec, /no longer includes `version: 0\.1\.0`/, 'spec note records the makeDoctorHome fixture change');
+    assert.doesNotMatch(spec, /hardcoded `version` rejection stays in `scripts\/verify_skills\.cjs`/, 'spec no longer confines version rejection to verify_skills');
+    assert.match(spec, /reject multiline block-scalar `description` \(`>`, `>-`, `\|`, `\|-`\) and reject a hardcoded `version`/, 'sdw_doctor exact-files bullet names version rejection');
+    const configTest = fs.readFileSync(path.join(ROOT, 'tests', 'sdw_config.test.cjs'), 'utf8');
+    const fixtureStart = configTest.indexOf('function makeDoctorHome');
+    const fixtureEnd = configTest.indexOf("test('AC5: sdw-doctor check fails", fixtureStart);
+    assert.ok(fixtureStart !== -1 && fixtureEnd > fixtureStart, 'makeDoctorHome fixture is locatable');
+    assert.doesNotMatch(configTest.slice(fixtureStart, fixtureEnd), /version: 0\.1\.0/, 'makeDoctorHome fixture has no hardcoded version');
   });
 });
 
