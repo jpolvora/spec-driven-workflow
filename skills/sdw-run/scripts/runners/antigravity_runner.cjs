@@ -49,12 +49,14 @@ class AntigravityRunner extends SdwRunnerBase {
 
   buildArgv(ctx = {}) {
     const { llmRole, model, effort, promptText, timeoutMs } = normalizeDispatchContext(ctx);
+    const rawEffort = typeof ctx.effort === 'string' ? ctx.effort.trim().toLowerCase() : '';
     const modelHasEffortSuffix = Boolean(model && AGY_EFFORT_SUFFIX_RE.test(model));
     const argv = ['-p', promptText, '--disable-slash-commands'];
     const mode = llmRole && AGY_ROLE_MODES[llmRole] ? AGY_ROLE_MODES[llmRole] : null;
     if (mode) argv.push('--mode', mode);
     if (model) argv.push('--model', model);
-    if (effort && !modelHasEffortSuffix && effort !== 'default') argv.push('--effort', effort);
+    if (rawEffort === 'none' && !modelHasEffortSuffix) argv.push('--effort', 'none');
+    else if (effort && !modelHasEffortSuffix && effort !== 'default') argv.push('--effort', effort);
     if (timeoutMs > 0) argv.push('--print-timeout', `${Math.ceil(timeoutMs / 1000)}s`);
     return { binary: this.descriptor.binary, argv };
   }

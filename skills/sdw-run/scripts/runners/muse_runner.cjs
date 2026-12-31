@@ -31,7 +31,7 @@ class MuseRunner extends SdwRunnerBase {
     const { model, effort, promptText } = normalizeDispatchContext(ctx);
     const argv = ['exec'];
     if (model) argv.push('--model', model);
-    if (effort && effort !== 'default') argv.push('--reasoning-effort', effort);
+    if (effort) argv.push('--reasoning-effort', effort);
     argv.push(promptText);
     return { binary: this.descriptor.binary, argv };
   }

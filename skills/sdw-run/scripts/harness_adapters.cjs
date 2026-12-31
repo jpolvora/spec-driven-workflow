@@ -317,14 +317,14 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
     runner = null;
   }
   if (runner && runner.descriptor && runner.descriptor.binary) {
-    const runnerEffort = target === 'claude-code'
+    const runnerEffort = typeof runner.resolveExplicitEffort === 'function'
       ? claudeEffortFlag(context, opts, llmRole, effectiveEffort)
       : effort;
     const patchPath = (opts.patchPath || opts.patchFile) || context.patchPath || context.patchFile || null;
     const timeoutMs = typeof opts.timeoutMs === 'number' && Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0
       ? opts.timeoutMs
       : undefined;
-    let finalCommand = runner.formatShellCommand({
+    const finalCommand = runner.formatShellCommand({
       role: context.role,
       model: modelFlagValue,
       effort: runnerEffort,
@@ -335,22 +335,6 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
       timeoutMs,
       nonInteractive: false
     });
-    if (target === 'antigravity' && effort === 'none' && !finalCommand.includes('--effort')) {
-      if (modelFlagValue && !/-(?:none|low|medium|high|xhigh|max)$/.test(modelFlagValue)) {
-        finalCommand = finalCommand.replace(
-          `--model ${modelFlagValue}`,
-          `--model ${modelFlagValue} --effort none`
-        );
-      } else if (!modelFlagValue) {
-        finalCommand = `${finalCommand} --effort none`;
-      }
-    }
-    if (target === 'muse' && effortFlagValue === 'default' && !finalCommand.includes('--reasoning-effort')) {
-      const promptQuoteIdx = finalCommand.lastIndexOf(' "');
-      if (promptQuoteIdx >= 0) {
-        finalCommand = `${finalCommand.slice(0, promptQuoteIdx)} --reasoning-effort default${finalCommand.slice(promptQuoteIdx)}`;
-      }
-    }
     return {
       harness: target,
       mode: 'cli',
@@ -414,8 +398,8 @@ function formatHostNativeDispatch(adapterName, taskContext = {}, options = {}) {
   }
   if (runner) {
     const roleLabel = role || 'implement';
-    const isClaude = canonical === 'claude-code';
-    const runnerEffort = isClaude
+    const hasExplicitEffortHook = typeof runner.resolveExplicitEffort === 'function';
+    const runnerEffort = hasExplicitEffortHook
       ? claudeEffortFlag(context, opts, taskRoleToLlmRole(roleLabel) || roleLabel, effort)
       : effort;
     const result = runner.formatHostNative(
@@ -423,12 +407,12 @@ function formatHostNativeDispatch(adapterName, taskContext = {}, options = {}) {
         role,
         model,
         effort: runnerEffort,
-        requestedEffort: isClaude ? undefined : effort,
+        requestedEffort: hasExplicitEffortHook ? undefined : effort,
         promptFile,
         promptText,
         promptContent: promptText
       },
-      isClaude ? { effort: runnerEffort, requestedEffort: runnerEffort } : {}
+      hasExplicitEffortHook ? { effort: runnerEffort, requestedEffort: runnerEffort } : {}
     );
     const resultObject = result && typeof result === 'object' ? result : { instruction: String(result || '') };
     return {
@@ -479,14 +463,6 @@ function formatConfirmation(adapterName, promptContext = {}, options = {}) {
   try {
     return runnerRegistry.createRunner(target, {}).formatConfirmation(ctx);
   } catch (_) {
-    if (target === 'antigravity') {
-      return {
-        harness: 'antigravity',
-        modality: 'ask_question',
-        question: ctx.question,
-        options: ctx.options
-      };
-    }
     return {
       harness: target,
       modality: 'readline',

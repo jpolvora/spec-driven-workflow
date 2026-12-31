@@ -3143,6 +3143,25 @@ await parent.test('00573 AC1-AC3: pluggable SdwRunnerBase contract, registry, fa
       'agy -p "do work" --disable-slash-commands --mode accept-edits --effort none',
       `AC3: model=current with effort none must be byte-identical, got: ${current.command}`
     );
+    const timed = harnessAdapters.formatDispatch('antigravity', {
+      role: 'implement',
+      effort: 'none',
+      promptContent: 'do work'
+    }, { timeoutMs: 5000 });
+    assert.equal(
+      timed.command,
+      'agy -p "do work" --disable-slash-commands --mode accept-edits --effort none --print-timeout 5s',
+      `AC3: --effort none must precede --print-timeout 5s, got: ${timed.command}`
+    );
+    const { registry } = loadRunnerModules();
+    const agyRes = registry.createRunner('antigravity', {}).buildArgv({
+      role: 'implement', effort: 'none', promptText: 'do work', timeoutMs: 5000
+    });
+    assert.deepEqual(agyRes.argv, ['-p', 'do work', '--disable-slash-commands', '--mode', 'accept-edits', '--effort', 'none', '--print-timeout', '5s']);
+    const museRes = registry.createRunner('muse', {}).buildArgv({
+      role: 'implement', effort: 'default', promptText: 'do work'
+    });
+    assert.deepEqual(museRes.argv, ['exec', '--reasoning-effort', 'default', 'do work']);
   });
 
   await t.test('AC3 / INV3 / INV4: OpencodeRunner toggles --auto via nonInteractive and buildArgv keeps raw unquoted argv while formatShellCommand escapes', () => {

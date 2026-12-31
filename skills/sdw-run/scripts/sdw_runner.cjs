@@ -111,8 +111,7 @@ function findBinaryOnPath(binary, env) {
 
 function sanitizedEnv(env, agent) {
   const source = env && typeof env === 'object' ? env : process.env;
-  const canonical = normalizeAgent(agent)
-    || (typeof agent === 'string' && agent.trim().toLowerCase() === 'agy' ? 'antigravity' : null);
+  const canonical = normalizeAgent(agent);
   if (canonical) {
     try {
       return runnerRegistry.createRunner(canonical, {}).sanitizeEnv(source);
