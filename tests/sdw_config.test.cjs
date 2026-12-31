@@ -6038,7 +6038,7 @@ function makeDoctorHome() {
     fs.writeFileSync(path.join(dir, 'scripts', 'tool.cjs'), "'use strict';\nconsole.log('ok');\n", 'utf8');
     const rules = name === 'sdw-rules' ? '' : '\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md).\n';
     fs.writeFileSync(path.join(dir, 'SKILL.md'),
-      `---\nname: ${name}\ndescription: Test skill ${name}.\nversion: 0.1.0\ninvocation_names:\n  - ${name}\n---\n# ${name}\n\n> When this skill is loaded, output "${name} loaded."\n${rules}See [notes](references/notes.md).\n`,
+      `---\nname: ${name}\ndescription: Test skill ${name}.\ninvocation_names:\n  - ${name}\n---\n# ${name}\n\n> When this skill is loaded, output "${name} loaded."\n${rules}See [notes](references/notes.md).\n`,
       'utf8');
   }
   const specsDir = path.join(root, '.sdw', 'specs');

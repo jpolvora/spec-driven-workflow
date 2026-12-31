@@ -150,6 +150,8 @@ function makeAc4Fixture(t, name, targetLines, options = {}) {
     '---',
     `name: ${name}`,
     `description: Boundary fixture ${name} for the 150-line Tier 1 budget`,
+    'invocation_names:',
+    `  - ${name}`,
     '---',
     `# ${name}`,
     '',
@@ -972,6 +974,9 @@ await parent.test('00500 AC5/NS4: README Quickstart and docs/index.html document
   assert.ok(quickstart.includes('.claude/skills'), 'README Quickstart must mention an example per-agent link folder (.claude/skills)');
   assert.match(quickstart, /\b20\s+sdw-\*/, 'README Quickstart must state 20 sdw-* skills');
   assert.ok(quickstart.includes('ws-memo'), 'README Quickstart must note ws-memo is marked internal');
+  assert.ok(quickstart.includes('sdw-release'), 'README Quickstart must note sdw-release is marked internal');
+  assert.ok(html.includes('sdw-release'), 'docs/index.html must name sdw-release as internal');
+  assert.doesNotMatch(html, /<code>ws-memo<\/code>\s+(?:is\s+)?(?:marked\s+)?internal/, 'docs/index.html must not claim ws-memo alone is internal');
 
   // docs/index.html required documentation (00500 AC5, superseded by 00546 AC6: no --bypass-audit instruction).
   assert.match(html, /audit/i, 'docs/index.html must document the skills.sh audit findings');

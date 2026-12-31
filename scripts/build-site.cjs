@@ -67,6 +67,30 @@ function stripQuotes(value) {
   return trimmed;
 }
 
+function stripYamlComment(value) {
+  const text = String(value == null ? '' : value);
+  let quote = null;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (quote === '"' && ch === '\\') { i++; continue; }
+      if (ch === quote) {
+        if (quote === "'" && text[i + 1] === "'") { i++; continue; }
+        quote = null;
+      }
+      continue;
+    }
+    if ((ch === '"' || ch === "'") && (i === 0 || /[\s:[,\-]/.test(text[i - 1]))) {
+      quote = ch;
+      continue;
+    }
+    if (ch === '#' && (i === 0 || /\s/.test(text[i - 1]))) {
+      return text.slice(0, i);
+    }
+  }
+  return text;
+}
+
 function parseFrontmatter(text, dirName) {
   const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!match) fail(`skill "${dirName}": SKILL.md is missing YAML frontmatter`);
@@ -76,7 +100,7 @@ function parseFrontmatter(text, dirName) {
   function scalar(key) {
     const index = lines.findIndex((line) => new RegExp(`^${key}:\\s*(.*)$`).test(line));
     if (index === -1) return null;
-    const rest = lines[index].match(new RegExp(`^${key}:\\s*(.*)$`))[1].trim();
+    const rest = stripYamlComment(lines[index].match(new RegExp(`^${key}:\\s*(.*)$`))[1]).trim();
     if (rest.startsWith('>') || rest.startsWith('|')) {
       const parts = [];
       for (let i = index + 1; i < lines.length; i++) {
@@ -97,15 +121,15 @@ function parseFrontmatter(text, dirName) {
   function invocations() {
     const index = lines.findIndex((line) => /^invocation_names:\s*(.*)$/.test(line));
     if (index === -1) return [];
-    const rest = lines[index].match(/^invocation_names:\s*(.*)$/)[1].trim();
+    const rest = stripYamlComment(lines[index].match(/^invocation_names:\s*(.*)$/)[1]).trim();
     if (rest.startsWith('[')) {
-      return rest.replace(/^\[|\]$/g, '').split(',').map((item) => stripQuotes(item)).filter(Boolean);
+      return rest.replace(/^\[|\]$/g, '').split(',').map((item) => stripQuotes(stripYamlComment(item))).filter(Boolean);
     }
     const items = [];
     for (let i = index + 1; i < lines.length; i++) {
       const item = lines[i].match(/^[ \t]+-[ \t]+(.+)$/) || lines[i].match(/^\s*-[ \t]+(.+)$/);
       if (item) {
-        items.push(stripQuotes(item[1]));
+        items.push(stripQuotes(stripYamlComment(item[1])));
       } else if (lines[i].trim() === '') {
         continue;
       } else {

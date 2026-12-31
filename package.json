@@ -19,7 +19,15 @@
     "workflow",
     "sdw"
   ],
-  "author": "",
+  "author": "jpolvora",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jpolvora/spec-driven-workflow.git"
+  },
+  "homepage": "https://jpolvora.github.io/spec-driven-workflow/",
+  "bugs": {
+    "url": "https://github.com/jpolvora/spec-driven-workflow/issues"
+  },
   "license": "ISC",
   "devDependencies": {
     "@opencode/cli": "latest"
