@@ -7515,6 +7515,32 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, sessio
   });
 
   await t.test('00571 AC5 / NS5: resolveRoleConfig normalizes claude to claude-code, check uses claude-aliases without invoking claude models, rejects mixed families, and migration doc covers Claude', (st) => {
+    const cliPath = path.resolve(__dirname, '../skills/sdw-config/scripts/sdw_config.cjs');
+    const skillsRoot = path.resolve(__dirname, '../skills');
+    const makeProject = (ctx) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-models-'));
+      ctx.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+      sdwConfig.cmdInit({ root: dir });
+      fs.mkdirSync(path.join(dir, '.sdw', 'specs'), { recursive: true });
+      return dir;
+    };
+    const writeConfig = (dir, overrides) => {
+      const config = {
+        $schema: './config.schema.json',
+        specsDir: '{projectRoot}/.sdw/specs',
+        scoreMin: 8,
+        scmProvider: 'none',
+        ...overrides
+      };
+      fs.writeFileSync(path.join(dir, '.sdw', 'config.json'), JSON.stringify(config, null, 2), 'utf8');
+    };
+    const runCheck = (dir, args = [], env = {}) => spawnSync(
+      process.execPath,
+      [cliPath, 'check', '--root', dir, '--skills-root', skillsRoot, ...args],
+      { encoding: 'utf8', env: { ...process.env, ...env } }
+    );
+    const output = (proc) => `${proc.stdout || ''}${proc.stderr || ''}`;
+
     const resolvedAlias = llmConfig.resolveRoleConfig(
       {
         enableMultiAgent: true,
@@ -7599,7 +7625,7 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, sessio
       }
     }
 
-    const migrationPath = path.resolve(SKILLS_ROOT, 'sdw-config', 'references', 'llm_config_migration.md');
+    const migrationPath = path.resolve(skillsRoot, 'sdw-config', 'references', 'llm_config_migration.md');
     const migrationText = fs.readFileSync(migrationPath, 'utf8');
     assert.match(migrationText, /claude-aliases/,
       'AC5: llm_config_migration.md must document the claude-aliases catalog source');
