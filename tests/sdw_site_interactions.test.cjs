@@ -1330,4 +1330,22 @@ await parent.test('constitution menu: grouped toc-topic/toc-subtopic hierarchy w
   assert.match(fixtureGroups[2], /toc-topic-row--leaf/, 'leaf h1 fixture must render the leaf topic row');
   assert.match(fixtureGroups[2], /toc-toggle-spacer/, 'leaf h1 fixture must render the toggle spacer');
 });
+
+await parent.test('00573 CR-001: implemented 00573 spec is folded into the constitution ledger and rendered page', () => {
+  const slug = '00573-us-573-refactor-sdw-run-sdw-config-abst';
+  const constitution = readRequired(
+    path.join(repoRoot, '.sdw', 'specs', 'constitution.md'), 'constitution.md (CR-001)');
+  const area = readRequired(
+    path.join(repoRoot, '.sdw', 'specs', 'constitution', 'area-sdw-run.md'), 'area-sdw-run.md (CR-001)');
+  const page = readRequired(
+    path.join(repoRoot, 'docs', 'constitution.html'), 'docs/constitution.html (CR-001)');
+  assert.ok(constitution.includes(`| 00573 | ${slug} |`),
+    'CR-001: constitution.md ledger must contain the 00573 row');
+  assert.ok(area.includes('| 00573 |'),
+    'CR-001: area-sdw-run.md ledger must contain the 00573 row');
+  assert.ok(!constitution.includes('284 implemented') && constitution.includes('285 implemented'),
+    'CR-001: constitution.md folded count must include 00573');
+  assert.ok(page.includes(slug),
+    'CR-001: docs/constitution.html must render the 00573 ledger entry');
+});
 });

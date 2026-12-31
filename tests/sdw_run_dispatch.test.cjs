@@ -7811,6 +7811,63 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
       );
     }
   });
+
+  await t.test('00573 CR-002: CLI buildDispatchArgv omits muse default and antigravity none while formatDispatch keeps them', () => {
+    const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+    const promptText = 'Read prompt.md and execute it exactly as written, then report back per its report contract.';
+    // Muse: CLI (nonInteractive) effort=default omitted byte-for-byte; high kept.
+    assert.deepEqual(
+      sdwRunner.buildDispatchArgv({ agent: 'muse', role: 'implement', model: 'muse-model', effort: 'default', promptText }).argv,
+      ['exec', '--model', 'muse-model', promptText],
+      'CR-002 muse CLI: effort=default must not emit --reasoning-effort');
+    assert.ok(
+      sdwRunner.buildDispatchArgv({ agent: 'muse', role: 'implement', model: 'muse-model', effort: 'high', promptText }).argv.includes('--reasoning-effort'),
+      'CR-002 muse CLI: effort=high must emit --reasoning-effort');
+    const museFormatted = harnessAdapters.formatDispatch('muse', {
+      role: 'implement', model: 'muse-model', effort: 'default', promptContent: promptText
+    });
+    assert.ok(museFormatted.command.includes('--reasoning-effort default'),
+      `CR-002 muse formatDispatch: effort=default must be kept: ${museFormatted.command}`);
+    // Antigravity: CLI effort=none omitted (with and without model effort suffix);
+    // ranked efforts kept on both paths; default omitted on both paths.
+    const agyNone = sdwRunner.buildDispatchArgv({
+      agent: 'antigravity', role: 'judge', model: 'gemini-helium', effort: 'none', promptText
+    });
+    assert.ok(!agyNone.argv.includes('--effort'),
+      `CR-002 antigravity CLI: effort=none must not emit --effort: ${agyNone.argv.join(' ')}`);
+    const agyNoneSuffix = sdwRunner.buildDispatchArgv({
+      agent: 'antigravity', role: 'judge', model: 'gemini-helium-none', effort: 'none', promptText
+    });
+    assert.ok(!agyNoneSuffix.argv.includes('--effort'),
+      'CR-002 antigravity CLI: effort=none with suffixed model must not emit --effort');
+    assert.ok(
+      sdwRunner.buildDispatchArgv({ agent: 'antigravity', role: 'judge', model: 'gemini-helium', effort: 'medium', promptText }).argv.includes('--effort'),
+      'CR-002 antigravity CLI: effort=medium must emit --effort');
+    assert.ok(
+      !sdwRunner.buildDispatchArgv({ agent: 'antigravity', role: 'judge', model: 'gemini-helium', effort: 'default', promptText }).argv.includes('--effort'),
+      'CR-002 antigravity CLI: effort=default must not emit --effort');
+    const agyFormatted = harnessAdapters.formatDispatch('antigravity', {
+      role: 'judge', model: 'gemini-helium', effort: 'none', promptContent: promptText
+    });
+    assert.ok(agyFormatted.command.includes('--effort none'),
+      `CR-002 antigravity formatDispatch: effort=none must be kept: ${agyFormatted.command}`);
+    const agyFormattedDefault = harnessAdapters.formatDispatch('antigravity', {
+      role: 'judge', model: 'gemini-helium', effort: 'default', promptContent: promptText
+    });
+    assert.ok(!agyFormattedDefault.command.includes('--effort'),
+      `CR-002 antigravity formatDispatch: effort=default must not emit --effort: ${agyFormattedDefault.command}`);
+    // Same-class sweep: claude and opencode already omit default on both paths.
+    assert.ok(
+      !sdwRunner.buildDispatchArgv({ agent: 'claude-code', role: 'implement', model: 'claude-sonnet-4-5', effort: 'default', promptText }).argv.includes('--effort'),
+      'CR-002 sweep claude CLI: effort=default must not emit --effort');
+    assert.ok(
+      !harnessAdapters.formatDispatch('claude-code', { role: 'implement', model: 'claude-sonnet-4-5', effort: 'default', promptContent: promptText }).command.includes('--effort'),
+      'CR-002 sweep claude formatDispatch: effort=default must not emit --effort');
+    assert.deepEqual(
+      sdwRunner.buildDispatchArgv({ agent: 'opencode', role: 'implement', model: 'opencode-go/beam-contributor', effort: 'default', promptText }).argv,
+      ['run', '--auto', '-m', 'opencode-go/beam-contributor', promptText],
+      'CR-002 sweep opencode CLI: effort=default must not be encoded in the model ref');
+  });
 });
 });
 }

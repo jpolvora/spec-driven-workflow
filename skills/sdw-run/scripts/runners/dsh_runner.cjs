@@ -116,7 +116,7 @@ class DshRunner extends SdwRunnerBase {
     installMarkers: ['~/.dsh/profiles', '$DSH_HOME/profiles'],
     roleModes: DSH_ROLE_MODES,
     confirmationModality: 'readline',
-    profilePrefixes: ['opencode-go/']
+    profilePrefixes: []
   };
 
   static DSH_ROLE_MODES = DSH_ROLE_MODES;
