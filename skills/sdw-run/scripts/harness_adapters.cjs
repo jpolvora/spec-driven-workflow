@@ -342,10 +342,7 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
           `--model ${modelFlagValue} --effort none`
         );
       } else if (!modelFlagValue) {
-        const promptQuoteIdx = finalCommand.lastIndexOf(' "');
-        if (promptQuoteIdx >= 0) {
-          finalCommand = `${finalCommand.slice(0, promptQuoteIdx)} --effort none${finalCommand.slice(promptQuoteIdx)}`;
-        }
+        finalCommand = `${finalCommand} --effort none`;
       }
     }
     if (target === 'muse' && effortFlagValue === 'default' && !finalCommand.includes('--reasoning-effort')) {

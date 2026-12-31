@@ -3125,18 +3125,24 @@ await parent.test('00573 AC1-AC3: pluggable SdwRunnerBase contract, registry, fa
     const omitted = harnessAdapters.formatDispatch('antigravity', {
       role: 'implement',
       effort: 'none',
-      promptText: 'do work'
+      promptContent: 'do work'
     });
-    assert.ok(omitted.command.includes('--effort none'),
-      `AC3: omitted model with effort none must emit --effort none, got: ${omitted.command}`);
+    assert.equal(
+      omitted.command,
+      'agy -p "do work" --disable-slash-commands --mode accept-edits --effort none',
+      `AC3: omitted model with effort none must be byte-identical, got: ${omitted.command}`
+    );
     const current = harnessAdapters.formatDispatch('antigravity', {
       role: 'implement',
       model: 'current',
       effort: 'none',
-      promptText: 'do work'
+      promptContent: 'do work'
     });
-    assert.ok(current.command.includes('--effort none'),
-      `AC3: model=current with effort none must emit --effort none, got: ${current.command}`);
+    assert.equal(
+      current.command,
+      'agy -p "do work" --disable-slash-commands --mode accept-edits --effort none',
+      `AC3: model=current with effort none must be byte-identical, got: ${current.command}`
+    );
   });
 
   await t.test('AC3 / INV3 / INV4: OpencodeRunner toggles --auto via nonInteractive and buildArgv keeps raw unquoted argv while formatShellCommand escapes', () => {
