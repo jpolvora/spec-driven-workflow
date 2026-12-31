@@ -19,6 +19,30 @@ function stripMatchingSurroundingQuotes(value) {
   return trimmed;
 }
 
+function stripYamlComment(value) {
+  const text = String(value == null ? '' : value);
+  let quote = null;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (quote === '"' && ch === '\\') { i++; continue; }
+      if (ch === quote) {
+        if (quote === "'" && text[i + 1] === "'") { i++; continue; }
+        quote = null;
+      }
+      continue;
+    }
+    if ((ch === '"' || ch === "'") && (i === 0 || /[\s:[,\-]/.test(text[i - 1]))) {
+      quote = ch;
+      continue;
+    }
+    if (ch === '#' && (i === 0 || /\s/.test(text[i - 1]))) {
+      return text.slice(0, i);
+    }
+  }
+  return text;
+}
+
 const DISPATCHING_SKILLS = ['sdw-batch', 'sdw-code-review', 'sdw-fixer', 'sdw-retro', 'sdw-run', 'sdw-ship-pr'];
 const ENVELOPE_RE = /model|effort|current/i;
 
@@ -63,16 +87,17 @@ function invocationEntries(root, skillName) {
   if (frontmatter) {
     const lines = frontmatter[1].split('\n');
     for (let i = 0; i < lines.length; i++) {
-      const inline = lines[i].match(/^invocation_names:\s*\[(.*)\]\s*$/);
+      const stripped = stripYamlComment(lines[i]);
+      const inline = stripped.match(/^invocation_names:\s*\[(.*)\]\s*$/);
       if (inline) {
-        names.push(...inline[1].split(',').map(v => stripMatchingSurroundingQuotes(v)).filter(Boolean));
+        names.push(...inline[1].split(',').map(v => stripMatchingSurroundingQuotes(stripYamlComment(v))).filter(Boolean));
         continue;
       }
-      if (/^invocation_names:\s*$/.test(lines[i])) {
+      if (/^invocation_names:\s*$/.test(stripped)) {
         for (let j = i + 1; j < lines.length; j++) {
           const item = lines[j].match(/^\s+-\s*(.+?)\s*$/);
           if (!item) break;
-          names.push(stripMatchingSurroundingQuotes(item[1]));
+          names.push(stripMatchingSurroundingQuotes(stripYamlComment(item[1])));
         }
       }
     }

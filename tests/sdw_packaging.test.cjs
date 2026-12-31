@@ -405,6 +405,7 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
       assert.equal(fm.name, name, `${name}: name matches directory`);
       const description = String(fm.description || '');
       assert.equal(description, description.split('\n')[0], `${name}: description is single-line scalar`);
+      assert.ok(!(fm.__multiline && fm.__multiline.description), `${name}: description has no multiline continuation`);
       assert.doesNotMatch(description, /^[>|][0-9+-]*(?:\s+#.*)?$/, `${name}: description is not a YAML block scalar`);
       assert.ok(Array.isArray(fm.invocation_names) && fm.invocation_names.length > 0,
         `${name}: top-level invocation_names list is non-empty`);
@@ -431,6 +432,11 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
       ['block-list description', c => replaceFrontmatterLine(c, 'description', ['description:', '  - fixture skill'])],
       ['quoted-empty description', c => replaceFrontmatterLine(c, 'description', ['description: ""'])],
       ['block-like description with trailing text', c => replaceFrontmatterLine(c, 'description', ['description: >- trailing junk', '  Folded multiline fixture description.'])],
+      ['plain multiline description', c => replaceFrontmatterLine(c, 'description', ['description: first line', '  second line'])],
+      ['double-quoted multiline description', c => replaceFrontmatterLine(c, 'description', ['description: "first line', '  second line"'])],
+      ['single-quoted multiline description', c => replaceFrontmatterLine(c, 'description', ["description: 'first line", "  second line'"])],
+      ['plain multiline name', c => replaceFrontmatterLine(c, 'name', ['name: alpha-skill', '  continued'])],
+      ['invocation_names item continuation', c => c.replace(/^  - alpha-skill\n/m, '  - alpha-skill\n    continued\n')],
       ['hardcoded version', c => replaceFrontmatterLine(c, 'description', ['description: fixture skill', 'version: 9.9.9'])]
     ];
     for (const [label, mutate] of cases) {
@@ -479,6 +485,11 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
       ['block-list description', c => replaceFrontmatterLine(c, 'description', ['description:', '  - fixture skill']), 'skill-frontmatter-key'],
       ['quoted-empty description', c => replaceFrontmatterLine(c, 'description', ['description: ""']), 'skill-frontmatter-key'],
       ['block-like description with trailing text', c => replaceFrontmatterLine(c, 'description', ['description: >- trailing junk', '  Folded multiline fixture description.']), 'skill-frontmatter-key'],
+      ['plain multiline description', c => replaceFrontmatterLine(c, 'description', ['description: first line', '  second line']), 'skill-frontmatter-key'],
+      ['double-quoted multiline description', c => replaceFrontmatterLine(c, 'description', ['description: "first line', '  second line"']), 'skill-frontmatter-key'],
+      ['single-quoted multiline description', c => replaceFrontmatterLine(c, 'description', ["description: 'first line", "  second line'"]), 'skill-frontmatter-key'],
+      ['plain multiline name', c => replaceFrontmatterLine(c, 'name', ['name: sdw-router', '  continued']), 'skill-frontmatter-key'],
+      ['invocation_names item continuation', c => c.replace('  - sdw-router\n', '  - sdw-router\n    continued\n'), 'skill-frontmatter-key'],
       ['mismatched name', c => replaceFrontmatterLine(c, 'name', ['name: wrong-router']), 'skill-name-mismatch']
     ];
     for (const [label, mutate, code] of cases) {
@@ -818,7 +829,8 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
       ['flow invocation_names with trailing comment', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names: [alpha-skill] # flow form\n')],
       ['double-quoted description containing hash', c => replaceFrontmatterLine(c, 'description', ['description: "fixture # skill"'])],
       ['single-quoted description containing hash then comment', c => replaceFrontmatterLine(c, 'description', ["description: 'fixture # skill' # note"])],
-      ['hash without preceding whitespace in plain scalar', c => replaceFrontmatterLine(c, 'description', ['description: fixture#skill'])]
+      ['hash without preceding whitespace in plain scalar', c => replaceFrontmatterLine(c, 'description', ['description: fixture#skill'])],
+      ['plain description with mid-scalar apostrophe', c => replaceFrontmatterLine(c, 'description', ["description: don't panic"])]
     ];
     for (const [label, mutate] of passCases) {
       const root = frontmatterFixture(mutate);
@@ -849,15 +861,46 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
         fs.rmSync(root, { recursive: true, force: true });
       }
     }
-    // Parser-level list-item check: verifySkills also runs eval validation,
-    // whose invocationEntries consumer is out of fence and does not strip
-    // comments, so the stripped item is asserted on parseFrontmatter here.
+    // Parser-level list-item check plus the end-to-end CLI gate: verifySkills
+    // also runs eval validation, so a commented invocation_names item must
+    // strip identically in parseFrontmatter, validate_evals invocationEntries,
+    // and the sdw-router parser, and the full CLI must exit 0.
     const itemCommentRoot = frontmatterFixture(c => c.replace(/^  - alpha-skill\n/m, '  - alpha-skill # primary entry\n'));
     try {
-      const fm = verifyModule.parseFrontmatter(fs.readFileSync(path.join(itemCommentRoot, 'skills', 'alpha-skill', 'SKILL.md'), 'utf8'));
+      const skillMd = fs.readFileSync(path.join(itemCommentRoot, 'skills', 'alpha-skill', 'SKILL.md'), 'utf8');
+      const fm = verifyModule.parseFrontmatter(skillMd);
       assert.deepEqual(fm.invocation_names, ['alpha-skill'], 'verify parseFrontmatter strips inline comment from a list item');
+      assert.equal(verifyModule.verifySkills({ root: itemCommentRoot }).ok, true, 'verifySkills accepts a list item with an inline comment end to end');
+      assert.equal(verifyCliStatus(itemCommentRoot), 0, 'verify_skills.cjs exits 0 on a list item with an inline comment');
+      const routerParser = require(path.join(ROOT, 'skills', 'sdw-router', 'scripts', 'sdw_router.cjs')).parseFrontmatter;
+      assert.deepEqual(routerParser(skillMd).invocation_names, ['alpha-skill'], 'router parseFrontmatter strips inline comment from a list item');
+      assert.equal(routerParser('---\nname: x # c\ndescription: d # c\ninvocation_names: # c\n  - x # c\n---\n').description, 'd', 'router parseFrontmatter strips inline comments from scalar and key lines');
     } finally {
       fs.rmSync(itemCommentRoot, { recursive: true, force: true });
+    }
+    // build-site is the remaining SKILL.md consumer: run it on a disposable
+    // root and assert the generated card drops inline YAML comments.
+    const buildSiteRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-pack-buildsite-'));
+    try {
+      fs.mkdirSync(path.join(buildSiteRoot, 'skills', 'sdw-router'), { recursive: true });
+      fs.mkdirSync(path.join(buildSiteRoot, 'docs'), { recursive: true });
+      fs.writeFileSync(path.join(buildSiteRoot, 'package.json'), JSON.stringify({ name: 'probe', version: '1.2.3' }) + '\n');
+      fs.writeFileSync(path.join(buildSiteRoot, 'skills', 'sdw-router', 'SKILL.md'), [
+        '---', 'name: sdw-router # canonical', 'description: Router desc # trailing note',
+        'invocation_names: # entries', '  - sdw-router # primary entry', '---', '# sdw-router', ''
+      ].join('\n'));
+      fs.writeFileSync(path.join(buildSiteRoot, 'docs', 'index.html'), [
+        '<html><body>', '<strong id="visible-skills-count">0</strong>',
+        '<!-- BEGIN GENERATED: skills catalog -->old<!-- END GENERATED: skills catalog -->',
+        '<script type="application/json" id="skills-data">\n{}\n</script>',
+        '<span id="site-version">v0</span>', '</body></html>', ''
+      ].join('\n'));
+      execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-site.cjs'), '--root', buildSiteRoot], { encoding: 'utf8', env: cleanEnv() });
+      const html = fs.readFileSync(path.join(buildSiteRoot, 'docs', 'index.html'), 'utf8');
+      assert.ok(html.includes('Router desc</p>'), 'build-site strips the inline comment from description');
+      assert.ok(html.includes('>sdw-router</span>') && !html.includes('# primary entry</span>'), 'build-site strips the inline comment from an invocation_names item');
+    } finally {
+      fs.rmSync(buildSiteRoot, { recursive: true, force: true });
     }
     const internalRoot = frontmatterFixture(null);
     try {
@@ -884,7 +927,8 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
       ['invocation_names key with inline comment', c => replaceFrontmatterLine(c, 'invocation_names', ['invocation_names: # canonical entries'])],
       ['invocation_names item with inline comment', c => c.replace('  - sdw-router\n', '  - sdw-router # primary entry\n')],
       ['flow invocation_names with trailing comment', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names: [sdw-router] # flow form\n')],
-      ['double-quoted description containing hash', c => replaceFrontmatterLine(c, 'description', ['description: "fixture # skill"'])]
+      ['double-quoted description containing hash', c => replaceFrontmatterLine(c, 'description', ['description: "fixture # skill"'])],
+      ['plain description with mid-scalar apostrophe', c => replaceFrontmatterLine(c, 'description', ["description: don't panic"])]
     ];
     for (const [label, mutate] of doctorPassCases) {
       const root = liveSkillsFixture();
@@ -923,6 +967,7 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
     const checks = fs.readFileSync(path.join(ROOT, 'skills', 'sdw-doctor', 'references', 'checks.md'), 'utf8');
     const row = checks.split('\n').find(line => line.startsWith('| `skill-frontmatter-key`'));
     assert.ok(row, 'checks.md carries the skill-frontmatter-key row');
+    assert.ok(row.includes('`>`/`>-`/`\\|`/`\\|-`'), 'checks.md names the four block-scalar indicators as intact code spans');
     assert.ok(row.includes('\\|'), 'checks.md escapes literal pipes inside the row text');
     const cells = row.replace(/\\\|/g, '').split('|');
     assert.equal(cells.length, 5, `skill-frontmatter-key row renders as 3 table columns, got ${cells.length - 2}: ${row}`);
@@ -931,6 +976,12 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
     assert.match(spec, /no longer includes `version: 0\.1\.0`/, 'spec note records the makeDoctorHome fixture change');
     assert.doesNotMatch(spec, /hardcoded `version` rejection stays in `scripts\/verify_skills\.cjs`/, 'spec no longer confines version rejection to verify_skills');
     assert.match(spec, /reject multiline block-scalar `description` \(`>`, `>-`, `\|`, `\|-`\) and reject a hardcoded `version`/, 'sdw_doctor exact-files bullet names version rejection');
+    assert.match(spec, /#566` \(`\.sdw\/specs\/00566-us-566-chore-sdw-rules-skills-raise-ski\.md`, `status: implemented`\): landed before `00565`/, 'spec Prior Work Sweep records 00566 as implemented and landed');
+    assert.doesNotMatch(spec, /00566[^\n]*`status: draft`/, 'spec no longer describes 00566 as a draft');
+    const spec566 = fs.readFileSync(path.join(ROOT, '.sdw', 'specs', '00566-us-566-chore-sdw-rules-skills-raise-ski.md'), 'utf8');
+    assert.match(spec566, /^status: implemented$/m, '00566 spec itself is implemented');
+    const index = fs.readFileSync(path.join(ROOT, '.sdw', 'specs', 'index.specs.md'), 'utf8');
+    assert.match(index, /^\| 00566 \| 00566-us-566-chore-sdw-rules-skills-raise-ski \|[^\n]*\| completed \|/m, 'spec index marks 00566 completed');
     const configTest = fs.readFileSync(path.join(ROOT, 'tests', 'sdw_config.test.cjs'), 'utf8');
     const fixtureStart = configTest.indexOf('function makeDoctorHome');
     const fixtureEnd = configTest.indexOf("test('AC5: sdw-doctor check fails", fixtureStart);

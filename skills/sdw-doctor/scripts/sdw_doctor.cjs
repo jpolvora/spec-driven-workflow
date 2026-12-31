@@ -95,26 +95,61 @@ function stripYamlComment(value) {
   return text;
 }
 
+function hasUnclosedQuote(value) {
+  // Only a scalar that starts with a quote can be an unclosed quoted
+  // scalar; a mid-scalar apostrophe in a plain scalar stays literal.
+  const text = String(value == null ? '' : value).trim();
+  const quote = text[0];
+  if (quote !== '"' && quote !== "'") return false;
+  for (let i = 1; i < text.length; i++) {
+    const ch = text[i];
+    if (quote === '"' && ch === '\\') { i++; continue; }
+    if (ch === quote) {
+      if (quote === "'" && text[i + 1] === "'") { i++; continue; }
+      return false;
+    }
+  }
+  return true;
+}
+
 function parseFrontmatter(text) {
   const normalized = String(text || '').replace(/\r\n?/g, '\n');
   const match = normalized.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
   if (!match) return null;
   const values = {};
   values.__blockScalars = {};
+  values.__multiline = {};
   let currentList = null;
+  let currentScalar = null;
+  let lastListKey = null;
   for (const raw of match[1].split('\n')) {
+    if (!raw.trim() || !stripYamlComment(raw).trim()) continue;
     const listItem = raw.match(/^\s*-\s+(.+)$/) || raw.match(/^\s*-\s*$/);
     if (listItem && currentList) {
-      values[currentList].push(listItem[1] ? stripMatchingSurroundingQuotes(stripYamlComment(listItem[1])) : '');
+      const rawItem = listItem[1] ? stripYamlComment(listItem[1]) : '';
+      values[currentList].push(listItem[1] ? stripMatchingSurroundingQuotes(rawItem) : '');
+      if (hasUnclosedQuote(rawItem)) values.__multiline[currentList] = true;
+      currentScalar = null;
+      lastListKey = currentList;
+      continue;
+    }
+    // Indented non-list content after a scalar (or a list item) is a YAML
+    // plain/quoted continuation: flag the owning key so checkSkill can
+    // reject multiline scalars instead of silently truncating them.
+    if (/^\s+\S/.test(raw) && (currentScalar || lastListKey)) {
+      values.__multiline[currentScalar || lastListKey] = true;
       continue;
     }
     const item = raw.match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
     if (!item) continue;
+    currentScalar = null;
+    lastListKey = null;
     const key = item[1];
     const rawValue = stripYamlComment(item[2]).trim();
     // Capture the block-scalar flag from the raw (still-quoted) value so a
     // quoted scalar such as ">-" is not misclassified as a block scalar.
-    if (/^[>|]/.test(rawValue)) values.__blockScalars[key] = true;
+    const isBlockScalar = /^[>|]/.test(rawValue);
+    if (isBlockScalar) values.__blockScalars[key] = true;
     const value = stripMatchingSurroundingQuotes(rawValue);
     if (value === '') {
       values[key] = [];
@@ -123,9 +158,14 @@ function parseFrontmatter(text) {
       const inner = rawValue.slice(1, -1).trim();
       values[key] = inner ? inner.split(',').map(part => stripMatchingSurroundingQuotes(stripYamlComment(part))) : [];
       currentList = null;
+      currentScalar = key;
     } else {
       values[key] = value;
       currentList = null;
+      if (!isBlockScalar) {
+        currentScalar = key;
+        if (hasUnclosedQuote(rawValue)) values.__multiline[key] = true;
+      }
     }
   }
   return values;
@@ -208,6 +248,11 @@ function checkSkill(skillDir, skillName, findings) {
     }
     if (fm.__blockScalars && fm.__blockScalars.description) {
       findings.push(finding('error', 'skill-frontmatter-key', skillName, `Frontmatter "description" in ${relative}/SKILL.md must be a single-line scalar, not a YAML block scalar (>, >-, |, |-)`));
+    }
+    for (const multilineKey of ['name', 'description', 'invocation_names']) {
+      if (fm.__multiline && fm.__multiline[multilineKey]) {
+        findings.push(finding('error', 'skill-frontmatter-key', skillName, `Frontmatter "${multilineKey}" in ${relative}/SKILL.md must be a single-line scalar, not a multiline scalar`));
+      }
     }
   }
 

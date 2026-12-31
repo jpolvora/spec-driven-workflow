@@ -60,18 +60,43 @@ function stripYamlComment(value) {
   return text;
 }
 
+function hasUnclosedQuote(value) {
+  // Only a scalar that starts with a quote can be an unclosed quoted
+  // scalar; a mid-scalar apostrophe in a plain scalar stays literal.
+  const text = String(value == null ? '' : value).trim();
+  const quote = text[0];
+  if (quote !== '"' && quote !== "'") return false;
+  for (let i = 1; i < text.length; i++) {
+    const ch = text[i];
+    if (quote === '"' && ch === '\\') { i++; continue; }
+    if (ch === quote) {
+      if (quote === "'" && text[i + 1] === "'") { i++; continue; }
+      return false;
+    }
+  }
+  return true;
+}
+
 function parseFrontmatter(text) {
   const normalized = String(text || '').replace(/\r\n?/g, '\n');
   const match = normalized.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
   if (!match) return null;
   const values = {};
   values.__blockScalars = {};
+  values.__multiline = {};
   let currentList = null;
+  let currentScalar = null;
+  let lastListKey = null;
   let inMetadata = false;
   for (const line of match[1].split('\n')) {
+    if (!line.trim() || !stripYamlComment(line).trim()) continue;
     const listItem = line.match(/^\s*-\s+(.+)$/) || line.match(/^\s*-\s*$/);
     if (listItem && currentList) {
-      values[currentList].push(listItem[1] ? stripMatchingSurroundingQuotes(stripYamlComment(listItem[1])) : '');
+      const rawItem = listItem[1] ? stripYamlComment(listItem[1]) : '';
+      values[currentList].push(listItem[1] ? stripMatchingSurroundingQuotes(rawItem) : '');
+      if (hasUnclosedQuote(rawItem)) values.__multiline[currentList] = true;
+      currentScalar = null;
+      lastListKey = currentList;
       continue;
     }
     const nested = line.match(/^\s+([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
@@ -79,10 +104,22 @@ function parseFrontmatter(text) {
       const nestedVal = stripMatchingSurroundingQuotes(stripYamlComment(nested[2]));
       if (!values.metadata || typeof values.metadata !== 'object') values.metadata = {};
       values.metadata[nested[1]] = nestedVal === 'true' ? true : nestedVal;
+      currentScalar = null;
+      lastListKey = null;
+      continue;
+    }
+    // Indented non-list, non-metadata content after a scalar (or a list
+    // item) is a YAML plain/quoted continuation, not a new key: flag the
+    // owning key so callers can reject multiline scalars instead of
+    // silently truncating them to the first line.
+    if (/^\s+\S/.test(line) && (currentScalar || lastListKey)) {
+      values.__multiline[currentScalar || lastListKey] = true;
       continue;
     }
     const item = line.match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
     if (!item) continue;
+    currentScalar = null;
+    lastListKey = null;
     const key = item[1];
     const rawVal = stripYamlComment(item[2]).trim();
     const val = stripMatchingSurroundingQuotes(rawVal);
@@ -107,8 +144,11 @@ function parseFrontmatter(text) {
     } else if (Array.isArray(values[key]) || (rawVal.startsWith('[') && rawVal.endsWith(']'))) {
       const inner = rawVal.slice(1, -1).trim();
       values[key] = inner ? inner.split(',').map(part => stripMatchingSurroundingQuotes(stripYamlComment(part))) : [];
+      currentScalar = key;
     } else {
       values[key] = val;
+      currentScalar = key;
+      if (hasUnclosedQuote(rawVal)) values.__multiline[key] = true;
     }
   }
   return values;
@@ -232,6 +272,11 @@ function verifySkills(options = {}) {
     }
     if (fm.__blockScalars && fm.__blockScalars.description) {
       errors.push({ skill: skillName, message: 'Broken frontmatter: "description" must be a single-line scalar, not a YAML block scalar (>, >-, |, |-)' });
+    }
+    for (const multilineKey of ['name', 'description', 'invocation_names']) {
+      if (fm.__multiline && fm.__multiline[multilineKey]) {
+        errors.push({ skill: skillName, message: 'Broken frontmatter: "' + multilineKey + '" must be a single-line scalar, not a multiline scalar' });
+      }
     }
     const invocationNames = fm.invocation_names;
     if (!Array.isArray(invocationNames) || invocationNames.length === 0 || invocationNames.some(v => typeof v !== 'string' || !v.trim())) {
