@@ -335,13 +335,18 @@ function formatDispatch(adapterName, taskContext = {}, options = {}) {
       timeoutMs,
       nonInteractive: false
     });
-    if (target === 'antigravity' && effort === 'none' && modelFlagValue
-      && !/-(?:none|low|medium|high|xhigh|max)$/.test(modelFlagValue)
-      && !finalCommand.includes('--effort')) {
-      finalCommand = finalCommand.replace(
-        `--model ${modelFlagValue}`,
-        `--model ${modelFlagValue} --effort none`
-      );
+    if (target === 'antigravity' && effort === 'none' && !finalCommand.includes('--effort')) {
+      if (modelFlagValue && !/-(?:none|low|medium|high|xhigh|max)$/.test(modelFlagValue)) {
+        finalCommand = finalCommand.replace(
+          `--model ${modelFlagValue}`,
+          `--model ${modelFlagValue} --effort none`
+        );
+      } else if (!modelFlagValue) {
+        const promptQuoteIdx = finalCommand.lastIndexOf(' "');
+        if (promptQuoteIdx >= 0) {
+          finalCommand = `${finalCommand.slice(0, promptQuoteIdx)} --effort none${finalCommand.slice(promptQuoteIdx)}`;
+        }
+      }
     }
     if (target === 'muse' && effortFlagValue === 'default' && !finalCommand.includes('--reasoning-effort')) {
       const promptQuoteIdx = finalCommand.lastIndexOf(' "');

@@ -1,7 +1,6 @@
 'use strict';
 
 const runnerRegistry = require('../../sdw-run/scripts/runners/registry.cjs');
-const { modelCompatibleForAgent } = require('../../sdw-run/scripts/runners/base_runner.cjs');
 
 const LLM_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
 const VALID_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'default'];
@@ -63,14 +62,12 @@ function isModelCompatibleWithAgent(agent, model) {
   if (typeof model !== 'string' || !model.trim() || model.trim() === 'current') return true;
   const normalized = canonicalAgentForCompare(agent);
   const canonical = normalized ? canonicalFromRegistry(normalized) : null;
-  if (canonical) {
-    try {
-      return runnerRegistry.createRunner(canonical, {}).isModelCompatible(model);
-    } catch (_) {
-      return modelCompatibleForAgent(canonical, model);
-    }
+  const targetId = canonical || 'generic';
+  try {
+    return runnerRegistry.createRunner(targetId, {}).isModelCompatible(model);
+  } catch (_) {
+    return true;
   }
-  return modelCompatibleForAgent(normalized, model);
 }
 
 const BUILTIN_PROFILES = {
@@ -404,11 +401,48 @@ function normalizeHarnessName(harness) {
   return normalizeAgentName(harness);
 }
 
+// Derive profile-to-harness mapping and model-family mismatch descriptions
+// solely from runnerRegistry descriptors (profilePrefixes / configAgentIds) so
+// no per-agent harness or prefix list is hardcoded in llm_config.cjs (AC5).
 function expectedHarnessForProfile(profile) {
-  if (profile === 'antigravity') return 'antigravity';
-  if (profile === 'claude' || profile.startsWith('claude-')) return 'claude-code';
-  if (profile === 'opencode' || profile.startsWith('opencode-')) return 'opencode';
+  if (typeof profile !== 'string' || !profile) return null;
+  for (const RunnerClass of runnerRegistry.RUNNER_REGISTRY) {
+    const descriptor = RunnerClass.descriptor || {};
+    const prefixes = Array.isArray(descriptor.profilePrefixes) ? descriptor.profilePrefixes : [];
+    if (prefixes.length === 0) continue;
+    const ids = Array.isArray(descriptor.configAgentIds) && descriptor.configAgentIds.length > 0
+      ? descriptor.configAgentIds
+      : [descriptor.id];
+    for (const rawId of ids) {
+      if (!rawId) continue;
+      if (profile === rawId) return descriptor.id;
+      if (descriptor.id !== 'antigravity' && profile.startsWith(`${rawId}-`)) return descriptor.id;
+    }
+  }
   return null;
+}
+
+function describeModelMismatchReasons(model, targetLabel) {
+  const modelLower = String(model || '').toLowerCase();
+  const seen = new Set();
+  const reasons = [];
+  for (const RunnerClass of runnerRegistry.RUNNER_REGISTRY) {
+    const descriptor = RunnerClass.descriptor || {};
+    const prefixes = Array.isArray(descriptor.profilePrefixes) ? descriptor.profilePrefixes : [];
+    for (const prefix of prefixes) {
+      const normalized = String(prefix || '').toLowerCase();
+      if (!normalized || seen.has(normalized) || !modelLower.startsWith(normalized)) continue;
+      seen.add(normalized);
+      if (normalized.endsWith('/')) {
+        reasons.push(`model "${model}" uses the ${normalized.slice(0, -1)} provider, which the ${targetLabel} cannot run`);
+      } else if (normalized.endsWith('-')) {
+        reasons.push(`model "${model}" is a slashless ${normalized.slice(0, -1)} model, which the ${targetLabel} cannot run`);
+      } else {
+        reasons.push(`model "${model}" matches prefix "${prefix}", which the ${targetLabel} cannot run`);
+      }
+    }
+  }
+  return reasons;
 }
 
 // Spec 00221: read-only profile/harness compatibility validation. Resolves the
@@ -466,14 +500,7 @@ function validateProfileHarnessCompatibility(config, harness, options = {}) {
       if (!model || model === 'current') continue;
       if (!agent || agent === 'generic' || agent === 'auto') continue;
       if (isModelCompatibleWithAgent(agent, model)) continue;
-      const modelLower = model.toLowerCase();
-      const reasons = [];
-      if (modelLower.startsWith('opencode-go/')) {
-        reasons.push(`model "${model}" uses the opencode-go provider, which the ${agent} agent cannot run`);
-      }
-      if (modelLower.startsWith('gemini-')) {
-        reasons.push(`model "${model}" is a slashless gemini model, which the ${agent} agent cannot run`);
-      }
+      const reasons = describeModelMismatchReasons(model, `${agent} agent`);
       if (reasons.length === 0) {
         reasons.push(`model "${model}" is incompatible with agent "${agent}"`);
       }
@@ -515,13 +542,7 @@ function validateProfileHarnessCompatibility(config, harness, options = {}) {
     if (!model || model === 'current') continue;
     const reasons = [];
     if (!isModelCompatibleWithAgent(normalizedHarness, model)) {
-      const modelLower = model.toLowerCase();
-      if (modelLower.startsWith('opencode-go/')) {
-        reasons.push(`model "${model}" uses the opencode-go provider, which the ${normalizedHarness} harness cannot run`);
-      }
-      if (modelLower.startsWith('gemini-')) {
-        reasons.push(`model "${model}" is a slashless gemini model, which the ${normalizedHarness} harness cannot run`);
-      }
+      reasons.push(...describeModelMismatchReasons(model, `${normalizedHarness} harness`));
       if (reasons.length === 0) {
         reasons.push(`model "${model}" is incompatible with harness "${normalizedHarness}"`);
       }

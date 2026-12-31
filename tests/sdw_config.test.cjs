@@ -8072,6 +8072,14 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, sessio
       [],
       `AC5: core modules must import runners/registry.cjs: ${missingRegistry.join(', ')}`
     );
+
+    const llmConfigSrc = fs.readFileSync(path.join(repoRoot, 'skills/sdw-config/scripts/llm_config.cjs'), 'utf8');
+    assert.ok(!/runners\/base_runner\.cjs/.test(llmConfigSrc),
+      'AC5: llm_config.cjs must route through runners/registry.cjs, not base_runner.cjs directly');
+    assert.ok(/profilePrefixes/.test(llmConfigSrc),
+      'AC5: llm_config.cjs must consume descriptor.profilePrefixes from runners/registry.cjs');
+    assert.ok(!/startsWith\(['"](?:opencode-go\/|gemini-)['"]\)/.test(llmConfigSrc),
+      'AC5: llm_config.cjs must not hardcode opencode-go/ or gemini- model-family prefixes');
   });
 
   await t.test('00573 AC6/NS6/INV5: registerRunner rejects duplicates/invalid descriptors, routes custom runners through shared dispatch, and cleans up cleanly', () => {
