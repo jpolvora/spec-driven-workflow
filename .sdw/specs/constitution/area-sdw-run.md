@@ -166,4 +166,5 @@ Steps 5 through 8 verify and deliver the change. Step 5 scores conformance with 
 | 00553 | docs(sdw-run): correct the 00549 validation command naming the deleted tests/sdw_runner.test.cjs |
 | 00571 | feat(sdw-run,sdw-config): fully adapt the claude-code harness for llmConfig agent "claude" |
 | 00572 | feat(sdw-run,sdw-batch): reload .sdw/config.json at each workflow step boundary |
+| 00573 | refactor(sdw-run,sdw-config): abstract agent runners behind pluggable base-class interface, one implementation per agent CLI |
 <!-- /sdw-constitution:managed -->

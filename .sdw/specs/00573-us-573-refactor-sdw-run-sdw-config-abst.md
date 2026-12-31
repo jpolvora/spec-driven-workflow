@@ -7,10 +7,9 @@ sourceIssue: 573
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/573
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-31
 ---
-
 # refactor(sdw-run,sdw-config): abstract agent runners behind pluggable base-class interface, one implementation per agent CLI
 
 Goal: Replace the duplicated per-agent lookup tables and `switch`/`if-else` dispatch chains across `sdw-run` and `sdw-config` with one pluggable `SdwRunnerBase` contract, one explicit leaf registry (`registry.cjs`) with a `createRunner(agentId, config)` factory, and one concrete implementation file per agent CLI.
