@@ -78,18 +78,23 @@ function parseFrontmatter(text) {
   const values = {};
   let currentList = null;
   for (const raw of match[1].split('\n')) {
-    const listItem = raw.match(/^\s*-\s+(.+)$/);
+    const listItem = raw.match(/^\s*-\s+(.+)$/) || raw.match(/^\s*-\s*$/);
     if (listItem && currentList) {
-      values[currentList].push(listItem[1].trim());
+      values[currentList].push(listItem[1] ? stripMatchingSurroundingQuotes(listItem[1]) : '');
       continue;
     }
     const item = raw.match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
     if (!item) continue;
     const key = item[1];
-    const value = stripMatchingSurroundingQuotes(item[2]);
+    const rawValue = item[2].trim();
+    const value = stripMatchingSurroundingQuotes(rawValue);
     if (value === '') {
       values[key] = [];
       currentList = key;
+    } else if (rawValue.startsWith('[') && rawValue.endsWith(']')) {
+      const inner = rawValue.slice(1, -1).trim();
+      values[key] = inner ? inner.split(',').map(part => stripMatchingSurroundingQuotes(part)) : [];
+      currentList = null;
     } else {
       values[key] = value;
       currentList = null;
@@ -160,7 +165,9 @@ function checkSkill(skillDir, skillName, findings) {
   } else {
     for (const key of REQUIRED_FRONTMATTER) {
       const value = fm[key];
-      const missing = Array.isArray(value) ? value.length === 0 : !value;
+      const missing = key === 'invocation_names'
+        ? (!Array.isArray(value) || value.length === 0 || value.some(v => !String(v).trim()))
+        : (Array.isArray(value) ? value.length === 0 : !value);
       if (missing) {
         findings.push(finding('error', 'skill-frontmatter-key', skillName, `Missing frontmatter key "${key}" in ${relative}/SKILL.md`));
       }
@@ -168,7 +175,10 @@ function checkSkill(skillDir, skillName, findings) {
     if (fm.name && fm.name !== skillName) {
       findings.push(finding('error', 'skill-name-mismatch', skillName, `Frontmatter name "${fm.name}" does not match directory "${skillName}"`));
     }
-    if (typeof fm.description === 'string' && /^[>|][+-]?$/.test(fm.description.trim())) {
+    if (fm.version) {
+      findings.push(finding('error', 'skill-frontmatter-key', skillName, `Frontmatter "version" in ${relative}/SKILL.md must not be hardcoded; read version from package.json`));
+    }
+    if (typeof fm.description === 'string' && /^[>|][0-9+-]*(?:\s+#.*)?$/.test(fm.description.trim())) {
       findings.push(finding('error', 'skill-frontmatter-key', skillName, `Frontmatter "description" in ${relative}/SKILL.md must be a single-line scalar, not a YAML block scalar (>, >-, |, |-)`));
     }
   }

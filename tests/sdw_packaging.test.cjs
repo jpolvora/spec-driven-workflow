@@ -399,7 +399,7 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
       assert.equal(fm.name, name, `${name}: name matches directory`);
       const description = String(fm.description || '');
       assert.equal(description, description.split('\n')[0], `${name}: description is single-line scalar`);
-      assert.doesNotMatch(description, /^[>|][+-]?$/, `${name}: description is not a YAML block scalar`);
+      assert.doesNotMatch(description, /^[>|][0-9+-]*(?:\s+#.*)?$/, `${name}: description is not a YAML block scalar`);
       assert.ok(Array.isArray(fm.invocation_names) && fm.invocation_names.length > 0,
         `${name}: top-level invocation_names list is non-empty`);
       assert.equal(fm.version, undefined, `${name}: no hardcoded version`);
@@ -413,6 +413,12 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
       ['mismatched name', c => replaceFrontmatterLine(c, 'name', ['name: wrong-skill'])],
       ['folded multiline description', c => replaceFrontmatterLine(c, 'description', ['description: >-', '  Folded multiline fixture description.'])],
       ['literal multiline description', c => replaceFrontmatterLine(c, 'description', ['description: |', '  Literal multiline fixture description.'])],
+      ['empty flow invocation_names', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names: []\n')],
+      ['quoted-empty invocation_names item', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names:\n  - ""\n')],
+      ['bare-dash invocation_names item', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names:\n  -\n')],
+      ['scalar invocation_names', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names: alpha-skill\n')],
+      ['indented literal description', c => replaceFrontmatterLine(c, 'description', ['description: |2', '  Indented literal fixture description.'])],
+      ['commented folded description', c => replaceFrontmatterLine(c, 'description', ['description: >- # folded', '  Folded multiline fixture description.'])],
       ['hardcoded version', c => replaceFrontmatterLine(c, 'description', ['description: fixture skill', 'version: 9.9.9'])]
     ];
     for (const [label, mutate] of cases) {
@@ -432,6 +438,13 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
       ['missing invocation_names', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, ''), 'skill-frontmatter-key'],
       ['folded multiline description', c => replaceFrontmatterLine(c, 'description', ['description: >-', '  Folded multiline fixture description.']), 'skill-frontmatter-key'],
       ['literal multiline description', c => replaceFrontmatterLine(c, 'description', ['description: |', '  Literal multiline fixture description.']), 'skill-frontmatter-key'],
+      ['indented literal description', c => replaceFrontmatterLine(c, 'description', ['description: |2', '  Indented literal fixture description.']), 'skill-frontmatter-key'],
+      ['commented folded description', c => replaceFrontmatterLine(c, 'description', ['description: >- # folded', '  Folded multiline fixture description.']), 'skill-frontmatter-key'],
+      ['hardcoded version', c => replaceFrontmatterLine(c, 'description', ['description: fixture skill', 'version: 9.9.9']), 'skill-frontmatter-key'],
+      ['empty flow invocation_names', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names: []\n'), 'skill-frontmatter-key'],
+      ['quoted-empty invocation_names item', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names:\n  - ""\n'), 'skill-frontmatter-key'],
+      ['bare-dash invocation_names item', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names:\n  -\n'), 'skill-frontmatter-key'],
+      ['scalar invocation_names', c => c.replace(/^invocation_names:\n(?:  - .+\n)+/m, 'invocation_names: sdw-router\n'), 'skill-frontmatter-key'],
       ['mismatched name', c => replaceFrontmatterLine(c, 'name', ['name: wrong-router']), 'skill-name-mismatch']
     ];
     for (const [label, mutate, code] of cases) {
@@ -486,6 +499,33 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
         fs.rmSync(root, { recursive: true, force: true });
       }
     }
+    // CR-003: malformed, emptied, or non-object package.json fails closed
+    // instead of skipping package identity checks; absent/minimal fixtures
+    // without a name key keep the pre-existing skip.
+    for (const [label, content] of [
+      ['malformed package.json', '{ broken json'],
+      ['empty package name', JSON.stringify({ ...validIdentity, name: '' })],
+      ['non-string package name', JSON.stringify({ ...validIdentity, name: 123 })],
+      ['non-object package.json', '[]']
+    ]) {
+      const root = frontmatterFixture(null, { packageJson: validIdentity });
+      try {
+        fs.writeFileSync(path.join(root, 'package.json'), content, 'utf8');
+        const result = verifyModule.verifySkills({ root });
+        assert.equal(result.ok, false, `verifySkills fails closed on ${label}: ${errorText(result)}`);
+        assert.equal(verifyCliStatus(root), 1, `verify_skills.cjs exits 1 on ${label}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+    const absentRoot = frontmatterFixture(null, { packageJson: validIdentity });
+    try {
+      fs.rmSync(path.join(absentRoot, 'package.json'));
+      assert.equal(verifyModule.verifySkills({ root: absentRoot }).ok, true,
+        'absent package.json keeps the minimal-fixture skip (no identity or schemaRoot checks)');
+    } finally {
+      fs.rmSync(absentRoot, { recursive: true, force: true });
+    }
   });
 
   await t.test('internal skills carry metadata.internal and no stray lockfile or root SKILL.md', () => {
@@ -495,6 +535,16 @@ test('AC6: broken frontmatter aborts with exit 1', async (t) => {
     assert.match(wsMemo, /metadata:\s*\{\s*internal:\s*true\s*\}/, 'ws-memo declares flow internal flag');
     assert.equal(fs.existsSync(path.join(ROOT, 'SKILL.md')), false, 'no stray root SKILL.md');
     assert.equal(fs.existsSync(path.join(ROOT, 'skills-lock.json')), false, 'no committed skills-lock.json');
+    // CR-004: every internal-skill claim names both repository-internal skills.
+    for (const docPath of ['docs/index.html', 'docs/llms.txt', 'docs/tutorial.html', '.sdw/specs/constitution/area-packaging.md', 'docs/constitution.html']) {
+      const doc = fs.readFileSync(path.join(ROOT, docPath), 'utf8');
+      assert.ok(doc.includes('sdw-release'), `${docPath} names sdw-release as internal`);
+      assert.ok(doc.includes('ws-memo'), `${docPath} names ws-memo as internal`);
+      assert.doesNotMatch(doc, /<code>ws-memo<\/code>\s+(?:is|marked)\s+internal/, `${docPath} must not claim ws-memo alone is internal`);
+      assert.doesNotMatch(doc, /\(\s*`ws-memo`\s+(?:is\s+)?(?:marked\s+)?internal/, `${docPath} must not claim ws-memo alone is internal`);
+      assert.doesNotMatch(doc, /ws-memo\/SKILL\.md`\s+is\s+marked/, `${docPath} must not claim ws-memo alone is internal`);
+      assert.doesNotMatch(doc, /excludes internal `ws-memo`/, `${docPath} must not exclude only ws-memo`);
+    }
 
     const makeInternalRoot = (frontmatterExtra) => {
       const root = frontmatterFixture(null);

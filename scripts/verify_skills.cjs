@@ -44,9 +44,9 @@ function parseFrontmatter(text) {
   let currentList = null;
   let inMetadata = false;
   for (const line of match[1].split('\n')) {
-    const listItem = line.match(/^\s*-\s+(.+)$/);
+    const listItem = line.match(/^\s*-\s+(.+)$/) || line.match(/^\s*-\s*$/);
     if (listItem && currentList) {
-      values[currentList].push(stripMatchingSurroundingQuotes(listItem[1]));
+      values[currentList].push(listItem[1] ? stripMatchingSurroundingQuotes(listItem[1]) : '');
       continue;
     }
     const nested = line.match(/^\s+([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/);
@@ -68,7 +68,7 @@ function parseFrontmatter(text) {
       values.metadata = flow ? { internal: flow[1] === 'true' } : {};
       continue;
     }
-    if (/^[>|][+-]?$/.test(rawVal)) {
+    if (/^[>|][0-9+-]*(?:\s+#.*)?$/.test(rawVal)) {
       // Preserve the block-scalar indicator so callers can reject
       // multiline descriptions (folded/literal) on shipped skills.
       values[key] = rawVal;
@@ -94,9 +94,13 @@ function readPackageJson(root) {
   const pkgPath = path.join(root, 'package.json');
   if (!fs.existsSync(pkgPath)) return null;
   try {
-    return JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { parseError: 'package.json must contain a JSON object' };
+    }
+    return parsed;
   } catch (e) {
-    return null;
+    return { parseError: e.message };
   }
 }
 
@@ -201,7 +205,7 @@ function verifySkills(options = {}) {
       if (fm.name && !Array.isArray(fm.name) && String(fm.name).trim() && String(fm.name) !== skillName) {
         errors.push({ skill: skillName, message: 'Broken frontmatter: "name" "' + String(fm.name) + '" does not match directory "' + skillName + '"' });
       }
-      if (typeof fm.description === 'string' && /^[>|][+-]?$/.test(fm.description.trim())) {
+      if (typeof fm.description === 'string' && /^[>|][0-9+-]*(?:\s+#.*)?$/.test(fm.description.trim())) {
         errors.push({ skill: skillName, message: 'Broken frontmatter: "description" must be a single-line scalar, not a YAML block scalar (>, >-, |, |-)' });
       }
       const invocationNames = fm.invocation_names;
@@ -279,6 +283,11 @@ function verifySkills(options = {}) {
   // is this product must carry complete identity metadata; minimal
   // fixtures with a different (or no) package name stay unaffected.
   const pkg = readPackageJson(root);
+  if (pkg && pkg.parseError) {
+    errors.push({ skill: 'package.json', message: 'Invalid package.json: ' + pkg.parseError });
+  } else if (pkg && 'name' in pkg && (typeof pkg.name !== 'string' || !pkg.name.trim())) {
+    errors.push({ skill: 'package.json', message: 'Missing package identity: "name" must be a non-empty string in package.json' });
+  }
   if (pkg && pkg.name === 'spec-driven-workflow') {
     const nonEmptyString = v => typeof v === 'string' && v.trim().length > 0;
     const nonEmptyUrl = v => nonEmptyString(v) || Boolean(v && typeof v === 'object' && nonEmptyString(v.url));

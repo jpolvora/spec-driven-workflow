@@ -27,7 +27,7 @@ Default public discovery exposes exactly the 20 canonical `sdw-*` skills; reposi
 
 ## Features / behavior
 
-- Exposes the 20 canonical `sdw-*` skills under `skills/` for single-skill or full installation via `npx skills add` (without requiring `--bypass-audit`); internal `.agents/skills/ws-memo/SKILL.md` is marked `metadata: { internal: true }` and excluded from default discovery.
+- Exposes the 20 canonical `sdw-*` skills under `skills/` for single-skill or full installation via `npx skills add` (without requiring `--bypass-audit`); the repository-internal `.agents/skills/` skills (`sdw-release` and `ws-memo`) are marked `metadata.internal: true` and excluded from default discovery.
 - Validates that distributed skill trees stay complete and consistent across `scripts/verify_skills.cjs` and `skills/sdw-doctor/scripts/sdw_doctor.cjs`, failing verification with exit code `1` when required files/scripts are missing, frontmatter violates directory-matching `name` / single-line `description` / non-empty top-level `invocation_names` / no hardcoded `version`, `spec-driven-workflow` `package.json` identity fields are incomplete, or a non-duplicate `.agents/skills/` entry lacks `metadata.internal: true`.
 - Supports canonical, consumer-local, global, and hybrid skill resolution reported as `skillsRoot` and `skillsMode` by `sdw-config`.
 - Generates the documentation catalog and skills-data island inside `docs/index.html` from skill frontmatter via `scripts/build-site.cjs`.
@@ -45,7 +45,7 @@ Default public discovery exposes exactly the 20 canonical `sdw-*` skills; reposi
 ## Interfaces
 
 - `npx skills add jpolvora/spec-driven-workflow --all` installs the 20 discoverable `sdw-*` skills into consumer directories without `--bypass-audit`.
-- `npx skills add jpolvora/spec-driven-workflow --list` lists the 20 canonical `sdw-*` skills and excludes internal `ws-memo`.
+- `npx skills add jpolvora/spec-driven-workflow --list` lists the 20 canonical `sdw-*` skills and excludes internal `sdw-release` and `ws-memo`.
 - `node scripts/build-site.cjs` regenerates `docs/index.html` and the embedded skills-data catalog.
 
 ## Constraints

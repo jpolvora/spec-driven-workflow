@@ -574,7 +574,7 @@
 </ul>
 <h2 id="features-behavior-3">Features / behavior</h2>
 <ul>
-<li>Exposes the 20 canonical sdw-* skills under skills/ for single-skill or full installation via npx skills add (without requiring --bypass-audit); internal .agents/skills/ws-memo/SKILL.md is marked metadata: { internal: true } and excluded from default discovery.</li>
+<li>Exposes the 20 canonical sdw-* skills under skills/ for single-skill or full installation via npx skills add (without requiring --bypass-audit); the repository-internal .agents/skills/ skills (sdw-release and ws-memo) are marked metadata.internal: true and excluded from default discovery.</li>
 <li>Validates that distributed skill trees stay complete and consistent across scripts/verify_skills.cjs and skills/sdw-doctor/scripts/sdw_doctor.cjs, failing verification with exit code 1 when required files/scripts are missing, frontmatter violates directory-matching name / single-line description / non-empty top-level invocation_names / no hardcoded version, spec-driven-workflow package.json identity fields are incomplete, or a non-duplicate .agents/skills/ entry lacks metadata.internal: true.</li>
 <li>Supports canonical, consumer-local, global, and hybrid skill resolution reported as skillsRoot and skillsMode by sdw-config.</li>
 <li>Generates the documentation catalog and skills-data island inside docs/index.html from skill frontmatter via scripts/build-site.cjs.</li>
@@ -592,7 +592,7 @@
 <h2 id="interfaces-3">Interfaces</h2>
 <ul>
 <li>npx skills add jpolvora/spec-driven-workflow --all installs the 20 discoverable sdw-* skills into consumer directories without --bypass-audit.</li>
-<li>npx skills add jpolvora/spec-driven-workflow --list lists the 20 canonical sdw-* skills and excludes internal ws-memo.</li>
+<li>npx skills add jpolvora/spec-driven-workflow --list lists the 20 canonical sdw-* skills and excludes internal sdw-release and ws-memo.</li>
 <li>node scripts/build-site.cjs regenerates docs/index.html and the embedded skills-data catalog.</li>
 </ul>
 <h2 id="constraints-3">Constraints</h2>
