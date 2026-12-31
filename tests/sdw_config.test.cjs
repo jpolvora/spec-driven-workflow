@@ -8160,5 +8160,174 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, sessio
     assert.deepEqual(runnersRegistry.getCanonicalAgents(), baselineIds,
       'INV5: default registry order must be unchanged after unregisterRunner teardown');
   });
+
+  await t.test('00573 AC7/INV4/NS5/INV5: every registered runner satisfies descriptor, uninterpolated argv, host-native, instruction-only null binary, and single-source contracts', () => {
+    const runnersRegistry = require('../skills/sdw-run/scripts/runners/registry.cjs');
+    const { escapeDoubleQuotedShell } = require('../skills/sdw-run/scripts/runners/base_runner.cjs');
+    const repoRoot = path.join(__dirname, '..');
+
+    const expectedPrecedence = ['antigravity', 'dsh', 'claude-code', 'cursor-sdk', 'cursor', 'opencode', 'muse', 'generic'];
+    assert.deepEqual(
+      runnersRegistry.getCanonicalAgents(),
+      expectedPrecedence,
+      'INV5: default built-in registry precedence order must remain intact'
+    );
+
+    const runners = runnersRegistry.listRunners();
+    assert.equal(runners.length, expectedPrecedence.length, 'AC7: listRunners must return every registered runner');
+
+    const rawPrompt = 'Run check with $HOME "quotes" `ticks` and \\slash';
+    const rawPatch = '/tmp/dsh patch $1.yaml';
+    const requiredArrayFields = [
+      'aliases',
+      'configAgentIds',
+      'envPrefixes',
+      'envAllowlist',
+      'envExcludePrefixes',
+      'sessionEnvKeys',
+      'installMarkers',
+      'profilePrefixes'
+    ];
+    const requiredBoolFields = [
+      'supportsCli',
+      'supportsHostSubagent',
+      'supportsEffort',
+      'supportsModelOverride'
+    ];
+
+    let instructionOnlyCount = 0;
+    for (const runner of runners) {
+      const d = runner.descriptor;
+      assert.ok(d && typeof d === 'object', `AC7: ${runner.constructor.name} must expose descriptor object`);
+      assert.equal(typeof d.id, 'string', `AC7: ${runner.constructor.name} descriptor.id must be a string`);
+      assert.ok(d.id.trim().length > 0, `AC7: ${runner.constructor.name} descriptor.id must be non-empty`);
+
+      for (const field of requiredArrayFields) {
+        assert.ok(Array.isArray(d[field]), `AC7: ${d.id} descriptor.${field} must be an array`);
+      }
+      for (const field of requiredBoolFields) {
+        assert.equal(typeof d[field], 'boolean', `AC7: ${d.id} descriptor.${field} must be a boolean`);
+      }
+      assert.ok(
+        d.roleModes && typeof d.roleModes === 'object' && !Array.isArray(d.roleModes),
+        `AC7: ${d.id} descriptor.roleModes must be a plain object`
+      );
+      assert.ok(
+        ['ask_question', 'readline'].includes(d.confirmationModality),
+        `AC7: ${d.id} descriptor.confirmationModality must be ask_question or readline, got "${d.confirmationModality}"`
+      );
+
+      const ctx = {
+        role: 'implement',
+        model: d.id === 'claude-code' ? 'sonnet' : 'current',
+        promptText: rawPrompt,
+        patchFile: rawPatch,
+        nonInteractive: false
+      };
+
+      const argvResult = runner.buildArgv(ctx);
+      assert.ok(argvResult && typeof argvResult === 'object', `AC7: ${d.id}.buildArgv must return an object`);
+      assert.ok(Array.isArray(argvResult.argv), `AC7: ${d.id}.buildArgv().argv must be an array`);
+
+      if (!d.supportsCli) {
+        instructionOnlyCount += 1;
+        assert.equal(d.binary, null, `AC7: instruction-only runner ${d.id} must have descriptor.binary === null`);
+        assert.equal(argvResult.binary, null, `AC7: instruction-only runner ${d.id}.buildArgv().binary must be null`);
+        assert.deepEqual(argvResult.argv, [], `AC7: instruction-only runner ${d.id}.buildArgv().argv must be empty`);
+        assert.equal(runner.formatShellCommand(ctx), '', `AC7: instruction-only runner ${d.id}.formatShellCommand must be empty`);
+      } else {
+        assert.equal(typeof d.binary, 'string', `AC7: CLI runner ${d.id} must declare a string binary`);
+        assert.ok(d.binary.trim().length > 0, `AC7: CLI runner ${d.id} binary must be non-empty`);
+        assert.equal(argvResult.binary, d.binary, `AC7: ${d.id}.buildArgv().binary must match descriptor.binary`);
+        assert.ok(
+          argvResult.argv.includes(rawPrompt),
+          `INV4: ${d.id}.buildArgv() must pass promptText as a raw unquoted argv element`
+        );
+        if (d.id === 'dsh') {
+          assert.ok(
+            argvResult.argv.includes('--patch') && argvResult.argv.includes(rawPatch),
+            'INV4: dsh.buildArgv() must pass --patch path as a raw unquoted argv element'
+          );
+        }
+        const shellCmd = runner.formatShellCommand(ctx);
+        assert.ok(
+          shellCmd.includes(`"${escapeDoubleQuotedShell(rawPrompt)}"`),
+          `INV4: ${d.id}.formatShellCommand() must double-quote and escape promptText`
+        );
+        if (d.id === 'dsh') {
+          assert.ok(
+            shellCmd.includes(`"${escapeDoubleQuotedShell(rawPatch)}"`),
+            'INV4: dsh.formatShellCommand() must double-quote and escape --patch path'
+          );
+        }
+      }
+
+      const hostBlock = runner.formatHostNative(ctx);
+      assert.ok(hostBlock && typeof hostBlock === 'object', `AC7: ${d.id}.formatHostNative must return an object`);
+      assert.equal(hostBlock.dispatchChannel, 'host-subagent', `AC7: ${d.id}.formatHostNative must set dispatchChannel`);
+      for (const field of ['instruction', 'block', 'text']) {
+        assert.equal(typeof hostBlock[field], 'string', `AC7: ${d.id}.formatHostNative().${field} must be a string`);
+        assert.ok(hostBlock[field].trim().length > 0, `AC7: ${d.id}.formatHostNative().${field} must be non-empty`);
+      }
+    }
+    assert.ok(instructionOnlyCount >= 2, 'AC7: cursor-sdk and generic must both be verified as instruction-only runners');
+
+    // NS5: single-source grep gate across core modules
+    const coreFiles = [
+      'skills/sdw-run/scripts/harness_adapters.cjs',
+      'skills/sdw-run/scripts/sdw_runner.cjs',
+      'skills/sdw-config/scripts/llm_config.cjs',
+      'skills/sdw-config/scripts/sdw_config.cjs'
+    ];
+    const forbiddenTables = [
+      'AGY_ROLE_MODES',
+      'DSH_ROLE_MODES',
+      'CLAUDE_ROLE_MODES',
+      'AGENT_BINARIES',
+      'ENV_ALLOWLIST_BY_AGENT',
+      'SESSION_MARKERS_BY_ADAPTER'
+    ];
+    for (const relPath of coreFiles) {
+      const content = fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
+      for (const tableName of forbiddenTables) {
+        assert.equal(
+          new RegExp(`^\\s*(?:const|let|var)\\s+${tableName}\\s*=`, 'm').test(content),
+          false,
+          `NS5: ${relPath} must not declare a duplicate hardcoded ${tableName}`
+        );
+      }
+    }
+  });
+
+  await t.test('00573 AC8: config_spec.md, orchestrator_protocol.md, and GLOSSARY.md document runner contract and terminology', () => {
+    const repoRoot = path.join(__dirname, '..');
+
+    const configSpec = fs.readFileSync(path.join(repoRoot, 'skills/sdw-config/references/config_spec.md'), 'utf8');
+    assert.ok(
+      /runners\/registry\.cjs/.test(configSpec),
+      'AC8: skills/sdw-config/references/config_spec.md must reference runners/registry.cjs as single source'
+    );
+    assert.ok(
+      /harness\.adapter/.test(configSpec),
+      'AC8: skills/sdw-config/references/config_spec.md must document harness.adapter validation via the runner registry'
+    );
+
+    const protocol = fs.readFileSync(path.join(repoRoot, 'skills/sdw-run/references/orchestrator_protocol.md'), 'utf8');
+    const sec11Start = protocol.indexOf('## 11. Harness Adapter Layer');
+    assert.ok(sec11Start >= 0, 'AC8: orchestrator_protocol.md must retain §11 Harness Adapter Layer');
+    const sec11 = protocol.slice(sec11Start, protocol.indexOf('\n## ', sec11Start + 1));
+    assert.ok(
+      /skills\/sdw-run\/scripts\/runners\//.test(sec11),
+      'AC8: orchestrator_protocol.md §11 must reference skills/sdw-run/scripts/runners/ behind the harness_adapters.cjs facade'
+    );
+
+    const glossary = fs.readFileSync(path.join(repoRoot, 'GLOSSARY.md'), 'utf8');
+    for (const term of ['**Agent runner**', '**Harness adapter**', '**Host harness**']) {
+      assert.ok(
+        glossary.includes(term),
+        `AC8: GLOSSARY.md must define and distinguish ${term}`
+      );
+    }
+  });
 });
 });
