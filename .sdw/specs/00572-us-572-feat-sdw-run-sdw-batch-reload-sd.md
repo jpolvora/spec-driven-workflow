@@ -7,10 +7,9 @@ sourceIssue: 572
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/572
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-31
 ---
-
 # feat(sdw-run,sdw-batch): reload .sdw/config.json at each workflow step boundary
 
 Developers may edit `.sdw/config.json` mid-run (for example switching `activeProfile`, changing a role's `model`, `effort`, or `agent`, toggling `enableMultiAgent`, or adjusting `runner` timeouts) while an `sdw-run` or `sdw-batch` execution is paused or advancing between steps. Today, isolated task worktrees reflect committed `HEAD`'s `.sdw/config.json`, `loadProjectConfig` and `sdw_config.loadConfig` silently swallow invalid JSON and fall back to defaults, `resolveDispatchConfig` refreshes only `activeProfile`/`profiles`/`llmConfig`/`availableModels` (omitting `enableMultiAgent` and `runner`, and skipping Step 8 and `task finish` post-task gate entry), and `sdw-batch` loads `.sdw/config.json` once at queue start rather than reloading and validating between items.

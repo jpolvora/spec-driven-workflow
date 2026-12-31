@@ -7649,5 +7649,165 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, sessio
     assert.match(migrationText, /"agent"\s*:\s*"claude"/,
       'AC5: llm_config_migration.md must include a Claude profile example');
   });
+
+  await t.test('00572 AC1/INV1/NS1: resolveDispatchConfig reads primary-root .sdw/config.json from linked worktree and stays fenced in standalone sandbox', () => {
+    const { execSync } = require('node:child_process');
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00572-root-'));
+    const primaryRoot = path.join(base, 'primary');
+    const sandboxRoot = path.join(base, 'sandbox');
+    try {
+      fs.mkdirSync(path.join(primaryRoot, '.sdw'), { recursive: true });
+      fs.writeFileSync(path.join(primaryRoot, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        useWorktrees: true,
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 300000 },
+        profiles: {
+          baseline: { test: { model: 'current', effort: 'low' } },
+          custom: { test: { model: 'current', effort: 'high' } }
+        },
+        llmConfig: { test: { model: 'current', effort: 'low' } }
+      }, null, 2), 'utf8');
+      const { execFileSync } = require('node:child_process');
+      execFileSync('git', ['init', '-q'], { cwd: primaryRoot, stdio: 'ignore' });
+      execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: primaryRoot, stdio: 'ignore' });
+      execFileSync('git', ['config', 'user.name', 'SDW Test'], { cwd: primaryRoot, stdio: 'ignore' });
+      execFileSync('git', ['add', '.sdw/config.json'], { cwd: primaryRoot, stdio: 'ignore' });
+      execFileSync('git', ['commit', '-qm', 'baseline config'], { cwd: primaryRoot, stdio: 'ignore' });
+
+      const worktreePath = path.join(primaryRoot, '.sdw', 'worktrees', 'run-572', 'task-1');
+      execSync(`git worktree add -q -b wt-572 "${worktreePath}" HEAD`, { cwd: primaryRoot, stdio: 'ignore' });
+
+      // Edit primary .sdw/config.json WITHOUT committing so the linked worktree HEAD copy stays stale.
+      fs.writeFileSync(path.join(primaryRoot, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        useWorktrees: true,
+        activeProfile: 'custom',
+        enableMultiAgent: true,
+        runner: { idleTimeoutMs: 42000 },
+        profiles: {
+          baseline: { test: { model: 'current', effort: 'low' } },
+          custom: { test: { model: 'current', effort: 'high' } }
+        },
+        llmConfig: { test: { model: 'current', effort: 'high' } }
+      }, null, 2), 'utf8');
+
+      const baseCfg = {
+        specsDir: path.join(primaryRoot, '.sdw', 'specs').replace(/\\/g, '/'),
+        useWorktrees: true,
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 300000 },
+        profiles: { baseline: { test: { model: 'current', effort: 'low' } } },
+        llmConfig: { test: { model: 'current', effort: 'low' } }
+      };
+
+      const reloaded = sdwRun.resolveDispatchConfig(worktreePath, {}, baseCfg);
+      assert.equal(reloaded.activeProfile, 'custom', 'AC1/NS1: activeProfile must reload from primary root, not worktree HEAD');
+      assert.equal(reloaded.profiles.custom.test.effort, 'high', 'AC1/NS1: profiles must reload from primary root');
+      assert.equal(reloaded.llmConfig.test.effort, 'high', 'AC1/NS1: llmConfig.test must reload from primary root');
+      assert.equal(reloaded.enableMultiAgent, true, 'AC1/NS1: enableMultiAgent must reload from primary root');
+      assert.equal(reloaded.runner.idleTimeoutMs, 42000, 'AC1/NS1: runner.idleTimeoutMs must reload from primary root');
+
+      // INV1: standalone sandbox clone has its own .git and marker; it must stay fenced to its own .sdw/config.json.
+      execSync(`git clone -q "${primaryRoot}" "${sandboxRoot}"`, { stdio: 'ignore' });
+      fs.mkdirSync(path.join(sandboxRoot, '.sdw', 'sandbox'), { recursive: true });
+      fs.writeFileSync(path.join(sandboxRoot, '.sdw', 'sandbox', '.sandbox-marker.json'), JSON.stringify({
+        runId: 'run-572-sandbox',
+        sourceRoot: primaryRoot,
+        branch: 'main'
+      }, null, 2), 'utf8');
+      fs.writeFileSync(path.join(sandboxRoot, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 99000 },
+        llmConfig: { test: { model: 'current', effort: 'low' } }
+      }, null, 2), 'utf8');
+
+      const sandboxReloaded = sdwRun.resolveDispatchConfig(sandboxRoot, {}, baseCfg);
+      assert.equal(sandboxReloaded.activeProfile, 'baseline', 'INV1: sandbox must stay fenced to clone activeProfile');
+      assert.equal(sandboxReloaded.enableMultiAgent, false, 'INV1: sandbox must stay fenced to clone enableMultiAgent');
+      assert.equal(sandboxReloaded.runner.idleTimeoutMs, 99000, 'INV1: sandbox must stay fenced to clone runner.idleTimeoutMs');
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00572 AC4/NS3/NS4: sdw-config schema validation rejects invalid runner timeout and incompatible multi-agent (model, agent) bindings', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00572-val-'));
+    try {
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      const schemaRes = sdwConfig.validateConfigSchema({
+        specsDir: '{projectRoot}/.sdw/specs',
+        runner: { idleTimeoutMs: -500 }
+      }, root);
+      assert.equal(schemaRes.valid, false, 'AC4/NS4: negative runner.idleTimeoutMs must fail schema validation');
+      assert.ok(
+        schemaRes.errors.some((e) => /runner\.idleTimeoutMs/.test(e)),
+        `AC4/NS4: schema error must name runner.idleTimeoutMs, got: ${JSON.stringify(schemaRes.errors)}`
+      );
+
+      const compatRes = llmConfig.validateProfileHarnessCompatibility({
+        enableMultiAgent: true,
+        activeProfile: 'bad',
+        profiles: {
+          bad: {
+            test: { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' }
+          }
+        },
+        llmConfig: {}
+      }, 'antigravity', { roles: ['test'] });
+      assert.ok(compatRes.length > 0, 'AC4/NS4: incompatible (model, agent) binding must report a mismatch');
+      assert.match(compatRes[0].message, /gemini-3\.1-pro|claude-code|agent/i,
+        `AC4/NS4: compatibility message must name offending model and agent, got: ${compatRes[0].message}`);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('CR-005: primary-root resolution remaps only a linked worktree, never an ordinary nested project root', () => {
+    const { execSync } = require('node:child_process');
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00572-cr005-'));
+    try {
+      const outer = path.join(base, 'outer');
+      fs.mkdirSync(path.join(outer, '.sdw'), { recursive: true });
+      fs.writeFileSync(path.join(outer, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        activeProfile: 'root',
+        profiles: { root: { test: { model: 'current', effort: 'low' } } },
+        runner: { idleTimeoutMs: 1111 }
+      }, null, 2), 'utf8');
+      const { execFileSync } = require('node:child_process');
+      execFileSync('git', ['init', '-q'], { cwd: outer, stdio: 'ignore' });
+      execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: outer, stdio: 'ignore' });
+      execFileSync('git', ['config', 'user.name', 'SDW Test'], { cwd: outer, stdio: 'ignore' });
+      execFileSync('git', ['add', '.sdw/config.json'], { cwd: outer, stdio: 'ignore' });
+      execFileSync('git', ['commit', '-qm', 'baseline config'], { cwd: outer, stdio: 'ignore' });
+
+      const nested = path.join(outer, 'packages', 'app');
+      fs.mkdirSync(path.join(nested, '.sdw'), { recursive: true });
+      fs.writeFileSync(path.join(nested, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        activeProfile: 'sub',
+        profiles: { sub: { test: { model: 'current', effort: 'low' } } },
+        runner: { idleTimeoutMs: 2222 }
+      }, null, 2), 'utf8');
+
+      assert.equal(sdwRun.resolvePrimaryProjectRoot(nested), path.resolve(nested),
+        'CR-005: an ordinary nested project root must keep its own root, not remap to the outer checkout');
+      const nestedReloaded = sdwRun.resolveDispatchConfig(nested, {}, null);
+      assert.equal(nestedReloaded.activeProfile, 'sub', 'CR-005: nested project must read its own activeProfile');
+      assert.equal(nestedReloaded.runner.idleTimeoutMs, 2222, 'CR-005: nested project must read its own runner config');
+
+      const worktreePath = path.join(base, 'linked-wt');
+      execSync(`git worktree add -q -b wt-cr005 "${worktreePath}" HEAD`, { cwd: outer, stdio: 'ignore' });
+      assert.equal(fs.realpathSync(sdwRun.resolvePrimaryProjectRoot(worktreePath)), fs.realpathSync(outer),
+        'CR-005: a linked worktree must still resolve to the primary checkout root');
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
+  });
 });
 });

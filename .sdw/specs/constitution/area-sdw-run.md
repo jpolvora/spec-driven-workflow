@@ -1,7 +1,7 @@
 # Area — sdw-run
 <!-- sdw-constitution:managed area:sdw-run -->
 <!-- sdw-constitution:agent-state area:sdw-run -->
-<!-- synthesized-through: 283 -->
+<!-- synthesized-through: 572 -->
 ## Current state
 
 `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated implementation, LLM-judge conformance scoring, delivery commit, delegated code review, and pull-request shipping. Every transition persists isolated state under `.sdw/state/` and step artifacts under `{stateDir}/{slug}/{runId}/`, so interrupted or paused runs resume without repeating accepted work.
@@ -31,7 +31,7 @@ Steps 5 through 8 verify and deliver the change. Step 5 scores conformance with 
 - Step 7 accepts severities `critical`, `warning`, and `info`; blocking findings are `critical` and `warning`. Round 1 passes without fixer dispatch when no blocking finding exists. Executable-code diffs require read-only or disposable `/tmp` adversarial runtime probes recorded as `probes[]`, failing closed if `baseCommit` is missing or unverifiable. Review-fix commits bind evidence to the active `runId` and `round`, run verification itself before committing, and widen to the full suite when touching `skills/**`, templates, or site inputs.
 - Turbo mode is explicit only, skips Steps 3, 5, and 7, forces sequential Step 4 dispatch, enforces `turboGuardrailMaxAcs` (default `15`) and `turboGuardrailMaxTargetFiles` (default `6`) against declared target files, and requires `acEvidence` mapping every acceptance criterion before checkpointing.
 - Sandbox runs force `scmProvider` to `none`, exclude `.sdw/sandbox/`, fence every dispatch prompt to the absolute clone root as the exclusive write directory, reject escaping `filesChanged` paths (including traversals and linked `node_modules` junctions), and never push or open pull requests. `sandbox promote` refuses dirty source trees, detached `HEAD`, incomplete or below-threshold runs, non-empty excluded paths, or non-ancestor bases.
-- `llmConfig` re-resolves from `.sdw/config.json` at every dispatch start so mid-session edits apply to the next dispatch (batch turbo-guardrail policy snapshots remain the deliberate exception).
+- Reloadable configuration (`activeProfile`, `profiles`, `llmConfig`, `enableMultiAgent`, `runner`) re-reads and validates `.sdw/config.json` from the primary project root at every `sdw-run` step/dispatch boundary and `sdw-batch` item boundary, emitting a single-line change notice only when the persisted `lastConfigDigest` changes and failing closed (exit `1`) on malformed JSON, schema violations, or incompatible bindings while preserving locked creation-time snapshots (`state.mode`, `state.verification`, `state.dag`, and batch `manifest.policy.*`) and in-flight workers.
 - Node.js version pinning checks `process.version` against `>=22.20.0` before test suites and verification gates execute, failing fast with an actionable `nvm use` message when outside range.
 
 ## Features / behavior
@@ -165,4 +165,5 @@ Steps 5 through 8 verify and deliver the change. Step 5 scores conformance with 
 | 00549 | fix(sdw-run): deduplicate multi-agent preflight binary probes, raise timeout, and retry transient ETIMEDOUT |
 | 00553 | docs(sdw-run): correct the 00549 validation command naming the deleted tests/sdw_runner.test.cjs |
 | 00571 | feat(sdw-run,sdw-config): fully adapt the claude-code harness for llmConfig agent "claude" |
+| 00572 | feat(sdw-run,sdw-batch): reload .sdw/config.json at each workflow step boundary |
 <!-- /sdw-constitution:managed -->

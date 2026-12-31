@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -1792,6 +1793,74 @@ function validateLlmRoleMap(roleMap, prefix, errors) {
     }
     errors.push(`Property "${prefix}.${key}" must be a non-empty string model ID, "current", null, or { model, effort, agent }.`);
   }
+}
+
+// Spec 00572 (CR-006): the one shared config-reload helper consumed by
+// sdw-run and sdw-batch at step/item boundaries. Reloadable keys, stable
+// stringify, snapshot, digest, raw-candidate normalization, and harness
+// resolution (explicit harness.adapter wins over session detection, as in
+// sdw-config check) live here once so the two boundary validators cannot
+// drift apart.
+const RELOADABLE_CONFIG_KEYS = ['activeProfile', 'profiles', 'llmConfig', 'enableMultiAgent', 'runner'];
+
+function stableConfigStringify(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value === undefined ? null : value);
+  if (Array.isArray(value)) return `[${value.map((item) => stableConfigStringify(item)).join(',')}]`;
+  const keys = Object.keys(value).sort();
+  return `{${keys.map((key) => `${JSON.stringify(key)}:${stableConfigStringify(value[key])}`).join(',')}}`;
+}
+
+function reloadableSnapshotFromConfig(config) {
+  const src = config && typeof config === 'object' ? config : {};
+  const snapshot = {};
+  for (const key of RELOADABLE_CONFIG_KEYS) {
+    const value = src[key];
+    snapshot[key] = value === undefined ? null : JSON.parse(JSON.stringify(value));
+  }
+  return snapshot;
+}
+
+function configDigestFromSnapshot(snapshot) {
+  return crypto.createHash('sha256').update(stableConfigStringify(snapshot), 'utf8').digest('hex');
+}
+
+// Candidate for schema validation at a reload boundary: built from the raw
+// primary-root file (never a stale entry-time base), undefined-valued keys
+// dropped, the specsDir default filled as loadConfig does, and a legacy
+// activeProfile without any profiles map removed (loadConfig tolerates
+// that shape; only a present-but-malformed profiles map is a defect).
+function buildConfigReloadCandidate(source) {
+  const candidate = {};
+  for (const [key, value] of Object.entries(source && typeof source === 'object' ? source : {})) {
+    if (value !== undefined) candidate[key] = value;
+  }
+  if (candidate.specsDir === undefined) candidate.specsDir = '{projectRoot}/.sdw/specs';
+  if (candidate.profiles === undefined) delete candidate.activeProfile;
+  return candidate;
+}
+
+function resolveHarnessForConfigReload(config, env) {
+  const configured = config && config.harness && typeof config.harness.adapter === 'string'
+    ? config.harness.adapter.trim().toLowerCase()
+    : '';
+  if (configured && configured !== 'auto') {
+    if (harnessAdaptersModule && typeof harnessAdaptersModule.resolveCanonicalAdapter === 'function') {
+      return harnessAdaptersModule.resolveCanonicalAdapter(configured) || configured;
+    }
+    return configured === 'agy' ? 'antigravity' : configured;
+  }
+  const activeEnv = env && typeof env === 'object' ? env : process.env;
+  if (llmConfigHelper && typeof llmConfigHelper.detectSessionHarness === 'function') {
+    return llmConfigHelper.detectSessionHarness(activeEnv);
+  }
+  if (harnessAdaptersModule && typeof harnessAdaptersModule.detectHarness === 'function') {
+    return harnessAdaptersModule.detectHarness(activeEnv);
+  }
+  if (activeEnv.ANTIGRAVITY_CONVERSATION_ID || activeEnv.ANTIGRAVITY_ROOT_CONVERSATION_ID
+    || activeEnv.ANTIGRAVITY_TRAJECTORY_ID || activeEnv.ANTIGRAVITY_AGENT) {
+    return 'antigravity';
+  }
+  return 'generic';
 }
 
 function validateConfigSchema(config, projectRoot) {
@@ -3947,6 +4016,13 @@ module.exports = {
   rankAutoloadCandidates,
   loadConfig,
   validateConfigSchema,
+  RELOADABLE_CONFIG_KEYS,
+  stableConfigStringify,
+  stableStringify: stableConfigStringify,
+  reloadableSnapshotFromConfig,
+  configDigestFromSnapshot,
+  buildConfigReloadCandidate,
+  resolveHarnessForConfigReload,
   resolveTurboGuardrailLimits,
   resolveBranching,
   resolveSkillsRoot,
