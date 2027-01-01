@@ -889,4 +889,29 @@ Exact files and symbols:
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
+
+  await t.test('00576 AC8: orchestrator_protocol.md and evidence-notes.md document Exact files and symbols in writeSetDeclarations guidance', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const protocolText = fs.readFileSync(
+      path.join(repoRoot, 'skills', 'sdw-run', 'references', 'orchestrator_protocol.md'),
+      'utf8'
+    );
+    const protocolBullet = protocolText.split('\n').find((line) => line.includes('Write-set gate:'));
+    assert.ok(protocolBullet, 'orchestrator_protocol.md must contain a Write-set gate bullet');
+    assert.match(protocolBullet, /normative section/i, 'orchestrator_protocol.md must retain normative section reference');
+    assert.match(protocolBullet, /Exact files and symbols/i, 'orchestrator_protocol.md must document Exact files and symbols');
+    assert.match(protocolBullet, /new(ly)?(?:\s+created)?\s+files?/i, 'orchestrator_protocol.md must mention newly created files');
+    assert.match(protocolBullet, /non-empty reason/i, 'orchestrator_protocol.md must require a non-empty reason');
+
+    const notesText = fs.readFileSync(
+      path.join(repoRoot, 'skills', 'sdw-run', 'templates', 'evidence-notes.md'),
+      'utf8'
+    );
+    const notesBullet = notesText.split('\n').find((line) => line.includes('`writeSetDeclarations`:'));
+    assert.ok(notesBullet, 'evidence-notes.md must contain a writeSetDeclarations bullet');
+    assert.match(notesBullet, /normative section/i, 'evidence-notes.md must retain normative section reference');
+    assert.match(notesBullet, /Exact files and symbols/i, 'evidence-notes.md must document Exact files and symbols');
+    assert.match(notesBullet, /new(ly)?(?:\s+created)?\s+files?/i, 'evidence-notes.md must mention newly created files');
+    assert.match(notesBullet, /non-empty reason/i, 'evidence-notes.md must require a non-empty reason');
+  });
 });

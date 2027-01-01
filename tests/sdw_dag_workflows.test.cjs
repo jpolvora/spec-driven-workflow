@@ -1313,6 +1313,51 @@ test('AC11: complex units slice production files by blueprint order, at most thr
       assertPartitionComplete(plan, allProdFiles);
     });
   });
+
+  await t.test('00576 AC7: when all declared production target files already exist on disk, planner preserves existing relative file ordering', () => {
+    const facades = ['src/facade_1.cjs', 'src/facade_2.cjs', 'src/facade_3.cjs'];
+    const leafDir = ['src/leaf/a.cjs', 'src/leaf/b.cjs', 'src/leaf/c.cjs'];
+    const blueprintOrder = [facades[0], leafDir[1], facades[1], leafDir[0], facades[2], leafDir[2]];
+    const specText = [
+      '---',
+      'slug: 00576-all-existing-fixture',
+      'title: "00576 all existing fixture"',
+      '---',
+      '# 00576 all existing fixture',
+      '',
+      '## Implementation Plan',
+      '',
+      'Exact files and symbols:',
+      '',
+      ...leafDir.map((f) => `- \`${f}\`: existing leaf module.`),
+      ...facades.map((f) => `- \`${f}\`: existing facade.`),
+      '',
+      '### Acceptance Criteria',
+      '',
+      ...Array.from({ length: 11 }, (_, i) => `- AC${i + 1}: The system shall satisfy criterion ${i + 1}.`),
+      ''
+    ].join('\n');
+
+    withTempTargetRoot(blueprintOrder, (tmpRoot) => {
+      const plan = dagPlanner.generateDagPlan(specText, {
+        slug: '00576-all-existing-fixture',
+        blueprint: { targetFiles: blueprintOrder },
+        targetRoot: tmpRoot,
+        segregateTests: false,
+        dag: { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 }
+      });
+
+      assert.notEqual(plan.refused, true, `plan must not be refused (got ${plan.reason}: ${plan.error})`);
+      const impls = implTasksOf(plan);
+      const flattened = impls.flatMap((task) => task.targetFiles);
+      assert.deepStrictEqual(
+        flattened,
+        blueprintOrder,
+        'AC7: when every production target exists on disk, original relative file ordering must be preserved'
+      );
+      assertPartitionComplete(plan, blueprintOrder);
+    });
+  });
 });
 
 test('AC12: every acceptance criterion is assigned to exactly one execution unit', () => {
