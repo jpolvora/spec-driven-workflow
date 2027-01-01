@@ -7,10 +7,9 @@ sourceIssue: 576
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/576
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-31
 ---
-
 # fix(sdw-run): include Exact-files new paths in writeSetDeclarations and respect dependency order in dag_planner
 
 Goal: Fix two DAG planning and write-set enforcement defects in `sdw-run` so (1) `validateWriteSet` and `cmdTaskFinish` accept `writeSetDeclarations` for paths declared in `Exact files and symbols` (including not-yet-existing new files) rather than only paths returned by `extractSpecReferencedTargetFiles`, and (2) `dag_planner.cjs` keeps tightly coupled new leaf directory modules together ahead of existing consumer facades that import them.
