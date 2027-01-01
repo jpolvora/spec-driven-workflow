@@ -88,8 +88,7 @@ function loadConfig(targetRoot) {
   let raw = {};
   if (fs.existsSync(configFile)) {
     try {
-      raw = JSON.parse(fs.readFileSync(configFile, 'utf8'))
-        || {};
+      raw = JSON.parse(fs.readFileSync(configFile, 'utf8'));
     } catch (e) {
       throw new Error(`invalid .sdw/config.json: ${e.message}`);
     }
@@ -159,7 +158,7 @@ function readReloadableSnapshot(root) {
   let raw = {};
   if (fs.existsSync(configFile)) {
     try {
-      raw = JSON.parse(fs.readFileSync(configFile, 'utf8')) || {};
+      raw = JSON.parse(fs.readFileSync(configFile, 'utf8'));
     } catch (e) {
       throw new Error(`invalid .sdw/config.json: ${e.message}`);
     }

@@ -18,7 +18,7 @@ function multiAgentPreflightForBatch(root, options = {}) {
     // Spec 00572: a malformed file fails closed (main reports exit 1)
     // instead of silently degrading to an empty config.
     try {
-      config = JSON.parse(fs.readFileSync(configFile, 'utf8')) || {};
+      config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
     } catch (e) {
       throw new Error(`invalid .sdw/config.json: ${e.message}`);
     }

@@ -8783,6 +8783,30 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
     }
   });
 
+  await t.test('00572 AC4: falsy non-object JSON config roots (null, false, 0, "") fail closed at every batch config reader', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-00572-root-'));
+    try {
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      for (const content of ['null', 'false', '0', '""']) {
+        fs.writeFileSync(cfgPath, content, 'utf8');
+        assert.throws(() => queue.loadConfig(root), /invalid \.sdw\/config\.json: expected a JSON object/, `loadConfig must reject root ${content}`);
+        assert.throws(() => queue.readReloadableSnapshot(root), /invalid \.sdw\/config\.json: expected a JSON object/, `readReloadableSnapshot must reject root ${content}`);
+        assert.throws(() => cli.multiAgentPreflightForBatch(root), /invalid \.sdw\/config\.json: expected a JSON object/, `multiAgentPreflightForBatch must reject root ${content}`);
+      }
+      fs.writeFileSync(cfgPath, '{}', 'utf8');
+      queue.loadConfig(root);
+      queue.readReloadableSnapshot(root);
+      assert.deepStrictEqual(
+        cli.multiAgentPreflightForBatch(root),
+        { ok: true, skipped: true, failures: [] },
+        'empty-object config root stays accepted and skips multi-agent preflight'
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   await t.test('00572 AC5/AC6/NS6/INV2: sdw-batch reloads primary .sdw/config.json between items while preserving locked manifest.policy snapshots (acLimit, targetFileLimit, loop)', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-00572-lock-'));
     try {
