@@ -998,13 +998,17 @@ function orderNewLeafTargetFilesFirst(files, exactFiles, targetRoot) {
 }
 
 // Spec 00576 AC5/INV3: slice the (possibly leaf-first reordered) production
-// files into exactly `unitCount` contiguous slices. A new leaf directory
-// that fits within `maxFilesPerUnit` stays whole in one unit without mixing
-// in existing consumer files, and an oversized leaf directory is not mixed
-// with existing files while it is unfinished, whenever the remaining units
-// can still hold everything after the directory within capacity and stay
-// non-empty. Otherwise the pre-existing fill-early slicing applies, so
-// every file still lands in exactly one slice (INV3).
+// files into exactly `unitCount` contiguous slices. A complete new leaf
+// directory (its group begins at a directory boundary) that fits within
+// `maxFilesPerUnit` stays whole in one unit without mixing in existing
+// consumer files whenever everything after the directory still fits within
+// the remaining units' capacity (later units may then hold the remainder or
+// slice empty), and an oversized leaf directory is not mixed with existing
+// files while it is unfinished under the same capacity check. The tail of
+// an oversized directory already sliced by an earlier unit is not a
+// complete fitting directory, so the pre-existing fill-early slicing (and
+// its no-empty-trailing-unit distribution) still applies there. Every file
+// lands in exactly one slice (INV3).
 function sliceComplexProdFiles(files, unitCount, maxFilesPerUnit, targetRoot) {
   const slices = [];
   let offset = 0;
@@ -1029,8 +1033,16 @@ function sliceComplexProdFiles(files, unitCount, maxFilesPerUnit, targetRoot) {
       const keepsLaterUnitsNonEmpty = afterGroup === 0
         ? unitsLeftAfter === 0
         : afterGroup >= unitsLeftAfter;
+      // A group is a complete directory when the previous file is not a
+      // sibling from the same new leaf directory; the tail of an oversized
+      // directory sliced by an earlier unit is not a fitting directory and
+      // keeps the fill-early distribution (no empty trailing units).
+      const previous = offset > 0 ? normalizeCoveragePath(files[offset - 1]) : '';
+      const isCompleteDirectory = offset === 0
+        || !isNewLeafTargetFile(previous, targetRoot)
+        || path.posix.dirname(previous) !== dir;
       if (groupSize <= maxFilesPerUnit) {
-        if (fitsAfter && keepsLaterUnitsNonEmpty) take = groupSize;
+        if (fitsAfter && (keepsLaterUnitsNonEmpty || isCompleteDirectory)) take = groupSize;
       } else if (fitsAfter) {
         take = Math.min(take, groupSize);
       }

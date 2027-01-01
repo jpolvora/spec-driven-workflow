@@ -1311,6 +1311,59 @@ test('AC11: complex units slice production files by blueprint order, at most thr
     });
   });
 
+  await t.test('00576 AC5 (INV3): fitting new leaf directory stays whole even when later units would slice empty or hold one existing file', () => {
+    const leafFiles = ['src/leaf/alpha.cjs', 'src/leaf/beta.cjs'];
+    const buildSpec = (extraFiles) => [
+      '---',
+      'slug: 00576-leaf-only-fixture',
+      'title: "00576 leaf only fixture"',
+      '---',
+      '# 00576 leaf only fixture',
+      '',
+      '## Implementation Plan',
+      '',
+      'Exact files and symbols:',
+      '',
+      ...leafFiles.map((f) => `- \`${f}\`: new leaf module.`),
+      ...extraFiles.map((f) => `- \`${f}\`: existing consumer.`),
+      '',
+      '### Acceptance Criteria',
+      '',
+      ...Array.from({ length: 11 }, (_, i) => `- AC${i + 1}: The system shall satisfy criterion ${i + 1}.`),
+      ''
+    ].join('\n');
+    const planFor = (extraFiles, tmpRoot) => dagPlanner.generateDagPlan(buildSpec(extraFiles), {
+      slug: '00576-leaf-only-fixture',
+      blueprint: { targetFiles: [...extraFiles, ...leafFiles] },
+      targetRoot: tmpRoot,
+      segregateTests: true,
+      dag: { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 }
+    });
+
+    withTempTargetRoot([], (tmpRoot) => {
+      const plan = planFor([], tmpRoot);
+      assert.notEqual(plan.refused, true, `plan must not be refused (got ${plan.reason}: ${plan.error})`);
+      assert.deepStrictEqual(
+        implTasksOf(plan)[0].targetFiles,
+        leafFiles,
+        'AC5: leaf-only directory (2 <= maxFilesPerUnit 3) stays whole in task-1-impl even though later units slice empty'
+      );
+      assertPartitionComplete(plan, leafFiles);
+    });
+
+    const existing = ['src/consumer_a.cjs'];
+    withTempTargetRoot(existing, (tmpRoot) => {
+      const plan = planFor(existing, tmpRoot);
+      assert.notEqual(plan.refused, true, `plan must not be refused (got ${plan.reason}: ${plan.error})`);
+      assert.deepStrictEqual(
+        implTasksOf(plan)[0].targetFiles,
+        leafFiles,
+        'AC5: leaf directory stays whole in task-1-impl when only one existing file follows it'
+      );
+      assertPartitionComplete(plan, [...leafFiles, ...existing]);
+    });
+  });
+
   await t.test('00576 AC4/AC5 (INV3): multiple new leaf directories stay contiguous and ordered ahead of existing facades', () => {
     const dirA = ['src/dir_a/one.cjs', 'src/dir_a/two.cjs'];
     const dirB = ['src/dir_b/three.cjs', 'src/dir_b/four.cjs'];

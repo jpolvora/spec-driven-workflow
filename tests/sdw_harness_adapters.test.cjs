@@ -2492,9 +2492,12 @@ await parent.test('00515 AC3 / NS3: unified host detection requires direct sessi
     assert.equal(typeof harnessAdapters.formatHostNativeDispatch, 'function',
       'AC11: harness_adapters.cjs must export formatHostNativeDispatch');
 
+    // Replace the model token before the host token: model ids can contain
+    // the host name (e.g. `generic-model`, `opencode-go/...`), and replacing
+    // the host first would mask a literal <MODEL> placeholder in the output.
     const normalizeBlock = (text, host, model, effort) => String(text || '')
-      .split(host).join('<HOST>')
       .split(model).join('<MODEL>')
+      .split(host).join('<HOST>')
       .split(effort).join('<EFFORT>')
       .replace(/\s+/g, ' ')
       .trim();
@@ -2575,6 +2578,8 @@ await parent.test('00515 AC3 / NS3: unified host detection requires direct sessi
       promptFile: '.sdw/state/00515/task.prompt.md'
     });
     const genericText = extractText(generic);
+    assert.ok(genericText.includes('generic-model'), `AC11: generic runner must name the resolved model, not a placeholder: ${genericText}`);
+    assert.ok(!genericText.includes('<MODEL>'), `AC11: generic runner must not hardcode the literal <MODEL> placeholder: ${genericText}`);
     const genericNorm = normalizeBlock(genericText, 'generic', 'generic-model', 'low');
     assert.equal(cursorNorm, genericNorm,
       `AC11: other matched hosts must reuse the generic contract fallback.\ncursor: ${cursorText}\ngeneric: ${genericText}`);

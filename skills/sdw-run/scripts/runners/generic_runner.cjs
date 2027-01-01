@@ -3,8 +3,6 @@
 const {
   SdwRunnerBase,
   modelCompatibleForAgent,
-  hostNativeContext,
-  hostNativeResult,
   fallbackHostNative
 } = require('./base_runner.cjs');
 
@@ -33,11 +31,7 @@ class GenericRunner extends SdwRunnerBase {
   }
 
   formatHostNative(ctx = {}, options = {}) {
-    const hc = hostNativeContext(ctx, options);
-    const instruction = `Dispatch this task through the native subagent mechanism of host harness "generic".`
-      + ` Use model "<MODEL>" with effort "${hc.effort || 'default'}" for role ${hc.role || 'implement'} where the host supports subagent model/effort selection.`
-      + ` No CLI runner command is used for this role. Hand the worker this prompt: ${hc.promptText}`;
-    return hostNativeResult('generic', instruction, ctx, options);
+    return fallbackHostNative('generic', ctx, options);
   }
 
   isModelCompatible(model) {
