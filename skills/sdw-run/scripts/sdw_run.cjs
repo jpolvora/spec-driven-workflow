@@ -7715,10 +7715,26 @@ function runTaskFinishUnlocked(options) {
   let recordedExtensions = [];
   if (writeSet.length > 0 && Array.isArray(evidenceData.filesChanged) && evidenceData.filesChanged.length > 0) {
     let specReferencedFiles = [];
+    let specExactFiles = [];
     if (specContent) {
       try { specReferencedFiles = dagPlanner.extractSpecReferencedTargetFiles(specContent, targetRoot); } catch (e) {}
+      try {
+        const ownSpecPaths = new Set();
+        if (state.specPath) {
+          const ownSpecPath = normalizeWriteSetEntry(state.specPath);
+          if (ownSpecPath) ownSpecPaths.add(ownSpecPath);
+          if (path.isAbsolute(state.specPath)) {
+            const ownSpecRel = normalizeWriteSetEntry(path.relative(targetRoot, state.specPath));
+            if (ownSpecRel && !ownSpecRel.startsWith('../')) ownSpecPaths.add(ownSpecRel);
+          }
+        }
+        if (state.specSlug) ownSpecPaths.add(`.sdw/specs/${state.specSlug}.md`);
+        specExactFiles = dagPlanner.extractExactFiles(specContent, { targetRoot })
+          .map(normalizeWriteSetEntry)
+          .filter((file) => file && file !== '.sdw/state' && !file.startsWith('.sdw/state/') && !ownSpecPaths.has(file));
+      } catch (e) {}
     }
-    const writeSetCheck = evidenceValidator.validateWriteSet(evidenceData.filesChanged, writeSet, { taskRole, testPatterns, specReferencedFiles, writeSetDeclarations: evidenceData.writeSetDeclarations });
+    const writeSetCheck = evidenceValidator.validateWriteSet(evidenceData.filesChanged, writeSet, { taskRole, testPatterns, specReferencedFiles, exactFiles: specExactFiles, writeSetDeclarations: evidenceData.writeSetDeclarations });
     if (!writeSetCheck.allowed) {
       const existing = state.steps[4].tasks[taskId] || {};
       state.steps[4].tasks[taskId] = {

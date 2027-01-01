@@ -59,7 +59,7 @@ function normalizeWriteSetPath(filePath) {
  * task.
  */
 function validateWriteSet(filesChanged = [], writeSet = [], options = {}) {
-  const { taskRole, testPatterns, specReferencedFiles, writeSetDeclarations } = options || {};
+  const { taskRole, testPatterns, specReferencedFiles, exactFiles, writeSetDeclarations } = options || {};
   const allowed = new Set(
     (Array.isArray(writeSet) ? writeSet : [])
       .map(normalizeWriteSetPath)
@@ -69,6 +69,11 @@ function validateWriteSet(filesChanged = [], writeSet = [], options = {}) {
     (Array.isArray(specReferencedFiles) ? specReferencedFiles : [])
       .map(normalizeWriteSetPath)
       .filter(Boolean)
+  );
+  const exact = new Set(
+    (Array.isArray(exactFiles) ? exactFiles : [])
+      .map(normalizeWriteSetPath)
+      .filter((file) => file && file !== '.sdw/state' && !file.startsWith('.sdw/state/'))
   );
   const declarations = new Map();
   const declSource = Array.isArray(writeSetDeclarations) ? writeSetDeclarations : [];
@@ -89,9 +94,13 @@ function validateWriteSet(filesChanged = [], writeSet = [], options = {}) {
       violations.push(normalized);
       continue;
     }
+    if (normalized === '.sdw/state' || normalized.startsWith('.sdw/state/')) {
+      violations.push(normalized);
+      continue;
+    }
     if (allowed.has(normalized)) continue;
     if (taskRole !== 'implementation' && testFile) continue;
-    if (referenced.has(normalized) && declarations.has(normalized)) {
+    if ((referenced.has(normalized) || exact.has(normalized)) && declarations.has(normalized)) {
       extensions.push({ path: normalized, reason: declarations.get(normalized) });
       continue;
     }

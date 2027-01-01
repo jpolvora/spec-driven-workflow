@@ -796,6 +796,14 @@ function extractExactFiles(specContent, options) {
         continue;
       }
       const heading = lines[index].match(HEADING_RE);
+      // A standalone declaration label closes any descriptive subsection it
+      // follows: the canonical label-plus-list shape is an explicit
+      // declaration, not a mention, so its list items are not gated by the
+      // ancestor chain (fence and human-area gates above still apply).
+      if (!heading) {
+        const standaloneLabel = lines[index].match(LABEL_RE);
+        if (standaloneLabel && !standaloneLabel[1].trim()) labelExcluded = false;
+      }
       if (heading) {
         const level = heading[1].length;
         const title = heading[2].trim();
