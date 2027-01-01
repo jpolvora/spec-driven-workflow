@@ -1724,7 +1724,7 @@ function buildInlineExactSpec({ slug, criteria, inlineExactFiles }) {
   ].join('\n');
 }
 
-test('AC4: an unassignable inline-declared Exact file refuses exact-files-uncovered naming the path', () => {
+test('AC4: an unassignable inline-declared Exact file refuses exact-files-uncovered naming the path', async (t) => {
   const slug = '00999-ac4-inline-uncovered';
   const target = 'skills/sdw-config/scripts/sdw_config.cjs';
   const uncovered = '.sdw/config.json';
@@ -1760,6 +1760,15 @@ test('AC4: an unassignable inline-declared Exact file refuses exact-files-uncove
   assert.deepEqual(undiscovered.tasks, [], 'the uncovered path names no assigning task');
   assert.equal('waiverReason' in undiscovered, false, 'no waiver applies to the refused path');
   assert.equal('advisories' in plan.exactFileCoverage, false, 'no advisory replaces the fail-closed refusal');
+
+  await t.test('00576 INV2 (AC2/AC7): extractSpecReferencedTargetFiles continues excluding exactSet', () => {
+    const exactFiles = dagPlanner.extractExactFiles(content, { targetRoot: REPO_ROOT });
+    assert.ok(exactFiles.includes(target), 'extractExactFiles includes declared target');
+    assert.ok(exactFiles.includes(uncovered), 'extractExactFiles includes declared uncovered path');
+    const referenced = dagPlanner.extractSpecReferencedTargetFiles(content, REPO_ROOT);
+    assert.ok(!referenced.includes(target), 'extractSpecReferencedTargetFiles excludes exactSet target');
+    assert.ok(!referenced.includes(uncovered), 'extractSpecReferencedTargetFiles excludes exactSet uncovered path');
+  });
 });
 
 test('AC4: section-declared own-spec and state Exact paths stay unassignable and refuse exact-files-uncovered', () => {
