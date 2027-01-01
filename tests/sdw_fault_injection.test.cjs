@@ -2120,6 +2120,8 @@ function createJudgePreservationProject(t) {
     scmProvider: 'none',
     scoring: { judgeMode: 'subagent' },
     verification: {
+      testCommand: 'npm test',
+      affectedTestCommand: 'node --test {files}',
       faultInjectionEnabled: false,
       faultInjectionCatalog: '.sdw/faults.json'
     }

@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-31 21:53] Agent: agent
+- **Prompt**: sdw-release
+- **Done**: Released v0.32.0 (minor, features since v0.31.3): fully adapted claude-code harness in sdw-run/sdw-config (00571 / PR #574), fail-closed .sdw/config.json reload at each sdw-run/sdw-batch workflow boundary with schema and role-compatibility validation before any notice/dispatch (00572 / PR #575), abstracted agent runners behind a pluggable SdwRunnerBase with an explicit leaf registry and one implementation per agent CLI (00573 / PR #577), and included Exact-files new paths in writeSet declarations guarded by reason and role segregation (00576 / PR #578); bumped package.json, package-lock.json, and README version refs to 0.32.0 and rebuilt site output.
+- **Result**: Version 0.32.0 prepared and validated on develop for promotion to master.
+
 ### [2026-12-30 22:01] Agent: agent
 - **Prompt**: Release v0.31.3
 - **Done**: Released v0.31.3 (patch): relocated repo-only sdw-release skill to .agents/skills/sdw-release/ with metadata.internal: true (00564 / PR #567), raised Tier 1 SKILL.md line budget from 120 to 150 lines with byte/word caps unchanged and rewrapped sdw-run/sdw-ship-pr mega-lines (00566 / PR #568), audited and hardened SKILL.md frontmatter/YAML parsing, package.json identity metadata, and conformance matrix across verify_skills/sdw-doctor/validate_evals/sdw-router/build-site (00565 / PR #569), and documented semver release bump enforcement in AGENTS.md.

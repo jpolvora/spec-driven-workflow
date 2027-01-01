@@ -688,7 +688,10 @@ function stageAndCommitOnly(targetRoot, files, message) {
   }
   const stateDirRel = resolveScopedStateDirRel(targetRoot);
   const clean = [...new Set((files || []).map(normalizeRel))]
-    .filter(f => f && !f.includes('..') && !path.isAbsolute(f) && !/^[a-zA-Z]:/.test(f) && !isScopedExcluded(f, stateDirRel));
+    .filter(f => {
+      const canonical = evidenceValidator.normalizeWriteSetPath(f);
+      return f && canonical && !f.includes('..') && !path.isAbsolute(f) && !/^[a-zA-Z]:/.test(f) && !isScopedExcluded(f, stateDirRel) && !isScopedExcluded(canonical, stateDirRel);
+    });
   const stageable = [];
   for (const f of clean) {
     const abs = path.join(targetRoot, f);
@@ -1884,24 +1887,251 @@ function loadProjectConfig(targetRoot, options = {}) {
   return config;
 }
 
+// Spec 00572: reloadable config keys re-read from the primary project root
+// at every step/dispatch boundary (task next, task finish gate entry, Step 5
+// judge, Step 7 reviewer/fixer, Step 8 ship). Creation-time locked snapshots
+// (state.mode, state.verification, state.dag) are never refreshed here.
+// CR-006: the shared reload helper lives in sdw-config (the one permitted
+// shared home consumed by both sdw-run and sdw-batch); sdw-run delegates to
+// it so snapshot/digest/candidate/harness semantics cannot drift. The
+// inline fallbacks only cover a standalone sdw-run install without its
+// sdw-config sibling, mirroring getSdwConfigHelper's graceful absence.
+let configReloadHelperCache = null;
+let configReloadHelperTried = false;
+function getConfigReloadHelper() {
+  if (!configReloadHelperTried) {
+    configReloadHelperTried = true;
+    try {
+      const helper = require('../../sdw-config/scripts/sdw_config.cjs');
+      if (helper && typeof helper.stableConfigStringify === 'function') configReloadHelperCache = helper;
+    } catch (e) {}
+  }
+  return configReloadHelperCache;
+}
+const RELOADABLE_CONFIG_KEYS = (getConfigReloadHelper() && Array.isArray(getConfigReloadHelper().RELOADABLE_CONFIG_KEYS))
+  ? getConfigReloadHelper().RELOADABLE_CONFIG_KEYS
+  : ['activeProfile', 'profiles', 'llmConfig', 'enableMultiAgent', 'runner'];
+const primaryRootCache = new Map();
+
+// Resolve the primary checkout root for a linked git worktree via the git
+// common dir, so boundary reloads read the primary checkout's
+// .sdw/config.json instead of the worktree's committed HEAD copy. Only a
+// linked worktree remaps: its --git-dir (…/.git/worktrees/<name>) differs
+// from --git-common-dir (…/.git), while a main-worktree root or any ordinary
+// subdirectory of a repository has git-dir === git-common-dir and keeps the
+// given root, so a nested project is never redirected to the outer checkout
+// (CR-005). Standalone sandbox clones (own .git plus .sdw/sandbox marker)
+// stay fenced to their own root. Non-git roots keep the given root.
+function resolvePrimaryProjectRoot(targetRoot) {
+  const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
+  try {
+    if (sandbox.readMarker(root)) return root;
+  } catch (e) {}
+  if (primaryRootCache.has(root)) return primaryRootCache.get(root);
+  let primary = root;
+  try {
+    const revParse = (flag) => {
+      const proc = spawnSync('git', ['rev-parse', flag], { cwd: root, encoding: 'utf8' });
+      if (proc.status !== 0 || !proc.stdout || !proc.stdout.trim()) return null;
+      const resolved = path.resolve(root, proc.stdout.trim());
+      try {
+        return fs.realpathSync(resolved);
+      } catch (e) {
+        return resolved;
+      }
+    };
+    const gitDir = revParse('--git-dir');
+    const commonDir = revParse('--git-common-dir');
+    if (gitDir && commonDir && gitDir !== commonDir) {
+      if (path.basename(commonDir) === '.git') {
+        const candidate = path.dirname(commonDir);
+        if (candidate && (fs.existsSync(path.join(candidate, '.sdw')) || fs.existsSync(path.join(candidate, '.git')))) {
+          primary = candidate;
+        }
+      }
+    }
+    if (gitDir && commonDir) primaryRootCache.set(root, primary);
+  } catch (e) {}
+  return primary;
+}
+
+function stableStringify(value) {
+  const helper = getConfigReloadHelper();
+  if (helper) return helper.stableConfigStringify(value);
+  if (value === null || typeof value !== 'object') return JSON.stringify(value === undefined ? null : value);
+  if (Array.isArray(value)) return `[${value.map((item) => stableStringify(item)).join(',')}]`;
+  const keys = Object.keys(value).sort();
+  return `{${keys.map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
+}
+
+function reloadableSnapshotFromConfig(config) {
+  const helper = getConfigReloadHelper();
+  if (helper) return helper.reloadableSnapshotFromConfig(config);
+  const src = config && typeof config === 'object' ? config : {};
+  const snapshot = {};
+  for (const key of RELOADABLE_CONFIG_KEYS) {
+    const value = src[key];
+    snapshot[key] = value === undefined ? null : JSON.parse(JSON.stringify(value));
+  }
+  return snapshot;
+}
+
+function configDigestFromSnapshot(snapshot) {
+  const helper = getConfigReloadHelper();
+  if (helper) return helper.configDigestFromSnapshot(snapshot);
+  return crypto.createHash('sha256').update(stableStringify(snapshot), 'utf8').digest('hex');
+}
+
+function buildConfigReloadCandidate(source, helper) {
+  const shared = (helper && typeof helper.buildConfigReloadCandidate === 'function') ? helper : getConfigReloadHelper();
+  if (shared) return shared.buildConfigReloadCandidate(source);
+  const candidate = {};
+  for (const [key, value] of Object.entries(source && typeof source === 'object' ? source : {})) {
+    if (value !== undefined) candidate[key] = value;
+  }
+  if (candidate.specsDir === undefined) candidate.specsDir = '{projectRoot}/.sdw/specs';
+  if (candidate.profiles === undefined) delete candidate.activeProfile;
+  return candidate;
+}
+
+function diffReloadableSnapshot(prior, current) {
+  const priorSrc = prior && typeof prior === 'object' ? prior : {};
+  const norm = (snap, key) => stableStringify(snap[key] === undefined ? null : snap[key]);
+  const changedKeys = RELOADABLE_CONFIG_KEYS.filter((key) => norm(priorSrc, key) !== norm(current, key));
+  const roleBinding = (snap, role) => stableStringify({
+    llm: (snap.llmConfig && snap.llmConfig[role]) || null,
+    profile: (snap.profiles && snap.activeProfile && snap.profiles[snap.activeProfile] && snap.profiles[snap.activeProfile][role]) || null
+  });
+  const roles = new Set();
+  for (const snap of [priorSrc, current]) {
+    if (snap.llmConfig && typeof snap.llmConfig === 'object') Object.keys(snap.llmConfig).forEach((role) => roles.add(role));
+    const profile = snap.profiles && snap.activeProfile ? snap.profiles[snap.activeProfile] : null;
+    if (profile && typeof profile === 'object') Object.keys(profile).forEach((role) => roles.add(role));
+  }
+  const roleChanges = [...roles].filter((role) => roleBinding(priorSrc, role) !== roleBinding(current, role)).sort();
+  return { changedKeys, roleChanges };
+}
+
+// Spec 00572 AC4: strict primary-root validation for a boundary reload.
+// Malformed JSON, a non-object root, a schema failure on the raw
+// primary-root file, or an incompatible (model, agent) /
+// (activeProfile, harness) binding throws BEFORE any digest mutation,
+// notice, or state persist, so callers fail closed with exit 1 and the
+// in-flight task and recorded digest stay untouched. A missing config file
+// keeps the merged defaults (valid by construction) and is not an error.
+function validateConfigAtBoundary(targetRoot, options, merged, roles) {
+  const primaryRoot = resolvePrimaryProjectRoot(targetRoot);
+  const configFile = path.join(primaryRoot, '.sdw', 'config.json');
+  let raw = null;
+  const hasConfigFile = fs.existsSync(configFile);
+  if (hasConfigFile) {
+    try {
+      raw = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+    } catch (e) {
+      throw new Error(`invalid .sdw/config.json: JSON parse error: ${e.message}`);
+    }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error('invalid .sdw/config.json: JSON parse error: expected a JSON object');
+    }
+  }
+  const helper = getSdwConfigHelper(primaryRoot, options || {});
+  if (helper && typeof helper.validateConfigSchema === 'function') {
+    // CR-002: schema-validate the parsed raw primary-root file, not the
+    // merged config. Merged starts from a possibly stale entry-time base
+    // and replaces only reloadable keys, so a mid-process edit that makes
+    // a non-reloadable key schema-invalid would otherwise be accepted.
+    // The shared candidate builder drops undefined phantom keys (the
+    // legacy no-profiles shape loadConfig tolerates), fills the specsDir
+    // default, and removes a profiles-less activeProfile. Merged is used
+    // only below for applying reloadable keys and compatibility checks.
+    // A missing file has no raw to validate; the merged defaults are
+    // valid by construction.
+    const candidate = buildConfigReloadCandidate(hasConfigFile ? raw : (merged || {}), helper);
+    const schemaRes = helper.validateConfigSchema(candidate, primaryRoot);
+    if (schemaRes && schemaRes.valid === false) {
+      throw new Error(`invalid .sdw/config.json schema: ${(schemaRes.errors || []).join('; ')}`);
+    }
+  }
+  // CR-003: compatibility validation runs at every boundary. An explicit
+  // non-empty roles list checks those roles; null/omitted/empty roles
+  // (task-N units and the task-finish gate entry carry no specific role)
+  // checks with roles undefined, i.e. every role in multi-agent mode and
+  // the active-profile rule otherwise, matching the dispatcher's fallback.
+  const explicitRoles = Array.isArray(roles) && roles.length > 0 ? roles : null;
+  {
+    const compatibilityConfig = hasConfigFile
+      ? { ...(merged || {}), harness: raw.harness }
+      : (merged || {});
+    const mismatches = profileHarnessMismatches(compatibilityConfig, { ...(options || {}), roles: explicitRoles || undefined });
+    if (mismatches.length > 0) {
+      throw new Error(`incompatible (model, agent) binding in .sdw/config.json: ${formatProfileHarnessMismatches(mismatches)}`);
+    }
+  }
+}
+
+// Spec 00572 boundary reload: re-read reloadable keys from the primary root
+// (via resolveDispatchConfig), diff against the digest/snapshot persisted in
+// run state, emit a single-line notice only on change, and record the new
+// baseline. Legacy states without a digest establish it silently. Callers
+// that reload state from disk right after (Step 5/8, finish gates) pass
+// persist: true so the recorded digest survives that reload. Callers that
+// dispatch for a known role pass roles so an incompatible binding fails
+// closed here, before the digest moves or any prompt is written.
+function reloadConfigAtBoundary({ targetRoot, options = {}, state = null, baseConfig = null, persist = false, roles = null } = {}) {
+  const merged = resolveDispatchConfig(targetRoot, options, baseConfig);
+  validateConfigAtBoundary(targetRoot, options, merged, roles);
+  if (!state || typeof state !== 'object') return merged;
+  const snapshot = reloadableSnapshotFromConfig(merged);
+  const digest = configDigestFromSnapshot(snapshot);
+  const priorDigest = typeof state.lastConfigDigest === 'string' && state.lastConfigDigest ? state.lastConfigDigest : null;
+  const persistState = () => {
+    if (!persist) return;
+    try {
+      stateManager.saveRunState(targetRoot ? path.resolve(targetRoot) : process.cwd(), state);
+    } catch (e) {}
+  };
+  if (!priorDigest) {
+    // Silent baseline: persist immediately when the caller asked for bounded persistence
+    // (task finish / Step 5 / Step 7 / Step 8 reload state from disk before saving).
+    state.lastConfigDigest = digest;
+    state.lastConfigSnapshot = snapshot;
+    persistState();
+    return merged;
+  }
+  if (priorDigest === digest) return merged;
+  const { changedKeys, roleChanges } = diffReloadableSnapshot(state.lastConfigSnapshot, snapshot);
+  state.lastConfigDigest = digest;
+  state.lastConfigSnapshot = snapshot;
+  const labels = [...changedKeys, ...roleChanges.filter((role) => !changedKeys.includes(role))];
+  const emitReloadNotice = options && options.json ? console.error : console.log;
+  emitReloadNotice(`[sdw-run] config.json reloaded (changed: ${labels.length > 0 ? labels.join(', ') : 'config'}).`);
+  persistState();
+  return merged;
+}
+
 // Spec 00184: resolve the model-related config from .sdw/config.json as it reads
 // at dispatch start. A mid-session edit to a role's llmConfig applies from the
-// next dispatch of that role. Only llmConfig and availableModels are refreshed;
-// every other key keeps the entry-time object so the turbo policy snapshot,
-// branching, and paths never drift mid-run (AC3). Each call returns a fresh
-// object, so an envelope already built for an in-flight dispatch keeps its
+// next dispatch of that role. Spec 00572 extends the refresh to the primary
+// project root (never a linked worktree's HEAD copy) and adds enableMultiAgent
+// and runner; every other key keeps the entry-time object so the turbo policy
+// snapshot, branching, and paths never drift mid-run (AC3). Each call returns a
+// fresh object, so an envelope already built for an in-flight dispatch keeps its
 // resolved model and effort (AC2), and the fresh availableModels drives the
 // existing unavailable-model fallback in the envelope resolvers (AC4).
 function resolveDispatchConfig(targetRoot, options = {}, baseConfig = null) {
-  const fresh = loadProjectConfig(targetRoot, options);
+  const primaryRoot = resolvePrimaryProjectRoot(targetRoot);
+  const fresh = loadProjectConfig(primaryRoot, options);
   const base = baseConfig || fresh;
-  return {
+  const merged = {
     ...base,
     activeProfile: fresh.activeProfile,
     profiles: fresh.profiles,
     llmConfig: fresh.llmConfig,
     availableModels: fresh.availableModels
   };
+  if (fresh.enableMultiAgent !== undefined) merged.enableMultiAgent = fresh.enableMultiAgent;
+  if (fresh.runner !== undefined) merged.runner = fresh.runner;
+  return merged;
 }
 
 // Spec 00221: profile/harness compatibility preflight. Resolves the harness
@@ -1910,6 +2140,10 @@ function resolveDispatchConfig(targetRoot, options = {}, baseConfig = null) {
 // helper is unavailable or the harness is generic/undetected.
 function resolveHarnessForCompatibility(config, options = {}) {
   const env = (options && options.env && typeof options.env === 'object') ? options.env : process.env;
+  const helper = getConfigReloadHelper();
+  if (helper && typeof helper.resolveHarnessForConfigReload === 'function') {
+    return helper.resolveHarnessForConfigReload(config || {}, env);
+  }
   const configured = config && config.harness && typeof config.harness.adapter === 'string'
     ? config.harness.adapter.trim().toLowerCase()
     : '';
@@ -3051,7 +3285,9 @@ function cmdRun(options) {
       turboForced: Boolean(options.turbo && options.turboForced),
       turboAuto: Boolean(options.turbo && options.turboAuto),
       verification: verificationSnapshotFor(config, options),
-      dag: dagPlanner.resolveDagThresholds({ config })
+      dag: dagPlanner.resolveDagThresholds({ config }),
+      lastConfigDigest: configDigestFromSnapshot(reloadableSnapshotFromConfig(config)),
+      lastConfigSnapshot: reloadableSnapshotFromConfig(config)
     });
     createdRunState = true;
   }
@@ -3961,6 +4197,17 @@ function cmdRun(options) {
         console.log(`[Step 4: Implementation] Task ${task.id} accepted (commit ${commitSha}, ${evidenceData.acIds.length} ACs, ${evidenceData.filesChanged.length} files).`);
       }
 
+      // Spec 00572: command-mode post-task gate entry reloads reloadable
+      // keys from the primary root (same boundary as the subagent
+      // task-finish gate hook); persisted at once because gate failures
+      // reload state from disk.
+      try {
+        config = reloadConfigAtBoundary({ targetRoot, options, state, baseConfig: config, persist: true });
+      } catch (err) {
+        console.error(`[sdw-run] Error: ${err.message}`);
+        options._runResult = { runId: state.runId, error: err.message };
+        return 1;
+      }
       const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: specSlug, baseCommit: state.baseCommit, artifactsDir: state.artifactsDir });
       if (!gateResults.passed) {
         state = stateManager.loadRunState(targetRoot, state.runId);
@@ -4031,7 +4278,16 @@ function cmdRun(options) {
     }
     // Spec 00184: judge dispatch re-resolves llmConfig from the current config
     // instead of reusing the entry-time object captured at command start.
-    const judgeDispatchConfig = resolveDispatchConfig(targetRoot, options, config);
+    // Spec 00572: boundary reload from the primary root; persisted at once
+    // because updateStepState below reloads state from disk.
+    let judgeDispatchConfig;
+    try {
+      judgeDispatchConfig = reloadConfigAtBoundary({ targetRoot, options, state, baseConfig: config, persist: true, roles: ['judge'] });
+    } catch (err) {
+      console.error(`[sdw-run] Error: ${err.message}`);
+      options._runResult = { runId: state.runId, error: err.message };
+      return 1;
+    }
     // Spec 00221 AC2: refuse the judge dispatch before any Step 5 state or
     // prompt writes when the resolved judge model cannot run on this harness.
     const judgeMismatches = profileHarnessMismatches(judgeDispatchConfig, { ...options, roles: ['judge'] });
@@ -4751,8 +5007,16 @@ function cmdRun(options) {
 
       // Fresh reviewer subagent dispatch for current round
       // Spec 00221 AC2: refuse before review prompt/dir writes on mismatch.
+      // Spec 00572: boundary reload from the primary root at this dispatch.
       {
-        const reviewPreflightConfig = resolveDispatchConfig(targetRoot, options, config);
+        let reviewPreflightConfig;
+        try {
+          reviewPreflightConfig = reloadConfigAtBoundary({ targetRoot, options, state, baseConfig: config, persist: true, roles: ['reviewer'] });
+        } catch (err) {
+          console.error(`[sdw-run] Error: ${err.message}`);
+          options._runResult = { runId: state.runId, error: err.message };
+          return 1;
+        }
         const reviewMismatches = profileHarnessMismatches(reviewPreflightConfig, { ...options, roles: ['reviewer'] });
         if (reviewMismatches.length > 0) {
           const message = formatProfileHarnessMismatches(reviewMismatches);
@@ -5060,6 +5324,15 @@ function cmdRun(options) {
     {
       const contextGate = runContextCompactionCheckpoint(targetRoot, config, state, 'step-8-entry', 8, options);
       if (contextGate.result) state = contextGate.state;
+    }
+    // Spec 00572: boundary reload from the primary root at ship entry;
+    // persisted at once because updateStepState below reloads state.
+    try {
+      config = reloadConfigAtBoundary({ targetRoot, options, state, baseConfig: config, persist: true, roles: ['ship'] });
+    } catch (err) {
+      console.error(`[sdw-run] Error: ${err.message}`);
+      options._runResult = { runId: state.runId, error: err.message };
+      return 1;
     }
     if (redriveStep8) {
       console.log(`[sdw-run Step 8] Re-driving ship convergence/merge for pending delivery (shipStatus: ${state.shipStatus || (state.steps[8].output && state.steps[8].output.shipStatus) || 'pending'}).`);
@@ -6341,22 +6614,31 @@ function dispatchNextTask(context) {
 
   // Spec 00184: Step 4 / task-next dispatch resolves llmConfig from the config
   // as it reads now, even when a caller supplied an entry-time config object.
-  const config = resolveDispatchConfig(targetRoot, options, context.config);
+  // Spec 00572: the boundary reload reads the primary root and records the
+  // config digest (with a one-line notice) on the run state.
+  const readyRole = String((ready && (ready.role || inferTaskRoleFromId(ready.id))) || '').trim().toLowerCase();
+  const llmRoleByTaskRole = {
+    implementation: 'implement', implement: 'implement', implementation_worker: 'implement',
+    test_author: 'test', test: 'test',
+    conformance_judge: 'judge', judge: 'judge',
+    code_reviewer: 'reviewer', reviewer: 'reviewer',
+    review_fixer: 'fixer', fixer: 'fixer'
+  };
+  const dispatchRole = llmRoleByTaskRole[readyRole]
+    || (harnessAdapters.taskRoleToLlmRole ? harnessAdapters.taskRoleToLlmRole(readyRole) : null)
+    || (['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'].includes(readyRole) ? readyRole : null);
+  // Spec 00572 AC4: an invalid primary-root config fails closed here, before
+  // the digest moves and before any worktree/prompt write or dispatch.
+  let config;
+  try {
+    config = reloadConfigAtBoundary({ targetRoot, options, state, baseConfig: context.config, roles: dispatchRole ? [dispatchRole] : [] });
+  } catch (err) {
+    return { ok: false, state, reason: err.message };
+  }
   // Spec 00221 AC2/AC3: refuse this task dispatch before worktree/prompt
   // writes when its role model cannot run on this harness. Explicit
   // llmConfig overrides are evaluated through the resolved model.
   {
-    const readyRole = String((ready && (ready.role || inferTaskRoleFromId(ready.id))) || '').trim().toLowerCase();
-    const llmRoleByTaskRole = {
-      implementation: 'implement', implement: 'implement', implementation_worker: 'implement',
-      test_author: 'test', test: 'test',
-      conformance_judge: 'judge', judge: 'judge',
-      code_reviewer: 'reviewer', reviewer: 'reviewer',
-      review_fixer: 'fixer', fixer: 'fixer'
-    };
-    const dispatchRole = llmRoleByTaskRole[readyRole]
-      || (harnessAdapters.taskRoleToLlmRole ? harnessAdapters.taskRoleToLlmRole(readyRole) : null)
-      || (['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'].includes(readyRole) ? readyRole : null);
     if (dispatchRole) {
       const taskMismatches = profileHarnessMismatches(config, { ...(options || {}), roles: [dispatchRole] });
       if (taskMismatches.length > 0) {
@@ -7196,7 +7478,7 @@ function runTaskFinishUnlocked(options) {
     return 1;
   }
 
-  const config = earlyConfig;
+  let config = earlyConfig;
   const finishWorktreePolicy = resolveWorktreePolicy({ targetRoot, config, options: options || {}, state });
   const useWorktrees = finishWorktreePolicy.effective === true;
 
@@ -7436,10 +7718,26 @@ function runTaskFinishUnlocked(options) {
   let recordedExtensions = [];
   if (writeSet.length > 0 && Array.isArray(evidenceData.filesChanged) && evidenceData.filesChanged.length > 0) {
     let specReferencedFiles = [];
+    let specExactFiles = [];
     if (specContent) {
       try { specReferencedFiles = dagPlanner.extractSpecReferencedTargetFiles(specContent, targetRoot); } catch (e) {}
+      try {
+        const ownSpecPaths = new Set();
+        if (state.specPath) {
+          const ownSpecPath = evidenceValidator.normalizeWriteSetPath(state.specPath);
+          if (ownSpecPath) ownSpecPaths.add(ownSpecPath);
+          if (path.isAbsolute(state.specPath)) {
+            const ownSpecRel = evidenceValidator.normalizeWriteSetPath(path.relative(targetRoot, state.specPath));
+            if (ownSpecRel && !ownSpecRel.startsWith('../')) ownSpecPaths.add(ownSpecRel);
+          }
+        }
+        if (state.specSlug) ownSpecPaths.add(`.sdw/specs/${state.specSlug}.md`);
+        specExactFiles = dagPlanner.extractExactFiles(specContent, { targetRoot })
+          .map((file) => evidenceValidator.normalizeWriteSetPath(file))
+          .filter((file) => file && !evidenceValidator.isRunStatePath(file) && !ownSpecPaths.has(file));
+      } catch (e) {}
     }
-    const writeSetCheck = evidenceValidator.validateWriteSet(evidenceData.filesChanged, writeSet, { taskRole, testPatterns, specReferencedFiles, writeSetDeclarations: evidenceData.writeSetDeclarations });
+    const writeSetCheck = evidenceValidator.validateWriteSet(evidenceData.filesChanged, writeSet, { taskRole, testPatterns, specReferencedFiles, exactFiles: specExactFiles, writeSetDeclarations: evidenceData.writeSetDeclarations });
     if (!writeSetCheck.allowed) {
       const existing = state.steps[4].tasks[taskId] || {};
       state.steps[4].tasks[taskId] = {
@@ -7767,6 +8065,14 @@ function runTaskFinishUnlocked(options) {
     console.log(`\nAll ${dagTasks.length} DAG tasks have completed!`);
     // Run verification gates (AC17, AC18, AC19)
     console.log(`Executing verification gates on integrated tree...`);
+    // Spec 00572: post-task gate entry reloads reloadable keys from the
+    // primary root; persisted at once because gate failures reload state.
+    try {
+      config = reloadConfigAtBoundary({ targetRoot, options, state, persist: true });
+    } catch (err) {
+      console.error(`[sdw-run task finish] Error: ${err.message}`);
+      return 1;
+    }
     const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit, artifactsDir: state.artifactsDir });
     // runVerificationGates records failures through stateManager.recordError, which reloads and
     // writes the state file. Reload before writing gates so those failures are not overwritten.
@@ -8058,8 +8364,18 @@ function cmdResume(options) {
     }
 
     // All tasks completed. Execute build and test verification gates (AC20)
-    const config = loadProjectConfig(targetRoot, options);
     console.log(`[sdw-run resume] All ${dagTasks.length} DAG task(s) completed. Running verification gates...`);
+    // Spec 00572: resume post-task gate entry reloads reloadable keys from
+    // the primary root (same boundary as the task-finish gate hook, and the
+    // recovery path when that hook fails); persisted at once because gate
+    // failures reload state from disk.
+    let config;
+    try {
+      config = reloadConfigAtBoundary({ targetRoot, options, state, persist: true });
+    } catch (err) {
+      console.error(`[sdw-run resume] Error: ${err.message}`);
+      return 1;
+    }
     const gateResults = runVerificationGates(targetRoot, config, { ...options, runId: state.runId, slug: state.specSlug, baseCommit: state.baseCommit, artifactsDir: state.artifactsDir });
     // runVerificationGates records failures through stateManager.recordError, which reloads and
     // writes the state file. Reload before assigning gates so the map is not discarded.
@@ -8658,7 +8974,7 @@ function cmdReviewSubmit(options) {
     return 1;
   }
 
-  const config = loadProjectConfig(targetRoot, options);
+  let config = loadProjectConfig(targetRoot, options);
   const reviewConfig = reviewEvaluator.resolveReviewConfig(config, options);
 
   const priorOutput = (step7 && step7.output) || {};
@@ -8749,6 +9065,14 @@ function cmdReviewSubmit(options) {
   // Spec 00221 AC2: refuse the fixer dispatch before prompt writes when the
   // resolved fixer model cannot run on this harness. In-memory round
   // bookkeeping above is not persisted on this path.
+  // Spec 00572: boundary reload from the primary root at fixer dispatch; the
+  // digest rides the state save on the accepted path below.
+  try {
+    config = reloadConfigAtBoundary({ targetRoot, options, state, baseConfig: config, roles: ['fixer'] });
+  } catch (err) {
+    console.error(`[sdw-run] Error: ${err.message}`);
+    return 1;
+  }
   {
     const fixerMismatches = profileHarnessMismatches(config, { ...options, roles: ['fixer'] });
     if (fixerMismatches.length > 0) {
@@ -9086,7 +9410,18 @@ function cmdReviewFixFinish(options) {
     modifiedFiles = modifiedFiles.filter(f => !inheritedDirt.has(normalizeRel(f)));
   }
 
-  const config = loadProjectConfig(targetRoot, options);
+  // Spec 00572: the next-round reviewer dispatch from fix-finish reloads
+  // reloadable keys from the primary root before any gate, commit, or
+  // reviewer envelope work; persisted at once because the save below
+  // reloads state from disk. Invalid config fails closed here so no fix
+  // commit lands and no reviewer is dispatched under a broken binding.
+  let config;
+  try {
+    config = reloadConfigAtBoundary({ targetRoot, options, state, persist: true, roles: ['reviewer'] });
+  } catch (err) {
+    console.error(`[sdw-run review fix-finish] Error: ${err.message}`);
+    return 1;
+  }
   const scopeValidation = reviewEvaluator.validateFixScope(modifiedFiles, targetFiles, {
     testPatterns: config.implementation && config.implementation.testPatterns
   });
@@ -9665,6 +10000,10 @@ module.exports = {
   formatMultiAgentPreflightFailures,
   multiAgentDispatchForRole,
   resolveDispatchConfig,
+  resolvePrimaryProjectRoot,
+  reloadableSnapshotFromConfig,
+  configDigestFromSnapshot,
+  reloadConfigAtBoundary,
   profileHarnessMismatches,
   resolveHarnessForCompatibility,
   resolveSpecPath,

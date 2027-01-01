@@ -4861,9 +4861,13 @@ function makeProject(t) {
 }
 
 function run(root, subcommand, args = []) {
+  const childEnv = { ...process.env };
+  for (const key of ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SESSION_ID']) {
+    delete childEnv[key];
+  }
   return spawnSync(process.execPath, [CLI, subcommand, '--root', root, ...args], {
     encoding: 'utf8',
-    env: process.env
+    env: childEnv
   });
 }
 
@@ -5449,9 +5453,13 @@ function writeConfig(root, overrides) {
 }
 
 function runCheck(root, args = [], env = {}) {
+  const childEnv = { ...process.env, ...env };
+  for (const key of ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SESSION_ID']) {
+    if (!Object.prototype.hasOwnProperty.call(env, key)) delete childEnv[key];
+  }
   return spawnSync(process.execPath, [CLI, 'check', '--root', root, '--skills-root', SKILLS_ROOT, ...args], {
     encoding: 'utf8',
-    env: { ...process.env, ...env }
+    env: childEnv
   });
 }
 
@@ -5614,6 +5622,7 @@ test('AC7: sdw-config SKILL.md documents catalog sources, --models, and the curr
 
   assert.match(skill, /--models/, 'documents the --models option');
   assert.match(skill, /availableModels/, 'documents the config.availableModels catalog source');
+  assert.match(skill, /claude-aliases/, 'CR-004: documents the claude-aliases catalog source');
   assert.match(skill, /opencode models/, 'documents the host catalog command');
   assert.match(skill, /\bcurrent\b/, 'documents current as the default');
 });
@@ -7468,6 +7477,864 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1: dispatchChannel resolution, sessio
       assert.equal(ch.ok, true, `${tc.label}: must not fail closed while enableMultiAgent is false: ${ch.error}`);
       assert.equal(ch.channel, 'cli-runner',
         `${tc.label}: resolveDispatchChannel must return exact cli-runner while enableMultiAgent is false`);
+    }
+  });
+
+  await t.test('00571 AC1 / NS1: detectSessionHarness recognizes each live Claude marker and returns generic without session evidence', () => {
+    const markerCases = [
+      { label: 'CLAUDECODE', env: { CLAUDECODE: '1' } },
+      { label: 'CLAUDE_CODE_ENTRYPOINT', env: { CLAUDE_CODE_ENTRYPOINT: 'cli' } },
+      { label: 'CLAUDE_CODE_SESSION_ID', env: { CLAUDE_CODE_SESSION_ID: 'ses-claude-1' } },
+      { label: 'legacy CLAUDE_CODE', env: { CLAUDE_CODE: '1' } },
+      { label: 'legacy CLAUDE_PROJECT_DIR', env: { CLAUDE_PROJECT_DIR: '/project' } }
+    ];
+    for (const tc of markerCases) {
+      assert.equal(llmConfig.detectSessionHarness(tc.env), 'claude-code',
+        `AC1 ${tc.label}: detectSessionHarness must detect claude-code`);
+      assert.equal(llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, tc.env), 'claude-code',
+        `AC1 ${tc.label}: detectHostHarness must detect claude-code`);
+    }
+
+    const ambientCases = [
+      { label: 'empty env', env: {} },
+      { label: 'CLAUDE_CODE_USE_BEDROCK only', env: { CLAUDE_CODE_USE_BEDROCK: '1' } },
+      { label: 'ANTHROPIC_API_KEY only', env: { ANTHROPIC_API_KEY: 'key-only' } }
+    ];
+    for (const tc of ambientCases) {
+      assert.equal(llmConfig.detectSessionHarness(tc.env), 'generic',
+        `NS1 ${tc.label}: detectSessionHarness must return exact generic`);
+      assert.equal(llmConfig.detectHostHarness({ harness: { adapter: 'auto' } }, tc.env), 'generic',
+        `NS1 ${tc.label}: detectHostHarness must return exact generic`);
+    }
+
+    const liveEnv = {
+      CLAUDECODE: '1',
+      CLAUDE_CODE_ENTRYPOINT: 'cli',
+      CLAUDE_CODE_SESSION_ID: 'ses-claude-live'
+    };
+    assert.equal(llmConfig.detectSessionHarness(liveEnv), 'claude-code',
+      'AC1: combined live Claude session markers must detect claude-code');
+    delete liveEnv.CLAUDECODE;
+    delete liveEnv.CLAUDE_CODE_ENTRYPOINT;
+    delete liveEnv.CLAUDE_CODE_SESSION_ID;
+    assert.equal(llmConfig.detectSessionHarness(liveEnv), 'generic',
+      'NS1: removing all live Claude session markers must return exact generic');
+    assert.equal(llmConfig.detectSessionHarness({ ...liveEnv, CLAUDE_CODE_USE_BEDROCK: '1', ANTHROPIC_API_KEY: 'key-only' }), 'generic',
+      'NS1: ambient Bedrock and Anthropic key vars after marker removal must return exact generic');
+  });
+
+  await t.test('00571 AC5 / NS5: resolveRoleConfig normalizes claude to claude-code, check uses claude-aliases without invoking claude models, rejects mixed families, and migration doc covers Claude', (st) => {
+    const cliPath = path.resolve(__dirname, '../skills/sdw-config/scripts/sdw_config.cjs');
+    const skillsRoot = path.resolve(__dirname, '../skills');
+    const makeProject = (ctx) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-models-'));
+      ctx.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+      sdwConfig.cmdInit({ root: dir });
+      fs.mkdirSync(path.join(dir, '.sdw', 'specs'), { recursive: true });
+      return dir;
+    };
+    const writeConfig = (dir, overrides) => {
+      const config = {
+        $schema: './config.schema.json',
+        specsDir: '{projectRoot}/.sdw/specs',
+        scoreMin: 8,
+        scmProvider: 'none',
+        ...overrides
+      };
+      fs.writeFileSync(path.join(dir, '.sdw', 'config.json'), JSON.stringify(config, null, 2), 'utf8');
+    };
+    const runCheck = (dir, args = [], env = {}) => {
+      const cleanEnv = { ...process.env };
+      for (const key of Object.keys(cleanEnv)) {
+        if (/^(ANTIGRAVITY_|AGY_|OPENCODE_|CURSOR_|MUSE_|DSH_|CLAUDE_|CLAUDECODE$)/.test(key)) {
+          delete cleanEnv[key];
+        }
+      }
+      return spawnSync(
+        process.execPath,
+        [cliPath, 'check', '--root', dir, '--skills-root', skillsRoot, ...args],
+        { encoding: 'utf8', env: { ...cleanEnv, ...env } }
+      );
+    };
+    const output = (proc) => `${proc.stdout || ''}${proc.stderr || ''}`;
+
+    const resolvedAlias = llmConfig.resolveRoleConfig(
+      {
+        enableMultiAgent: true,
+        harness: { adapter: 'auto' },
+        llmConfig: { implement: { agent: 'claude', model: 'claude-sonnet-4-5', effort: 'high' } }
+      },
+      'implement',
+      { env: { CLAUDECODE: '1' } }
+    );
+    assert.equal(resolvedAlias.agent, 'claude-code',
+      'AC5: resolveRoleConfig must return canonical "claude-code" for agent "claude"');
+
+    const root = makeProject(st);
+    const logFile = path.join(root, 'claude-cli-calls.log');
+    const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00571-bin-'));
+    st.after(() => fs.rmSync(binDir, { recursive: true, force: true }));
+    const claudeShim = path.join(binDir, 'claude');
+    fs.writeFileSync(
+      claudeShim,
+      `#!/bin/sh\necho "claude $@" >> "${logFile}"\nexit 127\n`,
+      { mode: 0o755 }
+    );
+
+    const claudeEnv = { PATH: binDir, CLAUDECODE: '1' };
+    const claudeProfileCfg = {
+      activeProfile: 'claude',
+      harness: { adapter: 'auto' },
+      profiles: {
+        claude: {
+          implement: { agent: 'claude', model: 'claude-sonnet-4-5', effort: 'high' },
+          test: { agent: 'claude', model: 'opus', effort: 'medium' },
+          judge: { agent: 'claude', model: 'haiku', effort: 'low' },
+          reviewer: { agent: 'claude', model: 'fable', effort: 'default' }
+        }
+      }
+    };
+    writeConfig(root, claudeProfileCfg);
+    const okProc = runCheck(root, ['--json'], claudeEnv);
+    assert.equal(okProc.status, 0,
+      `AC5: Claude profile under claude-code must pass check: ${output(okProc)}`);
+    const okData = JSON.parse(okProc.stdout);
+    const okCatalog = (okData.checks || []).find((entry) => entry.id === 'llm_models_canonical');
+    assert.ok(okCatalog, 'AC5: JSON output must include llm_models_canonical');
+    assert.equal(okCatalog.status, 'pass', 'AC5: llm_models_canonical must pass for Claude aliases/canonical IDs');
+    assert.equal(okCatalog.source, 'claude-aliases',
+      `AC5: expected catalog source "claude-aliases", got ${String(okCatalog.source)}`);
+    assert.equal(fs.existsSync(logFile), false,
+      'NS5: resolveModelCatalog under claude-code must never invoke claude models');
+
+    // Precedence: --models and non-empty availableModels win over claude-aliases.
+    writeConfig(root, {
+      ...claudeProfileCfg,
+      availableModels: ['claude-sonnet-4-5', 'opus', 'haiku', 'fable']
+    });
+    const availProc = runCheck(root, ['--json'], claudeEnv);
+    assert.equal(availProc.status, 0, `AC5: availableModels must pass: ${output(availProc)}`);
+    const availCatalog = (JSON.parse(availProc.stdout).checks || []).find((entry) => entry.id === 'llm_models_canonical');
+    assert.equal(availCatalog.source, 'availableModels',
+      'AC5: non-empty availableModels must take precedence over claude-aliases');
+
+    // NS5: mixed models (opencode-go/*, gemini-*) under claude-code fail closed in llm_profile_harness.
+    for (const badModel of ['opencode-go/beam-contributor', 'gemini-helium-medium']) {
+      for (const enableMultiAgent of [true, false]) {
+        writeConfig(root, {
+          enableMultiAgent,
+          activeProfile: 'claude',
+          harness: { adapter: 'auto' },
+          profiles: {
+            claude: {
+              implement: { agent: 'claude', model: badModel, effort: 'high' }
+            }
+          }
+        });
+        const badProc = runCheck(root, ['--json'], claudeEnv);
+        assert.notEqual(badProc.status, 0,
+          `NS5 (${badModel}, multi=${enableMultiAgent}): sdw-config check must fail closed`);
+        const badData = JSON.parse(badProc.stdout);
+        const harnessCheck = (badData.checks || []).find((entry) => entry.id === 'llm_profile_harness');
+        assert.ok(harnessCheck, `NS5 (${badModel}): JSON output must include llm_profile_harness`);
+        assert.equal(harnessCheck.passed, false,
+          `NS5 (${badModel}, multi=${enableMultiAgent}): llm_profile_harness must fail`);
+      }
+    }
+
+    const migrationPath = path.resolve(skillsRoot, 'sdw-config', 'references', 'llm_config_migration.md');
+    const migrationText = fs.readFileSync(migrationPath, 'utf8');
+    assert.match(migrationText, /claude-aliases/,
+      'AC5: llm_config_migration.md must document the claude-aliases catalog source');
+    assert.match(migrationText, /"agent"\s*:\s*"claude"/,
+      'AC5: llm_config_migration.md must include a Claude profile example');
+  });
+
+  await t.test('00572 AC1/INV1/NS1: resolveDispatchConfig reads primary-root .sdw/config.json from linked worktree and stays fenced in standalone sandbox', () => {
+    const { execSync } = require('node:child_process');
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00572-root-'));
+    const primaryRoot = path.join(base, 'primary');
+    const sandboxRoot = path.join(base, 'sandbox');
+    try {
+      fs.mkdirSync(path.join(primaryRoot, '.sdw'), { recursive: true });
+      fs.writeFileSync(path.join(primaryRoot, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        useWorktrees: true,
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 300000 },
+        profiles: {
+          baseline: { test: { model: 'current', effort: 'low' } },
+          custom: { test: { model: 'current', effort: 'high' } }
+        },
+        llmConfig: { test: { model: 'current', effort: 'low' } }
+      }, null, 2), 'utf8');
+      const { execFileSync } = require('node:child_process');
+      execFileSync('git', ['init', '-q'], { cwd: primaryRoot, stdio: 'ignore' });
+      execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: primaryRoot, stdio: 'ignore' });
+      execFileSync('git', ['config', 'user.name', 'SDW Test'], { cwd: primaryRoot, stdio: 'ignore' });
+      execFileSync('git', ['add', '.sdw/config.json'], { cwd: primaryRoot, stdio: 'ignore' });
+      execFileSync('git', ['commit', '-qm', 'baseline config'], { cwd: primaryRoot, stdio: 'ignore' });
+
+      const worktreePath = path.join(primaryRoot, '.sdw', 'worktrees', 'run-572', 'task-1');
+      execSync(`git worktree add -q -b wt-572 "${worktreePath}" HEAD`, { cwd: primaryRoot, stdio: 'ignore' });
+
+      // Edit primary .sdw/config.json WITHOUT committing so the linked worktree HEAD copy stays stale.
+      fs.writeFileSync(path.join(primaryRoot, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        useWorktrees: true,
+        activeProfile: 'custom',
+        enableMultiAgent: true,
+        runner: { idleTimeoutMs: 42000 },
+        profiles: {
+          baseline: { test: { model: 'current', effort: 'low' } },
+          custom: { test: { model: 'current', effort: 'high' } }
+        },
+        llmConfig: { test: { model: 'current', effort: 'high' } }
+      }, null, 2), 'utf8');
+
+      const baseCfg = {
+        specsDir: path.join(primaryRoot, '.sdw', 'specs').replace(/\\/g, '/'),
+        useWorktrees: true,
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 300000 },
+        profiles: { baseline: { test: { model: 'current', effort: 'low' } } },
+        llmConfig: { test: { model: 'current', effort: 'low' } }
+      };
+
+      const reloaded = sdwRun.resolveDispatchConfig(worktreePath, {}, baseCfg);
+      assert.equal(reloaded.activeProfile, 'custom', 'AC1/NS1: activeProfile must reload from primary root, not worktree HEAD');
+      assert.equal(reloaded.profiles.custom.test.effort, 'high', 'AC1/NS1: profiles must reload from primary root');
+      assert.equal(reloaded.llmConfig.test.effort, 'high', 'AC1/NS1: llmConfig.test must reload from primary root');
+      assert.equal(reloaded.enableMultiAgent, true, 'AC1/NS1: enableMultiAgent must reload from primary root');
+      assert.equal(reloaded.runner.idleTimeoutMs, 42000, 'AC1/NS1: runner.idleTimeoutMs must reload from primary root');
+
+      // INV1: standalone sandbox clone has its own .git and marker; it must stay fenced to its own .sdw/config.json.
+      execSync(`git clone -q "${primaryRoot}" "${sandboxRoot}"`, { stdio: 'ignore' });
+      fs.mkdirSync(path.join(sandboxRoot, '.sdw', 'sandbox'), { recursive: true });
+      fs.writeFileSync(path.join(sandboxRoot, '.sdw', 'sandbox', '.sandbox-marker.json'), JSON.stringify({
+        runId: 'run-572-sandbox',
+        sourceRoot: primaryRoot,
+        branch: 'main'
+      }, null, 2), 'utf8');
+      fs.writeFileSync(path.join(sandboxRoot, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 99000 },
+        llmConfig: { test: { model: 'current', effort: 'low' } }
+      }, null, 2), 'utf8');
+
+      const sandboxReloaded = sdwRun.resolveDispatchConfig(sandboxRoot, {}, baseCfg);
+      assert.equal(sandboxReloaded.activeProfile, 'baseline', 'INV1: sandbox must stay fenced to clone activeProfile');
+      assert.equal(sandboxReloaded.enableMultiAgent, false, 'INV1: sandbox must stay fenced to clone enableMultiAgent');
+      assert.equal(sandboxReloaded.runner.idleTimeoutMs, 99000, 'INV1: sandbox must stay fenced to clone runner.idleTimeoutMs');
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00572 AC4/NS3/NS4: sdw-config schema validation rejects invalid runner timeout and incompatible multi-agent (model, agent) bindings', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00572-val-'));
+    try {
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      const schemaRes = sdwConfig.validateConfigSchema({
+        specsDir: '{projectRoot}/.sdw/specs',
+        runner: { idleTimeoutMs: -500 }
+      }, root);
+      assert.equal(schemaRes.valid, false, 'AC4/NS4: negative runner.idleTimeoutMs must fail schema validation');
+      assert.ok(
+        schemaRes.errors.some((e) => /runner\.idleTimeoutMs/.test(e)),
+        `AC4/NS4: schema error must name runner.idleTimeoutMs, got: ${JSON.stringify(schemaRes.errors)}`
+      );
+
+      const compatRes = llmConfig.validateProfileHarnessCompatibility({
+        enableMultiAgent: true,
+        activeProfile: 'bad',
+        profiles: {
+          bad: {
+            test: { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' }
+          }
+        },
+        llmConfig: {}
+      }, 'antigravity', { roles: ['test'] });
+      assert.ok(compatRes.length > 0, 'AC4/NS4: incompatible (model, agent) binding must report a mismatch');
+      assert.match(compatRes[0].message, /gemini-3\.1-pro|claude-code|agent/i,
+        `AC4/NS4: compatibility message must name offending model and agent, got: ${compatRes[0].message}`);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('CR-005: primary-root resolution remaps only a linked worktree, never an ordinary nested project root', () => {
+    const { execSync } = require('node:child_process');
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00572-cr005-'));
+    try {
+      const outer = path.join(base, 'outer');
+      fs.mkdirSync(path.join(outer, '.sdw'), { recursive: true });
+      fs.writeFileSync(path.join(outer, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        activeProfile: 'root',
+        profiles: { root: { test: { model: 'current', effort: 'low' } } },
+        runner: { idleTimeoutMs: 1111 }
+      }, null, 2), 'utf8');
+      const { execFileSync } = require('node:child_process');
+      execFileSync('git', ['init', '-q'], { cwd: outer, stdio: 'ignore' });
+      execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: outer, stdio: 'ignore' });
+      execFileSync('git', ['config', 'user.name', 'SDW Test'], { cwd: outer, stdio: 'ignore' });
+      execFileSync('git', ['add', '.sdw/config.json'], { cwd: outer, stdio: 'ignore' });
+      execFileSync('git', ['commit', '-qm', 'baseline config'], { cwd: outer, stdio: 'ignore' });
+
+      const nested = path.join(outer, 'packages', 'app');
+      fs.mkdirSync(path.join(nested, '.sdw'), { recursive: true });
+      fs.writeFileSync(path.join(nested, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        activeProfile: 'sub',
+        profiles: { sub: { test: { model: 'current', effort: 'low' } } },
+        runner: { idleTimeoutMs: 2222 }
+      }, null, 2), 'utf8');
+
+      assert.equal(sdwRun.resolvePrimaryProjectRoot(nested), path.resolve(nested),
+        'CR-005: an ordinary nested project root must keep its own root, not remap to the outer checkout');
+      const nestedReloaded = sdwRun.resolveDispatchConfig(nested, {}, null);
+      assert.equal(nestedReloaded.activeProfile, 'sub', 'CR-005: nested project must read its own activeProfile');
+      assert.equal(nestedReloaded.runner.idleTimeoutMs, 2222, 'CR-005: nested project must read its own runner config');
+
+      const worktreePath = path.join(base, 'linked-wt');
+      execSync(`git worktree add -q -b wt-cr005 "${worktreePath}" HEAD`, { cwd: outer, stdio: 'ignore' });
+      assert.equal(fs.realpathSync(sdwRun.resolvePrimaryProjectRoot(worktreePath)), fs.realpathSync(outer),
+        'CR-005: a linked worktree must still resolve to the primary checkout root');
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
+  });
+
+  // spec 00573: nested contract, pluggability, isolation, and single-source tests (00434 corpus cap)
+  await t.test('00573 AC2/NS1/NS2: createRunner fails closed on unknown/invalid ids and SdwRunnerBase fails closed on unimplemented hooks', () => {
+    const runnersRegistry = require('../skills/sdw-run/scripts/runners/registry.cjs');
+    const { SdwRunnerBase } = require('../skills/sdw-run/scripts/runners/base_runner.cjs');
+    const expectedIds = ['antigravity', 'dsh', 'claude-code', 'cursor-sdk', 'cursor', 'opencode', 'muse', 'generic'];
+
+    assert.deepEqual(runnersRegistry.getCanonicalAgents(), expectedIds,
+      'registry must expose the 8 built-in agents in exact precedence order');
+
+    for (const badId of ['nonexistent-agent', '', '   ', null, undefined, 42]) {
+      assert.throws(
+        () => runnersRegistry.createRunner(badId, {}),
+        (err) => {
+          assert.match(err.message, /unknown agent runner/i);
+          assert.ok(err.message.includes(String(badId)), `error must name offending id "${String(badId)}", got: ${err.message}`);
+          for (const id of expectedIds) {
+            assert.ok(err.message.includes(id), `error must list allowed agent "${id}", got: ${err.message}`);
+          }
+          return true;
+        },
+        `createRunner(${JSON.stringify(badId)}) must fail closed`
+      );
+    }
+
+    class MissingDescriptorRunner extends SdwRunnerBase {}
+    assert.throws(
+      () => new MissingDescriptorRunner({}),
+      (err) => /MissingDescriptorRunner/.test(err.message) && /descriptor/i.test(err.message),
+      'NS2: subclass omitting descriptor must fail closed naming class and descriptor'
+    );
+
+    class BlankIdRunner extends SdwRunnerBase {
+      static descriptor = { id: '   ' };
+    }
+    assert.throws(
+      () => new BlankIdRunner({}),
+      (err) => /BlankIdRunner/.test(err.message) && /descriptor/i.test(err.message),
+      'NS2: subclass with blank descriptor.id must fail closed'
+    );
+
+    class MinimalRunner extends SdwRunnerBase {
+      static descriptor = { id: 'minimal-test-runner' };
+    }
+    const minimal = new MinimalRunner({});
+    for (const hook of ['buildArgv', 'formatHostNative', 'isModelCompatible']) {
+      assert.throws(
+        () => minimal[hook]({}),
+        (err) => err.message.includes('MinimalRunner') && err.message.includes(hook),
+        `NS2: unimplemented ${hook}() must throw naming MinimalRunner and ${hook}`
+      );
+    }
+  });
+
+  await t.test('00573 AC4/NS3/NS4/INV2: ClaudeRunner preserves 00571 role modes, alias mapping, 10-key allowlist, flags, catalog, and non-Claude isolation', () => {
+    const runnersRegistry = require('../skills/sdw-run/scripts/runners/registry.cjs');
+    const { ClaudeRunner, CLAUDE_ROLE_MODES, CLAUDE_ANTHROPIC_ALLOWLIST } = require('../skills/sdw-run/scripts/runners/claude_runner.cjs');
+    const claude = runnersRegistry.createRunner('claude-code', {});
+
+    assert.deepEqual(CLAUDE_ROLE_MODES, {
+      judge: 'plan',
+      reviewer: 'plan',
+      retro: 'plan',
+      implement: 'acceptEdits',
+      test: 'acceptEdits',
+      fixer: 'acceptEdits',
+      ship: 'acceptEdits',
+      refine: 'acceptEdits'
+    });
+    assert.deepEqual(claude.descriptor.roleModes, CLAUDE_ROLE_MODES);
+
+    // Exact 10-key ANTHROPIC_* allowlist
+    const expectedAllowlist = [
+      'ANTHROPIC_API_KEY',
+      'ANTHROPIC_AUTH_TOKEN',
+      'ANTHROPIC_BASE_URL',
+      'ANTHROPIC_CUSTOM_HEADERS',
+      'ANTHROPIC_MODEL',
+      'ANTHROPIC_SMALL_FAST_MODEL',
+      'ANTHROPIC_DEFAULT_OPUS_MODEL',
+      'ANTHROPIC_DEFAULT_SONNET_MODEL',
+      'ANTHROPIC_DEFAULT_HAIKU_MODEL',
+      'ANTHROPIC_DEFAULT_FABLE_MODEL'
+    ];
+    assert.deepEqual(CLAUDE_ANTHROPIC_ALLOWLIST, expectedAllowlist);
+    assert.deepEqual(claude.descriptor.envAllowlist, expectedAllowlist);
+
+    // buildArgv: --permission-prompts none, never --dangerously-skip-permissions, explicit-only --effort
+    const noEffort = claude.buildArgv({ role: 'judge', model: 'sonnet', promptText: 'Check spec' });
+    assert.equal(noEffort.binary, 'claude');
+    assert.ok(noEffort.argv.includes('--permission-prompts'));
+    assert.equal(noEffort.argv[noEffort.argv.indexOf('--permission-prompts') + 1], 'none');
+    assert.equal(noEffort.argv[noEffort.argv.indexOf('--permission-mode') + 1], 'plan');
+    assert.equal(noEffort.argv.includes('--dangerously-skip-permissions'), false);
+    assert.equal(noEffort.argv.includes('--effort'), false, 'effort must be omitted when not explicitly configured');
+
+    const withEffort = claude.buildArgv({ role: 'implement', model: 'opus', effort: 'high', promptText: 'Write code' });
+    assert.equal(withEffort.argv[withEffort.argv.indexOf('--effort') + 1], 'high');
+    assert.equal(withEffort.argv[withEffort.argv.indexOf('--permission-mode') + 1], 'acceptEdits');
+    assert.equal(withEffort.argv.includes('--dangerously-skip-permissions'), false);
+
+    // mapClaudeHostModel happy paths
+    assert.equal(ClaudeRunner.mapClaudeHostModel('current', 'implement'), null);
+    assert.equal(ClaudeRunner.mapClaudeHostModel('opus', 'implement'), 'opus');
+    assert.equal(ClaudeRunner.mapClaudeHostModel('claude-sonnet-4-5', 'reviewer'), 'sonnet');
+    assert.equal(ClaudeRunner.mapClaudeHostModel('claude-haiku-3-5', 'test'), 'haiku');
+    assert.equal(ClaudeRunner.mapClaudeHostModel('claude-fable-1', 'judge'), 'fable');
+
+    // NS3: unmappable models throw exact 00571 fail-closed error
+    for (const badModel of ['opencode-go/beam-contributor', 'gemini-helium-high']) {
+      assert.throws(
+        () => claude.formatHostNative({ role: 'reviewer', model: badModel, promptText: 'Review diff' }),
+        (err) => {
+          assert.equal(
+            err.message,
+            `Claude host-subagent dispatch fail-closed for role "reviewer": model "${badModel}" is not mappable to a Claude Agent alias. Allowed aliases: opus, sonnet, haiku, fable.`
+          );
+          return true;
+        },
+        `NS3: ClaudeRunner.formatHostNative must fail closed on "${badModel}"`
+      );
+    }
+
+    // claude-aliases catalog without shelling out
+    let execCalled = false;
+    const catalog = claude.resolveModelCatalog({
+      ANTHROPIC_MODEL: 'claude-sonnet-custom',
+      ANTHROPIC_SMALL_FAST_MODEL: 'claude-haiku-fast',
+      ANTHROPIC_DEFAULT_OPUS_MODEL: 'claude-opus-4-6',
+      ANTHROPIC_DEFAULT_SONNET_MODEL: 'claude-sonnet-4-6',
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: 'claude-haiku-4-5',
+      ANTHROPIC_DEFAULT_FABLE_MODEL: 'claude-fable-1',
+      ANTHROPIC_ADMIN_KEY: 'must-not-appear'
+    }, () => {
+      execCalled = true;
+      throw new Error('ClaudeRunner.resolveModelCatalog must never shell out');
+    });
+    assert.equal(execCalled, false, 'AC4: resolveModelCatalog must not invoke runExec');
+    assert.equal(catalog.source, 'claude-aliases');
+    assert.deepEqual(catalog.models, [
+      'opus', 'sonnet', 'haiku', 'fable',
+      'claude-sonnet-custom', 'claude-haiku-fast',
+      'claude-opus-4-6', 'claude-sonnet-4-6',
+      'claude-haiku-4-5', 'claude-fable-1'
+    ]);
+    assert.equal(claude.matchesCatalogModel('claude-opus-99', catalog), true);
+    assert.equal(claude.matchesCatalogModel('gemini-helium-high', catalog), false);
+
+    // NS4 / INV2: hostile env sanitization for claude-code, cursor, opencode, and all non-Claude runners
+    const hostileEnv = {
+      PATH: '/usr/bin',
+      HOME: '/tmp/home',
+      NODE_TEST_CONTEXT: 'child-v8',
+      CLAUDECODE: '1',
+      CLAUDE_CODE_ENTRYPOINT: 'cli',
+      ANTHROPIC_API_KEY: 'sk-ant-ok',
+      ANTHROPIC_AUTH_TOKEN: 'tok-ok',
+      ANTHROPIC_BASE_URL: 'https://example.invalid',
+      ANTHROPIC_CUSTOM_HEADERS: 'x-test: 1',
+      ANTHROPIC_MODEL: 'claude-sonnet-4',
+      ANTHROPIC_SMALL_FAST_MODEL: 'claude-haiku-4',
+      ANTHROPIC_DEFAULT_OPUS_MODEL: 'claude-opus-4',
+      ANTHROPIC_DEFAULT_SONNET_MODEL: 'claude-sonnet-4',
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: 'claude-haiku-4',
+      ANTHROPIC_DEFAULT_FABLE_MODEL: 'claude-fable-1',
+      ANTHROPIC_ADMIN_KEY: 'must-strip',
+      ANTHROPIC_ORG_SECRET: 'must-strip',
+      OPENCODE_SESSION_ID: 'oc-123',
+      CURSOR_SDK_TOKEN: 'csdk-123',
+      ANTIGRAVITY_CONVERSATION_ID: 'agy-123'
+    };
+
+    const claudeEnv = claude.sanitizeEnv(hostileEnv);
+    for (const key of expectedAllowlist) {
+      assert.equal(claudeEnv[key], hostileEnv[key], `INV2: claude-code must retain allowlisted ${key}`);
+    }
+    assert.equal(claudeEnv.CLAUDE_CODE_ENTRYPOINT, 'cli');
+    for (const forbidden of ['ANTHROPIC_ADMIN_KEY', 'ANTHROPIC_ORG_SECRET', 'OPENCODE_SESSION_ID', 'CURSOR_SDK_TOKEN', 'ANTIGRAVITY_CONVERSATION_ID', 'NODE_TEST_CONTEXT']) {
+      assert.equal(claudeEnv[forbidden], undefined, `NS4/INV2: claude-code must strip ${forbidden}`);
+    }
+
+    const cursorEnv = runnersRegistry.createRunner('cursor', {}).sanitizeEnv(hostileEnv);
+    assert.equal(cursorEnv.CURSOR_SDK_TOKEN, undefined, 'NS4: cursor must strip CURSOR_SDK_TOKEN');
+    const opencodeEnv = runnersRegistry.createRunner('opencode', {}).sanitizeEnv(hostileEnv);
+    assert.equal(opencodeEnv.ANTIGRAVITY_CONVERSATION_ID, undefined, 'NS4: opencode must strip ANTIGRAVITY_CONVERSATION_ID');
+
+    for (const runner of runnersRegistry.listRunners()) {
+      if (runner.descriptor.id === 'claude-code') continue;
+      const sanitized = runner.sanitizeEnv(hostileEnv);
+      assert.equal(sanitized.CLAUDECODE, undefined, `INV2: ${runner.descriptor.id} must strip CLAUDECODE`);
+      for (const key of Object.keys(sanitized)) {
+        assert.equal(key.startsWith('ANTHROPIC_'), false, `INV2: ${runner.descriptor.id} must never inherit ${key}`);
+      }
+    }
+  });
+
+  await t.test('00573 INV1: runner layer module graph is strictly acyclic (std lib and sibling ./ runners only)', () => {
+    const runnersDir = path.join(__dirname, '..', 'skills', 'sdw-run', 'scripts', 'runners');
+    const forbidden = ['llm_config', 'sdw_config', 'harness_adapters', 'sdw_runner'];
+    const files = fs.readdirSync(runnersDir).filter((f) => f.endsWith('.cjs')).sort();
+    assert.ok(files.length >= 9, `expected runner modules under ${runnersDir}`);
+
+    const requireRe = /require\(\s*['"]([^'"]+)['"]\s*\)/g;
+    for (const file of files) {
+      const content = fs.readFileSync(path.join(runnersDir, file), 'utf8');
+      let match;
+      while ((match = requireRe.exec(content)) !== null) {
+        const spec = match[1];
+        for (const banned of forbidden) {
+          assert.equal(spec.includes(banned), false, `INV1: ${file} must not require ${spec}`);
+        }
+        const isRelativeSibling = spec.startsWith('./') && !spec.slice(2).includes('/');
+        const isBuiltin = ['fs', 'os', 'path', 'child_process', 'crypto', 'util', 'node:fs', 'node:os', 'node:path', 'node:child_process', 'node:crypto', 'node:util'].includes(spec);
+        assert.ok(
+          isRelativeSibling || isBuiltin,
+          `INV1: ${file} may require only Node built-ins or sibling ./ modules, found "${spec}"`
+        );
+      }
+    }
+  });
+
+  await t.test('00573 AC5/NS5: core modules derive agent tables solely from runners/registry.cjs with no duplicate tables', () => {
+    const repoRoot = path.join(__dirname, '..');
+    const targetFiles = [
+      'skills/sdw-run/scripts/harness_adapters.cjs',
+      'skills/sdw-run/scripts/sdw_runner.cjs',
+      'skills/sdw-config/scripts/llm_config.cjs',
+      'skills/sdw-config/scripts/sdw_config.cjs'
+    ];
+    const duplicateTableNames = [
+      'AGY_ROLE_MODES',
+      'DSH_ROLE_MODES',
+      'CLAUDE_ROLE_MODES',
+      'AGENT_BINARIES',
+      'ENV_ALLOWLIST_BY_AGENT',
+      'SESSION_MARKERS_BY_ADAPTER'
+    ];
+    const duplicates = [];
+    const missingRegistry = [];
+
+    for (const relPath of targetFiles) {
+      const content = fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
+      if (!/runners\/registry\.cjs/.test(content)) {
+        missingRegistry.push(relPath);
+      }
+      for (const name of duplicateTableNames) {
+        const declRe = new RegExp(`^\\s*(?:const|let|var)\\s+${name}\\s*=`, 'm');
+        if (declRe.test(content)) {
+          duplicates.push(`${relPath}: ${name}`);
+        }
+      }
+    }
+
+    assert.deepEqual(
+      duplicates,
+      [],
+      `NS5: duplicate hardcoded per-agent tables must be deleted: ${duplicates.join(', ')}`
+    );
+    assert.deepEqual(
+      missingRegistry,
+      [],
+      `AC5: core modules must import runners/registry.cjs: ${missingRegistry.join(', ')}`
+    );
+
+    const llmConfigSrc = fs.readFileSync(path.join(repoRoot, 'skills/sdw-config/scripts/llm_config.cjs'), 'utf8');
+    assert.ok(!/runners\/base_runner\.cjs/.test(llmConfigSrc),
+      'AC5: llm_config.cjs must route through runners/registry.cjs, not base_runner.cjs directly');
+    assert.ok(/profilePrefixes/.test(llmConfigSrc),
+      'AC5: llm_config.cjs must consume descriptor.profilePrefixes from runners/registry.cjs');
+    assert.ok(!/startsWith\(['"](?:opencode-go\/|gemini-)['"]\)/.test(llmConfigSrc),
+      'AC5: llm_config.cjs must not hardcode opencode-go/ or gemini- model-family prefixes');
+  });
+
+  await t.test('00573 AC6/NS6/INV5: registerRunner rejects duplicates/invalid descriptors, routes custom runners through shared dispatch, and cleans up cleanly', () => {
+    const runnersRegistry = require('../skills/sdw-run/scripts/runners/registry.cjs');
+    const { SdwRunnerBase } = require('../skills/sdw-run/scripts/runners/base_runner.cjs');
+    const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+    const sdwRunner = require('../skills/sdw-run/scripts/sdw_runner.cjs');
+
+    const baselineIds = runnersRegistry.getCanonicalAgents().slice();
+
+    // NS6: invalid descriptors rejected fail-closed
+    assert.throws(() => runnersRegistry.registerRunner(null), /invalid descriptor/i);
+    assert.throws(() => runnersRegistry.registerRunner(class NoDesc {}), /invalid descriptor/i);
+    assert.throws(() => runnersRegistry.registerRunner(class BadAliases {
+      static descriptor = { id: 'bad-aliases-tmp', aliases: 'not-an-array' };
+    }), /invalid descriptor/i);
+    assert.throws(() => runnersRegistry.registerRunner(class BlankAlias {
+      static descriptor = { id: 'blank-alias-tmp', aliases: ['   '] };
+    }), /invalid descriptor/i);
+
+    // NS6: duplicate canonical id and duplicate alias rejected fail-closed
+    assert.throws(() => runnersRegistry.registerRunner(class DupId extends SdwRunnerBase {
+      static descriptor = { id: 'opencode', aliases: ['unique-dup-id-alias'] };
+    }), /duplicate runner id/i);
+    assert.throws(() => runnersRegistry.registerRunner(class DupAlias extends SdwRunnerBase {
+      static descriptor = { id: 'unique-dup-alias-runner', aliases: ['agy'] };
+    }), /duplicate runner alias/i);
+
+    class FakePluginRunner extends SdwRunnerBase {
+      static descriptor = {
+        id: 'fake-plugin',
+        aliases: ['fake-plug'],
+        configAgentIds: ['fake-plugin'],
+        binary: 'fake-plugin-bin',
+        supportsCli: true,
+        supportsHostSubagent: false,
+        supportsEffort: false,
+        supportsModelOverride: true,
+        envPrefixes: ['FAKE_PLUGIN_'],
+        envAllowlist: [],
+        envExcludePrefixes: [],
+        sessionEnvKeys: ['FAKE_PLUGIN_SESSION_ID'],
+        installMarkers: [],
+        roleModes: {},
+        confirmationModality: 'readline',
+        profilePrefixes: ['fake/']
+      };
+
+      buildArgv(ctx = {}) {
+        return { binary: 'fake-plugin-bin', argv: ['--custom-flag', String(ctx.promptText || '')] };
+      }
+
+      formatHostNative(ctx = {}) {
+        return { harness: 'fake-plugin', dispatchChannel: 'host-subagent', mode: 'host-subagent', instruction: 'fake-host', block: 'fake-host', text: 'fake-host' };
+      }
+
+      isModelCompatible(model) {
+        return typeof model === 'string' && model.startsWith('fake/');
+      }
+    }
+
+    try {
+      runnersRegistry.registerRunner(FakePluginRunner);
+
+      const created = runnersRegistry.createRunner('fake-plug', {});
+      assert.ok(created instanceof FakePluginRunner);
+      assert.deepEqual(created.buildArgv({ promptText: 'hello' }), {
+        binary: 'fake-plugin-bin',
+        argv: ['--custom-flag', 'hello']
+      });
+
+      // AC6: shared dispatch path must route through the custom registered runner without switch edits
+      assert.equal(harnessAdapters.resolveCanonicalAdapter('fake-plug'), 'fake-plugin',
+        'AC6: harnessAdapters.resolveCanonicalAdapter must resolve custom registered alias');
+      assert.equal(sdwRunner.normalizeAgent('fake-plug'), 'fake-plugin',
+        'AC6: sdwRunner.normalizeAgent must resolve custom registered alias');
+      const argvResult = sdwRunner.buildDispatchArgv('fake-plugin', { promptText: 'hello' });
+      assert.equal(argvResult.binary, 'fake-plugin-bin',
+        'AC6: sdwRunner.buildDispatchArgv must route through custom registered runner');
+      assert.deepEqual(argvResult.argv, ['--custom-flag', 'hello']);
+    } finally {
+      const removed = runnersRegistry.unregisterRunner('fake-plugin');
+      assert.equal(removed, true, 'INV5: unregisterRunner must remove registered test runner');
+    }
+
+    assert.deepEqual(runnersRegistry.getCanonicalAgents(), baselineIds,
+      'INV5: default registry order must be unchanged after unregisterRunner teardown');
+  });
+
+  await t.test('00573 AC7/INV4/NS5/INV5: every registered runner satisfies descriptor, uninterpolated argv, host-native, instruction-only null binary, and single-source contracts', () => {
+    const runnersRegistry = require('../skills/sdw-run/scripts/runners/registry.cjs');
+    const { escapeDoubleQuotedShell } = require('../skills/sdw-run/scripts/runners/base_runner.cjs');
+    const repoRoot = path.join(__dirname, '..');
+
+    const expectedPrecedence = ['antigravity', 'dsh', 'claude-code', 'cursor-sdk', 'cursor', 'opencode', 'muse', 'generic'];
+    assert.deepEqual(
+      runnersRegistry.getCanonicalAgents(),
+      expectedPrecedence,
+      'INV5: default built-in registry precedence order must remain intact'
+    );
+
+    const runners = runnersRegistry.listRunners();
+    assert.equal(runners.length, expectedPrecedence.length, 'AC7: listRunners must return every registered runner');
+
+    const rawPrompt = 'Run check with $HOME "quotes" `ticks` and \\slash';
+    const rawPatch = '/tmp/dsh patch $1.yaml';
+    const requiredArrayFields = [
+      'aliases',
+      'configAgentIds',
+      'envPrefixes',
+      'envAllowlist',
+      'envExcludePrefixes',
+      'sessionEnvKeys',
+      'installMarkers',
+      'profilePrefixes'
+    ];
+    const requiredBoolFields = [
+      'supportsCli',
+      'supportsHostSubagent',
+      'supportsEffort',
+      'supportsModelOverride'
+    ];
+
+    let instructionOnlyCount = 0;
+    for (const runner of runners) {
+      const d = runner.descriptor;
+      assert.ok(d && typeof d === 'object', `AC7: ${runner.constructor.name} must expose descriptor object`);
+      assert.equal(typeof d.id, 'string', `AC7: ${runner.constructor.name} descriptor.id must be a string`);
+      assert.ok(d.id.trim().length > 0, `AC7: ${runner.constructor.name} descriptor.id must be non-empty`);
+
+      for (const field of requiredArrayFields) {
+        assert.ok(Array.isArray(d[field]), `AC7: ${d.id} descriptor.${field} must be an array`);
+      }
+      for (const field of requiredBoolFields) {
+        assert.equal(typeof d[field], 'boolean', `AC7: ${d.id} descriptor.${field} must be a boolean`);
+      }
+      assert.ok(
+        d.roleModes && typeof d.roleModes === 'object' && !Array.isArray(d.roleModes),
+        `AC7: ${d.id} descriptor.roleModes must be a plain object`
+      );
+      assert.ok(
+        ['ask_question', 'readline'].includes(d.confirmationModality),
+        `AC7: ${d.id} descriptor.confirmationModality must be ask_question or readline, got "${d.confirmationModality}"`
+      );
+
+      const ctx = {
+        role: 'implement',
+        model: d.id === 'claude-code' ? 'sonnet' : 'current',
+        promptText: rawPrompt,
+        patchFile: rawPatch,
+        nonInteractive: false
+      };
+
+      const argvResult = runner.buildArgv(ctx);
+      assert.ok(argvResult && typeof argvResult === 'object', `AC7: ${d.id}.buildArgv must return an object`);
+      assert.ok(Array.isArray(argvResult.argv), `AC7: ${d.id}.buildArgv().argv must be an array`);
+
+      if (!d.supportsCli) {
+        instructionOnlyCount += 1;
+        assert.equal(d.binary, null, `AC7: instruction-only runner ${d.id} must have descriptor.binary === null`);
+        assert.equal(argvResult.binary, null, `AC7: instruction-only runner ${d.id}.buildArgv().binary must be null`);
+        assert.deepEqual(argvResult.argv, [], `AC7: instruction-only runner ${d.id}.buildArgv().argv must be empty`);
+        assert.equal(runner.formatShellCommand(ctx), '', `AC7: instruction-only runner ${d.id}.formatShellCommand must be empty`);
+      } else {
+        assert.equal(typeof d.binary, 'string', `AC7: CLI runner ${d.id} must declare a string binary`);
+        assert.ok(d.binary.trim().length > 0, `AC7: CLI runner ${d.id} binary must be non-empty`);
+        assert.equal(argvResult.binary, d.binary, `AC7: ${d.id}.buildArgv().binary must match descriptor.binary`);
+        assert.ok(
+          argvResult.argv.includes(rawPrompt),
+          `INV4: ${d.id}.buildArgv() must pass promptText as a raw unquoted argv element`
+        );
+        if (d.id === 'dsh') {
+          assert.ok(
+            argvResult.argv.includes('--patch') && argvResult.argv.includes(rawPatch),
+            'INV4: dsh.buildArgv() must pass --patch path as a raw unquoted argv element'
+          );
+        }
+        const shellCmd = runner.formatShellCommand(ctx);
+        assert.ok(
+          shellCmd.includes(`"${escapeDoubleQuotedShell(rawPrompt)}"`),
+          `INV4: ${d.id}.formatShellCommand() must double-quote and escape promptText`
+        );
+        if (d.id === 'dsh') {
+          assert.ok(
+            shellCmd.includes(`"${escapeDoubleQuotedShell(rawPatch)}"`),
+            'INV4: dsh.formatShellCommand() must double-quote and escape --patch path'
+          );
+        }
+      }
+
+      const hostBlock = runner.formatHostNative(ctx);
+      assert.ok(hostBlock && typeof hostBlock === 'object', `AC7: ${d.id}.formatHostNative must return an object`);
+      assert.equal(hostBlock.dispatchChannel, 'host-subagent', `AC7: ${d.id}.formatHostNative must set dispatchChannel`);
+      for (const field of ['instruction', 'block', 'text']) {
+        assert.equal(typeof hostBlock[field], 'string', `AC7: ${d.id}.formatHostNative().${field} must be a string`);
+        assert.ok(hostBlock[field].trim().length > 0, `AC7: ${d.id}.formatHostNative().${field} must be non-empty`);
+      }
+    }
+    assert.ok(instructionOnlyCount >= 2, 'AC7: cursor-sdk and generic must both be verified as instruction-only runners');
+
+    // NS5: single-source grep gate across core modules
+    const coreFiles = [
+      'skills/sdw-run/scripts/harness_adapters.cjs',
+      'skills/sdw-run/scripts/sdw_runner.cjs',
+      'skills/sdw-config/scripts/llm_config.cjs',
+      'skills/sdw-config/scripts/sdw_config.cjs'
+    ];
+    const forbiddenTables = [
+      'AGY_ROLE_MODES',
+      'DSH_ROLE_MODES',
+      'CLAUDE_ROLE_MODES',
+      'AGENT_BINARIES',
+      'ENV_ALLOWLIST_BY_AGENT',
+      'SESSION_MARKERS_BY_ADAPTER'
+    ];
+    for (const relPath of coreFiles) {
+      const content = fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
+      for (const tableName of forbiddenTables) {
+        assert.equal(
+          new RegExp(`^\\s*(?:const|let|var)\\s+${tableName}\\s*=`, 'm').test(content),
+          false,
+          `NS5: ${relPath} must not declare a duplicate hardcoded ${tableName}`
+        );
+      }
+    }
+  });
+
+  await t.test('00573 AC8: config_spec.md, orchestrator_protocol.md, and GLOSSARY.md document runner contract and terminology', () => {
+    const repoRoot = path.join(__dirname, '..');
+
+    const configSpec = fs.readFileSync(path.join(repoRoot, 'skills/sdw-config/references/config_spec.md'), 'utf8');
+    assert.ok(
+      /runners\/registry\.cjs/.test(configSpec),
+      'AC8: skills/sdw-config/references/config_spec.md must reference runners/registry.cjs as single source'
+    );
+    assert.ok(
+      /harness\.adapter/.test(configSpec),
+      'AC8: skills/sdw-config/references/config_spec.md must document harness.adapter validation via the runner registry'
+    );
+
+    const protocol = fs.readFileSync(path.join(repoRoot, 'skills/sdw-run/references/orchestrator_protocol.md'), 'utf8');
+    const sec11Start = protocol.indexOf('## 11. Harness Adapter Layer');
+    assert.ok(sec11Start >= 0, 'AC8: orchestrator_protocol.md must retain §11 Harness Adapter Layer');
+    const sec11 = protocol.slice(sec11Start, protocol.indexOf('\n## ', sec11Start + 1));
+    assert.ok(
+      /skills\/sdw-run\/scripts\/runners\//.test(sec11),
+      'AC8: orchestrator_protocol.md §11 must reference skills/sdw-run/scripts/runners/ behind the harness_adapters.cjs facade'
+    );
+
+    const glossary = fs.readFileSync(path.join(repoRoot, 'GLOSSARY.md'), 'utf8');
+    for (const term of ['**Agent runner**', '**Harness adapter**', '**Host harness**']) {
+      assert.ok(
+        glossary.includes(term),
+        `AC8: GLOSSARY.md must define and distinguish ${term}`
+      );
     }
   });
 });

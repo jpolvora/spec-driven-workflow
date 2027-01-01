@@ -8675,5 +8675,242 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
       fs.rmSync(outside, { recursive: true, force: true });
     }
   });
+
+  await t.test('00572 AC2/AC3/NS2: sdw-batch emits a single-line notice when primary .sdw/config.json changes between items and stays silent when unchanged', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-00572-'));
+    try {
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      const writeCfg = (idleTimeoutMs) => fs.writeFileSync(cfgPath, JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        runner: { idleTimeoutMs }
+      }, null, 2), 'utf8');
+      writeCfg(300000);
+
+      const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+      const beta = writeSpec(root, '00002-beta.md', '00002-beta');
+      const gamma = writeSpec(root, '00003-gamma.md', '00003-gamma');
+
+      let count = 0;
+      const { result, logs } = captureLogs(() => queue.runBatch([alpha, beta, gamma], {
+        root,
+        noSync: true,
+        _invoke: ({ runId }) => {
+          count += 1;
+          writeState(root, runId, 'completed', { deliveryCommit: `c-${count}` });
+          if (count === 1) {
+            // Mutate reloadable runner timeout between item 1 and item 2 only.
+            writeCfg(12345);
+          }
+          return 0;
+        }
+      }));
+
+      assert.equal(result, 0, 'batch must succeed with valid config reload');
+      const notices = logs.filter((line) => /config\.json reloaded/.test(line));
+      assert.equal(notices.length, 1, `AC2/AC3/NS2: expected exactly 1 reload notice across 3 items, got: ${JSON.stringify(notices)}`);
+      assert.match(notices[0], /runner/, `AC2: notice must name changed key runner, got: ${notices[0]}`);
+      const manifest = queue.loadManifest(queue.loadConfig(root));
+      assert.equal(typeof manifest.lastConfigDigest, 'string', 'AC2: manifest must persist lastConfigDigest');
+      assert.ok(manifest.lastConfigDigest.length > 0, 'AC2: persisted manifest lastConfigDigest must be non-empty');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00572 AC4/NS3/NS4: sdw-batch fails closed (exit 1) on malformed JSON and schema-invalid runner timeout between items without delegating next item, and recovers on resume', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-00572-fail-'));
+    try {
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      const writeRaw = (text) => fs.writeFileSync(cfgPath, text, 'utf8');
+      writeRaw(JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        runner: { idleTimeoutMs: 300000 }
+      }, null, 2));
+
+      const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+      const beta = writeSpec(root, '00002-beta.md', '00002-beta');
+
+      let count = 0;
+      const invoke = ({ runId }) => {
+        count += 1;
+        writeState(root, runId, 'completed', { deliveryCommit: `c-${count}` });
+        if (count === 1) {
+          writeRaw('{ invalid json');
+        }
+        return 0;
+      };
+
+      // NS3 (AC4): malformed JSON fails closed before item 2 delegation.
+      const run1 = captureLogs(() => queue.runBatch([alpha, beta], {
+        root,
+        noSync: true,
+        _invoke: invoke
+      }));
+      assert.equal(run1.result, 1, `AC4/NS3: batch must exit 1 on malformed JSON, got ${run1.result}`);
+      assert.equal(count, 1, 'AC4/NS3: malformed JSON must not delegate item 2');
+      assert.match(run1.logs.join('\n'), /invalid|json|parse|syntax/i, `AC4/NS3: logs must name parse error, got: ${run1.logs.join('\n')}`);
+
+      // NS4 (AC4): schema-invalid runner timeout fails closed before item 2 delegation.
+      writeRaw(JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        runner: { idleTimeoutMs: -500 }
+      }, null, 2));
+      const run2 = captureLogs(() => queue.resumeBatch({
+        root,
+        noSync: true,
+        _invoke: invoke
+      }));
+      assert.equal(run2.result, 1, `AC4/NS4: batch resume must exit 1 on schema-invalid runner timeout, got ${run2.result}`);
+      assert.equal(count, 1, 'AC4/NS4: schema-invalid config must not delegate item 2');
+      assert.match(run2.logs.join('\n'), /runner|idleTimeoutMs|positive|schema|invalid/i, `AC4/NS4: logs must name schema/runner error, got: ${run2.logs.join('\n')}`);
+
+      // Recovery: fixing .sdw/config.json allows resumeBatch to delegate item 2 cleanly.
+      writeRaw(JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        runner: { idleTimeoutMs: 42000 }
+      }, null, 2));
+      const run3 = captureLogs(() => queue.resumeBatch({
+        root,
+        noSync: true,
+        _invoke: invoke
+      }));
+      assert.equal(run3.result, 0, `AC4 recovery: batch resume must succeed after config fix, got ${run3.result}`);
+      assert.equal(count, 2, 'AC4 recovery: item 2 must be delegated after config fix');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00572 AC4: falsy non-object JSON config roots (null, false, 0, "") fail closed at every batch config reader', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-00572-root-'));
+    try {
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      for (const content of ['null', 'false', '0', '""']) {
+        fs.writeFileSync(cfgPath, content, 'utf8');
+        assert.throws(() => queue.loadConfig(root), /invalid \.sdw\/config\.json: expected a JSON object/, `loadConfig must reject root ${content}`);
+        assert.throws(() => queue.readReloadableSnapshot(root), /invalid \.sdw\/config\.json: expected a JSON object/, `readReloadableSnapshot must reject root ${content}`);
+        assert.throws(() => cli.multiAgentPreflightForBatch(root), /invalid \.sdw\/config\.json: expected a JSON object/, `multiAgentPreflightForBatch must reject root ${content}`);
+      }
+      fs.writeFileSync(cfgPath, '{}', 'utf8');
+      queue.loadConfig(root);
+      queue.readReloadableSnapshot(root);
+      assert.deepStrictEqual(
+        cli.multiAgentPreflightForBatch(root),
+        { ok: true, skipped: true, failures: [] },
+        'empty-object config root stays accepted and skips multi-agent preflight'
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00572 AC5/AC6/NS6/INV2: sdw-batch reloads primary .sdw/config.json between items while preserving locked manifest.policy snapshots (acLimit, targetFileLimit, loop)', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-00572-lock-'));
+    try {
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      const writeCfg = (cfg) => fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+      writeCfg({
+        specsDir: '{projectRoot}/.sdw/specs',
+        turboBatch: 'auto',
+        turboGuardrailMaxAcs: 6,
+        turboGuardrailMaxTargetFiles: 4,
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 300000 }
+      });
+
+      const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+      const beta = writeSpec(root, '00002-beta.md', '00002-beta');
+
+      let count = 0;
+      let digestBefore = null;
+      let policyBefore = null;
+      const { result, logs } = captureLogs(() => queue.runBatch([alpha, beta], {
+        root,
+        noSync: true,
+        _invoke: ({ runId }) => {
+          count += 1;
+          writeState(root, runId, 'completed', { deliveryCommit: `c-${count}` });
+          if (count === 1) {
+            const m = queue.loadManifest(queue.loadConfig(root));
+            digestBefore = m.lastConfigDigest;
+            policyBefore = structuredClone(m.policy);
+            // Mutate both reloadable keys and locked policy keys between item 1 and item 2.
+            writeCfg({
+              specsDir: '{projectRoot}/.sdw/specs',
+              turboBatch: 'off',
+              turboGuardrailMaxAcs: 99,
+              turboGuardrailMaxTargetFiles: 99,
+              activeProfile: 'updated',
+              enableMultiAgent: false,
+              runner: { idleTimeoutMs: 11111 }
+            });
+          }
+          return 0;
+        }
+      }));
+
+      assert.equal(result, 0, 'AC6: batch must succeed with updated valid config between items');
+      assert.equal(count, 2, 'AC6: both queued items must be delegated');
+      const manifestAfter = queue.loadManifest(queue.loadConfig(root));
+      assert.notEqual(manifestAfter.lastConfigDigest, digestBefore, 'AC6: manifest lastConfigDigest must update on reloadable change');
+      assert.deepEqual(manifestAfter.policy.acLimit, policyBefore.acLimit, 'AC5/AC6/NS6/INV2: manifest.policy.acLimit must stay locked');
+      assert.deepEqual(manifestAfter.policy.targetFileLimit, policyBefore.targetFileLimit, 'AC5/AC6/NS6/INV2: manifest.policy.targetFileLimit must stay locked');
+      assert.deepEqual(manifestAfter.policy.loop, policyBefore.loop, 'AC5/AC6/NS6/INV2: manifest.policy.loop must stay locked');
+      assert.deepEqual(manifestAfter.policy.turboBatch, policyBefore.turboBatch, 'AC5/AC6/NS6/INV2: manifest.policy.turboBatch must stay locked');
+      assert.match(logs.filter((l) => /config\.json reloaded/.test(l)).join('\n'), /activeProfile|runner/,
+        'AC6: reload notice must name changed reloadable keys');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('CR-004: sdw-batch boundary validation resolves harness explicit-adapter-first, ignoring contradictory session markers', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-cr004-'));
+    try {
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      const writeCfg = (adapter, profile) => fs.writeFileSync(cfgPath, JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        harness: { adapter },
+        enableMultiAgent: false,
+        activeProfile: profile,
+        profiles: { [profile]: { test: { model: 'gemini-2.5-pro', effort: 'high' } } },
+        llmConfig: { test: { model: 'gemini-2.5-pro', effort: 'high' } }
+      }, null, 2), 'utf8');
+      const config = { root, stateDir: path.join(root, '.sdw', 'state'), specsDir: path.join(root, '.sdw', 'specs') };
+
+      writeCfg('antigravity', 'antigravity');
+      const manifestOk = { batchId: 'cr004-ok', lastConfigDigest: 'prior-cr004', lastConfigSnapshot: null };
+      const okRun = captureLogs(() => queue.reloadBatchConfigAtBoundary({
+        config,
+        manifest: manifestOk,
+        options: { env: { OPENCODE_SESSION_ID: 'cr004-session' } }
+      }));
+      assert.notEqual(manifestOk.lastConfigDigest, 'prior-cr004',
+        'CR-004: pinned antigravity adapter with a gemini profile must pass under an opencode session env and update the digest');
+
+      writeCfg('opencode', 'antigravity');
+      const manifestBad = { batchId: 'cr004-bad', lastConfigDigest: manifestOk.lastConfigDigest, lastConfigSnapshot: manifestOk.lastConfigSnapshot };
+      assert.throws(
+        () => queue.reloadBatchConfigAtBoundary({
+          config,
+          manifest: manifestBad,
+          options: { env: { ANTIGRAVITY_CONVERSATION_ID: 'cr004-session' } }
+        }),
+        /incompatible \(model, agent\) binding/,
+        'CR-004: pinned opencode adapter with a gemini profile must fail closed under an antigravity session env'
+      );
+      assert.equal(manifestBad.lastConfigDigest, manifestOk.lastConfigDigest,
+        'CR-004: failed boundary validation must not mutate the manifest digest');
+      void okRun;
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
 }

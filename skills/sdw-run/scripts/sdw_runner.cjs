@@ -12,6 +12,7 @@ const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 const crypto = require('crypto');
 const harnessAdapters = require('./harness_adapters.cjs');
+const runnerRegistry = require('./runners/registry.cjs');
 
 const LLM_ROLES = ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
 const DEFAULT_TIMEOUT_MS = 1800000;
@@ -34,60 +35,6 @@ function isFatalNonRetryableOutput(text) {
   return FATAL_NON_RETRYABLE_PATTERN.test(String(text));
 }
 
-// Canonical agent -> CLI binary on PATH (spec 00411 settled decision 2).
-const AGENT_BINARIES = {
-  antigravity: 'agy',
-  opencode: 'opencode',
-  dsh: 'dsh',
-  'claude-code': 'claude',
-  claude: 'claude',
-  cursor: 'agent',
-  muse: 'muse'
-};
-// Agents with no external CLI subprocess: host-native instruction mode only.
-const NO_CLI_AGENTS = new Set(['generic', 'cursor-sdk', 'auto']);
-
-const AGY_ROLE_MODES = {
-  judge: 'plan',
-  reviewer: 'plan',
-  implement: 'accept-edits',
-  test: 'accept-edits',
-  fixer: 'accept-edits'
-};
-const DSH_ROLE_MODES = {
-  judge: 'read-only',
-  reviewer: 'read-only',
-  implement: 'workspace-write',
-  test: 'workspace-write',
-  fixer: 'workspace-write'
-};
-const ENV_ALLOWLIST = ['PATH', 'HOME', 'USERPROFILE', 'TEMP', 'TMP', 'LANG', 'LC_ALL', 'SystemRoot', 'COMSPEC', 'PATHEXT', 'NODE_OPTIONS'];
-const ENV_PREFIXES = ['OPENCODE_', 'ANTIGRAVITY_', 'AGY_', 'CLAUDE_', 'CURSOR_', 'MUSE_', 'DSH_'];
-// Spec 00515 AC8: an external CLI child receives only its own agent's
-// harness prefixes plus the generic allowlist above; foreign harness
-// session variables (e.g. OPENCODE_SESSION_ID for an antigravity child)
-// never leak across the spawn boundary.
-const ENV_PREFIXES_BY_AGENT = {
-  opencode: ['OPENCODE_'],
-  antigravity: ['ANTIGRAVITY_', 'AGY_'],
-  'claude-code': ['CLAUDE_'],
-  cursor: ['CURSOR_', 'GROK_'],
-  'cursor-sdk': ['CURSOR_SDK_'],
-  muse: ['MUSE_'],
-  dsh: ['DSH_']
-};
-// Exclude sub-product prefixes that collide with a shorter family prefix
-// (e.g. cursor must not inherit CURSOR_SDK_* tokens).
-const ENV_EXCLUDE_PREFIXES_BY_AGENT = {
-  cursor: ['CURSOR_SDK_']
-};
-// Spec 00536 AC6: exact provider API-key names a dsh child may receive.
-// Exact names only, never the OPENCODE_ prefix, so OPENCODE_SESSION_ID and
-// OPENCODE_RUN stay stripped (NS2).
-const ENV_ALLOWLIST_BY_AGENT = {
-  dsh: ['OPENCODE_API_KEY', 'OPENCODE_GO_API_KEY', 'DEEPSEEK_API_KEY']
-};
-
 const TASK_ROLE_TO_LLM_ROLE = {
   implementation: 'implement', implement: 'implement', implementation_worker: 'implement',
   test_author: 'test', test: 'test',
@@ -106,16 +53,33 @@ function taskRoleToLlmRole(role) {
 function normalizeAgent(agent) {
   if (typeof agent !== 'string' || !agent.trim()) return null;
   const trimmed = agent.trim().toLowerCase();
-  const canonical = harnessAdapters.resolveCanonicalAdapter(trimmed);
-  if (canonical) return canonical;
-  if (trimmed === 'claude') return 'claude-code';
-  return trimmed;
+  try {
+    return runnerRegistry.createRunner(trimmed, {}).descriptor.id;
+  } catch (_) {
+    return trimmed;
+  }
 }
 
 function agentBinaryFor(agent) {
   const canonical = normalizeAgent(agent);
-  if (!canonical || NO_CLI_AGENTS.has(canonical)) return null;
-  return AGENT_BINARIES[canonical] || null;
+  if (!canonical) return null;
+  try {
+    return runnerRegistry.createRunner(canonical, {}).descriptor.binary || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function buildAgentBinariesMap() {
+  const map = {};
+  for (const RunnerClass of runnerRegistry.RUNNER_REGISTRY) {
+    const descriptor = RunnerClass.descriptor || {};
+    if (!descriptor.binary) continue;
+    map[descriptor.id] = descriptor.binary;
+    for (const alias of descriptor.aliases || []) map[alias] = descriptor.binary;
+    for (const configId of descriptor.configAgentIds || []) map[configId] = descriptor.binary;
+  }
+  return map;
 }
 
 function isExecutableFile(file) {
@@ -147,25 +111,13 @@ function findBinaryOnPath(binary, env) {
 
 function sanitizedEnv(env, agent) {
   const source = env && typeof env === 'object' ? env : process.env;
-  const out = {};
-  for (const key of ENV_ALLOWLIST) {
-    if (source[key] !== undefined) out[key] = source[key];
+  const canonical = normalizeAgent(agent);
+  if (canonical) {
+    try {
+      return runnerRegistry.createRunner(canonical, {}).sanitizeEnv(source);
+    } catch (_) {}
   }
-  const canonical = normalizeAgent(agent) || (typeof agent === 'string' && agent.trim().toLowerCase() === 'agy' ? 'antigravity' : null);
-  const prefixes = (canonical && ENV_PREFIXES_BY_AGENT[canonical]) || [];
-  const excludePrefixes = (canonical && ENV_EXCLUDE_PREFIXES_BY_AGENT[canonical]) || [];
-  const exactAllowlist = (canonical && ENV_ALLOWLIST_BY_AGENT[canonical]) || [];
-  for (const key of Object.keys(source)) {
-    if (excludePrefixes.some((prefix) => key.startsWith(prefix))) continue;
-    if (
-      (prefixes.some((prefix) => key.startsWith(prefix)) || exactAllowlist.includes(key))
-      && source[key] !== undefined
-    ) {
-      out[key] = source[key];
-    }
-  }
-  delete out.NODE_TEST_CONTEXT;
-  return out;
+  return runnerRegistry.createRunner('generic', {}).sanitizeEnv(source);
 }
 
 function loadConfigAtRoot(root) {
@@ -870,70 +822,31 @@ function formatPreflightFailure(failure) {
   return failure && failure.reason ? failure.reason : String(failure || 'pre-flight failed');
 }
 
-function buildDispatchArgv(opts = {}) {
-  const agent = normalizeAgent(opts.agent);
-  const binary = agentBinaryFor(agent);
-  if (!agent || !binary) return null;
-  const model = typeof opts.model === 'string' && opts.model.trim() && opts.model.trim() !== 'current'
-    ? opts.model.trim() : null;
-  const effort = typeof opts.effort === 'string' && harnessAdapters.VALID_EFFORTS.includes(opts.effort.trim().toLowerCase())
-    ? opts.effort.trim().toLowerCase() : null;
-  const promptText = opts.promptText || '';
-  const llmRole = taskRoleToLlmRole(opts.role) || opts.role || null;
-  const timeoutMs = Number(opts.timeoutMs) > 0 ? Math.ceil(Number(opts.timeoutMs)) : 0;
-  switch (agent) {
-    case 'antigravity': {
-      const modelHasEffortSuffix = Boolean(model && /-(?:none|low|medium|high|xhigh|max)$/.test(model));
-      const argv = ['-p', promptText, '--disable-slash-commands'];
-      const mode = llmRole && AGY_ROLE_MODES[llmRole] ? AGY_ROLE_MODES[llmRole] : null;
-      if (mode) argv.push('--mode', mode);
-      if (model) argv.push('--model', model);
-      if (effort && !modelHasEffortSuffix && effort !== 'default') argv.push('--effort', effort);
-      if (timeoutMs > 0) argv.push('--print-timeout', `${Math.ceil(timeoutMs / 1000)}s`);
-      return { binary, argv };
-    }
-    case 'opencode': {
-      const argv = ['run', '--auto'];
-      if (model) {
-        const encodedModel = effort && effort !== 'default' && !model.includes('#')
-          ? `${model}#${effort}`
-          : model;
-        argv.push('-m', encodedModel);
-      }
-      argv.push(promptText);
-      return { binary, argv };
-    }
-    case 'dsh': {
-      const argv = ['headless'];
-      const patchFile = opts.patchFile || opts.patchPath;
-      if (patchFile) argv.push('--patch', String(patchFile));
-      const dshMode = llmRole && DSH_ROLE_MODES[llmRole] ? DSH_ROLE_MODES[llmRole] : null;
-      if (dshMode) argv.push('--permission-mode', dshMode);
-      argv.push('--approval-policy', 'never', promptText);
-      return { binary, argv };
-    }
-    case 'claude-code':
-    case 'claude': {
-      const argv = ['-p', promptText];
-      if (model) argv.push('--model', model);
-      return { binary, argv };
-    }
-    case 'cursor': {
-      const argv = ['-p', '--trust', '--force'];
-      if (model) argv.push('--model', model);
-      argv.push(promptText);
-      return { binary, argv };
-    }
-    case 'muse': {
-      const argv = ['exec'];
-      if (model) argv.push('--model', model);
-      if (effort && effort !== 'default') argv.push('--reasoning-effort', effort);
-      argv.push(promptText);
-      return { binary, argv };
-    }
-    default:
-      return null;
+function buildDispatchArgv(a = {}, b) {
+  let opts = {};
+  if (typeof a === 'string') {
+    opts = { ...(b && typeof b === 'object' ? b : {}), agent: a };
+  } else if (a && typeof a === 'object') {
+    opts = a;
+  } else if (b && typeof b === 'object') {
+    opts = b;
   }
+  const agent = normalizeAgent(opts.agent);
+  if (!agent) return null;
+  let runner;
+  try {
+    runner = runnerRegistry.createRunner(agent, {});
+  } catch (_) {
+    return null;
+  }
+  if (!runner.descriptor || !runner.descriptor.binary) return null;
+  const ctx = {
+    ...opts,
+    agent,
+    role: taskRoleToLlmRole(opts.role) || opts.role || null,
+    nonInteractive: true
+  };
+  return runner.buildArgv(ctx);
 }
 
 function quoteShellValue(value) {
@@ -1354,9 +1267,15 @@ function dispatchEnvelope(options = {}) {
   try { cwdStat = fs.statSync(cwd); } catch (_) {}
   if (!cwdStat || !cwdStat.isDirectory()) return fail(`dispatch cwd not found: "${cwd}".`);
 
+  let dispatchRunner = null;
+  try {
+    dispatchRunner = runnerRegistry.createRunner(agent, {});
+  } catch (_) {
+    dispatchRunner = null;
+  }
   const dshSuffixEffort = (ref) => {
-    if (agent !== 'dsh' || !ref || typeof harnessAdapters.parseDshModelRef !== 'function') return null;
-    const parsedRef = harnessAdapters.parseDshModelRef(ref);
+    if (!ref || !dispatchRunner || typeof dispatchRunner.parseModelRef !== 'function') return null;
+    const parsedRef = dispatchRunner.parseModelRef(ref);
     return (parsedRef && parsedRef.suffixEffort) || null;
   };
   const isEffortUnsetOrDefault = (val) => !val || String(val).trim().toLowerCase() === 'default';
@@ -1400,30 +1319,34 @@ function dispatchEnvelope(options = {}) {
     }
   } catch (_) {}
   const promptText = `Read ${base.promptFile} and execute it exactly as written, then report back per its report contract.`;
-  let dshPatchFile = null;
+  let preparedPatch = { patchFile: null, cleanup() {} };
+  if (dispatchRunner && typeof dispatchRunner.prepare === 'function') {
+    try {
+      preparedPatch = dispatchRunner.prepare({
+        model,
+        effort,
+        dispatchId,
+        stateDir,
+        tmpDir: os.tmpdir()
+      }) || { patchFile: null, cleanup() {} };
+    } catch (_) {
+      preparedPatch = { patchFile: null, cleanup() {} };
+    }
+  }
+  let dshPatchFile = preparedPatch && preparedPatch.patchFile ? preparedPatch.patchFile : null;
   const cleanupDshPatch = () => {
-    if (!dshPatchFile) return;
-    try { fs.unlinkSync(dshPatchFile); } catch (_) {}
+    if (preparedPatch && typeof preparedPatch.cleanup === 'function') {
+      try { preparedPatch.cleanup(); } catch (_) {}
+    }
+    preparedPatch = null;
     dshPatchFile = null;
   };
-  if (agent === 'dsh' && model && typeof harnessAdapters.buildDshPatchYaml === 'function') {
-    const patchYaml = harnessAdapters.buildDshPatchYaml({ model, effort });
-    if (patchYaml) {
-      for (const patchDir of [path.resolve(stateDir, 'runner'), os.tmpdir()]) {
-        try {
-          fs.mkdirSync(patchDir, { recursive: true });
-          const candidate = path.join(patchDir, `${dispatchId}.dsh-patch.yml`);
-          fs.writeFileSync(candidate, patchYaml, 'utf8');
-          dshPatchFile = candidate;
-          break;
-        } catch (_) {
-          cleanupDshPatch();
-        }
-      }
-      if (!dshPatchFile) {
-        return fail(`dispatch failed to materialize dsh --patch overlay for agent "${agent}".`);
-      }
-    }
+  if (preparedPatch && preparedPatch.error) {
+    const message = agent === 'dsh'
+      ? `dispatch failed to materialize dsh --patch overlay for agent "${agent}".`
+      : `dispatch failed to materialize --patch overlay for agent "${agent}".`;
+    cleanupDshPatch();
+    return fail(message);
   }
   const built = buildDispatchArgv({ agent, role, model, effort, promptText, timeoutMs: base.timeoutMs, patchFile: dshPatchFile });
   if (!built) { cleanupDshPatch(); return fail(`dispatch agent "${agent}" has no external CLI binary to spawn.`); }
@@ -1652,7 +1575,7 @@ if (require.main === module) {
 
 module.exports = {
   LLM_ROLES,
-  AGENT_BINARIES,
+  AGENT_BINARIES: buildAgentBinariesMap(),
   DEFAULT_TIMEOUT_MS,
   normalizeAgent,
   taskRoleToLlmRole,

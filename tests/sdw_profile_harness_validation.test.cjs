@@ -611,5 +611,40 @@ await t.test('00515 AC3/AC4 / NS1-NS3: sdw-config check enforces dispatchChannel
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  await t.test('00573 CR-003: dsh and dsh-custom profiles are unknown custom profiles (never guessed) under opencode harness', () => {
+    const { DshRunner } = require('../skills/sdw-run/scripts/runners/dsh_runner.cjs');
+    assert.deepEqual(DshRunner.descriptor.profilePrefixes, [],
+      'CR-003: dsh descriptor must not claim a profile-name family via its model-family prefix');
+    const customCfg = (profile, model = 'gpt-4') => ({
+      activeProfile: profile,
+      profiles: {
+        [profile]: Object.fromEntries(
+          llmConfig.LLM_ROLES.map((role) => [role, { model, effort: 'high' }]))
+      },
+      availableModels: ['gpt-4', 'opencode-go/beam-contributor'],
+      harness: { adapter: 'opencode' }
+    });
+    for (const profile of ['dsh', 'dsh-custom']) {
+      assert.deepEqual(
+        llmConfig.validateProfileHarnessCompatibility(customCfg(profile), 'opencode'), [],
+        `CR-003: profile "${profile}" under opencode must not require the dsh harness`);
+    }
+    // Same-class sweep: known profile families still require their harness.
+    for (const profile of ['claude', 'claude-custom', 'antigravity']) {
+      assert.ok(
+        llmConfig.validateProfileHarnessCompatibility(customCfg(profile), 'opencode').length > 0,
+        `CR-003 sweep: known profile "${profile}" under opencode must still mismatch`);
+    }
+    assert.deepEqual(
+      llmConfig.validateProfileHarnessCompatibility(customCfg('opencode'), 'opencode'), [],
+      'CR-003 sweep: opencode profile under opencode must pass');
+    // Model-family sibling: opencode-go/ reasons still come from OpencodeRunner.
+    const familyMismatches = llmConfig.validateProfileHarnessCompatibility(
+      customCfg('opencode', 'opencode-go/beam-contributor'), 'antigravity');
+    assert.ok(familyMismatches.length > 0
+      && familyMismatches.every((m) => m.message.includes('opencode-go')),
+    'CR-003 sweep: opencode-go model family must still mismatch under antigravity');
+  });
 });
 });

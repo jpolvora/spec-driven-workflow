@@ -5783,10 +5783,10 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
         effort: 'high'
       },
       {
-        label: 'claude-code-fallback',
-        host: 'claude-code',
-        env: { CLAUDE_CODE: '1' },
-        model: 'claude-sonnet-4',
+        label: 'cursor-fallback',
+        host: 'cursor',
+        env: { CURSOR_SESSION_ID: 'cur-ac11' },
+        model: 'example-model',
         effort: 'high'
       }
     ];
@@ -5826,10 +5826,10 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
 
     assert.notEqual(blocks.opencode, blocks.antigravity,
       `AC11: opencode and antigravity prompts must emit distinct concrete native subagent instruction blocks.\nopencode: ${blocks.opencode}\nantigravity: ${blocks.antigravity}`);
-    assert.notEqual(blocks.opencode, blocks['claude-code-fallback'],
-      `AC11: opencode prompt must emit a concrete block distinct from the generic fallback.\nopencode: ${blocks.opencode}\nfallback: ${blocks['claude-code-fallback']}`);
-    assert.notEqual(blocks.antigravity, blocks['claude-code-fallback'],
-      `AC11: antigravity prompt must emit a concrete block distinct from the generic fallback.\nantigravity: ${blocks.antigravity}\nfallback: ${blocks['claude-code-fallback']}`);
+    assert.notEqual(blocks.opencode, blocks['cursor-fallback'],
+      `AC11: opencode prompt must emit a concrete block distinct from the generic fallback.\nopencode: ${blocks.opencode}\nfallback: ${blocks['cursor-fallback']}`);
+    assert.notEqual(blocks.antigravity, blocks['cursor-fallback'],
+      `AC11: antigravity prompt must emit a concrete block distinct from the generic fallback.\nantigravity: ${blocks.antigravity}\nfallback: ${blocks['cursor-fallback']}`);
   });
 
   await t.test('CR-002: runner preflight, dispatchEnvelope, and sdw-config check fail closed without masking null dispatchChannel', () => {
@@ -6186,6 +6186,1687 @@ await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing acros
     assert.equal(cliEnv.CURSOR_SDK_TOKEN, undefined, 'CR-006: cursor must strip CURSOR_SDK_TOKEN');
     assert.equal(cliEnv.CURSOR_SDK_AGENT_ID, undefined, 'CR-006: cursor must strip CURSOR_SDK_AGENT_ID');
     assert.equal(cliEnv.OPENCODE_SESSION_ID, undefined, 'CR-006: cursor must not inherit OPENCODE_SESSION_ID');
+  });
+
+  await t.test('00571 AC3 / NS3 / INV3 / INV4: headless claude -p emits role permission modes, --permission-prompts none, conditional --effort, canonical --model, and never bypass flags', () => {
+    const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+    const flagValue = (argv, flag) => (argv.includes(flag) ? argv[argv.indexOf(flag) + 1] : undefined);
+    const roleModes = {
+      judge: 'plan', reviewer: 'plan', retro: 'plan',
+      implement: 'acceptEdits', test: 'acceptEdits', fixer: 'acceptEdits', ship: 'acceptEdits', refine: 'acceptEdits'
+    };
+    for (const [role, mode] of Object.entries(roleModes)) {
+      for (const agent of ['claude-code', 'claude']) {
+        const built = sdwRunner.buildDispatchArgv({
+          agent, role, model: 'claude-opus-5-5', effort: 'high', promptText: 'do work'
+        });
+        assert.ok(built, `AC3 ${agent}/${role}: buildDispatchArgv must return an argv`);
+        assert.equal(built.binary, 'claude', `AC3 ${agent}/${role}: binary must be claude`);
+        assert.deepEqual(built.argv.slice(0, 2), ['-p', 'do work'], `AC3 ${agent}/${role}: must invoke claude -p with prompt`);
+        assert.equal(flagValue(built.argv, '--permission-mode'), mode,
+          `AC3 ${agent}/${role}: --permission-mode must be ${mode}`);
+        assert.equal(flagValue(built.argv, '--permission-prompts'), 'none',
+          `INV4 ${agent}/${role}: --permission-prompts must be none`);
+        assert.equal(flagValue(built.argv, '--effort'), 'high', `INV3 ${agent}/${role}: --effort high must be emitted`);
+        assert.equal(flagValue(built.argv, '--model'), 'claude-opus-5-5',
+          `AC3 ${agent}/${role}: canonical --model ID must be kept verbatim`);
+        assert.ok(!built.argv.includes('--dangerously-skip-permissions'),
+          `INV4 ${agent}/${role}: buildDispatchArgv must never emit --dangerously-skip-permissions`);
+      }
+      const formatted = harnessAdapters.formatDispatch('claude-code', {
+        role, model: 'claude-opus-5-5', effort: 'high', promptContent: 'do work'
+      });
+      assert.ok(formatted.command.includes(`claude -p "do work"`), `AC3 ${role}: formatDispatch must emit claude -p`);
+      assert.ok(formatted.command.includes(`--permission-mode ${mode}`),
+        `AC3 ${role}: formatDispatch must emit --permission-mode ${mode}: ${formatted.command}`);
+      assert.ok(formatted.command.includes('--permission-prompts none'),
+        `INV4 ${role}: formatDispatch must pair --permission-prompts none: ${formatted.command}`);
+      assert.ok(formatted.command.includes('--effort high'), `INV3 ${role}: formatDispatch must emit --effort high: ${formatted.command}`);
+      assert.ok(formatted.command.includes('--model claude-opus-5-5'),
+        `AC3 ${role}: formatDispatch must keep canonical --model: ${formatted.command}`);
+      assert.ok(!formatted.command.includes('--dangerously-skip-permissions'),
+        `INV4 ${role}: formatDispatch must never emit --dangerously-skip-permissions`);
+    }
+
+    for (const effort of [undefined, null, 'default']) {
+      const argvOpts = { agent: 'claude-code', role: 'implement', model: 'claude-sonnet-4-5', promptText: 'do work' };
+      const ctx = { role: 'implement', model: 'claude-sonnet-4-5', promptContent: 'do work' };
+      if (effort !== undefined) {
+        argvOpts.effort = effort;
+        ctx.effort = effort;
+      }
+      const built = sdwRunner.buildDispatchArgv(argvOpts);
+      assert.ok(!built.argv.includes('--effort'),
+        `NS3 buildDispatchArgv effort=${String(effort)}: must not emit --effort`);
+      assert.equal(flagValue(built.argv, '--model'), 'claude-sonnet-4-5', 'AC3: canonical --model must remain');
+      assert.equal(flagValue(built.argv, '--permission-mode'), 'acceptEdits', 'AC3: role mode must remain');
+      assert.equal(flagValue(built.argv, '--permission-prompts'), 'none', 'INV4: prompt denial must remain');
+      const formatted = harnessAdapters.formatDispatch('claude-code', ctx);
+      assert.ok(!formatted.command.includes('--effort'),
+        `NS3 formatDispatch effort=${String(effort)}: must not emit --effort: ${formatted.command}`);
+      assert.ok(formatted.command.includes('--permission-prompts none'), 'INV4: formatDispatch must pair --permission-prompts none');
+    }
+    for (const effort of ['low', 'medium', 'high', 'xhigh', 'max']) {
+      const built = sdwRunner.buildDispatchArgv({ agent: 'claude-code', role: 'test', model: 'claude-haiku-5-5', effort, promptText: 'do work' });
+      assert.equal(flagValue(built.argv, '--effort'), effort, `INV3 buildDispatchArgv must forward --effort ${effort}`);
+      const formatted = harnessAdapters.formatDispatch('claude-code', { role: 'test', model: 'claude-haiku-5-5', effort, promptContent: 'do work' });
+      assert.ok(formatted.command.includes(`--effort ${effort}`), `INV3 formatDispatch must forward --effort ${effort}: ${formatted.command}`);
+    }
+  });
+
+  await t.test('00571 INV1: non-Claude dispatch flags, catalog order, and child env allowlists stay unchanged and never inherit ANTHROPIC_* keys', () => {
+    const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+    const mixedEnv = {
+      PATH: '/usr/bin',
+      HOME: '/tmp/home',
+      ANTHROPIC_API_KEY: 'anthropic-key',
+      ANTHROPIC_BASE_URL: 'https://example.invalid',
+      ANTHROPIC_MODEL: 'claude-sonnet-4',
+      CLAUDECODE: '1',
+      CLAUDE_CODE_ENTRYPOINT: 'cli',
+      OPENCODE_SESSION_ID: 'ses-oc',
+      ANTIGRAVITY_CONVERSATION_ID: 'agy-1',
+      DSH_USER_AGENT_SUFFIX: 'dsh-profile/x'
+    };
+    for (const agent of ['opencode', 'antigravity', 'dsh']) {
+      const env = sdwRunner.sanitizedEnv(mixedEnv, agent);
+      assert.equal(env.ANTHROPIC_API_KEY, undefined, `INV1 ${agent}: must strip ANTHROPIC_API_KEY`);
+      assert.equal(env.ANTHROPIC_BASE_URL, undefined, `INV1 ${agent}: must strip ANTHROPIC_BASE_URL`);
+      assert.equal(env.ANTHROPIC_MODEL, undefined, `INV1 ${agent}: must strip ANTHROPIC_MODEL`);
+      assert.equal(env.CLAUDECODE, undefined, `INV1 ${agent}: must strip CLAUDECODE`);
+      assert.equal(env.CLAUDE_CODE_ENTRYPOINT, undefined, `INV1 ${agent}: must strip CLAUDE_CODE_ENTRYPOINT`);
+    }
+    assert.equal(harnessAdapters.formatDispatch('opencode', {
+      role: 'implement', model: 'opencode-go/beam-contributor', effort: 'high', promptContent: 'do work'
+    }).command, 'opencode run -m opencode-go/beam-contributor#high "do work"');
+    assert.equal(harnessAdapters.formatDispatch('antigravity', {
+      role: 'judge', model: 'gemini-helium-2', effort: 'medium', promptContent: 'do work'
+    }).command, 'agy -p "do work" --disable-slash-commands --mode plan --model gemini-helium-2 --effort medium');
+    assert.equal(harnessAdapters.formatDispatch('dsh', {
+      role: 'judge', promptContent: 'do work'
+    }).command, 'dsh headless --permission-mode read-only --approval-policy never "do work"');
+    assert.deepEqual(sdwRunner.buildDispatchArgv({
+      agent: 'opencode', role: 'implement', model: 'opencode-go/beam-contributor', effort: 'high', promptText: 'do work'
+    }).argv, ['run', '--auto', '-m', 'opencode-go/beam-contributor#high', 'do work']);
+    assert.deepEqual(sdwRunner.buildDispatchArgv({
+      agent: 'antigravity', role: 'judge', model: 'gemini-helium-2', effort: 'medium', promptText: 'do work'
+    }).argv, ['-p', 'do work', '--disable-slash-commands', '--mode', 'plan', '--model', 'gemini-helium-2', '--effort', 'medium']);
+    assert.deepEqual(sdwRunner.buildDispatchArgv({
+      agent: 'dsh', role: 'judge', promptText: 'do work'
+    }).argv, ['headless', '--permission-mode', 'read-only', '--approval-policy', 'never', 'do work']);
+  });
+
+  await t.test('00571 AC4 / NS4 / INV2: sanitizedEnv for claude-code and alias claude retains exact ANTHROPIC_* allowlist plus CLAUDE_* and strips unrelated and foreign vars', () => {
+    const allowedAnthropic = [
+      'ANTHROPIC_API_KEY',
+      'ANTHROPIC_AUTH_TOKEN',
+      'ANTHROPIC_BASE_URL',
+      'ANTHROPIC_CUSTOM_HEADERS',
+      'ANTHROPIC_MODEL',
+      'ANTHROPIC_SMALL_FAST_MODEL',
+      'ANTHROPIC_DEFAULT_OPUS_MODEL',
+      'ANTHROPIC_DEFAULT_SONNET_MODEL',
+      'ANTHROPIC_DEFAULT_HAIKU_MODEL',
+      'ANTHROPIC_DEFAULT_FABLE_MODEL'
+    ];
+    const mixedEnv = {
+      PATH: '/usr/bin',
+      HOME: '/tmp/home',
+      CLAUDE_CODE_ENTRYPOINT: 'cli',
+      CLAUDE_CODE_SESSION_ID: 'ses-claude-allow',
+      OPENCODE_SESSION_ID: 'ses-oc-foreign',
+      OPENCODE_API_KEY: 'placeholder-oc',
+      ANTIGRAVITY_CONVERSATION_ID: 'agy-foreign',
+      DSH_HOME: '/tmp/dsh-foreign',
+      DSH_USER_AGENT_SUFFIX: 'dsh-foreign',
+      ANTHROPIC_UNRELATED_SECRET: 'placeholder-unrelated',
+      UNRELATED_SECRET: 'placeholder-other',
+      NODE_TEST_CONTEXT: 'child-v8'
+    };
+    for (const key of allowedAnthropic) {
+      mixedEnv[key] = `present-${key}`;
+    }
+
+    for (const agent of ['claude-code', 'claude']) {
+      const out = sdwRunner.sanitizedEnv(mixedEnv, agent);
+      assert.equal(out.PATH, '/usr/bin', `AC4 ${agent}: PATH must be preserved from ENV_ALLOWLIST`);
+      assert.equal(out.HOME, '/tmp/home', `AC4 ${agent}: HOME must be preserved from ENV_ALLOWLIST`);
+      assert.equal(Object.prototype.hasOwnProperty.call(out, 'CLAUDE_CODE_ENTRYPOINT'), true,
+        `AC4 ${agent}: CLAUDE_* prefix var CLAUDE_CODE_ENTRYPOINT must be retained`);
+      assert.equal(Object.prototype.hasOwnProperty.call(out, 'CLAUDE_CODE_SESSION_ID'), true,
+        `AC4 ${agent}: CLAUDE_* prefix var CLAUDE_CODE_SESSION_ID must be retained`);
+      for (const key of allowedAnthropic) {
+        assert.equal(Object.prototype.hasOwnProperty.call(out, key), true,
+          `AC4 ${agent}: allowlisted key ${key} must be retained`);
+      }
+      for (const strippedKey of [
+        'ANTHROPIC_UNRELATED_SECRET',
+        'OPENCODE_SESSION_ID',
+        'OPENCODE_API_KEY',
+        'ANTIGRAVITY_CONVERSATION_ID',
+        'DSH_HOME',
+        'DSH_USER_AGENT_SUFFIX',
+        'UNRELATED_SECRET',
+        'NODE_TEST_CONTEXT'
+      ]) {
+        assert.equal(out[strippedKey], undefined,
+          `NS4 ${agent}: key ${strippedKey} must be stripped`);
+      }
+      const leakedAnthropic = Object.keys(out).filter(
+        (key) => key.startsWith('ANTHROPIC_') && !allowedAnthropic.includes(key)
+      );
+      assert.deepEqual(leakedAnthropic, [],
+        `INV2 ${agent}: only exact allowlisted ANTHROPIC_* keys may pass through`);
+    }
+
+    for (const nonClaude of ['opencode', 'antigravity', 'dsh']) {
+      const out = sdwRunner.sanitizedEnv(mixedEnv, nonClaude);
+      const anthropicKeys = Object.keys(out).filter((key) => key.startsWith('ANTHROPIC_'));
+      assert.deepEqual(anthropicKeys, [],
+        `NS4 / INV1 ${nonClaude}: non-Claude child env must strip all ANTHROPIC_* keys`);
+    }
+  });
+
+  await t.test('00572 AC1/AC2/AC3/NS1/NS2: task next reloads primary-root .sdw/config.json under useWorktrees: true, emits one-line notice on change, persists lastConfigDigest, and stays silent when unchanged', () => {
+    const captureStdout = (fn) => {
+      const lines = [];
+      const origLog = console.log;
+      console.log = (...args) => { lines.push(args.join(' ')); };
+      try {
+        return { code: fn(), lines };
+      } finally {
+        console.log = origLog;
+      }
+    };
+
+    const root = setupRepo({ git: true });
+    try {
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      const writeCfg = (cfg) => fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+      writeCfg({
+        specsDir: '{projectRoot}/.sdw/specs',
+        useWorktrees: true,
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 300000 },
+        profiles: {
+          baseline: {
+            implement: { model: 'current', effort: 'low' },
+            test: { model: 'current', effort: 'low' }
+          },
+          updated: {
+            implement: { model: 'current', effort: 'high' },
+            test: { model: 'current', effort: 'high' }
+          }
+        },
+        llmConfig: {
+          implement: { model: 'current', effort: 'low' },
+          test: { model: 'current', effort: 'low' }
+        }
+      });
+      execSync('git add .sdw/config.json && git commit -qm "baseline config"', { cwd: root, stdio: 'ignore' });
+
+      assert.equal(pauseAtDispatch(root), 4);
+      const initialState = stateManager.findLatestRunState(root);
+      const runId = initialState.runId;
+      assert.equal(typeof initialState.lastConfigDigest, 'string', 'AC2: run state must persist lastConfigDigest at creation');
+      assert.ok(initialState.lastConfigDigest.length > 0, 'AC2: initial lastConfigDigest must be non-empty');
+      const digest1 = initialState.lastConfigDigest;
+
+      // Finish task-1 from its worktree.
+      const task1 = initialState.steps[4].dispatch.activeTaskId;
+      const wt1 = path.join(root, '.sdw', 'worktrees', runId, task1);
+      fs.appendFileSync(path.join(wt1, 'app.cjs'), `// ${task1} work\n`, 'utf8');
+      const ev1 = path.join(root, `${task1}.evidence.json`);
+      fs.writeFileSync(ev1, JSON.stringify({
+        taskId: task1,
+        status: 'success',
+        acIds: [(initialState.dagTasks.find((task) => task.id === task1) || initialState.dagTasks[0]).coveredAcs[0]],
+        filesChanged: ['app.cjs'],
+        tests: [],
+        summary: `${task1} done`
+      }, null, 2), 'utf8');
+      const finish1 = captureStdout(() => sdwRun.cmdTaskFinish({ root, runId, taskId: task1, evidencePath: ev1 }));
+      assert.equal(finish1.code, 0, 'task-1 finish must succeed');
+      assert.equal(
+        finish1.lines.filter((l) => /config\.json reloaded/.test(l)).length,
+        0,
+        'AC3/NS2: unchanged config at task finish must emit no reload notice'
+      );
+
+      // AC1/AC2/NS1: edit primary .sdw/config.json WITHOUT committing while useWorktrees: true.
+      writeCfg({
+        specsDir: '{projectRoot}/.sdw/specs',
+        useWorktrees: true,
+        activeProfile: 'updated',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 12345 },
+        profiles: {
+          baseline: {
+            implement: { model: 'current', effort: 'low' },
+            test: { model: 'current', effort: 'low' }
+          },
+          updated: {
+            implement: { model: 'current', effort: 'high' },
+            test: { model: 'current', effort: 'high' }
+          }
+        },
+        llmConfig: {
+          implement: { model: 'current', effort: 'high' },
+          test: { model: 'current', effort: 'high' }
+        }
+      });
+
+      const next2 = captureStdout(() => sdwRun.cmdTaskNext({ root, runId }));
+      assert.equal(next2.code, 0, 'task-2 dispatch must succeed after valid primary-root edit');
+      const reloadNotices2 = next2.lines.filter((l) => /config\.json reloaded/.test(l));
+      assert.equal(reloadNotices2.length, 1, `AC2: expected exactly 1 reload notice on change, got: ${JSON.stringify(reloadNotices2)}`);
+      assert.match(reloadNotices2[0], /^\[sdw-run\] config\.json reloaded \(changed: .+\)\.$/,
+        `AC2: reload notice must match single-line contract, got: ${reloadNotices2[0]}`);
+      assert.match(reloadNotices2[0], /activeProfile|runner|llmConfig|implement|test/,
+        `AC2: reload notice must name changed keys or roles, got: ${reloadNotices2[0]}`);
+
+      const state2 = stateManager.loadRunState(root, runId);
+      assert.equal(typeof state2.lastConfigDigest, 'string', 'AC2: updated lastConfigDigest must be persisted');
+      assert.notEqual(state2.lastConfigDigest, digest1, 'AC2: lastConfigDigest must change when reloadable config changes');
+      const digest2 = state2.lastConfigDigest;
+
+      // AC3/NS2: unchanged config across task-2 finish and task-3 next must emit no notice and keep digest unchanged.
+      const task2 = state2.steps[4].dispatch.activeTaskId;
+      const wt2 = path.join(root, '.sdw', 'worktrees', runId, task2);
+      fs.appendFileSync(path.join(wt2, 'app.cjs'), `// ${task2} work\n`, 'utf8');
+      const ev2 = path.join(root, `${task2}.evidence.json`);
+      fs.writeFileSync(ev2, JSON.stringify({
+        taskId: task2,
+        status: 'success',
+        acIds: [(state2.dagTasks.find((task) => task.id === task2) || state2.dagTasks[0]).coveredAcs[0]],
+        filesChanged: ['app.cjs'],
+        tests: [],
+        summary: `${task2} done`
+      }, null, 2), 'utf8');
+      const finish2 = captureStdout(() => sdwRun.cmdTaskFinish({ root, runId, taskId: task2, evidencePath: ev2 }));
+      assert.equal(finish2.code, 0, 'task-2 finish must succeed');
+      assert.equal(
+        finish2.lines.filter((l) => /config\.json reloaded/.test(l)).length,
+        0,
+        'AC3/NS2: unchanged config at task-2 finish must emit no reload notice'
+      );
+
+      const next3 = captureStdout(() => sdwRun.cmdTaskNext({ root, runId }));
+      assert.equal(next3.code, 0, 'task-3 dispatch must succeed');
+      assert.equal(
+        next3.lines.filter((l) => /config\.json reloaded/.test(l)).length,
+        0,
+        'AC3/NS2: unchanged config at task-3 next must emit no reload notice'
+      );
+      const state3 = stateManager.loadRunState(root, runId);
+      assert.equal(state3.lastConfigDigest, digest2, 'AC3/NS2: unchanged config must leave persisted lastConfigDigest unchanged');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00572 AC4/NS3/NS4: boundary reload fails closed (exit 1) on malformed JSON, schema-invalid runner timeout, and incompatible (model, agent) binding without dispatching or mutating task state, and recovers after fix', () => {
+    const captureOut = (fn) => {
+      const lines = [];
+      const origLog = console.log;
+      const origErr = console.error;
+      console.log = (...args) => { lines.push(args.join(' ')); };
+      console.error = (...args) => { lines.push(args.join(' ')); };
+      try {
+        return { code: fn(), output: lines.join('\n') };
+      } finally {
+        console.log = origLog;
+        console.error = origErr;
+      }
+    };
+
+    const root = setupRepo({ git: true });
+    try {
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      const writeRaw = (text) => fs.writeFileSync(cfgPath, text, 'utf8');
+      const baseCfg = {
+        specsDir: '{projectRoot}/.sdw/specs',
+        useWorktrees: true,
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 300000 },
+        profiles: {
+          baseline: {
+            implement: { model: 'current', effort: 'low' },
+            test: { model: 'current', effort: 'low' }
+          }
+        },
+        llmConfig: {
+          implement: { model: 'current', effort: 'low' },
+          test: { model: 'current', effort: 'low' }
+        }
+      };
+      writeRaw(JSON.stringify(baseCfg, null, 2));
+      execSync('git add .sdw/config.json && git commit -qm "baseline config"', { cwd: root, stdio: 'ignore' });
+
+      assert.equal(pauseAtDispatch(root), 4);
+      const initialState = stateManager.findLatestRunState(root);
+      const runId = initialState.runId;
+      const task1 = initialState.steps[4].dispatch.activeTaskId;
+      const wt1 = path.join(root, '.sdw', 'worktrees', runId, task1);
+      fs.appendFileSync(path.join(wt1, 'app.cjs'), `// ${task1} work\n`, 'utf8');
+      const ev1 = path.join(root, `${task1}.evidence.json`);
+      fs.writeFileSync(ev1, JSON.stringify({
+        taskId: task1,
+        status: 'success',
+        acIds: [(initialState.dagTasks.find((task) => task.id === task1) || initialState.dagTasks[0]).coveredAcs[0]],
+        filesChanged: ['app.cjs'],
+        tests: [],
+        summary: `${task1} done`
+      }, null, 2), 'utf8');
+      assert.equal(sdwRun.cmdTaskFinish({ root, runId, taskId: task1, evidencePath: ev1 }), 0);
+
+      const stateBefore = stateManager.loadRunState(root, runId);
+      const activeBefore = stateBefore.steps[4].dispatch.activeTaskId;
+      const digestBefore = stateBefore.lastConfigDigest;
+
+      // NS3 (AC4): malformed JSON fails closed without fallback or dispatch.
+      writeRaw('{ invalid json');
+      const badJson = captureOut(() => sdwRun.cmdTaskNext({ root, runId }));
+      assert.equal(badJson.code, 1, `AC4/NS3: malformed JSON must exit 1, got ${badJson.code}: ${badJson.output}`);
+      assert.match(badJson.output, /json|parse|syntax|invalid/i, `AC4/NS3: error output must name JSON parse error, got: ${badJson.output}`);
+      const afterBadJson = stateManager.loadRunState(root, runId);
+      assert.equal(afterBadJson.steps[4].dispatch.activeTaskId, activeBefore, 'AC4/NS3: malformed JSON must not dispatch next task');
+      assert.equal(afterBadJson.lastConfigDigest, digestBefore, 'AC4/NS3: malformed JSON must not mutate lastConfigDigest');
+
+      // NS4 (AC4): schema-invalid runner timeout fails closed without dispatch.
+      writeRaw(JSON.stringify({ ...baseCfg, runner: { idleTimeoutMs: -500 } }, null, 2));
+      const badSchema = captureOut(() => sdwRun.cmdTaskNext({ root, runId }));
+      assert.equal(badSchema.code, 1, `AC4/NS4: schema-invalid runner timeout must exit 1, got ${badSchema.code}: ${badSchema.output}`);
+      assert.match(badSchema.output, /runner|idleTimeoutMs|positive|schema|invalid/i, `AC4/NS4: error output must name schema/runner error, got: ${badSchema.output}`);
+      const afterBadSchema = stateManager.loadRunState(root, runId);
+      assert.equal(afterBadSchema.steps[4].dispatch.activeTaskId, activeBefore, 'AC4/NS4: schema-invalid config must not dispatch next task');
+      assert.equal(afterBadSchema.lastConfigDigest, digestBefore, 'AC4/NS4: schema-invalid config must not mutate lastConfigDigest');
+
+      // NS4 (AC4): incompatible (model, agent) binding fails closed before prompt writes / dispatch.
+      writeRaw(JSON.stringify({
+        ...baseCfg,
+        enableMultiAgent: true,
+        activeProfile: 'bad',
+        profiles: {
+          baseline: baseCfg.profiles.baseline,
+          bad: {
+            implement: { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' },
+            test: { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' }
+          }
+        },
+        llmConfig: {
+          implement: { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' },
+          test: { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' }
+        }
+      }, null, 2));
+      const badCompat = captureOut(() => sdwRun.cmdTaskNext({ root, runId }));
+      assert.equal(badCompat.code, 1, `AC4/NS4: incompatible (model, agent) binding must exit 1, got ${badCompat.code}: ${badCompat.output}`);
+      assert.match(badCompat.output, /incompatible|agent|model|claude|gemini/i, `AC4/NS4: error output must name compatibility error, got: ${badCompat.output}`);
+      const afterBadCompat = stateManager.loadRunState(root, runId);
+      assert.equal(afterBadCompat.steps[4].dispatch.activeTaskId, activeBefore, 'AC4/NS4: incompatible binding must not dispatch next task');
+
+      // Multi-attempt recovery: fixing .sdw/config.json allows task next to succeed cleanly.
+      writeRaw(JSON.stringify(baseCfg, null, 2));
+      const recovered = captureOut(() => sdwRun.cmdTaskNext({ root, runId }));
+      assert.equal(recovered.code, 0, `AC4 recovery: valid config after failures must exit 0, got ${recovered.code}: ${recovered.output}`);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00572 AC5/NS5/NS6/INV2: mid-run edits preserve locked snapshots (mode, verification, dag), leave in-flight task untouched, and establish legacy baseline silently', () => {
+    const captureOut = (fn) => {
+      const lines = [];
+      const origLog = console.log;
+      console.log = (...args) => { lines.push(args.join(' ')); };
+      try {
+        return { code: fn(), lines };
+      } finally {
+        console.log = origLog;
+      }
+    };
+
+    const root = setupRepo({ git: true });
+    try {
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      const writeCfg = (cfg) => fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+      writeCfg({
+        specsDir: '{projectRoot}/.sdw/specs',
+        useWorktrees: true,
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 300000 },
+        verification: { testScope: 'affected' },
+        dag: { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 },
+        turboGuardrailMaxAcs: 6,
+        turboGuardrailMaxTargetFiles: 4,
+        profiles: {
+          baseline: {
+            implement: { model: 'current', effort: 'low' },
+            test: { model: 'current', effort: 'low' }
+          },
+          updated: {
+            implement: { model: 'current', effort: 'high' },
+            test: { model: 'current', effort: 'high' }
+          }
+        },
+        llmConfig: {
+          implement: { model: 'current', effort: 'low' },
+          test: { model: 'current', effort: 'low' }
+        }
+      });
+      execSync('git add .sdw/config.json && git commit -qm "baseline config"', { cwd: root, stdio: 'ignore' });
+
+      assert.equal(pauseAtDispatch(root), 4);
+      const state1 = stateManager.findLatestRunState(root);
+      const runId = state1.runId;
+      const lockedMode = structuredClone(state1.mode);
+      const lockedVerification = structuredClone(state1.verification);
+      const lockedDag = structuredClone(state1.dag);
+      const inFlightTaskId = state1.steps[4].dispatch.activeTaskId;
+      const inFlightPromptPath = state1.steps[4].dispatch.activePromptPath || null;
+      const inFlightPromptBefore = inFlightPromptPath && fs.existsSync(inFlightPromptPath)
+        ? fs.readFileSync(inFlightPromptPath, 'utf8')
+        : null;
+
+      // NS5 / NS6 / INV2: edit both reloadable and locked-snapshot keys while task-1 is in flight.
+      writeCfg({
+        specsDir: '{projectRoot}/.sdw/specs',
+        useWorktrees: true,
+        activeProfile: 'updated',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 54321 },
+        verification: { testScope: 'full' },
+        dag: { maxUnits: 99, maxAcsPerUnit: 99, maxFilesPerUnit: 99 },
+        turboGuardrailMaxAcs: 99,
+        turboGuardrailMaxTargetFiles: 99,
+        profiles: {
+          baseline: {
+            implement: { model: 'current', effort: 'low' },
+            test: { model: 'current', effort: 'low' }
+          },
+          updated: {
+            implement: { model: 'current', effort: 'high' },
+            test: { model: 'current', effort: 'high' }
+          }
+        },
+        llmConfig: {
+          implement: { model: 'current', effort: 'high' },
+          test: { model: 'current', effort: 'high' }
+        }
+      });
+
+      // In-flight task envelope and prompt must remain untouched.
+      const stateWhileInFlight = stateManager.loadRunState(root, runId);
+      assert.equal(stateWhileInFlight.steps[4].dispatch.activeTaskId, inFlightTaskId, 'AC5/NS5: in-flight task id must stay untouched');
+      if (inFlightPromptBefore !== null) {
+        assert.equal(fs.readFileSync(inFlightPromptPath, 'utf8'), inFlightPromptBefore, 'AC5/NS5: in-flight prompt must stay untouched');
+      }
+
+      // Complete task-1 and advance to task-2.
+      const wt1 = path.join(root, '.sdw', 'worktrees', runId, inFlightTaskId);
+      fs.appendFileSync(path.join(wt1, 'app.cjs'), `// ${inFlightTaskId} work\n`, 'utf8');
+      const ev1 = path.join(root, `${inFlightTaskId}.evidence.json`);
+      fs.writeFileSync(ev1, JSON.stringify({
+        taskId: inFlightTaskId,
+        status: 'success',
+        acIds: [(state1.dagTasks.find((task) => task.id === inFlightTaskId) || state1.dagTasks[0]).coveredAcs[0]],
+        filesChanged: ['app.cjs'],
+        tests: [],
+        summary: `${inFlightTaskId} done`
+      }, null, 2), 'utf8');
+      assert.equal(sdwRun.cmdTaskFinish({ root, runId, taskId: inFlightTaskId, evidencePath: ev1 }), 0);
+
+      const next2 = captureOut(() => sdwRun.cmdTaskNext({ root, runId }));
+      assert.equal(next2.code, 0, 'task-2 dispatch must succeed after locked-key edits');
+
+      const state2 = stateManager.loadRunState(root, runId);
+      assert.deepEqual(state2.mode, lockedMode, 'AC5/NS6/INV2: state.mode snapshot must stay locked');
+      assert.deepEqual(state2.verification, lockedVerification, 'AC5/NS6/INV2: state.verification snapshot must stay locked');
+      assert.deepEqual(state2.dag, lockedDag, 'AC5/NS6/INV2: state.dag snapshot must stay locked');
+
+      // Legacy run state without lastConfigDigest establishes baseline silently.
+      delete state2.lastConfigDigest;
+      delete state2.lastConfigSnapshot;
+      stateManager.saveRunState(root, state2);
+      const task2 = state2.steps[4].dispatch.activeTaskId;
+      const wt2 = path.join(root, '.sdw', 'worktrees', runId, task2);
+      fs.appendFileSync(path.join(wt2, 'app.cjs'), `// ${task2} work\n`, 'utf8');
+      const ev2 = path.join(root, `${task2}.evidence.json`);
+      fs.writeFileSync(ev2, JSON.stringify({
+        taskId: task2,
+        status: 'success',
+        acIds: [(state2.dagTasks.find((task) => task.id === task2) || state2.dagTasks[0]).coveredAcs[0]],
+        filesChanged: ['app.cjs'],
+        tests: [],
+        summary: `${task2} done`
+      }, null, 2), 'utf8');
+      assert.equal(sdwRun.cmdTaskFinish({ root, runId, taskId: task2, evidencePath: ev2 }), 0);
+      const nextLegacy = captureOut(() => sdwRun.cmdTaskNext({ root, runId }));
+      assert.equal(nextLegacy.code, 0, 'legacy state without lastConfigDigest must succeed');
+      assert.equal(
+        nextLegacy.lines.filter((l) => /config\.json reloaded/.test(l)).length,
+        0,
+        'legacy state without lastConfigDigest must establish baseline silently'
+      );
+      const stateAfterLegacy = stateManager.loadRunState(root, runId);
+      assert.equal(typeof stateAfterLegacy.lastConfigDigest, 'string', 'legacy state must record lastConfigDigest on first reload');
+      assert.ok(stateAfterLegacy.lastConfigDigest.length > 0, 'legacy state recorded lastConfigDigest must be non-empty');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('CR-001: reload notice goes to stderr under --json so stdout stays valid JSON, and to stdout otherwise', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00572-cr001-'));
+    try {
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      const cfg = {
+        specsDir: '{projectRoot}/.sdw/specs',
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 12345 },
+        profiles: { baseline: { implement: { model: 'current', effort: 'low' } } },
+        llmConfig: { implement: { model: 'current', effort: 'low' } }
+      };
+      fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify(cfg, null, 2), 'utf8');
+      const priorSnapshot = sdwRun.reloadableSnapshotFromConfig({ ...cfg, runner: { idleTimeoutMs: 300000 } });
+      const run = (options) => {
+        const state = { lastConfigDigest: 'prior-digest-cr001', lastConfigSnapshot: priorSnapshot };
+        const out = [];
+        const err = [];
+        const origLog = console.log;
+        const origErr = console.error;
+        console.log = (...a) => { out.push(a.join(' ')); };
+        console.error = (...a) => { err.push(a.join(' ')); };
+        try {
+          sdwRun.reloadConfigAtBoundary({ targetRoot: root, options, state, roles: ['implement'] });
+        } finally {
+          console.log = origLog;
+          console.error = origErr;
+        }
+        return { out, err, digest: state.lastConfigDigest };
+      };
+      const jsonRun = run({ json: true });
+      assert.equal(jsonRun.out.filter((l) => /config\.json reloaded/.test(l)).length, 0,
+        'CR-001: --json reload notice must not appear on stdout');
+      assert.match(jsonRun.err.join('\n'), /\[sdw-run\] config\.json reloaded \(changed: [^)]+\)\./,
+        `CR-001: --json reload notice must go to stderr, got: ${JSON.stringify(jsonRun.err)}`);
+      assert.notEqual(jsonRun.digest, 'prior-digest-cr001', 'CR-001: digest must update on reloadable change');
+      const plainRun = run({});
+      assert.match(plainRun.out.join('\n'), /config\.json reloaded/,
+        'CR-001: non-JSON reload notice stays on stdout');
+      assert.equal(plainRun.err.filter((l) => /config\.json reloaded/.test(l)).length, 0,
+        'CR-001: non-JSON reload notice must not appear on stderr');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('CR-002: boundary reload schema-validates the raw file, so a schema-invalid non-reloadable edit fails closed even with a stale entry-time baseConfig', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00572-cr002-'));
+    try {
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      const valid = {
+        specsDir: '{projectRoot}/.sdw/specs',
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        scoreMin: 9,
+        runner: { idleTimeoutMs: 300000 },
+        profiles: { baseline: { judge: { model: 'current', effort: 'low' } } },
+        llmConfig: { judge: { model: 'current', effort: 'low' } }
+      };
+      fs.writeFileSync(cfgPath, JSON.stringify(valid, null, 2), 'utf8');
+      const staleBase = sdwRun.resolveDispatchConfig(root, {}, null);
+      fs.writeFileSync(cfgPath, JSON.stringify({ ...valid, scoreMin: 99, runner: { idleTimeoutMs: 12345 } }, null, 2), 'utf8');
+      const state = { lastConfigDigest: 'prior-digest-cr002', lastConfigSnapshot: null };
+      assert.throws(
+        () => sdwRun.reloadConfigAtBoundary({ targetRoot: root, options: {}, state, baseConfig: staleBase, roles: ['judge'] }),
+        /scoreMin/,
+        'CR-002: schema-invalid non-reloadable scoreMin must fail the boundary despite stale baseConfig'
+      );
+      assert.equal(state.lastConfigDigest, 'prior-digest-cr002', 'CR-002: failed reload must not mutate lastConfigDigest');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('CR-003: boundary reload with roles null or empty (task-finish gate entry shape) still fails closed on an incompatible binding', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00572-cr003-'));
+    try {
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        enableMultiAgent: true,
+        activeProfile: 'bad',
+        profiles: { bad: { implement: { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' } } },
+        llmConfig: { implement: { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' } },
+        runner: { idleTimeoutMs: 300000 }
+      }, null, 2), 'utf8');
+      for (const roles of [null, []]) {
+        const state = { lastConfigDigest: 'prior-digest-cr003', lastConfigSnapshot: null };
+        assert.throws(
+          () => sdwRun.reloadConfigAtBoundary({ targetRoot: root, options: {}, state, roles }),
+          /incompatible \(model, agent\) binding/,
+          `CR-003: roles=${JSON.stringify(roles)} must fail closed on incompatible binding`
+        );
+        assert.equal(state.lastConfigDigest, 'prior-digest-cr003', 'CR-003: failed reload must not mutate lastConfigDigest');
+      }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('CR-003: task finish post-task gate entry fails closed on an incompatible binding instead of completing Step 4', () => {
+    const captureOut = (fn) => {
+      const lines = [];
+      const origLog = console.log;
+      const origErr = console.error;
+      console.log = (...a) => { lines.push(a.join(' ')); };
+      console.error = (...a) => { lines.push(a.join(' ')); };
+      try {
+        return { code: fn(), output: lines.join('\n') };
+      } finally {
+        console.log = origLog;
+        console.error = origErr;
+      }
+    };
+    const root = setupRepo({ git: true });
+    try {
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      const baseCfg = {
+        specsDir: '{projectRoot}/.sdw/specs',
+        useWorktrees: true,
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 300000 },
+        profiles: { baseline: { implement: { model: 'current', effort: 'low' }, test: { model: 'current', effort: 'low' } } },
+        llmConfig: { implement: { model: 'current', effort: 'low' }, test: { model: 'current', effort: 'low' } }
+      };
+      fs.writeFileSync(cfgPath, JSON.stringify(baseCfg, null, 2), 'utf8');
+      execSync('git add .sdw/config.json && git commit -qm "baseline config"', { cwd: root, stdio: 'ignore' });
+      assert.equal(pauseAtDispatch(root), 4);
+      const initialState = stateManager.findLatestRunState(root);
+      const runId = initialState.runId;
+      const finishTask = (taskId) => {
+        const wt = path.join(root, '.sdw', 'worktrees', runId, taskId);
+        fs.appendFileSync(path.join(wt, 'app.cjs'), `// ${taskId} work\n`, 'utf8');
+        const st = stateManager.loadRunState(root, runId);
+        const ev = path.join(root, `${taskId}.evidence.json`);
+        fs.writeFileSync(ev, JSON.stringify({
+          taskId,
+          status: 'success',
+          acIds: [(st.dagTasks.find((task) => task.id === taskId) || st.dagTasks[0]).coveredAcs[0]],
+          filesChanged: ['app.cjs'],
+          tests: [],
+          summary: `${taskId} done`
+        }, null, 2), 'utf8');
+        return captureOut(() => sdwRun.cmdTaskFinish({ root, runId, taskId, evidencePath: ev }));
+      };
+      let current = initialState.steps[4].dispatch.activeTaskId;
+      for (let i = 0; i < 3; i += 1) {
+        assert.equal(finishTask(current).code, 0, `CR-003 setup: finish ${current} must succeed`);
+        assert.equal(captureOut(() => sdwRun.cmdTaskNext({ root, runId })).code, 0, 'CR-003 setup: next dispatch must succeed');
+        current = stateManager.loadRunState(root, runId).steps[4].dispatch.activeTaskId;
+      }
+      const digestBefore = stateManager.loadRunState(root, runId).lastConfigDigest;
+      fs.writeFileSync(cfgPath, JSON.stringify({
+        ...baseCfg,
+        enableMultiAgent: true,
+        activeProfile: 'bad',
+        profiles: {
+          baseline: baseCfg.profiles.baseline,
+          bad: {
+            implement: { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' },
+            test: { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' }
+          }
+        },
+        llmConfig: {
+          implement: { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' },
+          test: { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' }
+        }
+      }, null, 2), 'utf8');
+      const wt = path.join(root, '.sdw', 'worktrees', runId, current);
+      fs.appendFileSync(path.join(wt, 'app.cjs'), `// ${current} work\n`, 'utf8');
+      const st = stateManager.loadRunState(root, runId);
+      const ev = path.join(root, `${current}.evidence.json`);
+      fs.writeFileSync(ev, JSON.stringify({
+        taskId: current,
+        status: 'success',
+        acIds: [(st.dagTasks.find((task) => task.id === current) || st.dagTasks[0]).coveredAcs[0]],
+        filesChanged: ['app.cjs'],
+        tests: [],
+        summary: `${current} done`
+      }, null, 2), 'utf8');
+      const lastFinish = captureOut(() => sdwRun.cmdTaskFinish({ root, runId, taskId: current, evidencePath: ev }));
+      assert.equal(lastFinish.code, 1, `CR-003: task finish gate entry must exit 1 on incompatible binding, got ${lastFinish.code}: ${lastFinish.output}`);
+      assert.match(lastFinish.output, /incompatible.*gemini-3\.1-pro|gemini-3\.1-pro.*incompatible|incompatible \(model, agent\)/i,
+        `CR-003: task finish output must name the incompatibility, got: ${lastFinish.output}`);
+      assert.equal(stateManager.loadRunState(root, runId).lastConfigDigest, digestBefore,
+        'CR-003: failed gate-entry reload must not mutate lastConfigDigest');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('CR-006: sdw-run, sdw-batch, and sdw-config share one reloadable snapshot/digest/candidate/harness helper', () => {
+    const queue = require('../skills/sdw-batch/scripts/batch_queue.cjs');
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00572-cr006-'));
+    try {
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      const raw = {
+        specsDir: '{projectRoot}/.sdw/specs',
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 42000 },
+        profiles: { baseline: { test: { model: 'current', effort: 'low' } } },
+        llmConfig: { test: { model: 'current', effort: 'low' } }
+      };
+      fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify(raw, null, 2), 'utf8');
+      const runSnapshot = sdwRun.reloadableSnapshotFromConfig(raw);
+      const batchSnapshot = queue.readReloadableSnapshot(root);
+      assert.deepEqual(batchSnapshot, runSnapshot, 'CR-006: batch raw snapshot and run snapshot must agree for the same file');
+      assert.equal(
+        sdwRun.configDigestFromSnapshot(runSnapshot),
+        sdwConfig.configDigestFromSnapshot(batchSnapshot),
+        'CR-006: sdw-run and sdw-config digests must agree on the shared snapshot'
+      );
+      assert.deepEqual(sdwConfig.RELOADABLE_CONFIG_KEYS, ['activeProfile', 'profiles', 'llmConfig', 'enableMultiAgent', 'runner'],
+        'CR-006: shared reloadable key list must name the five reloadable keys');
+      const candidate = sdwConfig.buildConfigReloadCandidate({ activeProfile: 'legacy' });
+      assert.equal(candidate.specsDir, '{projectRoot}/.sdw/specs', 'CR-006: candidate fills the specsDir default');
+      assert.equal('activeProfile' in candidate, false, 'CR-006: candidate drops a profiles-less activeProfile');
+      assert.equal(sdwConfig.resolveHarnessForConfigReload({ harness: { adapter: 'agy' } }, { OPENCODE_SESSION_ID: 'x' }), 'antigravity',
+        'CR-006: shared harness resolver canonicalizes an explicit adapter');
+      assert.equal(sdwConfig.resolveHarnessForConfigReload({ harness: { adapter: 'auto' } }, { OPENCODE_SESSION_ID: 'x' }), 'opencode',
+        'CR-006: shared harness resolver falls back to session detection for auto');
+      assert.equal(sdwRun.resolveHarnessForCompatibility({ harness: { adapter: 'antigravity' } }, { env: { OPENCODE_SESSION_ID: 'x' } }), 'antigravity',
+        'CR-006: sdw-run harness resolution delegates to the shared explicit-first rule');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('round2 CR-001: legacy baseline established with persist:true survives a reload-from-disk, then the next reloadable change emits a notice', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00572-r2cr001-'));
+    try {
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      const cfg = {
+        specsDir: '{projectRoot}/.sdw/specs',
+        activeProfile: 'baseline',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 300000 },
+        profiles: { baseline: { implement: { model: 'current', effort: 'low' } } },
+        llmConfig: { implement: { model: 'current', effort: 'low' } }
+      };
+      fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+      const runId = 'run-round2-cr001';
+      stateManager.createRunState({ root, slug: '00572-round2-cr001', runId });
+      const captureLines = (fn) => {
+        const lines = [];
+        const origLog = console.log;
+        const origErr = console.error;
+        console.log = (...a) => { lines.push(a.join(' ')); };
+        console.error = (...a) => { lines.push(a.join(' ')); };
+        try {
+          fn();
+        } finally {
+          console.log = origLog;
+          console.error = origErr;
+        }
+        return lines;
+      };
+      // persist:false shape (task-next / fixer): the caller owns the save, so
+      // the in-memory baseline must not reach disk until the caller saves.
+      let legacy = stateManager.loadRunState(root, runId);
+      delete legacy.lastConfigDigest;
+      delete legacy.lastConfigSnapshot;
+      stateManager.saveRunState(root, legacy);
+      legacy = stateManager.loadRunState(root, runId);
+      captureLines(() => sdwRun.reloadConfigAtBoundary({ targetRoot: root, options: {}, state: legacy, persist: false, roles: ['implement'] }));
+      assert.equal(typeof legacy.lastConfigDigest, 'string', 'round2 CR-001: persist:false legacy reload must set the in-memory baseline');
+      assert.equal(stateManager.loadRunState(root, runId).lastConfigDigest, undefined,
+        'round2 CR-001: persist:false must leave the on-disk baseline to the caller save');
+      stateManager.saveRunState(root, legacy);
+      assert.equal(typeof stateManager.loadRunState(root, runId).lastConfigDigest, 'string',
+        'round2 CR-001: caller save must persist the in-memory baseline');
+      // persist:true shape (task-finish gate / Step 5 / Step 7 / Step 8): the
+      // caller reloads state from disk right after, so the baseline must
+      // already be on disk when the reload returns.
+      legacy = stateManager.loadRunState(root, runId);
+      delete legacy.lastConfigDigest;
+      delete legacy.lastConfigSnapshot;
+      stateManager.saveRunState(root, legacy);
+      legacy = stateManager.loadRunState(root, runId);
+      const baselineLines = captureLines(() => sdwRun.reloadConfigAtBoundary({ targetRoot: root, options: {}, state: legacy, persist: true, roles: ['implement'] }));
+      assert.equal(baselineLines.filter((l) => /config\.json reloaded/.test(l)).length, 0,
+        'round2 CR-001: legacy baseline must be established silently');
+      const baselineDigest = stateManager.loadRunState(root, runId).lastConfigDigest;
+      assert.equal(typeof baselineDigest, 'string',
+        'round2 CR-001: persist:true legacy baseline must survive a reload-from-disk');
+      assert.equal(baselineDigest, legacy.lastConfigDigest,
+        'round2 CR-001: persisted baseline digest must match the in-memory baseline');
+      // Second consecutive boundary after a reloadable edit, starting from
+      // the on-disk state exactly like the real persist:true callers.
+      fs.writeFileSync(cfgPath, JSON.stringify({ ...cfg, runner: { idleTimeoutMs: 12345 } }, null, 2), 'utf8');
+      const reloaded = stateManager.loadRunState(root, runId);
+      const changeLines = captureLines(() => sdwRun.reloadConfigAtBoundary({ targetRoot: root, options: {}, state: reloaded, persist: true, roles: ['implement'] }));
+      assert.equal(changeLines.filter((l) => /\[sdw-run\] config\.json reloaded \(changed: runner\)\./.test(l)).length, 1,
+        `round2 CR-001: subsequent reloadable change must emit one notice naming runner, got: ${JSON.stringify(changeLines)}`);
+      const updatedDigest = stateManager.loadRunState(root, runId).lastConfigDigest;
+      assert.equal(typeof updatedDigest, 'string', 'round2 CR-001: updated digest must be persisted');
+      assert.notEqual(updatedDigest, baselineDigest, 'round2 CR-001: digest must move on the reloadable change');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('round2 CR-002: boundary compatibility validation uses the edited file harness.adapter, not the stale entry-time baseConfig harness', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00572-r2cr002-'));
+    try {
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      const captureLines = (fn) => {
+        const lines = [];
+        const origLog = console.log;
+        const origErr = console.error;
+        console.log = (...a) => { lines.push(a.join(' ')); };
+        console.error = (...a) => { lines.push(a.join(' ')); };
+        try {
+          return fn();
+        } finally {
+          console.log = origLog;
+          console.error = origErr;
+        }
+      };
+      const valid = {
+        specsDir: '{projectRoot}/.sdw/specs',
+        harness: { adapter: 'antigravity' },
+        activeProfile: 'antigravity',
+        enableMultiAgent: false,
+        runner: { idleTimeoutMs: 300000 },
+        profiles: { antigravity: { judge: { model: 'gemini-2.5-pro', effort: 'high' } } },
+        llmConfig: { judge: { model: 'gemini-2.5-pro', effort: 'high' } }
+      };
+      fs.writeFileSync(cfgPath, JSON.stringify(valid, null, 2), 'utf8');
+      const staleBase = sdwRun.resolveDispatchConfig(root, {}, null);
+      assert.equal(staleBase.harness && staleBase.harness.adapter, 'antigravity',
+        'round2 CR-002 setup: entry-time baseConfig must carry the antigravity harness');
+      const priorSnapshot = sdwRun.reloadableSnapshotFromConfig(valid);
+      // Mid-run edit: harness.adapter flips to opencode, where the slashless
+      // gemini model cannot run. The stale base still says antigravity.
+      fs.writeFileSync(cfgPath, JSON.stringify({ ...valid, harness: { adapter: 'opencode' }, runner: { idleTimeoutMs: 12345 } }, null, 2), 'utf8');
+      const state = { lastConfigDigest: 'prior-digest-r2cr002', lastConfigSnapshot: priorSnapshot };
+      assert.throws(
+        () => captureLines(() => sdwRun.reloadConfigAtBoundary({ targetRoot: root, options: {}, state, baseConfig: staleBase, roles: ['judge'] })),
+        /incompatible \(model, agent\) binding/,
+        'round2 CR-002: edited file harness.adapter opencode with a gemini model must fail closed despite the stale antigravity baseConfig'
+      );
+      assert.equal(state.lastConfigDigest, 'prior-digest-r2cr002', 'round2 CR-002: failed reload must not mutate lastConfigDigest');
+      // Reverse shape: the file is compatible (antigravity + gemini) while a
+      // stale baseConfig carries opencode. Validation targets the file, so
+      // the reload must not fail on the stale harness.
+      fs.writeFileSync(cfgPath, JSON.stringify(valid, null, 2), 'utf8');
+      const staleOpencodeBase = { ...staleBase, harness: { adapter: 'opencode' } };
+      const state2 = { lastConfigDigest: 'prior-digest-r2cr002', lastConfigSnapshot: priorSnapshot };
+      captureLines(() => sdwRun.reloadConfigAtBoundary({ targetRoot: root, options: {}, state: state2, baseConfig: staleOpencodeBase, roles: ['judge'] }));
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('round3 CR-001/CR-002: review fix-finish reloads config at the reviewer boundary (malformed, schema-invalid, and incompatible configs fail closed before any fix commit or round-2 prompt; a valid edit emits one notice, persists the digest, and re-resolves the reviewer envelope; unchanged config stays silent; --json routes the notice to stderr)', () => {
+    const r3BaseCfg = () => ({
+      specsDir: '{projectRoot}/.sdw/specs',
+      stateDir: '{projectRoot}/.sdw/state',
+      enableTestingFeatures: false,
+      securityChecksEnabled: false,
+      scmProvider: 'none',
+      activeProfile: 'baseline',
+      enableMultiAgent: false,
+      runner: { idleTimeoutMs: 300000 },
+      profiles: { baseline: { reviewer: { model: 'current', effort: 'low' }, fixer: { model: 'current', effort: 'low' } } },
+      llmConfig: { reviewer: { model: 'current', effort: 'low' }, fixer: { model: 'current', effort: 'low' } }
+    });
+    const captureBoth = (fn) => {
+      const outLines = [];
+      const errLines = [];
+      const origLog = console.log;
+      const origErr = console.error;
+      console.log = (...a) => { outLines.push(a.join(' ')); };
+      console.error = (...a) => { errLines.push(a.join(' ')); };
+      try {
+        return { code: fn(), outLines, errLines, output: [...outLines, ...errLines].join('\n') };
+      } finally {
+        console.log = origLog;
+        console.error = origErr;
+      }
+    };
+    const makeFixRepo = () => {
+      const root = setupRepo({ git: true });
+      const runId = 'run-r3-fixfinish';
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      fs.writeFileSync(cfgPath, JSON.stringify(r3BaseCfg(), null, 2), 'utf8');
+      const snapshot = sdwRun.reloadableSnapshotFromConfig(sdwRun.resolveDispatchConfig(root, {}, null));
+      const digestBefore = sdwRun.configDigestFromSnapshot(snapshot);
+      stateManager.saveRunState(root, {
+        runId,
+        specSlug: 'dispatch-demo',
+        specPath: '.sdw/specs/dispatch-demo.md',
+        baseCommit: gitOut(root, 'rev-parse HEAD'),
+        status: 'paused',
+        artifactsDir: `.sdw/state/dispatch-demo/${runId}`,
+        lastConfigDigest: digestBefore,
+        lastConfigSnapshot: snapshot,
+        steps: {
+          7: {
+            name: 'code_review',
+            status: 'awaiting_review_fix',
+            output: {
+              findings: [{ id: 'CR-001' }],
+              codeReview: { round: 1, maxIterations: 5, findings: [{ id: 'CR-001' }] },
+              fixerEnvelope: { targetFiles: ['app.cjs'] }
+            }
+          }
+        }
+      });
+      fs.appendFileSync(path.join(root, 'app.cjs'), '// fixer work\n');
+      const evidencePath = path.join(root, 'fix-evidence.json');
+      fs.writeFileSync(evidencePath, JSON.stringify({
+        runId,
+        iteration: 1,
+        findingsFixed: ['CR-001'],
+        modifiedFiles: ['app.cjs'],
+        verification: { passed: true, commands: ['node -e "process.exit(0)"'] },
+        summary: 'fixed'
+      }, null, 2), 'utf8');
+      return {
+        root,
+        runId,
+        cfgPath,
+        evidencePath,
+        digestBefore,
+        headBefore: gitOut(root, 'rev-parse HEAD'),
+        round2Prompt: path.join(root, '.sdw', 'state', 'dispatch-demo', runId, 'step-7-review-round-2.prompt.md')
+      };
+    };
+    const noticeCount = (r) => r.output.split('\n').filter((l) => /\[sdw-run\] config\.json reloaded/.test(l)).length;
+
+    for (const [label, mutate, pattern] of [
+      ['malformed JSON', (cfgPath) => fs.writeFileSync(cfgPath, '{ invalid json', 'utf8'), /JSON parse/],
+      ['schema-invalid runner', (cfgPath) => fs.writeFileSync(cfgPath, JSON.stringify({ ...r3BaseCfg(), runner: { idleTimeoutMs: -500 } }, null, 2), 'utf8'), /runner|idleTimeoutMs/],
+      ['incompatible reviewer binding', (cfgPath) => {
+        const bad = r3BaseCfg();
+        bad.enableMultiAgent = true;
+        bad.llmConfig.reviewer = { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' };
+        bad.profiles.baseline.reviewer = { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' };
+        fs.writeFileSync(cfgPath, JSON.stringify(bad, null, 2), 'utf8');
+      }, /incompatible/]
+    ]) {
+      const h = makeFixRepo();
+      try {
+        mutate(h.cfgPath);
+        const r = captureBoth(() => sdwRun.cmdReviewFixFinish({ root: h.root, runId: h.runId, evidencePath: h.evidencePath }));
+        assert.equal(r.code, 1, `round3 CR-001 fix-finish ${label}: must exit 1, got ${r.code}: ${r.output}`);
+        assert.match(r.output, pattern, `round3 CR-001 fix-finish ${label}: output must name the config error, got: ${r.output}`);
+        assert.equal(gitOut(h.root, 'rev-parse HEAD'), h.headBefore, `round3 CR-001 fix-finish ${label}: must create no fix commit`);
+        const st = stateManager.loadRunState(h.root, h.runId);
+        assert.equal(st.steps[7].output.codeReview.round, 1, `round3 CR-001 fix-finish ${label}: round must not advance`);
+        assert.equal(st.steps[7].status, 'awaiting_review_fix', `round3 CR-001 fix-finish ${label}: step 7 must stay awaiting fix evidence`);
+        assert.equal(st.lastConfigDigest, h.digestBefore, `round3 CR-001 fix-finish ${label}: failed reload must not mutate lastConfigDigest`);
+        assert.equal(fs.existsSync(h.round2Prompt), false, `round3 CR-001 fix-finish ${label}: no round-2 reviewer prompt may be written`);
+        assert.doesNotMatch(r.output, /Advanced to review round|Dispatched fresh reviewer/, `round3 CR-001 fix-finish ${label}: must not dispatch a reviewer`);
+      } finally {
+        fs.rmSync(h.root, { recursive: true, force: true });
+      }
+    }
+
+    const valid = makeFixRepo();
+    try {
+      const edited = r3BaseCfg();
+      edited.runner = { idleTimeoutMs: 12345 };
+      edited.llmConfig.reviewer = { model: 'current', effort: 'high' };
+      edited.profiles.baseline.reviewer = { model: 'current', effort: 'high' };
+      fs.writeFileSync(valid.cfgPath, JSON.stringify(edited, null, 2), 'utf8');
+      const r = captureBoth(() => sdwRun.cmdReviewFixFinish({ root: valid.root, runId: valid.runId, evidencePath: valid.evidencePath, json: true }));
+      assert.equal(r.code, 0, `round3 CR-001 fix-finish valid edit: must exit 0, got ${r.code}: ${r.output}`);
+      assert.equal(r.outLines.filter((l) => /config\.json reloaded/.test(l)).length, 0,
+        'round3 CR-002 fix-finish --json: reload notice must not appear on stdout');
+      assert.match(r.errLines.join('\n'), /\[sdw-run\] config\.json reloaded \(changed: [^)]+\)\./,
+        `round3 CR-002 fix-finish --json: reload notice must go to stderr, got: ${JSON.stringify(r.errLines)}`);
+      const st = stateManager.loadRunState(valid.root, valid.runId);
+      assert.notEqual(st.lastConfigDigest, valid.digestBefore, 'round3 CR-002 fix-finish valid edit: digest must move and persist');
+      assert.equal(st.steps[7].output.codeReview.round, 2, 'round3 CR-002 fix-finish valid edit: round must advance to 2');
+      assert.equal(st.steps[7].output.envelope.effort, 'high', 'round3 CR-002 fix-finish valid edit: reviewer envelope must carry the reloaded effort');
+      assert.ok(fs.existsSync(valid.round2Prompt), 'round3 CR-002 fix-finish valid edit: round-2 reviewer prompt must be written');
+    } finally {
+      fs.rmSync(valid.root, { recursive: true, force: true });
+    }
+
+    const unchanged = makeFixRepo();
+    try {
+      const r = captureBoth(() => sdwRun.cmdReviewFixFinish({ root: unchanged.root, runId: unchanged.runId, evidencePath: unchanged.evidencePath }));
+      assert.equal(r.code, 0, `round3 CR-002 fix-finish unchanged: must exit 0, got ${r.code}: ${r.output}`);
+      assert.equal(noticeCount(r), 0, 'round3 CR-002 fix-finish unchanged: no reload notice may be emitted');
+      const st = stateManager.loadRunState(unchanged.root, unchanged.runId);
+      assert.equal(st.lastConfigDigest, unchanged.digestBefore, 'round3 CR-002 fix-finish unchanged: digest must stay unchanged');
+      assert.equal(st.steps[7].output.codeReview.round, 2, 'round3 CR-002 fix-finish unchanged: round must advance to 2');
+      assert.equal(st.steps[7].output.envelope.effort, 'low', 'round3 CR-002 fix-finish unchanged: reviewer envelope must keep the baseline effort');
+    } finally {
+      fs.rmSync(unchanged.root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('round3 CR-001/CR-002: cmdResume all-tasks-completed gate entry reloads config before verification gates (malformed, schema-invalid, and incompatible configs fail closed with Step 4 incomplete; a valid edit emits one notice, persists the digest, and reaches the Step 5 judge with the reloaded binding; unchanged config stays silent)', () => {
+    const r3BaseCfg = () => ({
+      specsDir: '{projectRoot}/.sdw/specs',
+      stateDir: '{projectRoot}/.sdw/state',
+      enableTestingFeatures: false,
+      securityChecksEnabled: false,
+      scmProvider: 'none',
+      activeProfile: 'baseline',
+      enableMultiAgent: false,
+      runner: { idleTimeoutMs: 300000 },
+      profiles: {
+        baseline: {
+          implement: { model: 'current', effort: 'low' },
+          test: { model: 'current', effort: 'low' },
+          judge: { model: 'current', effort: 'low' },
+          reviewer: { model: 'current', effort: 'low' },
+          fixer: { model: 'current', effort: 'low' },
+          ship: { model: 'current', effort: 'low' }
+        }
+      },
+      llmConfig: {
+        implement: { model: 'current', effort: 'low' },
+        test: { model: 'current', effort: 'low' },
+        judge: { model: 'current', effort: 'low' },
+        reviewer: { model: 'current', effort: 'low' },
+        fixer: { model: 'current', effort: 'low' },
+        ship: { model: 'current', effort: 'low' }
+      }
+    });
+    const captureOut = (fn) => {
+      const lines = [];
+      const origLog = console.log;
+      const origErr = console.error;
+      const savedJudgeCmd = process.env.SDW_JUDGE_COMMAND;
+      delete process.env.SDW_JUDGE_COMMAND;
+      console.log = (...a) => { lines.push(a.join(' ')); };
+      console.error = (...a) => { lines.push(a.join(' ')); };
+      try {
+        return { code: fn(), output: lines.join('\n') };
+      } finally {
+        console.log = origLog;
+        console.error = origErr;
+        if (savedJudgeCmd === undefined) delete process.env.SDW_JUDGE_COMMAND;
+        else process.env.SDW_JUDGE_COMMAND = savedJudgeCmd;
+      }
+    };
+    const makeGateRepo = () => {
+      const root = setupRepo({ git: true });
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      fs.writeFileSync(cfgPath, JSON.stringify(r3BaseCfg(), null, 2), 'utf8');
+      execSync('git add .sdw/config.json && git commit -qm "baseline config"', { cwd: root, stdio: 'ignore' });
+      assert.equal(pauseAtDispatch(root), 4);
+      const runId = stateManager.findLatestRunState(root).runId;
+      const digestBefore = stateManager.findLatestRunState(root).lastConfigDigest;
+      for (let i = 0; i < 4; i += 1) {
+        const st = stateManager.loadRunState(root, runId);
+        const taskId = st.steps[4].dispatch.activeTaskId;
+        const ev = submitEvidence(root, taskId);
+        assert.equal(sdwRun.cmdTaskFinish({ root, runId, taskId, evidencePath: ev.evidencePath }), 0, `round3 resume-gate setup: finish ${taskId} must succeed`);
+        if (i < 3) assert.equal(sdwRun.cmdTaskNext({ root, runId }), 0, 'round3 resume-gate setup: next dispatch must succeed');
+      }
+      const st = stateManager.loadRunState(root, runId);
+      assert.equal(st.steps[4].status, 'completed', 'round3 resume-gate setup: task finish must complete Step 4 before the rewind');
+      st.steps[4].status = 'in_progress';
+      st.steps[5].status = 'pending';
+      st.status = 'in_progress';
+      st.currentStep = 4;
+      stateManager.saveRunState(root, st);
+      return { root, runId, cfgPath, digestBefore };
+    };
+    const notices = (r) => r.output.split('\n').filter((l) => /\[sdw-run\] config\.json reloaded/.test(l)).length;
+    const resumeOpts = (h) => ({ root: h.root, runId: h.runId, skipReview: true, skipPr: true });
+
+    const h1 = makeGateRepo();
+    try {
+      for (const [label, mutate, pattern] of [
+        ['malformed JSON', () => fs.writeFileSync(h1.cfgPath, '{ invalid json', 'utf8'), /JSON parse/],
+        ['schema-invalid runner', () => fs.writeFileSync(h1.cfgPath, JSON.stringify({ ...r3BaseCfg(), runner: { idleTimeoutMs: -500 } }, null, 2), 'utf8'), /runner|idleTimeoutMs/],
+        ['incompatible binding', () => {
+          const bad = r3BaseCfg();
+          bad.enableMultiAgent = true;
+          for (const role of Object.keys(bad.llmConfig)) {
+            bad.llmConfig[role] = { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' };
+            bad.profiles.baseline[role] = { model: 'gemini-3.1-pro', effort: 'high', agent: 'claude' };
+          }
+          fs.writeFileSync(h1.cfgPath, JSON.stringify(bad, null, 2), 'utf8');
+        }, /incompatible/]
+      ]) {
+        mutate();
+        const r = captureOut(() => sdwRun.cmdResume(resumeOpts(h1)));
+        assert.equal(r.code, 1, `round3 CR-001 resume gate ${label}: must exit 1, got ${r.code}: ${r.output}`);
+        assert.match(r.output, pattern, `round3 CR-001 resume gate ${label}: output must name the config error, got: ${r.output}`);
+        assert.doesNotMatch(r.output, /\[sdw-run resume\] Step 4 completed/, `round3 CR-001 resume gate ${label}: Step 4 must not complete`);
+        const st = stateManager.loadRunState(h1.root, h1.runId);
+        assert.equal(st.steps[4].status, 'in_progress', `round3 CR-001 resume gate ${label}: Step 4 must stay incomplete`);
+        assert.equal(st.lastConfigDigest, h1.digestBefore, `round3 CR-001 resume gate ${label}: failed reload must not mutate lastConfigDigest`);
+      }
+      fs.writeFileSync(h1.cfgPath, JSON.stringify(r3BaseCfg(), null, 2), 'utf8');
+      const unchanged = captureOut(() => sdwRun.cmdResume(resumeOpts(h1)));
+      assert.equal(unchanged.code, 5, `round3 CR-002 resume gate unchanged: must reach the Step 5 judge pause (5), got ${unchanged.code}: ${unchanged.output}`);
+      assert.equal(notices(unchanged), 0, 'round3 CR-002 resume gate unchanged: no reload notice at the gate or the judge boundary');
+      const st1 = stateManager.loadRunState(h1.root, h1.runId);
+      assert.equal(st1.lastConfigDigest, h1.digestBefore, 'round3 CR-002 resume gate unchanged: digest must stay unchanged');
+      assert.equal(st1.steps[4].status, 'completed', 'round3 CR-002 resume gate unchanged: gates must complete Step 4');
+      assert.equal(st1.steps[5].output.envelope.effort, 'low', 'round3 CR-002 resume gate unchanged: judge envelope must keep the baseline effort');
+    } finally {
+      fs.rmSync(h1.root, { recursive: true, force: true });
+    }
+
+    const h2 = makeGateRepo();
+    try {
+      const edited = r3BaseCfg();
+      edited.runner = { idleTimeoutMs: 12345 };
+      edited.llmConfig.judge = { model: 'current', effort: 'high' };
+      edited.profiles.baseline.judge = { model: 'current', effort: 'high' };
+      fs.writeFileSync(h2.cfgPath, JSON.stringify(edited, null, 2), 'utf8');
+      const r = captureOut(() => sdwRun.cmdResume(resumeOpts(h2)));
+      assert.equal(r.code, 5, `round3 CR-002 resume gate valid edit: must reach the Step 5 judge pause (5), got ${r.code}: ${r.output}`);
+      assert.equal(notices(r), 1, `round3 CR-002 resume gate valid edit: exactly one reload notice (at the gate, silent again at the judge), got: ${r.output}`);
+      const st = stateManager.loadRunState(h2.root, h2.runId);
+      assert.notEqual(st.lastConfigDigest, h2.digestBefore, 'round3 CR-002 resume gate valid edit: digest must move and persist');
+      assert.equal(st.steps[4].status, 'completed', 'round3 CR-002 resume gate valid edit: gates must complete Step 4 with the reloaded config');
+      assert.equal(st.steps[5].output.envelope.effort, 'high', 'round3 CR-002 resume gate valid edit: judge envelope must carry the reloaded effort');
+    } finally {
+      fs.rmSync(h2.root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('round3 CR-002: Step 5 judge dispatch, Step 7 reviewer dispatch, Step 7 fixer dispatch, and Step 8 ship entry reload config at their boundaries (invalid configs fail closed before prompt writes or state advances; valid edits emit one notice, persist the digest, and re-resolve the envelope; unchanged configs stay silent)', () => {
+    const r3BaseCfg = () => ({
+      specsDir: '{projectRoot}/.sdw/specs',
+      stateDir: '{projectRoot}/.sdw/state',
+      enableTestingFeatures: false,
+      securityChecksEnabled: false,
+      scmProvider: 'none',
+      activeProfile: 'baseline',
+      enableMultiAgent: false,
+      runner: { idleTimeoutMs: 300000 },
+      profiles: {
+        baseline: {
+          implement: { model: 'current', effort: 'low' },
+          test: { model: 'current', effort: 'low' },
+          judge: { model: 'current', effort: 'low' },
+          reviewer: { model: 'current', effort: 'low' },
+          fixer: { model: 'current', effort: 'low' },
+          ship: { model: 'current', effort: 'low' }
+        }
+      },
+      llmConfig: {
+        implement: { model: 'current', effort: 'low' },
+        test: { model: 'current', effort: 'low' },
+        judge: { model: 'current', effort: 'low' },
+        reviewer: { model: 'current', effort: 'low' },
+        fixer: { model: 'current', effort: 'low' },
+        ship: { model: 'current', effort: 'low' }
+      }
+    });
+    const captureOut = (fn) => {
+      const lines = [];
+      const origLog = console.log;
+      const origErr = console.error;
+      const origWarn = console.warn;
+      const savedJudgeCmd = process.env.SDW_JUDGE_COMMAND;
+      delete process.env.SDW_JUDGE_COMMAND;
+      console.log = (...a) => { lines.push(a.join(' ')); };
+      console.error = (...a) => { lines.push(a.join(' ')); };
+      console.warn = (...a) => { lines.push(a.join(' ')); };
+      try {
+        return { code: fn(), output: lines.join('\n') };
+      } catch (e) {
+        lines.push(`THREW ${e.message}`);
+        return { code: 'throw', output: lines.join('\n') };
+      } finally {
+        console.log = origLog;
+        console.error = origErr;
+        console.warn = origWarn;
+        if (savedJudgeCmd === undefined) delete process.env.SDW_JUDGE_COMMAND;
+        else process.env.SDW_JUDGE_COMMAND = savedJudgeCmd;
+      }
+    };
+    const notices = (r) => r.output.split('\n').filter((l) => /\[sdw-run\] config\.json reloaded/.test(l)).length;
+    const makeManualRepo = (runId, uptoStep, targetStatus) => {
+      const root = setupRepo({ git: true });
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      fs.writeFileSync(cfgPath, JSON.stringify(r3BaseCfg(), null, 2), 'utf8');
+      execSync('git add .sdw/config.json && git commit -qm "baseline config"', { cwd: root, stdio: 'ignore' });
+      const snapshot = sdwRun.reloadableSnapshotFromConfig(sdwRun.resolveDispatchConfig(root, {}, null));
+      const digestBefore = sdwRun.configDigestFromSnapshot(snapshot);
+      const st = stateManager.createRunState({
+        root,
+        slug: 'dispatch-demo',
+        runId,
+        specPath: '.sdw/specs/dispatch-demo.md',
+        baseCommit: gitOut(root, 'rev-parse HEAD'),
+        lastConfigDigest: digestBefore,
+        lastConfigSnapshot: snapshot
+      });
+      for (let s = 1; s < uptoStep; s += 1) {
+        st.steps[s].status = 'completed';
+        st.steps[s].output = {};
+      }
+      st.steps[4].tasks = {};
+      st.steps[4].gates = {};
+      st.steps[uptoStep].status = targetStatus;
+      st.status = 'paused';
+      st.currentStep = uptoStep;
+      if (uptoStep === 8) {
+        st.deliveryCommit = gitOut(root, 'rev-parse HEAD');
+        st.deliveryCommitCreated = true;
+      }
+      stateManager.saveRunState(root, st);
+      return { root, runId, cfgPath, digestBefore };
+    };
+    const editRole = (cfg, role) => {
+      cfg.runner = { idleTimeoutMs: 12345 };
+      cfg.llmConfig[role] = { model: 'current', effort: 'high' };
+      cfg.profiles.baseline[role] = { model: 'current', effort: 'high' };
+      return cfg;
+    };
+
+    // Step 5 judge boundary (roles ['judge'], persist true).
+    {
+      const bad = makeManualRepo('run-r3-step5-bad', 5, 'pending');
+      try {
+        fs.writeFileSync(bad.cfgPath, '{ invalid json', 'utf8');
+        const r = captureOut(() => sdwRun.cmdResume({ root: bad.root, runId: bad.runId, skipReview: true, skipPr: true }));
+        assert.equal(r.code, 1, `round3 CR-002 Step 5 malformed: must exit 1, got ${r.code}: ${r.output}`);
+        assert.match(r.output, /JSON parse/, `round3 CR-002 Step 5 malformed: output must name the parse error, got: ${r.output}`);
+        const st = stateManager.loadRunState(bad.root, bad.runId);
+        assert.equal(st.steps[5].status, 'pending', 'round3 CR-002 Step 5 malformed: Step 5 must not advance');
+        assert.equal(st.lastConfigDigest, bad.digestBefore, 'round3 CR-002 Step 5 malformed: digest must not move');
+        const jp = scoreEval.resolveJudgePaths({ targetRoot: bad.root, stateDir: stateManager.resolveStateDir(bad.root), slug: 'dispatch-demo', runId: bad.runId });
+        assert.equal(fs.existsSync(jp.promptFileAbs), false, 'round3 CR-002 Step 5 malformed: no judge prompt may be written');
+      } finally {
+        fs.rmSync(bad.root, { recursive: true, force: true });
+      }
+      const good = makeManualRepo('run-r3-step5-good', 5, 'pending');
+      try {
+        fs.writeFileSync(good.cfgPath, JSON.stringify(editRole(r3BaseCfg(), 'judge'), null, 2), 'utf8');
+        const r = captureOut(() => sdwRun.cmdResume({ root: good.root, runId: good.runId, skipReview: true, skipPr: true }));
+        assert.equal(r.code, 5, `round3 CR-002 Step 5 valid edit: must reach the judge pause (5), got ${r.code}: ${r.output}`);
+        assert.equal(notices(r), 1, 'round3 CR-002 Step 5 valid edit: exactly one reload notice');
+        const st = stateManager.loadRunState(good.root, good.runId);
+        assert.notEqual(st.lastConfigDigest, good.digestBefore, 'round3 CR-002 Step 5 valid edit: digest must move and persist');
+        assert.equal(st.steps[5].output.envelope.effort, 'high', 'round3 CR-002 Step 5 valid edit: judge envelope must carry the reloaded effort');
+        const jp = scoreEval.resolveJudgePaths({ targetRoot: good.root, stateDir: stateManager.resolveStateDir(good.root), slug: 'dispatch-demo', runId: good.runId });
+        assert.ok(fs.existsSync(jp.promptFileAbs), 'round3 CR-002 Step 5 valid edit: judge prompt must be written');
+      } finally {
+        fs.rmSync(good.root, { recursive: true, force: true });
+      }
+      const same = makeManualRepo('run-r3-step5-same', 5, 'pending');
+      try {
+        const r = captureOut(() => sdwRun.cmdResume({ root: same.root, runId: same.runId, skipReview: true, skipPr: true }));
+        assert.equal(r.code, 5, `round3 CR-002 Step 5 unchanged: must reach the judge pause (5), got ${r.code}: ${r.output}`);
+        assert.equal(notices(r), 0, 'round3 CR-002 Step 5 unchanged: no reload notice');
+        const st = stateManager.loadRunState(same.root, same.runId);
+        assert.equal(st.lastConfigDigest, same.digestBefore, 'round3 CR-002 Step 5 unchanged: digest must stay unchanged');
+        assert.equal(st.steps[5].output.envelope.effort, 'low', 'round3 CR-002 Step 5 unchanged: judge envelope must keep the baseline effort');
+      } finally {
+        fs.rmSync(same.root, { recursive: true, force: true });
+      }
+    }
+
+    // Step 7 reviewer boundary in cmdRun (roles ['reviewer'], persist true).
+    {
+      const bad = makeManualRepo('run-r3-rev-bad', 7, 'in_progress');
+      try {
+        fs.writeFileSync(bad.cfgPath, JSON.stringify({ ...r3BaseCfg(), runner: { idleTimeoutMs: -500 } }, null, 2), 'utf8');
+        const r = captureOut(() => sdwRun.cmdResume({ root: bad.root, runId: bad.runId, skipPr: true }));
+        assert.equal(r.code, 1, `round3 CR-002 Step 7 reviewer schema-invalid: must exit 1, got ${r.code}: ${r.output}`);
+        assert.match(r.output, /runner|idleTimeoutMs/, `round3 CR-002 Step 7 reviewer schema-invalid: output must name the schema error, got: ${r.output}`);
+        const st = stateManager.loadRunState(bad.root, bad.runId);
+        assert.notEqual(st.steps[7].status, 'awaiting_review', 'round3 CR-002 Step 7 reviewer schema-invalid: no reviewer may be dispatched');
+        assert.equal(st.lastConfigDigest, bad.digestBefore, 'round3 CR-002 Step 7 reviewer schema-invalid: digest must not move');
+        assert.equal(fs.existsSync(path.join(bad.root, '.sdw', 'state', 'dispatch-demo', bad.runId, 'step-7-review-round-1.prompt.md')), false,
+          'round3 CR-002 Step 7 reviewer schema-invalid: no reviewer prompt may be written');
+      } finally {
+        fs.rmSync(bad.root, { recursive: true, force: true });
+      }
+      const good = makeManualRepo('run-r3-rev-good', 7, 'in_progress');
+      try {
+        fs.writeFileSync(good.cfgPath, JSON.stringify(editRole(r3BaseCfg(), 'reviewer'), null, 2), 'utf8');
+        const r = captureOut(() => sdwRun.cmdResume({ root: good.root, runId: good.runId, skipPr: true }));
+        assert.equal(r.code, 5, `round3 CR-002 Step 7 reviewer valid edit: must reach the reviewer pause (5), got ${r.code}: ${r.output}`);
+        assert.equal(notices(r), 1, 'round3 CR-002 Step 7 reviewer valid edit: exactly one reload notice');
+        const st = stateManager.loadRunState(good.root, good.runId);
+        assert.notEqual(st.lastConfigDigest, good.digestBefore, 'round3 CR-002 Step 7 reviewer valid edit: digest must move and persist');
+        assert.equal(st.steps[7].status, 'awaiting_review', 'round3 CR-002 Step 7 reviewer valid edit: reviewer must be dispatched');
+        assert.equal(st.steps[7].output.envelope.effort, 'high', 'round3 CR-002 Step 7 reviewer valid edit: reviewer envelope must carry the reloaded effort');
+      } finally {
+        fs.rmSync(good.root, { recursive: true, force: true });
+      }
+      const same = makeManualRepo('run-r3-rev-same', 7, 'in_progress');
+      try {
+        const r = captureOut(() => sdwRun.cmdResume({ root: same.root, runId: same.runId, skipPr: true }));
+        assert.equal(r.code, 5, `round3 CR-002 Step 7 reviewer unchanged: must reach the reviewer pause (5), got ${r.code}: ${r.output}`);
+        assert.equal(notices(r), 0, 'round3 CR-002 Step 7 reviewer unchanged: no reload notice');
+        const st = stateManager.loadRunState(same.root, same.runId);
+        assert.equal(st.lastConfigDigest, same.digestBefore, 'round3 CR-002 Step 7 reviewer unchanged: digest must stay unchanged');
+        assert.equal(st.steps[7].output.envelope.effort, 'low', 'round3 CR-002 Step 7 reviewer unchanged: reviewer envelope must keep the baseline effort');
+      } finally {
+        fs.rmSync(same.root, { recursive: true, force: true });
+      }
+    }
+
+    // Step 7 fixer boundary in cmdReviewSubmit (roles ['fixer']).
+    {
+      const makeSubmitRepo = (runId) => {
+        const root = setupRepo({ git: true });
+        const cfgPath = path.join(root, '.sdw', 'config.json');
+        fs.writeFileSync(cfgPath, JSON.stringify(r3BaseCfg(), null, 2), 'utf8');
+        execSync('git add .sdw/config.json && git commit -qm "baseline config"', { cwd: root, stdio: 'ignore' });
+        const snapshot = sdwRun.reloadableSnapshotFromConfig(sdwRun.resolveDispatchConfig(root, {}, null));
+        const digestBefore = sdwRun.configDigestFromSnapshot(snapshot);
+        stateManager.saveRunState(root, {
+          runId,
+          specSlug: 'dispatch-demo',
+          specPath: '.sdw/specs/dispatch-demo.md',
+          baseCommit: gitOut(root, 'rev-parse HEAD'),
+          status: 'paused',
+          artifactsDir: `.sdw/state/dispatch-demo/${runId}`,
+          lastConfigDigest: digestBefore,
+          lastConfigSnapshot: snapshot,
+          steps: {
+            7: {
+              name: 'code_review',
+              status: 'awaiting_review',
+              output: {
+                codeReview: { mode: 'subagent', round: 1, maxIterations: 5, status: 'awaiting_review', findings: [] },
+                envelope: {}
+              }
+            }
+          }
+        });
+        const reportPath = path.join(root, 'review-report.json');
+        fs.writeFileSync(reportPath, JSON.stringify({
+          passed: false,
+          blockingCount: 1,
+          findings: [{ id: 'CR-001', defectClass: 'wrong-export', file: 'app.cjs', line: 1, evidence: 'broken', otherLocations: [], severity: 'warning' }]
+        }, null, 2), 'utf8');
+        return { root, runId, cfgPath, reportPath, digestBefore };
+      };
+      const bad = makeSubmitRepo('run-r3-fix-bad');
+      try {
+        fs.writeFileSync(bad.cfgPath, '{ invalid json', 'utf8');
+        const r = captureOut(() => sdwRun.cmdReviewSubmit({ root: bad.root, runId: bad.runId, reportPath: bad.reportPath }));
+        assert.equal(r.code, 1, `round3 CR-002 Step 7 fixer malformed: must exit 1, got ${r.code}: ${r.output}`);
+        assert.match(r.output, /JSON parse/, `round3 CR-002 Step 7 fixer malformed: output must name the parse error, got: ${r.output}`);
+        const st = stateManager.loadRunState(bad.root, bad.runId);
+        assert.equal(st.steps[7].status, 'awaiting_review', 'round3 CR-002 Step 7 fixer malformed: no fixer may be dispatched');
+        assert.equal(st.lastConfigDigest, bad.digestBefore, 'round3 CR-002 Step 7 fixer malformed: digest must not move');
+        assert.equal(fs.existsSync(path.join(bad.root, '.sdw', 'state', 'dispatch-demo', bad.runId, 'step-7-fix-round-1.prompt.md')), false,
+          'round3 CR-002 Step 7 fixer malformed: no fixer prompt may be written');
+      } finally {
+        fs.rmSync(bad.root, { recursive: true, force: true });
+      }
+      const good = makeSubmitRepo('run-r3-fix-good');
+      try {
+        fs.writeFileSync(good.cfgPath, JSON.stringify(editRole(r3BaseCfg(), 'fixer'), null, 2), 'utf8');
+        const r = captureOut(() => sdwRun.cmdReviewSubmit({ root: good.root, runId: good.runId, reportPath: good.reportPath }));
+        assert.equal(r.code, 0, `round3 CR-002 Step 7 fixer valid edit: must exit 0, got ${r.code}: ${r.output}`);
+        assert.equal(notices(r), 1, 'round3 CR-002 Step 7 fixer valid edit: exactly one reload notice');
+        const st = stateManager.loadRunState(good.root, good.runId);
+        assert.notEqual(st.lastConfigDigest, good.digestBefore, 'round3 CR-002 Step 7 fixer valid edit: digest must move and persist');
+        assert.equal(st.steps[7].status, 'awaiting_review_fix', 'round3 CR-002 Step 7 fixer valid edit: fixer must be dispatched');
+        assert.equal(st.steps[7].output.fixerEnvelope.effort, 'high', 'round3 CR-002 Step 7 fixer valid edit: fixer envelope must carry the reloaded effort');
+      } finally {
+        fs.rmSync(good.root, { recursive: true, force: true });
+      }
+      const same = makeSubmitRepo('run-r3-fix-same');
+      try {
+        const r = captureOut(() => sdwRun.cmdReviewSubmit({ root: same.root, runId: same.runId, reportPath: same.reportPath }));
+        assert.equal(r.code, 0, `round3 CR-002 Step 7 fixer unchanged: must exit 0, got ${r.code}: ${r.output}`);
+        assert.equal(notices(r), 0, 'round3 CR-002 Step 7 fixer unchanged: no reload notice');
+        const st = stateManager.loadRunState(same.root, same.runId);
+        assert.equal(st.lastConfigDigest, same.digestBefore, 'round3 CR-002 Step 7 fixer unchanged: digest must stay unchanged');
+        assert.equal(st.steps[7].output.fixerEnvelope.effort, 'low', 'round3 CR-002 Step 7 fixer unchanged: fixer envelope must keep the baseline effort');
+      } finally {
+        fs.rmSync(same.root, { recursive: true, force: true });
+      }
+    }
+
+    // Step 8 ship boundary (roles ['ship'], persist true). The valid and
+    // unchanged drives stop at the boundary assertions: after the reload
+    // the ship delegation itself runs against a remote-less temp repo, so
+    // only the reload outcomes (notice, digest, Step 8 entry) are pinned.
+    {
+      const h = makeManualRepo('run-r3-step8', 8, 'pending');
+      try {
+        fs.writeFileSync(h.cfgPath, '{ invalid json', 'utf8');
+        const badJson = captureOut(() => sdwRun.cmdResume({ root: h.root, runId: h.runId }));
+        assert.equal(badJson.code, 1, `round3 CR-002 Step 8 malformed: must exit 1, got ${badJson.code}: ${badJson.output}`);
+        assert.match(badJson.output, /JSON parse/, `round3 CR-002 Step 8 malformed: output must name the parse error, got: ${badJson.output}`);
+        let st = stateManager.loadRunState(h.root, h.runId);
+        assert.equal(st.steps[8].status, 'pending', 'round3 CR-002 Step 8 malformed: Step 8 must not start');
+        assert.equal(st.lastConfigDigest, h.digestBefore, 'round3 CR-002 Step 8 malformed: digest must not move');
+        fs.writeFileSync(h.cfgPath, JSON.stringify({ ...r3BaseCfg(), runner: { idleTimeoutMs: -500 } }, null, 2), 'utf8');
+        const badSchema = captureOut(() => sdwRun.cmdResume({ root: h.root, runId: h.runId }));
+        assert.equal(badSchema.code, 1, `round3 CR-002 Step 8 schema-invalid: must exit 1, got ${badSchema.code}: ${badSchema.output}`);
+        st = stateManager.loadRunState(h.root, h.runId);
+        assert.equal(st.steps[8].status, 'pending', 'round3 CR-002 Step 8 schema-invalid: Step 8 must not start');
+        assert.equal(st.lastConfigDigest, h.digestBefore, 'round3 CR-002 Step 8 schema-invalid: digest must not move');
+        fs.writeFileSync(h.cfgPath, JSON.stringify(editRole(r3BaseCfg(), 'ship'), null, 2), 'utf8');
+        const good = captureOut(() => sdwRun.cmdResume({ root: h.root, runId: h.runId }));
+        assert.equal(notices(good), 1, `round3 CR-002 Step 8 valid edit: exactly one reload notice, got: ${good.output}`);
+        st = stateManager.loadRunState(h.root, h.runId);
+        assert.notEqual(st.lastConfigDigest, h.digestBefore, 'round3 CR-002 Step 8 valid edit: digest must move and persist');
+        assert.notEqual(st.steps[8].status, 'pending', 'round3 CR-002 Step 8 valid edit: Step 8 must start after the reload');
+      } finally {
+        fs.rmSync(h.root, { recursive: true, force: true });
+      }
+      const same = makeManualRepo('run-r3-step8-same', 8, 'pending');
+      try {
+        const r = captureOut(() => sdwRun.cmdResume({ root: same.root, runId: same.runId }));
+        assert.equal(notices(r), 0, `round3 CR-002 Step 8 unchanged: no reload notice, got: ${r.output}`);
+        const st = stateManager.loadRunState(same.root, same.runId);
+        assert.equal(st.lastConfigDigest, same.digestBefore, 'round3 CR-002 Step 8 unchanged: digest must stay unchanged');
+        assert.notEqual(st.steps[8].status, 'pending', 'round3 CR-002 Step 8 unchanged: Step 8 must start after the silent reload');
+      } finally {
+        fs.rmSync(same.root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('round3 CR-001/CR-002: command-mode Step 4 gate entry reloads config before verification gates (a mid-run malformed edit fails closed with Step 4 incomplete; a mid-run valid edit emits one notice and persists the digest; unchanged config stays silent)', () => {
+    const r3BaseCfg = () => ({
+      specsDir: '{projectRoot}/.sdw/specs',
+      stateDir: '{projectRoot}/.sdw/state',
+      enableTestingFeatures: false,
+      securityChecksEnabled: false,
+      scmProvider: 'none',
+      activeProfile: 'baseline',
+      enableMultiAgent: false,
+      runner: { idleTimeoutMs: 300000 },
+      profiles: { baseline: { implement: { model: 'current', effort: 'low' } } },
+      llmConfig: { implement: { model: 'current', effort: 'low' } }
+    });
+    const captureOut = (fn) => {
+      const lines = [];
+      const origLog = console.log;
+      const origErr = console.error;
+      console.log = (...a) => { lines.push(a.join(' ')); };
+      console.error = (...a) => { lines.push(a.join(' ')); };
+      try {
+        return { code: fn(), output: lines.join('\n') };
+      } finally {
+        console.log = origLog;
+        console.error = origErr;
+      }
+    };
+    const notices = (r) => r.output.split('\n').filter((l) => /\[sdw-run\] config\.json reloaded/.test(l)).length;
+    const runCommandMode = (mutateSnippet, editedCfg = null) => {
+      const root = setupRepo({ git: true });
+      fs.writeFileSync(path.join(root, '.sdw', 'config.json'), JSON.stringify(r3BaseCfg(), null, 2), 'utf8');
+      execSync('git add .sdw/config.json && git commit -qm "baseline config"', { cwd: root, stdio: 'ignore' });
+      if (editedCfg) fs.writeFileSync(path.join(root, '.r3-edit.json'), JSON.stringify(editedCfg, null, 2), 'utf8');
+      const digestBefore = sdwRun.configDigestFromSnapshot(sdwRun.reloadableSnapshotFromConfig(sdwRun.resolveDispatchConfig(root, {}, null)));
+      const script = [
+        "const fs = require('fs');",
+        "fs.appendFileSync('app.cjs', '// command mode\\n');",
+        mutateSnippet,
+        'fs.writeFileSync(process.env.SDW_EVIDENCE_FILE, JSON.stringify({',
+        "  taskId: process.env.SDW_TASK_ID, status: 'success',",
+        "  acIds: ['AC1','AC2','AC3','AC4','AC5','AC6'], filesChanged: ['app.cjs'], tests: [], summary: 'command mode'",
+        '}));'
+      ].filter(Boolean).join(' ');
+      const r = captureOut(() => sdwRun.cmdRun({
+        root,
+        specPath: '.sdw/specs/dispatch-demo.md',
+        skipReview: true,
+        skipPr: true,
+        implementation: { mode: 'command', segregateTests: false, command: `node -e "${script.replace(/"/g, '\\"')}"` }
+      }));
+      const st = stateManager.findLatestRunState(root);
+      return { root, r, st, digestBefore };
+    };
+
+    const malformed = runCommandMode("fs.writeFileSync('.sdw/config.json', '{ invalid json');");
+    try {
+      assert.equal(malformed.r.code, 1, `round3 CR-001 command gate malformed: must exit 1, got ${malformed.r.code}: ${malformed.r.output}`);
+      assert.match(malformed.r.output, /JSON parse/, `round3 CR-001 command gate malformed: output must name the parse error, got: ${malformed.r.output}`);
+      assert.notEqual(malformed.st.steps[4].status, 'completed', 'round3 CR-001 command gate malformed: Step 4 must not complete');
+      assert.equal(malformed.st.lastConfigDigest, malformed.digestBefore, 'round3 CR-001 command gate malformed: digest must not move');
+    } finally {
+      fs.rmSync(malformed.root, { recursive: true, force: true });
+    }
+
+    const edited = r3BaseCfg();
+    edited.runner = { idleTimeoutMs: 12345 };
+    const valid = runCommandMode("fs.copyFileSync('.r3-edit.json', '.sdw/config.json');", edited);
+    try {
+      assert.equal(valid.r.code, 0, `round3 CR-002 command gate valid edit: must exit 0, got ${valid.r.code}: ${valid.r.output}`);
+      assert.equal(notices(valid.r), 1, `round3 CR-002 command gate valid edit: exactly one reload notice, got: ${valid.r.output}`);
+      assert.notEqual(valid.st.lastConfigDigest, valid.digestBefore, 'round3 CR-002 command gate valid edit: digest must move and persist');
+      assert.equal(valid.st.steps[4].status, 'completed', 'round3 CR-002 command gate valid edit: gates must complete Step 4 with the reloaded config');
+    } finally {
+      fs.rmSync(valid.root, { recursive: true, force: true });
+    }
+
+    const unchanged = runCommandMode(null);
+    try {
+      assert.equal(unchanged.r.code, 0, `round3 CR-002 command gate unchanged: must exit 0, got ${unchanged.r.code}: ${unchanged.r.output}`);
+      assert.equal(notices(unchanged.r), 0, 'round3 CR-002 command gate unchanged: no reload notice');
+      assert.equal(unchanged.st.lastConfigDigest, unchanged.digestBefore, 'round3 CR-002 command gate unchanged: digest must stay unchanged');
+      assert.equal(unchanged.st.steps[4].status, 'completed', 'round3 CR-002 command gate unchanged: gates must complete Step 4');
+    } finally {
+      fs.rmSync(unchanged.root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00573 AC2-AC3 / INV3: sdw_runner buildDispatchArgv and sanitizedEnv match runners/registry.cjs byte-for-byte', () => {
+    const sdwRunner = require('../skills/sdw-run/scripts/sdw_runner.cjs');
+    const registry = require('../skills/sdw-run/scripts/runners/registry.cjs');
+
+    const parityCases = [
+      { agent: 'opencode', role: 'implement', model: 'opencode-go/beam-contributor', effort: 'high', promptText: 'do work' },
+      { agent: 'antigravity', role: 'judge', model: 'gemini-helium-2', effort: 'medium', promptText: 'do work' },
+      { agent: 'dsh', role: 'judge', promptText: 'do work' },
+      { agent: 'claude-code', role: 'implement', model: 'claude-sonnet-4-5', promptText: 'do work' },
+      { agent: 'cursor', role: 'implement', model: 'cursor-model', promptText: 'do work' },
+      { agent: 'muse', role: 'implement', model: 'muse-model', effort: 'high', promptText: 'do work' }
+    ];
+    for (const ctx of parityCases) {
+      const legacy = sdwRunner.buildDispatchArgv(ctx);
+      const runnerRes = registry.createRunner(ctx.agent, {}).buildArgv({ ...ctx, nonInteractive: true });
+      assert.deepEqual(runnerRes, legacy,
+        `AC3/INV3: runner buildArgv(nonInteractive:true) must match sdwRunner.buildDispatchArgv for "${ctx.agent}"`);
+    }
+
+    const mixedEnv = {
+      PATH: '/usr/bin',
+      HOME: '/home/tester',
+      CLAUDECODE: '1',
+      ANTHROPIC_API_KEY: 'anth-key',
+      ANTHROPIC_ADMIN_KEY: 'strip-me',
+      OPENCODE_SESSION_ID: 'oc-1',
+      ANTIGRAVITY_CONVERSATION_ID: 'agy-1',
+      CURSOR_API_KEY: 'cur-key',
+      CURSOR_SDK_TOKEN: 'sdk-tok',
+      DEEPSEEK_API_KEY: 'ds-key',
+      MUSE_SESSION_ID: 'muse-1'
+    };
+    for (const agent of ['opencode', 'antigravity', 'dsh', 'claude-code', 'cursor', 'muse']) {
+      assert.deepEqual(
+        registry.createRunner(agent, {}).sanitizeEnv(mixedEnv),
+        sdwRunner.sanitizedEnv(mixedEnv, agent),
+        `AC3: runner sanitizeEnv must match sdwRunner.sanitizedEnv for "${agent}"`
+      );
+    }
+  });
+
+  await t.test('00573 CR-002: CLI buildDispatchArgv omits muse default and antigravity none while formatDispatch keeps them', () => {
+    const harnessAdapters = require('../skills/sdw-run/scripts/harness_adapters.cjs');
+    const promptText = 'Read prompt.md and execute it exactly as written, then report back per its report contract.';
+    // Muse: CLI (nonInteractive) effort=default omitted byte-for-byte; high kept.
+    assert.deepEqual(
+      sdwRunner.buildDispatchArgv({ agent: 'muse', role: 'implement', model: 'muse-model', effort: 'default', promptText }).argv,
+      ['exec', '--model', 'muse-model', promptText],
+      'CR-002 muse CLI: effort=default must not emit --reasoning-effort');
+    assert.ok(
+      sdwRunner.buildDispatchArgv({ agent: 'muse', role: 'implement', model: 'muse-model', effort: 'high', promptText }).argv.includes('--reasoning-effort'),
+      'CR-002 muse CLI: effort=high must emit --reasoning-effort');
+    const museFormatted = harnessAdapters.formatDispatch('muse', {
+      role: 'implement', model: 'muse-model', effort: 'default', promptContent: promptText
+    });
+    assert.ok(museFormatted.command.includes('--reasoning-effort default'),
+      `CR-002 muse formatDispatch: effort=default must be kept: ${museFormatted.command}`);
+    // Antigravity: CLI effort=none omitted (with and without model effort suffix);
+    // ranked efforts kept on both paths; default omitted on both paths.
+    const agyNone = sdwRunner.buildDispatchArgv({
+      agent: 'antigravity', role: 'judge', model: 'gemini-helium', effort: 'none', promptText
+    });
+    assert.ok(!agyNone.argv.includes('--effort'),
+      `CR-002 antigravity CLI: effort=none must not emit --effort: ${agyNone.argv.join(' ')}`);
+    const agyNoneSuffix = sdwRunner.buildDispatchArgv({
+      agent: 'antigravity', role: 'judge', model: 'gemini-helium-none', effort: 'none', promptText
+    });
+    assert.ok(!agyNoneSuffix.argv.includes('--effort'),
+      'CR-002 antigravity CLI: effort=none with suffixed model must not emit --effort');
+    assert.ok(
+      sdwRunner.buildDispatchArgv({ agent: 'antigravity', role: 'judge', model: 'gemini-helium', effort: 'medium', promptText }).argv.includes('--effort'),
+      'CR-002 antigravity CLI: effort=medium must emit --effort');
+    assert.ok(
+      !sdwRunner.buildDispatchArgv({ agent: 'antigravity', role: 'judge', model: 'gemini-helium', effort: 'default', promptText }).argv.includes('--effort'),
+      'CR-002 antigravity CLI: effort=default must not emit --effort');
+    const agyFormatted = harnessAdapters.formatDispatch('antigravity', {
+      role: 'judge', model: 'gemini-helium', effort: 'none', promptContent: promptText
+    });
+    assert.ok(agyFormatted.command.includes('--effort none'),
+      `CR-002 antigravity formatDispatch: effort=none must be kept: ${agyFormatted.command}`);
+    const agyFormattedDefault = harnessAdapters.formatDispatch('antigravity', {
+      role: 'judge', model: 'gemini-helium', effort: 'default', promptContent: promptText
+    });
+    assert.ok(!agyFormattedDefault.command.includes('--effort'),
+      `CR-002 antigravity formatDispatch: effort=default must not emit --effort: ${agyFormattedDefault.command}`);
+    // Same-class sweep: claude and opencode already omit default on both paths.
+    assert.ok(
+      !sdwRunner.buildDispatchArgv({ agent: 'claude-code', role: 'implement', model: 'claude-sonnet-4-5', effort: 'default', promptText }).argv.includes('--effort'),
+      'CR-002 sweep claude CLI: effort=default must not emit --effort');
+    assert.ok(
+      !harnessAdapters.formatDispatch('claude-code', { role: 'implement', model: 'claude-sonnet-4-5', effort: 'default', promptContent: promptText }).command.includes('--effort'),
+      'CR-002 sweep claude formatDispatch: effort=default must not emit --effort');
+    assert.deepEqual(
+      sdwRunner.buildDispatchArgv({ agent: 'opencode', role: 'implement', model: 'opencode-go/beam-contributor', effort: 'default', promptText }).argv,
+      ['run', '--auto', '-m', 'opencode-go/beam-contributor', promptText],
+      'CR-002 sweep opencode CLI: effort=default must not be encoded in the model ref');
   });
 });
 });

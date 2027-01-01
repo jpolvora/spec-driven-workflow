@@ -306,12 +306,21 @@ function renderTaskPrompt(options) {
       const runnerConfig = typeof runner.resolveRunnerConfig === 'function'
         ? runner.resolveRunnerConfig({}, options.config, root) : {};
       prompt += `## Multi-Agent Dispatch\n`;
+      // Claude host/CLI dispatch forwards effort only when explicitly
+      // configured (task/spec, llmConfig/profile, or harness default);
+      // the built-in effective 'low' fallback is not explicit config.
+      const harnessDefaultEffort = options.config && options.config.harness && options.config.harness.subagent
+        ? options.config.harness.subagent.defaultEffort : null;
+      const hasExplicitEffort = Boolean(options.effort || (resolvedRole && resolvedRole.effort) || harnessDefaultEffort);
       if (resolvedRole && resolvedRole.dispatchChannel === 'host-subagent') {
         // Spec 00515 AC1: host-native roles are spawned by the host harness
         // itself; no CLI runner command is emitted for them.
         const nativeAgent = runner.normalizeAgent(resolvedRole.agent) || resolvedRole.agent;
         const nativeModel = options.model || resolvedRole.model;
-        const nativeEffort = options.effort || options.effectiveEffort || resolvedRole.effort;
+        const isClaudeAgent = ['claude-code', 'claude'].includes(String(nativeAgent || '').trim().toLowerCase());
+        const nativeEffort = isClaudeAgent && !hasExplicitEffort
+          ? undefined
+          : (options.effort || options.effectiveEffort || resolvedRole.effort);
         prompt += `- **Dispatch channel:** host-subagent\n`;
         // Spec 00515 AC11: concrete host-native block naming resolved
         // model and effort (including "current"), from the shared
@@ -328,18 +337,24 @@ function renderTaskPrompt(options) {
             }, { config: options.config, env: options.env });
             nativeBlock = formatted && (formatted.instruction || formatted.block || formatted.text) || '';
           }
-        } catch (e) {}
+        } catch (e) {
+          if (e && /fail-closed/i.test(String(e.message || ''))) throw e;
+        }
         if (!nativeBlock) {
           nativeBlock = `Dispatch this task through the native subagent mechanism of host harness "${nativeAgent}"` +
             ` (model: ${nativeModel || 'current'}, effort: ${nativeEffort || 'default'}). No CLI runner command is used for this role.`;
         }
         prompt += `- ${nativeBlock}\n\n`;
       } else {
+        const cliAgent = runner.normalizeAgent((resolvedRole && resolvedRole.agent) || options.harness || null);
+        const cliEffort = ['claude-code', 'claude'].includes(String(cliAgent || '').trim().toLowerCase()) && !hasExplicitEffort
+          ? undefined
+          : (options.effort || options.effectiveEffort || (resolvedRole && resolvedRole.effort));
         const command = runner.buildDispatchCommand({
           role: llmRole,
-          agent: runner.normalizeAgent((resolvedRole && resolvedRole.agent) || options.harness || null),
+          agent: cliAgent,
           model: options.model || (resolvedRole && resolvedRole.model),
-          effort: options.effort || options.effectiveEffort || (resolvedRole && resolvedRole.effort),
+          effort: cliEffort,
           promptFile: promptFileAbs, cwd: taskCwd,
           timeoutMs: options.config.implementation && options.config.implementation.timeoutMs,
           stateDir: absStateDir,
@@ -353,7 +368,9 @@ function renderTaskPrompt(options) {
         prompt += `- **Dispatch channel:** cli-runner\n`;
         prompt += `- **Runner command:** ${command}\n\n`;
       }
-    } catch (e) {}
+    } catch (e) {
+      if (e && /fail-closed/i.test(String(e.message || ''))) throw e;
+    }
   }
 
   if (absolutePaths) {

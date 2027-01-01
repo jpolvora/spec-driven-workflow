@@ -42,7 +42,7 @@ const ADAPTER_ALIASES = {
 // Env keys that make production `detectHarness()` pick a host harness:
 // every adapter env prefix, the bare `OPENCODE` opt-in flag, and `AI_AGENT`.
 const HARNESS_ENV_PREFIXES = [
-  'ANTIGRAVITY_', 'AGY_', 'CLAUDE_', 'CURSOR_', 'GROK_', 'OPENCODE_', 'MUSE_', 'DSH_'
+  'ANTIGRAVITY_', 'AGY_', 'CLAUDE_', 'CLAUDECODE', 'CURSOR_', 'GROK_', 'OPENCODE_', 'MUSE_', 'DSH_'
 ];
 const HARNESS_ENV_KEYS = new Set(['OPENCODE', 'AI_AGENT']);
 

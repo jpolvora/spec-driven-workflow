@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -17,28 +18,18 @@ const configDefaults = require('./config_defaults.cjs');
 
 const LLM_ROLES = (llmConfigHelper && llmConfigHelper.LLM_ROLES) || ['implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'];
 const VALID_LLM_EFFORTS = (llmConfigHelper && llmConfigHelper.VALID_EFFORTS) || ['low', 'medium', 'high', 'xhigh', 'max', 'default'];
-const VALID_LLM_AGENTS = (llmConfigHelper && llmConfigHelper.CANONICAL_AGENTS) || ['opencode', 'antigravity', 'dsh', 'claude', 'claude-code', 'cursor', 'cursor-sdk', 'muse', 'generic'];
+const runnerRegistry = require('../../sdw-run/scripts/runners/registry.cjs');
 
-// Spec 00133 AC6: the harness.adapter enum is driven by the one adapter
-// registry in sdw-run (VALID_ADAPTERS: 'auto' sentinel, canonical ids, then
-// aliases, all in registry order). The literal fallback only covers a
-// standalone sdw-config install without its sibling sdw-run skill.
-let harnessAdaptersModule = null;
-let harnessAdaptersFromRegistry = null;
-try {
-  harnessAdaptersModule = require('../../sdw-run/scripts/harness_adapters.cjs');
-  if (harnessAdaptersModule && Array.isArray(harnessAdaptersModule.VALID_ADAPTERS) && harnessAdaptersModule.VALID_ADAPTERS.length > 0) {
-    harnessAdaptersFromRegistry = [...harnessAdaptersModule.VALID_ADAPTERS];
+function canonicalAgentFromRegistry(agent) {
+  try {
+    return runnerRegistry.createRunner(agent, {}).descriptor.id;
+  } catch (_) {
+    return null;
   }
-} catch (_) {
-  harnessAdaptersModule = null;
-  harnessAdaptersFromRegistry = null;
 }
-const HARNESS_ADAPTERS = harnessAdaptersFromRegistry || [
-  'auto',
-  'antigravity', 'dsh', 'claude-code', 'cursor-sdk', 'cursor', 'opencode', 'muse', 'generic',
-  'agy', 'deepseek-harness', 'claude', 'cursor-sdk-engine', 'cursor-cli', 'grok', 'opencode2', 'meta-muse', 'unknown'
-];
+
+const VALID_LLM_AGENTS = (llmConfigHelper && llmConfigHelper.CANONICAL_AGENTS) || runnerRegistry.getCanonicalAgents();
+const HARNESS_ADAPTERS = runnerRegistry.getValidAdapters();
 
 function resolveLlmConfig(a, b, options) {
   if (llmConfigHelper && typeof llmConfigHelper.resolveLlmConfig === 'function') {
@@ -1777,8 +1768,7 @@ function validateLlmRoleMap(roleMap, prefix, errors) {
       }
       if ('agent' in value && value.agent !== null && value.agent !== undefined) {
         const normalizedAgent = typeof value.agent === 'string' ? value.agent.trim().toLowerCase() : value.agent;
-        const aliasMap = { agy: 'antigravity', opencode2: 'opencode', 'deepseek-harness': 'dsh', 'cursor-cli': 'cursor', grok: 'cursor', 'cursor-sdk-engine': 'cursor-sdk', 'meta-muse': 'muse', unknown: 'generic' };
-        const canonicalAgent = aliasMap[normalizedAgent] || normalizedAgent;
+        const canonicalAgent = canonicalAgentFromRegistry(normalizedAgent) || normalizedAgent;
         if (typeof value.agent !== 'string' || !VALID_LLM_AGENTS.includes(canonicalAgent)) {
           errors.push(`Property "${prefix}.${key}.agent" with value "${value.agent}" must be one of: ${VALID_LLM_AGENTS.join(', ')}.`);
         }
@@ -1792,6 +1782,64 @@ function validateLlmRoleMap(roleMap, prefix, errors) {
     }
     errors.push(`Property "${prefix}.${key}" must be a non-empty string model ID, "current", null, or { model, effort, agent }.`);
   }
+}
+
+// Spec 00572 (CR-006): the one shared config-reload helper consumed by
+// sdw-run and sdw-batch at step/item boundaries. Reloadable keys, stable
+// stringify, snapshot, digest, raw-candidate normalization, and harness
+// resolution (explicit harness.adapter wins over session detection, as in
+// sdw-config check) live here once so the two boundary validators cannot
+// drift apart.
+const RELOADABLE_CONFIG_KEYS = ['activeProfile', 'profiles', 'llmConfig', 'enableMultiAgent', 'runner'];
+
+function stableConfigStringify(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value === undefined ? null : value);
+  if (Array.isArray(value)) return `[${value.map((item) => stableConfigStringify(item)).join(',')}]`;
+  const keys = Object.keys(value).sort();
+  return `{${keys.map((key) => `${JSON.stringify(key)}:${stableConfigStringify(value[key])}`).join(',')}}`;
+}
+
+function reloadableSnapshotFromConfig(config) {
+  const src = config && typeof config === 'object' ? config : {};
+  const snapshot = {};
+  for (const key of RELOADABLE_CONFIG_KEYS) {
+    const value = src[key];
+    snapshot[key] = value === undefined ? null : JSON.parse(JSON.stringify(value));
+  }
+  return snapshot;
+}
+
+function configDigestFromSnapshot(snapshot) {
+  return crypto.createHash('sha256').update(stableConfigStringify(snapshot), 'utf8').digest('hex');
+}
+
+// Candidate for schema validation at a reload boundary: built from the raw
+// primary-root file (never a stale entry-time base), undefined-valued keys
+// dropped, the specsDir default filled as loadConfig does, and a legacy
+// activeProfile without any profiles map removed (loadConfig tolerates
+// that shape; only a present-but-malformed profiles map is a defect).
+function buildConfigReloadCandidate(source) {
+  const candidate = {};
+  for (const [key, value] of Object.entries(source && typeof source === 'object' ? source : {})) {
+    if (value !== undefined) candidate[key] = value;
+  }
+  if (candidate.specsDir === undefined) candidate.specsDir = '{projectRoot}/.sdw/specs';
+  if (candidate.profiles === undefined) delete candidate.activeProfile;
+  return candidate;
+}
+
+function resolveHarnessForConfigReload(config, env) {
+  const configured = config && config.harness && typeof config.harness.adapter === 'string'
+    ? config.harness.adapter.trim().toLowerCase()
+    : '';
+  if (configured && configured !== 'auto') {
+    return runnerRegistry.resolveCanonicalAgent(configured) || canonicalAgentFromRegistry(configured) || configured;
+  }
+  const activeEnv = env && typeof env === 'object' ? env : process.env;
+  if (llmConfigHelper && typeof llmConfigHelper.detectSessionHarness === 'function') {
+    return llmConfigHelper.detectSessionHarness(activeEnv);
+  }
+  return runnerRegistry.detectSessionHarness(activeEnv);
 }
 
 function validateConfigSchema(config, projectRoot) {
@@ -3177,37 +3225,10 @@ function detectActiveHarnessForCatalog(config, env) {
     ? config.harness.adapter.trim().toLowerCase()
     : '';
   if (configured && configured !== 'auto') {
-    if (harnessAdaptersModule && typeof harnessAdaptersModule.resolveCanonicalAdapter === 'function') {
-      return harnessAdaptersModule.resolveCanonicalAdapter(configured) || configured;
-    }
-    return configured === 'agy' ? 'antigravity' : configured;
+    return runnerRegistry.resolveCanonicalAgent(configured) || canonicalAgentFromRegistry(configured) || configured;
   }
   const activeEnv = env || process.env;
-  if (harnessAdaptersModule && typeof harnessAdaptersModule.detectHarness === 'function') {
-    return harnessAdaptersModule.detectHarness(activeEnv);
-  }
-  if (activeEnv.ANTIGRAVITY_CONVERSATION_ID || activeEnv.ANTIGRAVITY_ROOT_CONVERSATION_ID
-    || activeEnv.ANTIGRAVITY_TRAJECTORY_ID || activeEnv.ANTIGRAVITY_AGENT) {
-    return 'antigravity';
-  }
-  return null;
-}
-
-function queryCliModelCatalog(command, runExec, filterFn) {
-  try {
-    const stdout = runExec(command, {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 15000,
-      windowsHide: true
-    });
-    const parsed = parseModelCatalog(stdout);
-    const models = filterFn ? parsed.filter(filterFn) : parsed;
-    if (models.length > 0) return { source: command, models };
-  } catch (_) {
-    // No host catalog: try the next candidate or downgrade to a warning (AC6).
-  }
-  return null;
+  return runnerRegistry.detectSessionHarness(activeEnv);
 }
 
 function resolveModelCatalog(options, config) {
@@ -3222,21 +3243,24 @@ function resolveModelCatalog(options, config) {
   const runExec = (options && typeof options.execSync === 'function') ? options.execSync : execSync;
   const env = (options && options.env && typeof options.env === 'object') ? options.env : process.env;
   const activeHarness = detectActiveHarnessForCatalog(config, env);
-  const opencodeFilter = line => /^[^\s/]+\/[^\s]+$/.test(line);
-  const candidates = activeHarness === 'antigravity'
-    ? [
-        { command: 'agy models', filter: null },
-        { command: 'opencode models', filter: opencodeFilter }
-      ]
-    : [
-        { command: 'opencode models', filter: opencodeFilter },
-        { command: 'agy models', filter: null }
-      ];
-  for (const candidate of candidates) {
-    const result = queryCliModelCatalog(candidate.command, runExec, candidate.filter);
-    if (result) return result;
+  const canonical = activeHarness
+    ? (runnerRegistry.resolveCanonicalAgent(activeHarness) || canonicalAgentFromRegistry(activeHarness))
+    : null;
+  if (canonical) {
+    let runner = null;
+    try {
+      runner = runnerRegistry.createRunner(canonical, {});
+    } catch (_) {
+      runner = null;
+    }
+    if (runner) {
+      const catalog = runner.resolveModelCatalog(env, runExec);
+      if (catalog) return catalog;
+      const overridesCatalog = runner.resolveModelCatalog !== runnerRegistry.SdwRunnerBase.prototype.resolveModelCatalog;
+      if (overridesCatalog) return null;
+    }
   }
-  return null;
+  return runnerRegistry.createRunner('opencode', {}).resolveModelCatalog(env, runExec);
 }
 
 function extractModelName(value) {
@@ -3442,8 +3466,16 @@ function cmdCheck(options) {
       });
     } else {
       const knownModels = new Set(catalog.models);
+      const catalogHarness = detectActiveHarnessForCatalog(parsedConfig, (options && options.env && typeof options.env === 'object') ? options.env : process.env);
+      let catalogRunner = null;
+      try {
+        catalogRunner = catalogHarness ? runnerRegistry.createRunner(catalogHarness, {}) : null;
+      } catch (_) {
+        catalogRunner = null;
+      }
       const modelErrors = configuredModels
-        .filter(entry => !knownModels.has(entry.model))
+        .filter(entry => !knownModels.has(entry.model)
+          && !(catalogRunner && catalogRunner.matchesCatalogModel(entry.model, catalog)))
         .map(entry => `${entry.key}: model "${entry.model}" is not in the catalog (source: ${catalog.source}).`);
       checks.push({
         id: 'llm_models_canonical',
@@ -3923,6 +3955,13 @@ module.exports = {
   rankAutoloadCandidates,
   loadConfig,
   validateConfigSchema,
+  RELOADABLE_CONFIG_KEYS,
+  stableConfigStringify,
+  stableStringify: stableConfigStringify,
+  reloadableSnapshotFromConfig,
+  configDigestFromSnapshot,
+  buildConfigReloadCandidate,
+  resolveHarnessForConfigReload,
   resolveTurboGuardrailLimits,
   resolveBranching,
   resolveSkillsRoot,

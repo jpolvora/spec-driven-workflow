@@ -927,7 +927,9 @@ function buildJudgePrompt(options) {
         }, { config: options.config, env: options.env });
         nativeBlock = (formatted && (formatted.instruction || formatted.block || formatted.text)) || '';
       }
-    } catch (_) {}
+    } catch (e) {
+      if (e && /fail-closed/i.test(String(e.message || ''))) throw e;
+    }
     if (!nativeBlock) {
       nativeBlock = `Dispatch this task through the native subagent mechanism of host harness "${judgeMulti.agent}" (model: ${judgeMulti.model || options.model || 'current'}, effort: ${judgeMulti.effort || options.effort || 'default'}). No CLI runner command is used for this role.`;
     }
