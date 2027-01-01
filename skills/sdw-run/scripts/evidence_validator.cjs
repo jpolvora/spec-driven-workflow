@@ -101,7 +101,11 @@ function validateWriteSet(filesChanged = [], writeSet = [], options = {}) {
   const files = Array.isArray(filesChanged) ? filesChanged : [];
   for (const file of files) {
     const normalized = normalizeWriteSetPath(file);
-    if (!normalized) continue;
+    if (!normalized) {
+      const raw = String(file == null ? '' : file).trim();
+      violations.push(raw || '.');
+      continue;
+    }
     const testFile = isTestFile(normalized, testPatterns);
     if (taskRole === 'implementation' && testFile) {
       violations.push(normalized);

@@ -688,7 +688,10 @@ function stageAndCommitOnly(targetRoot, files, message) {
   }
   const stateDirRel = resolveScopedStateDirRel(targetRoot);
   const clean = [...new Set((files || []).map(normalizeRel))]
-    .filter(f => f && !f.includes('..') && !path.isAbsolute(f) && !/^[a-zA-Z]:/.test(f) && !isScopedExcluded(f, stateDirRel));
+    .filter(f => {
+      const canonical = evidenceValidator.normalizeWriteSetPath(f);
+      return f && canonical && !f.includes('..') && !path.isAbsolute(f) && !/^[a-zA-Z]:/.test(f) && !isScopedExcluded(f, stateDirRel) && !isScopedExcluded(canonical, stateDirRel);
+    });
   const stageable = [];
   for (const f of clean) {
     const abs = path.join(targetRoot, f);

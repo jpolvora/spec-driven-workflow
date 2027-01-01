@@ -962,4 +962,17 @@ Exact files and symbols:
     assert.match(notesBullet, /new(ly)?(?:\s+created)?\s+files?/i, 'evidence-notes.md must mention newly created files');
     assert.match(notesBullet, /non-empty reason/i, 'evidence-notes.md must require a non-empty reason');
   });
+
+  await t.test('00576 PR #578 review: validateWriteSet rejects root-collapsing and empty filesChanged entries', () => {
+    for (const badPath of ['.', './', './/', 'a/..', '', '   ']) {
+      const result = validateWriteSet(
+        ['src/impl.cjs', badPath],
+        ['src/impl.cjs'],
+        { taskRole: 'implementation', exactFiles: [badPath], writeSetDeclarations: [{ path: badPath, reason: 'attempt root bypass' }] }
+      );
+      assert.equal(result.allowed, false, `must reject filesChanged entry ${JSON.stringify(badPath)}`);
+      assert.equal(result.extensions.length, 0, `must not accept extension for ${JSON.stringify(badPath)}`);
+      assert.ok(result.violations.length > 0, `must record violation for ${JSON.stringify(badPath)}`);
+    }
+  });
 });
