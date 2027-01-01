@@ -49,7 +49,20 @@ function isTestFile(filePath, patterns) {
 }
 
 function normalizeWriteSetPath(filePath) {
-  return normalizePath(String(filePath || '').trim()).replace(/^\.\//, '');
+  const raw = normalizePath(String(filePath || '').trim());
+  if (!raw) return '';
+  const canonical = path.posix.normalize(raw).replace(/\/+$/, '');
+  return canonical === '.' ? '' : canonical;
+}
+
+function isRunStatePath(filePath) {
+  const normalized = normalizeWriteSetPath(filePath);
+  if (!normalized) return false;
+  const canonical = normalized
+    .replace(/^[a-zA-Z]:\//, '/')
+    .replace(/^\/+/, '')
+    .replace(/^(?:\.\.\/)+/, '');
+  return canonical === '.sdw/state' || canonical.startsWith('.sdw/state/');
 }
 
 /**
@@ -73,7 +86,7 @@ function validateWriteSet(filesChanged = [], writeSet = [], options = {}) {
   const exact = new Set(
     (Array.isArray(exactFiles) ? exactFiles : [])
       .map(normalizeWriteSetPath)
-      .filter((file) => file && file !== '.sdw/state' && !file.startsWith('.sdw/state/'))
+      .filter((file) => file && !isRunStatePath(file))
   );
   const declarations = new Map();
   const declSource = Array.isArray(writeSetDeclarations) ? writeSetDeclarations : [];
@@ -94,7 +107,7 @@ function validateWriteSet(filesChanged = [], writeSet = [], options = {}) {
       violations.push(normalized);
       continue;
     }
-    if (normalized === '.sdw/state' || normalized.startsWith('.sdw/state/')) {
+    if (isRunStatePath(normalized)) {
       violations.push(normalized);
       continue;
     }
@@ -552,6 +565,8 @@ module.exports = {
   DEFAULT_TEST_PATTERNS,
   globToRegex,
   isTestFile,
+  normalizeWriteSetPath,
+  isRunStatePath,
   validateWriteSet,
   validateEvidence,
   validateEvidenceFile,

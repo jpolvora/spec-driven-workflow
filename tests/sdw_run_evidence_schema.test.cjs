@@ -820,23 +820,71 @@ test('CR-002: placeholder bullets before a mapped risk do not skew NS/INV ids be
     assert.deepEqual(res.extensions, [{ path: validLeaf, reason: 'Needed leaf module.' }]);
   });
 
+  await t.test('CR-003 regression: validateWriteSet rejects every non-canonical .sdw/state spelling despite exactFiles and declarations', () => {
+    const stateVariants = [
+      '.sdw/state/leak.json',
+      '.sdw/state',
+      '.sdw/./state/leak.json',
+      '.sdw//state/leak.json',
+      '.sdw/state//leak.json',
+      '.sdw/state/./leak.json',
+      './.sdw/state/leak.json',
+      '.sdw\\state\\leak.json',
+      'src/../.sdw/state/leak.json',
+      '.sdw/state/../state/leak.json',
+      '../.sdw/state/leak.json',
+      '/.sdw/state/leak.json',
+      'C:/.sdw/state/leak.json'
+    ];
+    for (const variant of stateVariants) {
+      const res = validateWriteSet(
+        ['src/impl.cjs', variant],
+        ['src/impl.cjs'],
+        {
+          taskRole: 'implementation',
+          specReferencedFiles: [variant],
+          exactFiles: [variant],
+          writeSetDeclarations: [{ path: variant, reason: 'Attempt to touch run state.' }]
+        }
+      );
+      assert.equal(res.allowed, false, `CR-003: variant ${variant} must be rejected`);
+      assert.equal(res.violations.length, 1, `CR-003: variant ${variant} must be the sole violation: ${JSON.stringify(res)}`);
+      assert.deepEqual(res.extensions, [], `CR-003: variant ${variant} must record no extension`);
+    }
+
+    for (const notStatePath of ['src/.sdw/state/leak.json', '.sdw/statefoo/keep.cjs']) {
+      const res = validateWriteSet(
+        ['src/impl.cjs', notStatePath],
+        ['src/impl.cjs'],
+        {
+          taskRole: 'implementation',
+          specReferencedFiles: [],
+          exactFiles: [notStatePath],
+          writeSetDeclarations: [{ path: notStatePath, reason: 'Declared Exact file outside the run-state directory.' }]
+        }
+      );
+      assert.equal(res.allowed, true, `CR-003: ${notStatePath} is not the project .sdw/state directory and must stay an ordinary declared extension: ${JSON.stringify(res)}`);
+      assert.deepEqual(res.extensions, [{ path: notStatePath, reason: 'Declared Exact file outside the run-state directory.' }]);
+    }
+  });
+
   await t.test('00576 AC2/AC3: cmdTaskFinish accepts declared new exactFiles with reason and excludes .sdw/state/ and own spec path', () => {
     const exactSpec = `# Exact Files Write-Set Fixture
 
 ## Acceptance Criteria
 - AC1: The system shall persist the record atomically.
 
-## Invariants & Edge Cases
-- INV1 (AC1): A record survives an interrupted retry unchanged.
-
-### Negative scenarios
-- NS1 (AC1): A duplicate record id written in one attempt must be rejected.
-
 Exact files and symbols:
 - \`src/impl.cjs\`: primary target
 - \`src/new-leaf.cjs\`: new leaf module not yet in write set
 - \`.sdw/state/leak.json\`: state path must remain excluded
 - \`.sdw/specs/00420-risk-fixture.md\`: own spec path must remain excluded
+
+## Invariants & Edge Cases
+- INV1 (AC1): A record survives an interrupted retry unchanged.
+
+### Negative scenarios
+- NS1 (AC1): A duplicate record id written in one attempt must be rejected.
 `;
     const root = makeRiskEvidenceRoot(undefined, exactSpec);
     try {

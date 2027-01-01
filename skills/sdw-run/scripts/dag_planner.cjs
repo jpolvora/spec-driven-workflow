@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const specGrilling = require('./spec_grilling.cjs');
-const { isTestFile, DEFAULT_TEST_PATTERNS } = require('./evidence_validator.cjs');
+const { isTestFile, DEFAULT_TEST_PATTERNS, isRunStatePath, normalizeWriteSetPath } = require('./evidence_validator.cjs');
 const {
   COMMON_NON_NORMATIVE_TITLES,
   normalizeHeadingTitle,
@@ -304,7 +304,7 @@ function extractSpecReferencedTargetFiles(specContent, targetRoot) {
       if (isProhibitedByClause(sectionText, match.index, match.index + match[0].length)) continue;
       if (isProseOnlyMentionClause(sectionText, match.index, match.index + match[0].length)) continue;
       for (const candidate of validCandidatePaths(specGrilling.extractTargetFiles(match[0]))) {
-        if (/^\.sdw\/state\//.test(candidate)) continue;
+        if (isRunStatePath(candidate)) continue;
         files.add(candidate);
       }
       for (const token of match[1].trim().split(/\s+/)) {
@@ -319,7 +319,7 @@ function extractSpecReferencedTargetFiles(specContent, targetRoot) {
   // Filter .sdw/state paths and spec's own path already handled; ensure no state paths.
   const exactSet = new Set(extractExactFiles(text, { targetRoot: root }));
   for (const f of [...files]) {
-    if (f.startsWith('.sdw/state/') || f.startsWith('.sdw/state')) files.delete(f);
+    if (isRunStatePath(f)) files.delete(f);
     if (exactSet.has(f)) files.delete(f);
   }
   return [...files];
@@ -796,14 +796,6 @@ function extractExactFiles(specContent, options) {
         continue;
       }
       const heading = lines[index].match(HEADING_RE);
-      // A standalone declaration label closes any descriptive subsection it
-      // follows: the canonical label-plus-list shape is an explicit
-      // declaration, not a mention, so its list items are not gated by the
-      // ancestor chain (fence and human-area gates above still apply).
-      if (!heading) {
-        const standaloneLabel = lines[index].match(LABEL_RE);
-        if (standaloneLabel && !standaloneLabel[1].trim()) labelExcluded = false;
-      }
       if (heading) {
         const level = heading[1].length;
         const title = heading[2].trim();
@@ -1528,7 +1520,7 @@ function generateDagPlan(specContent, options) {
     const overflowFiles = [];
     for (const filePath of declaredExactFiles) {
       if (!sectionExactFiles.has(filePath)) continue;
-      if (filePath.startsWith('.sdw/state/') || filePath === `.sdw/specs/${slug}.md`) continue;
+      if (isRunStatePath(filePath) || normalizeWriteSetPath(filePath) === `.sdw/specs/${slug}.md`) continue;
       if (segregateTests && isTestFile(filePath, testPatterns)) {
         let testTask = null;
         for (const ac of acs) {

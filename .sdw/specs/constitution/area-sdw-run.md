@@ -167,4 +167,5 @@ Steps 5 through 8 verify and deliver the change. Step 5 scores conformance with 
 | 00571 | feat(sdw-run,sdw-config): fully adapt the claude-code harness for llmConfig agent "claude" |
 | 00572 | feat(sdw-run,sdw-batch): reload .sdw/config.json at each workflow step boundary |
 | 00573 | refactor(sdw-run,sdw-config): abstract agent runners behind pluggable base-class interface, one implementation per agent CLI |
+| 00576 | fix(sdw-run): include Exact-files new paths in writeSetDeclarations and respect dependency order in dag_planner |
 <!-- /sdw-constitution:managed -->

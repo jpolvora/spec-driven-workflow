@@ -1145,6 +1145,8 @@ test('AC11: complex units slice production files by blueprint order, at most thr
       '',
       ...consumerFacades.map((f) => `- \`${f}\`: existing consumer facade.`),
       '',
+      '### Steps',
+      '',
       'Exact files and symbols:',
       '',
       ...leafRunners.map((f) => `- \`${f}\`: new leaf runner module.`),
@@ -1212,6 +1214,46 @@ test('AC11: complex units slice production files by blueprint order, at most thr
       );
 
       assertPartitionComplete(plan, allProdFiles);
+    });
+  });
+
+  await t.test('CR-002 regression: a standalone Exact label under a descriptive heading stays descriptive and declares no files', () => {
+    const specText = [
+      '---',
+      'slug: 00576-cr002-fixture',
+      'title: "CR-002 descriptive-gate fixture"',
+      '---',
+      '# CR-002 descriptive-gate fixture',
+      '',
+      '## Implementation Plan',
+      '',
+      '### Steps',
+      '',
+      'Exact files and symbols:',
+      '',
+      '- `src/core.cjs`: declared under Steps.',
+      '',
+      '### Prior Work Sweep',
+      '',
+      'Exact files and symbols:',
+      '',
+      '- `src/legacy.cjs`: mentioned only in a descriptive section.',
+      '- `src/deprecated.cjs`: mentioned only in a descriptive section.',
+      '',
+      '## Out of Scope',
+      '',
+      'Exact files and symbols:',
+      '',
+      '- `src/legacy.cjs`: mentioned only in a descriptive section.',
+      ''
+    ].join('\n');
+
+    withTempTargetRoot(['src/core.cjs', 'src/legacy.cjs', 'src/deprecated.cjs'], (tmpRoot) => {
+      assert.deepStrictEqual(
+        dagPlanner.extractExactFiles(specText, { targetRoot: tmpRoot }),
+        ['src/core.cjs'],
+        'CR-002: only the Steps-declared Exact label is a declaration; labels under Prior Work Sweep / Out of Scope stay gated'
+      );
     });
   });
 

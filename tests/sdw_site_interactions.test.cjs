@@ -1343,7 +1343,7 @@ await parent.test('00573 CR-001: implemented 00573 spec is folded into the const
     'CR-001: constitution.md ledger must contain the 00573 row');
   assert.ok(area.includes('| 00573 |'),
     'CR-001: area-sdw-run.md ledger must contain the 00573 row');
-  assert.ok(!constitution.includes('284 implemented') && constitution.includes('285 implemented'),
+  assert.ok(!constitution.includes('285 implemented') && constitution.includes('286 implemented'),
     'CR-001: constitution.md folded count must include 00573');
   assert.ok(page.includes(slug),
     'CR-001: docs/constitution.html must render the 00573 ledger entry');
