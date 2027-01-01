@@ -1039,7 +1039,7 @@ test('AC10: complex units hold criteria in declaration order, at most five each'
   }
 });
 
-test('AC11: complex units slice production files by blueprint order, at most three each, remainder to the last', () => {
+test('AC11: complex units slice production files by blueprint order, at most three each, remainder to the last', async (t) => {
   const files = fileList(7);
   const expected = [files.slice(0, 3), files.slice(3, 6), files.slice(6)];
 
@@ -1065,6 +1065,254 @@ test('AC11: complex units slice production files by blueprint order, at most thr
     [sevenFiles.slice(0, 3), sevenFiles.slice(3, 4), sevenFiles.slice(4, 5), sevenFiles.slice(5, 6), sevenFiles.slice(6)],
     'seven files over five units leave no empty trailing unit'
   );
+
+  // Spec 00576 (AC4, AC5, AC6, NS4, INV3): new leaf directory ordering,
+  // contiguous slicing, and Exact-files non-demotion. Nested inside AC11 to
+  // honor the 00434 corpus ceiling (1,938 top-level test() calls).
+  const fsMod = require('fs');
+  const osMod = require('os');
+  const withTempTargetRoot = (existingFiles, fn) => {
+    const tmpRoot = fsMod.mkdtempSync(path.join(osMod.tmpdir(), 'sdw-00576-dag-'));
+    try {
+      for (const rel of existingFiles) {
+        const abs = path.join(tmpRoot, rel);
+        fsMod.mkdirSync(path.dirname(abs), { recursive: true });
+        fsMod.writeFileSync(abs, '// existing\n', 'utf8');
+      }
+      return fn(tmpRoot);
+    } finally {
+      fsMod.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  };
+  const assertPartitionComplete = (plan, expectedProdFiles) => {
+    const impls = implTasksOf(plan);
+    const assigned = impls.flatMap((task) => task.targetFiles || []);
+    const counts = new Map();
+    for (const file of assigned) counts.set(file, (counts.get(file) || 0) + 1);
+    const duplicates = [...counts.entries()].filter(([, n]) => n > 1).map(([f]) => f);
+    assert.deepStrictEqual(duplicates, [], 'INV3: no production file duplicated across impl tasks');
+    assert.deepStrictEqual(
+      assigned.slice().sort(),
+      expectedProdFiles.slice().sort(),
+      'INV3: every production file appears in the complex unit partition with zero dropped paths'
+    );
+    assert.deepStrictEqual(plan.exactFileCoverage.uncovered, [], 'INV3: exactFileCoverage has zero uncovered paths');
+    assert.equal(
+      (plan.tasks || []).some((task) => task.overflowUnit === true),
+      false,
+      'INV3: no bogus overflowUnit task created for files placed in unit slices'
+    );
+  };
+
+  await t.test('00576 AC4/AC5/AC6 (NS4, INV3): 00573-shaped spec orders new leaf runners ahead of existing facades without demoting registry.cjs', () => {
+    const leafRunners = [
+      'skills/sdw-run/scripts/runners/base_runner.cjs',
+      'skills/sdw-run/scripts/runners/registry.cjs',
+      'skills/sdw-run/scripts/runners/antigravity_runner.cjs',
+      'skills/sdw-run/scripts/runners/dsh_runner.cjs',
+      'skills/sdw-run/scripts/runners/claude_runner.cjs',
+      'skills/sdw-run/scripts/runners/opencode_runner.cjs',
+      'skills/sdw-run/scripts/runners/cursor_runner.cjs',
+      'skills/sdw-run/scripts/runners/muse_runner.cjs',
+      'skills/sdw-run/scripts/runners/generic_runner.cjs'
+    ];
+    const consumerFacades = [
+      'skills/sdw-run/scripts/harness_adapters.cjs',
+      'skills/sdw-run/scripts/sdw_runner.cjs',
+      'skills/sdw-config/scripts/llm_config.cjs',
+      'skills/sdw-config/scripts/sdw_config.cjs'
+    ];
+    const existingDocs = [
+      'skills/sdw-config/references/config_spec.md',
+      'skills/sdw-run/references/orchestrator_protocol.md',
+      'GLOSSARY.md'
+    ];
+    const existingFiles = [...consumerFacades, ...existingDocs];
+    const allProdFiles = [...leafRunners, ...existingFiles];
+    // Simulate Step 2 whole-spec blueprint order where Prior Work Sweep lists facades first.
+    const blueprintOrder = [...consumerFacades, ...leafRunners, ...existingDocs];
+
+    const spec00573Shaped = [
+      '---',
+      'slug: 00573-shaped-fixture',
+      'title: "00573 shaped fixture"',
+      '---',
+      '# 00573 shaped fixture',
+      '',
+      '## Implementation Plan',
+      '',
+      '### Prior Work Sweep',
+      '',
+      ...consumerFacades.map((f) => `- \`${f}\`: existing consumer facade.`),
+      '',
+      'Exact files and symbols:',
+      '',
+      ...leafRunners.map((f) => `- \`${f}\`: new leaf runner module.`),
+      ...consumerFacades.map((f) => `- \`${f}\`: existing consumer facade.`),
+      ...existingDocs.map((f) => `- \`${f}\`: reference doc.`),
+      '',
+      '### Acceptance Criteria',
+      '',
+      '- AC1: The system shall define the runner contract and CLI mapping.',
+      '- AC2: The system shall provide the leaf runner registry and factory.',
+      '- AC3: The system shall preserve state and git dispatch behavior.',
+      '- AC4: The system shall preserve role modes and env allowlists.',
+      '- AC5: The system shall derive agent enums solely from `skills/sdw-run/scripts/runners/registry.cjs`.',
+      '- AC6: The system shall support registering a custom runner subclass.',
+      '- AC7: The system shall verify runner descriptors and absence of duplicate tables.',
+      '- AC8: The system shall update reference docs and glossary.',
+      ''
+    ].join('\n');
+
+    withTempTargetRoot(existingFiles, (tmpRoot) => {
+      const plan = dagPlanner.generateDagPlan(spec00573Shaped, {
+        slug: '00573-shaped-fixture',
+        blueprint: { targetFiles: blueprintOrder },
+        targetRoot: tmpRoot,
+        segregateTests: true,
+        dag: { maxUnits: 7, maxAcsPerUnit: 5, maxFilesPerUnit: 5 }
+      });
+
+      assert.notEqual(plan.refused, true, `00573-shaped plan must not be refused (got ${plan.reason}: ${plan.error})`);
+      assert.equal(plan.complexity.level, 'complex');
+
+      const impls = implTasksOf(plan);
+      const task1 = impls.find((task) => task.id === 'task-1-impl');
+      assert.ok(task1, 'plan contains task-1-impl');
+
+      // NS4 + AC5: base_runner.cjs and registry.cjs stay together in task-1-impl.
+      assert.ok(
+        task1.targetFiles.includes('skills/sdw-run/scripts/runners/base_runner.cjs'),
+        'task-1-impl includes runners/base_runner.cjs'
+      );
+      assert.ok(
+        task1.targetFiles.includes('skills/sdw-run/scripts/runners/registry.cjs'),
+        'AC6/NS4: task-1-impl retains runners/registry.cjs and does not demote it to a later AC5 task'
+      );
+
+      // NS4 + AC4: no existing consumer facade in task-1-impl ahead of runners/.
+      for (const facade of consumerFacades) {
+        assert.equal(
+          task1.targetFiles.includes(facade),
+          false,
+          `AC4/NS4: existing consumer facade ${facade} must not be assigned to task-1-impl ahead of runners/`
+        );
+      }
+
+      // AC4: every new leaf runner appears at or before the earliest existing consumer facade level.
+      const taskLevelByFile = new Map();
+      for (const task of impls) {
+        for (const f of task.targetFiles || []) taskLevelByFile.set(f, task.level);
+      }
+      const maxLeafLevel = Math.max(...leafRunners.map((f) => taskLevelByFile.get(f)));
+      const minFacadeLevel = Math.min(...consumerFacades.map((f) => taskLevelByFile.get(f)));
+      assert.ok(
+        maxLeafLevel <= minFacadeLevel,
+        `AC4: new leaf runners (max level ${maxLeafLevel}) must be ordered ahead of existing facades (min level ${minFacadeLevel})`
+      );
+
+      assertPartitionComplete(plan, allProdFiles);
+    });
+  });
+
+  await t.test('00576 AC5 (INV3): small new leaf directory fitting within maxFilesPerUnit stays whole in task-1-impl ahead of existing consumer files', () => {
+    const leafFiles = [
+      'src/leaf/alpha.cjs',
+      'src/leaf/beta.cjs'
+    ];
+    const existingConsumers = [
+      'src/consumer_a.cjs',
+      'src/consumer_b.cjs',
+      'src/consumer_c.cjs',
+      'src/consumer_d.cjs',
+      'src/consumer_e.cjs'
+    ];
+    const allProdFiles = [...leafFiles, ...existingConsumers];
+    const blueprintOrder = [...existingConsumers, ...leafFiles];
+    const specText = [
+      '---',
+      'slug: 00576-small-leaf-fixture',
+      'title: "00576 small leaf fixture"',
+      '---',
+      '# 00576 small leaf fixture',
+      '',
+      '## Implementation Plan',
+      '',
+      'Exact files and symbols:',
+      '',
+      ...leafFiles.map((f) => `- \`${f}\`: new leaf module.`),
+      ...existingConsumers.map((f) => `- \`${f}\`: existing consumer.`),
+      '',
+      '### Acceptance Criteria',
+      '',
+      ...Array.from({ length: 11 }, (_, i) => `- AC${i + 1}: The system shall satisfy criterion ${i + 1}.`),
+      ''
+    ].join('\n');
+
+    withTempTargetRoot(existingConsumers, (tmpRoot) => {
+      const plan = dagPlanner.generateDagPlan(specText, {
+        slug: '00576-small-leaf-fixture',
+        blueprint: { targetFiles: blueprintOrder },
+        targetRoot: tmpRoot,
+        segregateTests: true,
+        dag: { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 }
+      });
+
+      assert.notEqual(plan.refused, true, `plan must not be refused (got ${plan.reason}: ${plan.error})`);
+      const impls = implTasksOf(plan);
+      assert.deepStrictEqual(
+        impls[0].targetFiles,
+        leafFiles,
+        'AC5: new leaf directory (size 2 <= maxFilesPerUnit 3) stays whole in declaration order in task-1-impl without mixing existing consumer files'
+      );
+      assertPartitionComplete(plan, allProdFiles);
+    });
+  });
+
+  await t.test('00576 AC4/AC5 (INV3): multiple new leaf directories stay contiguous and ordered ahead of existing facades', () => {
+    const dirA = ['src/dir_a/one.cjs', 'src/dir_a/two.cjs'];
+    const dirB = ['src/dir_b/three.cjs', 'src/dir_b/four.cjs'];
+    const facades = ['src/facade_1.cjs', 'src/facade_2.cjs', 'src/facade_3.cjs'];
+    const allProdFiles = [...dirA, ...dirB, ...facades];
+    const blueprintOrder = [facades[0], dirB[1], facades[1], dirA[1], facades[2], dirA[0], dirB[0]];
+    const specText = [
+      '---',
+      'slug: 00576-multi-leaf-fixture',
+      'title: "00576 multi leaf fixture"',
+      '---',
+      '# 00576 multi leaf fixture',
+      '',
+      '## Implementation Plan',
+      '',
+      'Exact files and symbols:',
+      '',
+      ...dirA.map((f) => `- \`${f}\`: new dir_a module.`),
+      ...dirB.map((f) => `- \`${f}\`: new dir_b module.`),
+      ...facades.map((f) => `- \`${f}\`: existing facade.`),
+      '',
+      '### Acceptance Criteria',
+      '',
+      ...Array.from({ length: 11 }, (_, i) => `- AC${i + 1}: The system shall satisfy criterion ${i + 1}.`),
+      ''
+    ].join('\n');
+
+    withTempTargetRoot(facades, (tmpRoot) => {
+      const plan = dagPlanner.generateDagPlan(specText, {
+        slug: '00576-multi-leaf-fixture',
+        blueprint: { targetFiles: blueprintOrder },
+        targetRoot: tmpRoot,
+        segregateTests: false,
+        dag: { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 }
+      });
+
+      assert.notEqual(plan.refused, true, `plan must not be refused (got ${plan.reason}: ${plan.error})`);
+      const impls = implTasksOf(plan);
+      assert.deepStrictEqual(impls[0].targetFiles, dirA, 'AC5: dir_a stays whole and in declaration order in task-1');
+      assert.deepStrictEqual(impls[1].targetFiles, dirB, 'AC5: dir_b stays whole and in declaration order in task-2');
+      assert.deepStrictEqual(impls[2].targetFiles, facades, 'AC4: existing facades follow both new leaf directories in task-3');
+      assertPartitionComplete(plan, allProdFiles);
+    });
+  });
 });
 
 test('AC12: every acceptance criterion is assigned to exactly one execution unit', () => {
