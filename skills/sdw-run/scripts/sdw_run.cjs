@@ -688,7 +688,10 @@ function stageAndCommitOnly(targetRoot, files, message) {
   }
   const stateDirRel = resolveScopedStateDirRel(targetRoot);
   const clean = [...new Set((files || []).map(normalizeRel))]
-    .filter(f => f && !f.includes('..') && !path.isAbsolute(f) && !/^[a-zA-Z]:/.test(f) && !isScopedExcluded(f, stateDirRel));
+    .filter(f => {
+      const canonical = evidenceValidator.normalizeWriteSetPath(f);
+      return f && canonical && !f.includes('..') && !path.isAbsolute(f) && !/^[a-zA-Z]:/.test(f) && !isScopedExcluded(f, stateDirRel) && !isScopedExcluded(canonical, stateDirRel);
+    });
   const stageable = [];
   for (const f of clean) {
     const abs = path.join(targetRoot, f);
@@ -7715,10 +7718,26 @@ function runTaskFinishUnlocked(options) {
   let recordedExtensions = [];
   if (writeSet.length > 0 && Array.isArray(evidenceData.filesChanged) && evidenceData.filesChanged.length > 0) {
     let specReferencedFiles = [];
+    let specExactFiles = [];
     if (specContent) {
       try { specReferencedFiles = dagPlanner.extractSpecReferencedTargetFiles(specContent, targetRoot); } catch (e) {}
+      try {
+        const ownSpecPaths = new Set();
+        if (state.specPath) {
+          const ownSpecPath = evidenceValidator.normalizeWriteSetPath(state.specPath);
+          if (ownSpecPath) ownSpecPaths.add(ownSpecPath);
+          if (path.isAbsolute(state.specPath)) {
+            const ownSpecRel = evidenceValidator.normalizeWriteSetPath(path.relative(targetRoot, state.specPath));
+            if (ownSpecRel && !ownSpecRel.startsWith('../')) ownSpecPaths.add(ownSpecRel);
+          }
+        }
+        if (state.specSlug) ownSpecPaths.add(`.sdw/specs/${state.specSlug}.md`);
+        specExactFiles = dagPlanner.extractExactFiles(specContent, { targetRoot })
+          .map((file) => evidenceValidator.normalizeWriteSetPath(file))
+          .filter((file) => file && !evidenceValidator.isRunStatePath(file) && !ownSpecPaths.has(file));
+      } catch (e) {}
     }
-    const writeSetCheck = evidenceValidator.validateWriteSet(evidenceData.filesChanged, writeSet, { taskRole, testPatterns, specReferencedFiles, writeSetDeclarations: evidenceData.writeSetDeclarations });
+    const writeSetCheck = evidenceValidator.validateWriteSet(evidenceData.filesChanged, writeSet, { taskRole, testPatterns, specReferencedFiles, exactFiles: specExactFiles, writeSetDeclarations: evidenceData.writeSetDeclarations });
     if (!writeSetCheck.allowed) {
       const existing = state.steps[4].tasks[taskId] || {};
       state.steps[4].tasks[taskId] = {

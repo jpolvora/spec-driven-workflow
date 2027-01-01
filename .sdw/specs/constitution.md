@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-31 · Specs folded: 285 · Areas: 16
+- Updated: 2027-01-01 · Specs folded: 286 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 285 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 286 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -44,7 +44,7 @@ The product is currently delivered by 285 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 72 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 73 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 16 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 7 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 4 | [area-packaging.md](constitution/area-packaging.md) |
@@ -350,6 +350,7 @@ The product is currently delivered by 285 implemented specification(s) across 16
 | 283 | 00571 | 00571-us-571-feat-sdw-run-sdw-config-fully-ad | feat(sdw-run,sdw-config): fully adapt the claude-code harness for llmConfig agent "claude" | sdw-run |
 | 284 | 00572 | 00572-us-572-feat-sdw-run-sdw-batch-reload-sd | feat(sdw-run,sdw-batch): reload .sdw/config.json at each workflow step boundary | sdw-run |
 | 285 | 00573 | 00573-us-573-refactor-sdw-run-sdw-config-abst | refactor(sdw-run,sdw-config): abstract agent runners behind pluggable base-class interface, one implementation per agent CLI | sdw-run |
+| 286 | 00576 | 00576-us-576-fix-sdw-run-include-exact-files | fix(sdw-run): include Exact-files new paths in writeSetDeclarations and respect dependency order in dag_planner | sdw-run |
 
 ## Delivered features
 
@@ -640,4 +641,5 @@ The product is currently delivered by 285 implemented specification(s) across 16
 | 00571-us-571-feat-sdw-run-sdw-config-fully-ad | 00571 | feat(sdw-run,sdw-config): fully adapt the claude-code harness for llmConfig agent "claude" |
 | 00572-us-572-feat-sdw-run-sdw-batch-reload-sd | 00572 | feat(sdw-run,sdw-batch): reload .sdw/config.json at each workflow step boundary |
 | 00573-us-573-refactor-sdw-run-sdw-config-abst | 00573 | refactor(sdw-run,sdw-config): abstract agent runners behind pluggable base-class interface, one implementation per agent CLI |
+| 00576-us-576-fix-sdw-run-include-exact-files | 00576 | fix(sdw-run): include Exact-files new paths in writeSetDeclarations and respect dependency order in dag_planner |
 <!-- /sdw-constitution:managed -->

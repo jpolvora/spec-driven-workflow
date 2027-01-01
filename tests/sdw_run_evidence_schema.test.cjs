@@ -7,7 +7,7 @@ const path = require('path');
 const os = require('os');
 
 const implementationRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
-const { validateEvidence, validateRiskEvidenceCompleteness, validateTurboEvidenceCompleteness } = require('../skills/sdw-run/scripts/evidence_validator.cjs');
+const { validateEvidence, validateRiskEvidenceCompleteness, validateTurboEvidenceCompleteness, validateWriteSet } = require('../skills/sdw-run/scripts/evidence_validator.cjs');
 
 function withRenderedEvidenceSection(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-evidence-schema-'));
@@ -663,7 +663,7 @@ test('CR-001: pointers resolving inside the root through symlinks still resolve'
 
 const validateSpecRisk = require('../skills/sdw-spec/scripts/validate_spec.cjs');
 
-test('CR-002: placeholder bullets before a mapped risk do not skew NS/INV ids between parsers', () => {
+test('CR-002: placeholder bullets before a mapped risk do not skew NS/INV ids between parsers', async (t) => {
   const spec = [
     '## Invariants & Edge Cases',
     '',
@@ -708,4 +708,271 @@ test('CR-002: placeholder bullets before a mapped risk do not skew NS/INV ids be
       .map((risk) => risk.id),
     'angle-bracket bullets consume the same index in both parsers'
   );
+
+  await t.test('00576 AC1/AC2/AC3: validateWriteSet accepts exactFiles with non-empty writeSetDeclarations reason', () => {
+    const newLeaf = 'skills/sdw-run/scripts/runners/registry.cjs';
+    const existingExact = 'skills/sdw-run/scripts/sdw_run.cjs';
+    const reasonNew = 'Required new leaf module declared in Exact files.';
+    const reasonExisting = 'Required existing facade declared in Exact files.';
+
+    const res = validateWriteSet(
+      ['src/impl.cjs', newLeaf, existingExact],
+      ['src/impl.cjs'],
+      {
+        taskRole: 'implementation',
+        specReferencedFiles: [],
+        exactFiles: [newLeaf, existingExact],
+        writeSetDeclarations: [
+          { path: newLeaf, reason: reasonNew },
+          { path: existingExact, reason: reasonExisting }
+        ]
+      }
+    );
+    assert.equal(res.allowed, true, `declared exactFiles with non-empty reasons must be accepted: ${JSON.stringify(res)}`);
+    assert.deepEqual(res.violations, []);
+    assert.deepEqual(res.extensions, [
+      { path: newLeaf, reason: reasonNew },
+      { path: existingExact, reason: reasonExisting }
+    ]);
+
+    const legacy = validateWriteSet(
+      ['src/impl.cjs', 'src/ref.cjs', 'src/other.cjs'],
+      ['src/impl.cjs'],
+      {
+        taskRole: 'implementation',
+        specReferencedFiles: ['src/ref.cjs'],
+        writeSetDeclarations: [
+          { path: 'src/ref.cjs', reason: 'Referenced in spec.' },
+          { path: 'src/other.cjs', reason: 'Not referenced anywhere.' }
+        ]
+      }
+    );
+    assert.equal(legacy.allowed, false);
+    assert.deepEqual(legacy.violations, ['src/other.cjs']);
+    assert.deepEqual(legacy.extensions, [{ path: 'src/ref.cjs', reason: 'Referenced in spec.' }]);
+  });
+
+  await t.test('00576 NS1 (AC1/AC3): validateWriteSet rejects out-of-set exactFile with missing, empty, or whitespace reason', () => {
+    const exactPath = 'skills/sdw-run/scripts/runners/base_runner.cjs';
+    const cases = [
+      { label: 'omitted declaration', decls: [] },
+      { label: 'empty reason', decls: [{ path: exactPath, reason: '' }] },
+      { label: 'whitespace-only reason', decls: [{ path: exactPath, reason: '   \t  ' }] }
+    ];
+    for (const c of cases) {
+      const res = validateWriteSet(
+        ['src/impl.cjs', exactPath],
+        ['src/impl.cjs'],
+        {
+          taskRole: 'implementation',
+          specReferencedFiles: [],
+          exactFiles: [exactPath],
+          writeSetDeclarations: c.decls
+        }
+      );
+      assert.equal(res.allowed, false, `${c.label} must be rejected`);
+      assert.deepEqual(res.violations, [exactPath], `${c.label} must list the path in violations`);
+      assert.deepEqual(res.extensions, [], `${c.label} must record empty extensions`);
+    }
+  });
+
+  await t.test('00576 NS2 (AC1/AC3): validateWriteSet rejects unrelated files and .sdw/state/** paths even with non-empty reason', () => {
+    const unrelated = 'src/unrelated.cjs';
+    const statePath = '.sdw/state/run-1/state.json';
+    const res = validateWriteSet(
+      ['src/impl.cjs', unrelated, statePath],
+      ['src/impl.cjs'],
+      {
+        taskRole: 'implementation',
+        specReferencedFiles: [],
+        exactFiles: [statePath],
+        writeSetDeclarations: [
+          { path: unrelated, reason: 'Claimed unrelated file.' },
+          { path: statePath, reason: 'Attempt to touch run state.' }
+        ]
+      }
+    );
+    assert.equal(res.allowed, false, 'unrelated and .sdw/state/** paths must be rejected');
+    assert.deepEqual(res.violations, [unrelated, statePath]);
+    assert.deepEqual(res.extensions, []);
+  });
+
+  await t.test('00576 NS3/INV1 (AC1/AC3): role segregation and .sdw/state fencing precede exactFiles extension matching', () => {
+    const testPath = 'tests/sdw_config.test.cjs';
+    const statePath = '.sdw/state/x.json';
+    const validLeaf = 'skills/sdw-run/scripts/runners/base_runner.cjs';
+    const res = validateWriteSet(
+      [testPath, statePath, validLeaf],
+      ['src/impl.cjs'],
+      {
+        taskRole: 'implementation',
+        specReferencedFiles: [],
+        exactFiles: [testPath, statePath, validLeaf],
+        writeSetDeclarations: [
+          { path: testPath, reason: 'Declared in exact files.' },
+          { path: statePath, reason: 'Declared in exact files.' },
+          { path: validLeaf, reason: 'Needed leaf module.' }
+        ]
+      }
+    );
+    assert.equal(res.allowed, false, 'test file and .sdw/state path must be rejected despite exactFiles and declarations');
+    assert.deepEqual(res.violations, [testPath, statePath]);
+    assert.deepEqual(res.extensions, [{ path: validLeaf, reason: 'Needed leaf module.' }]);
+  });
+
+  await t.test('CR-003 regression: validateWriteSet rejects every non-canonical .sdw/state spelling despite exactFiles and declarations', () => {
+    const stateVariants = [
+      '.sdw/state/leak.json',
+      '.sdw/state',
+      '.sdw/./state/leak.json',
+      '.sdw//state/leak.json',
+      '.sdw/state//leak.json',
+      '.sdw/state/./leak.json',
+      './.sdw/state/leak.json',
+      '.sdw\\state\\leak.json',
+      'src/../.sdw/state/leak.json',
+      '.sdw/state/../state/leak.json',
+      '../.sdw/state/leak.json',
+      '/.sdw/state/leak.json',
+      'C:/.sdw/state/leak.json'
+    ];
+    for (const variant of stateVariants) {
+      const res = validateWriteSet(
+        ['src/impl.cjs', variant],
+        ['src/impl.cjs'],
+        {
+          taskRole: 'implementation',
+          specReferencedFiles: [variant],
+          exactFiles: [variant],
+          writeSetDeclarations: [{ path: variant, reason: 'Attempt to touch run state.' }]
+        }
+      );
+      assert.equal(res.allowed, false, `CR-003: variant ${variant} must be rejected`);
+      assert.equal(res.violations.length, 1, `CR-003: variant ${variant} must be the sole violation: ${JSON.stringify(res)}`);
+      assert.deepEqual(res.extensions, [], `CR-003: variant ${variant} must record no extension`);
+    }
+
+    for (const notStatePath of ['src/.sdw/state/leak.json', '.sdw/statefoo/keep.cjs']) {
+      const res = validateWriteSet(
+        ['src/impl.cjs', notStatePath],
+        ['src/impl.cjs'],
+        {
+          taskRole: 'implementation',
+          specReferencedFiles: [],
+          exactFiles: [notStatePath],
+          writeSetDeclarations: [{ path: notStatePath, reason: 'Declared Exact file outside the run-state directory.' }]
+        }
+      );
+      assert.equal(res.allowed, true, `CR-003: ${notStatePath} is not the project .sdw/state directory and must stay an ordinary declared extension: ${JSON.stringify(res)}`);
+      assert.deepEqual(res.extensions, [{ path: notStatePath, reason: 'Declared Exact file outside the run-state directory.' }]);
+    }
+  });
+
+  await t.test('00576 AC2/AC3: cmdTaskFinish accepts declared new exactFiles with reason and excludes .sdw/state/ and own spec path', () => {
+    const exactSpec = `# Exact Files Write-Set Fixture
+
+## Acceptance Criteria
+- AC1: The system shall persist the record atomically.
+
+Exact files and symbols:
+- \`src/impl.cjs\`: primary target
+- \`src/new-leaf.cjs\`: new leaf module not yet in write set
+- \`.sdw/state/leak.json\`: state path must remain excluded
+- \`.sdw/specs/00420-risk-fixture.md\`: own spec path must remain excluded
+
+## Invariants & Edge Cases
+- INV1 (AC1): A record survives an interrupted retry unchanged.
+
+### Negative scenarios
+- NS1 (AC1): A duplicate record id written in one attempt must be rejected.
+`;
+    const root = makeRiskEvidenceRoot(undefined, exactSpec);
+    try {
+      fs.writeFileSync(path.join(root, 'src', 'new-leaf.cjs'), 'module.exports = { leaf: true };\n', 'utf8');
+      fs.mkdirSync(path.join(root, '.sdw', 'state'), { recursive: true });
+      fs.writeFileSync(path.join(root, '.sdw', 'state', 'leak.json'), '{}\n', 'utf8');
+
+      // Attempt 1: missing writeSetDeclarations -> rejected, task stays dispatched
+      const ev1 = writeRiskEvidence(root, {
+        filesChanged: ['src/impl.cjs', 'src/new-leaf.cjs'],
+        riskEvidence: { NS1: 'tests/fixture.test.cjs', INV1: 'src/impl.cjs' }
+      }, '.sdw/state/ev-attempt1.json');
+      const r1 = finishRiskTask(root, ev1);
+      assert.notEqual(r1.code, 0, `missing writeSetDeclarations for new exactFile must fail task finish; output=${r1.output}`);
+      const s1 = stateManagerEvidence.loadRunState(root, RISK_FIXTURE_RUN_ID);
+      assert.deepEqual(s1.steps[4].tasks[RISK_FIXTURE_TASK_ID].writeSetViolations, ['src/new-leaf.cjs']);
+      assert.equal(s1.steps[4].dispatch.activeTaskId, RISK_FIXTURE_TASK_ID);
+
+      // Blocked paths: .sdw/state/ and own spec path must still be rejected even with declarations
+      const evBlocked = writeRiskEvidence(root, {
+        filesChanged: ['src/impl.cjs', '.sdw/state/leak.json', '.sdw/specs/00420-risk-fixture.md'],
+        writeSetDeclarations: [
+          { path: '.sdw/state/leak.json', reason: 'Trying to modify state path.' },
+          { path: '.sdw/specs/00420-risk-fixture.md', reason: 'Trying to modify own spec.' }
+        ],
+        riskEvidence: { NS1: 'tests/fixture.test.cjs', INV1: 'src/impl.cjs' }
+      }, '.sdw/state/ev-blocked.json');
+      const rBlocked = finishRiskTask(root, evBlocked);
+      assert.notEqual(rBlocked.code, 0, `state and own spec paths must remain rejected; output=${rBlocked.output}`);
+      const sBlocked = stateManagerEvidence.loadRunState(root, RISK_FIXTURE_RUN_ID);
+      assert.deepEqual(
+        sBlocked.steps[4].tasks[RISK_FIXTURE_TASK_ID].writeSetViolations,
+        ['.sdw/state/leak.json', '.sdw/specs/00420-risk-fixture.md']
+      );
+
+      // Attempt 2: valid declaration for new exactFile -> accepted, extensions recorded, violations cleared
+      const reason = 'Declared new Exact module required by AC1.';
+      const ev2 = writeRiskEvidence(root, {
+        filesChanged: ['src/impl.cjs', 'src/new-leaf.cjs'],
+        writeSetDeclarations: [{ path: 'src/new-leaf.cjs', reason }],
+        riskEvidence: { NS1: 'tests/fixture.test.cjs', INV1: 'src/impl.cjs' }
+      }, '.sdw/state/ev-attempt2.json');
+      const r2 = finishRiskTask(root, ev2);
+      assert.equal(r2.code, 0, `valid writeSetDeclarations for declared new exactFile must pass task finish; output=${r2.output}`);
+      const s2 = stateManagerEvidence.loadRunState(root, RISK_FIXTURE_RUN_ID);
+      assert.equal(s2.steps[4].tasks[RISK_FIXTURE_TASK_ID].status, 'completed');
+      assert.deepEqual(s2.steps[4].tasks[RISK_FIXTURE_TASK_ID].writeSetExtensions, [{ path: 'src/new-leaf.cjs', reason }]);
+      assert.equal(s2.steps[4].tasks[RISK_FIXTURE_TASK_ID].writeSetViolations, undefined);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00576 AC8: orchestrator_protocol.md and evidence-notes.md document Exact files and symbols in writeSetDeclarations guidance', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const protocolText = fs.readFileSync(
+      path.join(repoRoot, 'skills', 'sdw-run', 'references', 'orchestrator_protocol.md'),
+      'utf8'
+    );
+    const protocolBullet = protocolText.split('\n').find((line) => line.includes('Write-set gate:'));
+    assert.ok(protocolBullet, 'orchestrator_protocol.md must contain a Write-set gate bullet');
+    assert.match(protocolBullet, /normative section/i, 'orchestrator_protocol.md must retain normative section reference');
+    assert.match(protocolBullet, /Exact files and symbols/i, 'orchestrator_protocol.md must document Exact files and symbols');
+    assert.match(protocolBullet, /new(ly)?(?:\s+created)?\s+files?/i, 'orchestrator_protocol.md must mention newly created files');
+    assert.match(protocolBullet, /non-empty reason/i, 'orchestrator_protocol.md must require a non-empty reason');
+
+    const notesText = fs.readFileSync(
+      path.join(repoRoot, 'skills', 'sdw-run', 'templates', 'evidence-notes.md'),
+      'utf8'
+    );
+    const notesBullet = notesText.split('\n').find((line) => line.includes('`writeSetDeclarations`:'));
+    assert.ok(notesBullet, 'evidence-notes.md must contain a writeSetDeclarations bullet');
+    assert.match(notesBullet, /normative section/i, 'evidence-notes.md must retain normative section reference');
+    assert.match(notesBullet, /Exact files and symbols/i, 'evidence-notes.md must document Exact files and symbols');
+    assert.match(notesBullet, /new(ly)?(?:\s+created)?\s+files?/i, 'evidence-notes.md must mention newly created files');
+    assert.match(notesBullet, /non-empty reason/i, 'evidence-notes.md must require a non-empty reason');
+  });
+
+  await t.test('00576 PR #578 review: validateWriteSet rejects root-collapsing and empty filesChanged entries', () => {
+    for (const badPath of ['.', './', './/', 'a/..', '', '   ']) {
+      const result = validateWriteSet(
+        ['src/impl.cjs', badPath],
+        ['src/impl.cjs'],
+        { taskRole: 'implementation', exactFiles: [badPath], writeSetDeclarations: [{ path: badPath, reason: 'attempt root bypass' }] }
+      );
+      assert.equal(result.allowed, false, `must reject filesChanged entry ${JSON.stringify(badPath)}`);
+      assert.equal(result.extensions.length, 0, `must not accept extension for ${JSON.stringify(badPath)}`);
+      assert.ok(result.violations.length > 0, `must record violation for ${JSON.stringify(badPath)}`);
+    }
+  });
 });
