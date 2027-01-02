@@ -1011,6 +1011,12 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 150 lin
       'env --split-str=$CMD run x.md',
       'git -ccore.pager="$CMD" --paginate log',
       'awk \'BEGIN{system("sdw-" "batch run x.md")}\'',
+      'sdw-batch status & sdw-batch run x.md',
+      'echo hi&sdw-batch run x.md',
+      'sort -o .sdw/config.json .sdw/config.json',
+      'sort --output=.sdw/config.json input.txt',
+      'jq -i . file.json',
+      'rg --pre$CMD pattern',
     ]) {
       assert.equal(watchVerify.guardReadOnlyCommand(cmd).allowed, false, `guard must reject "${cmd}"`);
     }

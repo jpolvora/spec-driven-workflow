@@ -323,8 +323,9 @@ function isSafeReadOnlySegment(rawSegment, isPipeConsumer) {
     const rest = words.slice(1);
     for (let i = 0; i < rest.length; i++) {
       const w = rest[i];
-      if (base === 'sort' && /^--compress-program/i.test(w)) return false;
-      if (base === 'rg' && /^--pre(?:$|=)/i.test(w)) return false;
+      if (base === 'sort' && (/^--(?:compress|out)/i.test(w) || /^-[A-Za-z]*o/i.test(w))) return false;
+      if (base === 'jq' && (/^--in-place/i.test(w) || /^-[A-Za-z]*i/.test(w))) return false;
+      if (base === 'rg' && /^--pre(?:\$|=|$)/i.test(w)) return false;
       if (w.includes('$') && (/^--?[A-Za-z0-9_-]+=/.test(w) || (i > 0 && /^--?[A-Za-z0-9_-]+$/.test(rest[i - 1])))) {
         return false;
       }
@@ -352,8 +353,8 @@ function guardReadOnlyCommand(command) {
   if (/`|\$\(|<\(|>\(|<<</.test(trimmed)) {
     return reject('command substitution or herestring');
   }
-  // Split into sequential commands (&&, ||, ;, newline), then pipelines (|)
-  const seqParts = trimmed.split(/(?:&&|\|\||[;\n])+/);
+  // Split into sequential commands (&&, ||, &, ;, newline), then pipelines (|)
+  const seqParts = trimmed.split(/(?:&&|\|\||[;&\n])+/);
   for (const seq of seqParts) {
     const pipeParts = seq.split('|');
     for (let p = 0; p < pipeParts.length; p++) {
