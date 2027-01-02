@@ -589,6 +589,62 @@ function decodeTranscriptContent(buffer) {
   }
 }
 
+// Spec 00606 AC1-AC3: Antigravity session transcripts may be sqlite `.db`
+// stores. Open them read-only via the built-in `node:sqlite` and flatten
+// each row's text values into one virtual line, so the existing line
+// scanner reports row citations without copying transcript bodies. Any
+// failure (module unavailable, corrupt, locked, unreadable) returns null
+// and the caller records `transcript_unreadable` instead of failing.
+const SQLITE_MAGIC = Buffer.from('SQLite format 3\0', 'utf8');
+
+function decodeSqliteTranscript(absolute) {
+  let DatabaseSync;
+  try {
+    ({ DatabaseSync } = require('node:sqlite'));
+  } catch (error) {
+    return null;
+  }
+  if (typeof DatabaseSync !== 'function') return null;
+  let db = null;
+  try {
+    db = new DatabaseSync(absolute, { readOnly: true });
+    const tables = db.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+    ).all();
+    if (tables.length === 0) return null;
+    const lines = [];
+    for (const table of tables) {
+      const quoted = `"${String(table.name).replace(/"/g, '""')}"`;
+      let rows;
+      try {
+        rows = db.prepare(`SELECT * FROM ${quoted} ORDER BY rowid`).all();
+      } catch (error) {
+        rows = db.prepare(`SELECT * FROM ${quoted}`).all();
+      }
+      for (const row of rows) {
+        const parts = Object.values(row).filter((value) => typeof value === 'string' && value !== '');
+        lines.push(parts.join(' '));
+      }
+    }
+    return lines.join('\n');
+  } catch (error) {
+    return null;
+  } finally {
+    if (db) {
+      try {
+        db.close();
+      } catch (error) {
+        // The read already completed or failed; closing must not throw.
+      }
+    }
+  }
+}
+
+function isSqliteTranscript(absolute, buffer) {
+  return absolute.toLowerCase().endsWith('.db')
+    || buffer.subarray(0, SQLITE_MAGIC.length).equals(SQLITE_MAGIC);
+}
+
 // Spec 00045 AC7, 00048 AC1/AC2: format-agnostic command signatures. A line is
 // an orchestrator invocation only when the executable is immediately followed
 // by the `run` or `resume` command word, allowing a closing quote (and the
@@ -691,7 +747,9 @@ function collectTranscripts(root, declaredPaths, mode) {
       });
       continue;
     }
-    const content = decodeTranscriptContent(buffer);
+    const content = isSqliteTranscript(resolved.absolute, buffer)
+      ? decodeSqliteTranscript(resolved.absolute)
+      : decodeTranscriptContent(buffer);
     if (content === null) {
       unreadable.push({ path: resolved.reported, reason: 'not-text' });
       continue;
