@@ -560,8 +560,14 @@ function loadManifest(config, batchId) {
 
 function readRunState(config, runId) {
   if (!runId) return null;
+  if (typeof runId !== 'string' || path.basename(runId) !== runId) return null;
   const file = path.join(runStateDir(config), `${runId}.state.json`);
   if (!fs.existsSync(file)) return null;
+  try {
+    if (path.dirname(fs.realpathSync(file)) !== fs.realpathSync(runStateDir(config))) return null;
+  } catch (e) {
+    return null;
+  }
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch (e) {
@@ -586,7 +592,21 @@ function reconcileRunStateAfterMerge(config, item, options) {
   if (!item || !item.runId) {
     return diagnose('run-state missing runId on batch item; reconciliation skipped');
   }
+  if (typeof item.runId !== 'string' || path.basename(item.runId) !== item.runId) {
+    return diagnose(`run-state invalid runId for run ${item.runId}; reconciliation skipped`);
+  }
   const file = path.join(runStateDir(config), `${item.runId}.state.json`);
+  if (fs.existsSync(file)) {
+    let escapesStateDir = false;
+    try {
+      escapesStateDir = path.dirname(fs.realpathSync(file)) !== fs.realpathSync(runStateDir(config));
+    } catch (e) {
+      escapesStateDir = true;
+    }
+    if (escapesStateDir) {
+      return diagnose(`run-state escapes state dir for run ${item.runId}; reconciliation skipped`);
+    }
+  }
   if (!fs.existsSync(file)) {
     return diagnose(`run-state missing (not found) for run ${item.runId}; reconciliation skipped`);
   }
@@ -600,9 +620,18 @@ function reconcileRunStateAfterMerge(config, item, options) {
     return diagnose(`run-state unreadable/invalid for run ${item.runId}; reconciliation skipped`);
   }
   if (state.status === 'completed') return state;
+  if (typeof state.status !== 'string' || !state.status) {
+    return diagnose(`run-state invalid (missing status) for run ${item.runId}; reconciliation skipped`);
+  }
   if (state.status !== 'failed' && state.status !== 'awaiting_merge') return state;
   const priorStatus = state.status;
-  if (!state.steps || typeof state.steps !== 'object' || Array.isArray(state.steps)) state.steps = {};
+  if (state.steps !== undefined && (!state.steps || typeof state.steps !== 'object' || Array.isArray(state.steps))) {
+    return diagnose(`run-state invalid (steps) for run ${item.runId}; reconciliation skipped`);
+  }
+  if (!state.steps) state.steps = {};
+  if (state.steps['8'] !== undefined && (!state.steps['8'] || typeof state.steps['8'] !== 'object' || Array.isArray(state.steps['8']))) {
+    return diagnose(`run-state invalid (steps[8]) for run ${item.runId}; reconciliation skipped`);
+  }
   if (!state.steps['8'] || typeof state.steps['8'] !== 'object' || Array.isArray(state.steps['8'])) {
     state.steps['8'] = { name: 'pr_preparation', status: priorStatus, output: {} };
   }

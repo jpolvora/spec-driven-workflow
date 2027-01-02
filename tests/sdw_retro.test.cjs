@@ -1212,4 +1212,119 @@ test('AC14 & AC15: a successful sdw-run run records the exact retro command with
     assert.equal(report.signals.unresolvedThreads.active, null,
       'AC2 negative: clean completed run without reviewConvergence or error must keep unresolvedThreads.active null');
   });
+
+  await t.test('CR-002 (00605 fix round 1): empty reviewConvergence object falls back to parsed Step 8 error counts in retries.total', (t2) => {
+    const retroRoot = makeProject(t2);
+    const state = makeState({ runId: 'run-00605-cr002-empty', slug: '00598-cr002', status: 'failed' });
+    state.scoreIteration = 0;
+    state.reviewIteration = 0;
+    state.steps['4'].dispatch.abandonments = [];
+    state.steps['7'].output = { findings: [], blockingCount: 0 };
+    state.steps['8'] = {
+      name: 'pr_preparation',
+      status: 'failed',
+      artifact: null,
+      output: {
+        error: 'Pull request did not converge: 2 failing check(s), 3 active thread(s) remain',
+        reviewConvergence: {}
+      }
+    };
+    writeState(retroRoot, state);
+    writeDefaultArtifacts(retroRoot, state);
+
+    const res = runRetroCli(retroRoot, ['run', '--run-id', state.runId, '--json']);
+    assert.equal(res.status, 0, res.stderr);
+    const report = JSON.parse(res.stdout);
+    assert.equal(report.signals.retries.step8FailingChecks, 2, 'CR-002: failing checks surface from the recorded error');
+    assert.equal(report.signals.retries.step8ActiveThreads, 3, 'CR-002: active threads surface from the recorded error');
+    assert.equal(report.signals.retries.total, 5,
+      'CR-002: empty reviewConvergence must not zero retries.total when the recorded error carries counts');
+    assert.equal(report.signals.unresolvedThreads.active, 3, 'CR-002: unresolvedThreads.active surfaces the recorded count');
+  });
+
+  await t.test('CR-002 (00605 fix round 1): partial reviewConvergence counts only the missing field from the recorded error (no double count)', (t2) => {
+    const retroRoot = makeProject(t2);
+    const state = makeState({ runId: 'run-00605-cr002-partial', slug: '00598-cr002-partial', status: 'failed' });
+    state.scoreIteration = 0;
+    state.reviewIteration = 0;
+    state.steps['4'].dispatch.abandonments = [];
+    state.steps['7'].output = { findings: [], blockingCount: 0 };
+    state.steps['8'] = {
+      name: 'pr_preparation',
+      status: 'failed',
+      artifact: null,
+      output: {
+        error: 'Pull request did not converge: 2 failing check(s), 3 active thread(s) remain',
+        reviewConvergence: { activeThreads: 3 }
+      }
+    };
+    writeState(retroRoot, state);
+    writeDefaultArtifacts(retroRoot, state);
+
+    const res = runRetroCli(retroRoot, ['run', '--run-id', state.runId, '--json']);
+    assert.equal(res.status, 0, res.stderr);
+    const report = JSON.parse(res.stdout);
+    assert.equal(report.signals.retries.step8FailingChecks, 2, 'CR-002 partial: failing checks fall back to the recorded error');
+    assert.equal(report.signals.retries.step8ActiveThreads, 3, 'CR-002 partial: active threads stay authoritative');
+    assert.equal(report.signals.retries.total, 2,
+      'CR-002 partial: total counts only the fallback failing checks, never double-counting authoritative active threads');
+  });
+
+  await t.test('CR-004 (00605 fix round 1): string counts coerce to finite numbers and oversized error counts never become Infinity', (t2) => {
+    const retroRoot = makeProject(t2);
+    const state = makeState({ runId: 'run-00605-cr004-string', slug: '00598-cr004', status: 'failed' });
+    state.scoreIteration = 0;
+    state.reviewIteration = 0;
+    state.steps['4'].dispatch.abandonments = [];
+    state.steps['7'].output = { findings: [], blockingCount: 0 };
+    state.steps['8'] = {
+      name: 'pr_preparation',
+      status: 'failed',
+      artifact: null,
+      output: {
+        reviewConvergence: {
+          rounds: 0,
+          activeThreads: '3',
+          resolvedThreads: '2',
+          failingChecks: ['test', 'lint'],
+          pendingThreads: []
+        }
+      }
+    };
+    writeState(retroRoot, state);
+    writeDefaultArtifacts(retroRoot, state);
+
+    const res = runRetroCli(retroRoot, ['run', '--run-id', state.runId, '--json']);
+    assert.equal(res.status, 0, res.stderr);
+    const report = JSON.parse(res.stdout);
+    assert.equal(report.signals.retries.step8ActiveThreads, 3, 'CR-004: string activeThreads must surface as a number');
+    assert.equal(report.signals.unresolvedThreads.active, 3, 'CR-004: unresolvedThreads.active must be numeric');
+    assert.equal(report.signals.unresolvedThreads.resolved, 2, 'CR-004: string resolvedThreads must surface as a number');
+
+    const hugeRoot = makeProject(t2);
+    const hugeState = makeState({ runId: 'run-00605-cr004-huge', slug: '00598-cr004-huge', status: 'failed' });
+    hugeState.scoreIteration = 0;
+    hugeState.reviewIteration = 0;
+    hugeState.steps['4'].dispatch.abandonments = [];
+    hugeState.steps['7'].output = { findings: [], blockingCount: 0 };
+    hugeState.steps['8'] = {
+      name: 'pr_preparation',
+      status: 'failed',
+      artifact: null,
+      output: {
+        error: `Pull request did not converge: ${'9'.repeat(400)} failing check(s), 3 active thread(s) remain`
+      }
+    };
+    writeState(hugeRoot, hugeState);
+    writeDefaultArtifacts(hugeRoot, hugeState);
+
+    const hugeRes = runRetroCli(hugeRoot, ['run', '--run-id', hugeState.runId, '--json']);
+    assert.equal(hugeRes.status, 0, hugeRes.stderr);
+    const hugeReport = JSON.parse(hugeRes.stdout);
+    assert.equal(hugeReport.signals.retries.step8FailingChecks, null,
+      'CR-004: a 400-digit failing-check count must not surface as Infinity');
+    assert.equal(hugeReport.signals.retries.total, 3,
+      'CR-004: retries.total stays finite, counting only the valid active-thread fallback');
+    assert.equal(hugeReport.signals.unresolvedThreads.active, 3, 'CR-004: valid active-thread count still surfaces');
+  });
 });

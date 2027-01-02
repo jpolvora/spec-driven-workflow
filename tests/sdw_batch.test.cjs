@@ -9235,5 +9235,148 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
       }
     }
   });
+
+  await t.test('CR-001 (00605 fix round 1): traversal and symlinked runIds do not reconcile state outside the state dir', () => {
+    for (const mode of ['traversal', 'symlink']) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-batch-00605-cr001-${mode}-`));
+      try {
+        const specFile = writeSpec(root, `00598-cr001-${mode}.md`, `00598-cr001-${mode}`);
+        const cfgPath = path.join(root, '.sdw', 'config.json');
+        fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+        fs.writeFileSync(cfgPath, JSON.stringify({
+          specsDir: '{projectRoot}/.sdw/specs',
+          branching: { autoMerge: true }
+        }, null, 2), 'utf8');
+
+        const config = queue.loadConfig(root);
+        const stateDir = path.join(root, '.sdw', 'state');
+        fs.mkdirSync(stateDir, { recursive: true });
+        const runId = mode === 'traversal' ? '../../evil-outside' : 'run-00605-symlink-escape';
+        const targetPath = mode === 'traversal'
+          ? path.join(root, 'evil-outside.state.json')
+          : path.join(root, 'outside-target.state.json');
+        const targetState = {
+          runId: 'evil-outside',
+          status: 'failed',
+          specSlug: '00598-cr001',
+          steps: {
+            '8': {
+              name: 'pr_preparation',
+              status: 'failed',
+              output: { error: 'sentinel-outside-state' }
+            }
+          }
+        };
+        fs.writeFileSync(targetPath, JSON.stringify(targetState, null, 2), 'utf8');
+        if (mode === 'symlink') {
+          fs.symlinkSync(targetPath, path.join(stateDir, `${runId}.state.json`));
+        }
+
+        const manifest = queue.createManifest({ specs: [specFile], options: { batchId: `batch-00605-cr001-${mode}` }, config });
+        manifest.status = 'paused';
+        manifest.queue[0].status = 'awaiting_merge';
+        manifest.queue[0].runId = runId;
+        manifest.queue[0].pullRequest = { number: 604, state: 'OPEN', url: 'https://example.invalid/pull/604' };
+        manifest.queue[0].prNumber = 604;
+        manifest.queue[0].prState = 'OPEN';
+        queue.saveManifest(config, manifest);
+
+        const { result, logs } = captureLogs(() => queue.resumeBatch(manifest.batchId, {
+          root,
+          noSync: true,
+          autoMerge: true,
+          observePullRequest: () => ({ number: 604, state: 'MERGED', merged: true }),
+          _invoke: () => { throw new Error('must not re-invoke'); }
+        }));
+        assert.equal(result, 0, `CR-001 (${mode}): MERGED reconciliation completes the batch item without throwing`);
+        const afterManifest = queue.loadManifest(config, manifest.batchId);
+        assert.equal(afterManifest.queue[0].status, 'completed', `CR-001 (${mode}): batch item completes`);
+        assert.deepEqual(JSON.parse(fs.readFileSync(targetPath, 'utf8')), targetState,
+          `CR-001 (${mode}): state file outside the state dir must be unchanged`);
+        const diagnosticSource = `${logs.join('\n')}\n${JSON.stringify(afterManifest.queue[0].runStateReconciliation || '')}`;
+        assert.match(diagnosticSource, /invalid runId|escapes state dir/i,
+          `CR-001 (${mode}): reconciliation records a diagnostic (${mode})`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('CR-003 (00605 fix round 1): degenerate run-state shapes are diagnosed and left unchanged, not silently skipped or normalized', () => {
+    const cases = {
+      'missing-status': {
+        makeState: (runId) => ({
+          runId,
+          specSlug: '00598-cr003',
+          steps: { '8': { name: 'pr_preparation', status: 'failed', output: { error: 'sentinel' } } }
+        }),
+        diagnostic: /invalid \(missing status\)/i
+      },
+      'steps-array': {
+        makeState: (runId) => ({
+          runId,
+          status: 'failed',
+          specSlug: '00598-cr003',
+          steps: ['junk', { note: 'keep-me' }]
+        }),
+        diagnostic: /invalid \(steps\)/i
+      },
+      'step8-string': {
+        makeState: (runId) => ({
+          runId,
+          status: 'failed',
+          specSlug: '00598-cr003',
+          steps: { '8': 'junk' }
+        }),
+        diagnostic: /invalid \(steps\[8\]\)/i
+      }
+    };
+    for (const [mode, fixture] of Object.entries(cases)) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-batch-00605-cr003-${mode}-`));
+      try {
+        const specFile = writeSpec(root, `00598-cr003-${mode}.md`, `00598-cr003-${mode}`);
+        const cfgPath = path.join(root, '.sdw', 'config.json');
+        fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+        fs.writeFileSync(cfgPath, JSON.stringify({
+          specsDir: '{projectRoot}/.sdw/specs',
+          branching: { autoMerge: true }
+        }, null, 2), 'utf8');
+
+        const config = queue.loadConfig(root);
+        const runId = `run-00605-cr003-${mode}`;
+        const statePath = path.join(root, '.sdw', 'state', `${runId}.state.json`);
+        fs.mkdirSync(path.dirname(statePath), { recursive: true });
+        const initialState = fixture.makeState(runId);
+        fs.writeFileSync(statePath, JSON.stringify(initialState, null, 2), 'utf8');
+
+        const manifest = queue.createManifest({ specs: [specFile], options: { batchId: `batch-00605-cr003-${mode}` }, config });
+        manifest.status = 'paused';
+        manifest.queue[0].status = 'awaiting_merge';
+        manifest.queue[0].runId = runId;
+        manifest.queue[0].pullRequest = { number: 605, state: 'OPEN', url: 'https://example.invalid/pull/605' };
+        manifest.queue[0].prNumber = 605;
+        manifest.queue[0].prState = 'OPEN';
+        queue.saveManifest(config, manifest);
+
+        const { result, logs } = captureLogs(() => queue.resumeBatch(manifest.batchId, {
+          root,
+          noSync: true,
+          autoMerge: true,
+          observePullRequest: () => ({ number: 605, state: 'MERGED', merged: true }),
+          _invoke: () => { throw new Error('must not re-invoke'); }
+        }));
+        assert.equal(result, 0, `CR-003 (${mode}): MERGED reconciliation completes without throwing`);
+        const afterManifest = queue.loadManifest(config, manifest.batchId);
+        assert.equal(afterManifest.queue[0].status, 'completed', `CR-003 (${mode}): batch item completes`);
+        assert.deepEqual(JSON.parse(fs.readFileSync(statePath, 'utf8')), initialState,
+          `CR-003 (${mode}): degenerate run state must be unchanged (no silent skip, no destructive normalization)`);
+        const diagnosticSource = `${logs.join('\n')}\n${JSON.stringify(afterManifest.queue[0].runStateReconciliation || '')}`;
+        assert.match(diagnosticSource, fixture.diagnostic,
+          `CR-003 (${mode}): reconciliation records a diagnostic for the degenerate shape`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
 });
 }
