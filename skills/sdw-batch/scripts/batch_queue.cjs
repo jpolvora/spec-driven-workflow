@@ -2876,6 +2876,15 @@ function resumeBatch(batchId, options = {}) {
     console.error(`Error: No batch manifest found (${batchId || 'latest'}).`);
     return 1;
   }
+  // Review round 3 CR-001: the contained filename is the canonical batch
+  // identity for persistence. Normalize a divergent internal batchId
+  // (numeric, empty, or renamed-file string) before any saveManifest call
+  // on this path (completed loopError cleanup, the resume checkpoint, and
+  // every executeQueue save); otherwise saves land in a stray file keyed
+  // on the internal id while the contained manifest stays stale.
+  const targetFile = findManifestFile(config, batchId);
+  const targetFileId = targetFile ? path.basename(targetFile, '.json') : null;
+  if (targetFileId) manifest.batchId = targetFileId;
   if (manifest.status === 'completed' || manifest.status === 'completed_with_errors') {
     const ok = manifest.status === 'completed';
     if (ok && manifest.loopError !== undefined) {
@@ -2892,8 +2901,6 @@ function resumeBatch(batchId, options = {}) {
   // Scan every active manifest: the first sorted active may be this paused
   // target itself, which would hide a later-sorted in_progress holder.
   if (options.force !== true) {
-    const targetFile = findManifestFile(config, batchId);
-    const targetFileId = targetFile ? path.basename(targetFile, '.json') : null;
     const conflict = scanActiveBatchManifests(config)
       .find(entry => entry.fileBatchId !== targetFileId && entry.status === 'in_progress');
     if (conflict) {

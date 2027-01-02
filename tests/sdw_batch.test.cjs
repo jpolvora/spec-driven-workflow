@@ -10345,5 +10345,192 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
       }
     }
   });
+
+  // Step 7 review round 3 regressions (CR-001, CR-002): resume persistence
+  // must key saves on the contained manifest filename, not the internal
+  // batchId field, and CLI --force help must not overclaim a paused block
+  // for resume.
+  await t.test('CR-001 round 3 regression: resume persistence keys on manifest filename, not internal batchId', () => {
+    const makeBatch = (root, batchId, status) => {
+      const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+      const config = queue.loadConfig(root);
+      const manifest = queue.createManifest({
+        specs: [alpha],
+        options: { batchId },
+        config
+      });
+      manifest.status = status;
+      queue.saveManifest(config, manifest);
+      return { alpha, config, manifest };
+    };
+    const editStored = (config, batchId, mutate) => {
+      const file = queue.manifestFilePath(config, batchId);
+      const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
+      mutate(stored);
+      fs.writeFileSync(file, JSON.stringify(stored, null, 2) + '\n', 'utf8');
+      return file;
+    };
+    const completingInvoke = (root, counter) => ({ runId }) => {
+      counter.calls += 1;
+      writeState(root, runId, 'completed', { deliveryCommit: 'cr001-round3-ok' });
+      return 0;
+    };
+    const manifestJsonFiles = (config) => fs.readdirSync(config.stateDir)
+      .filter(name => name.endsWith('.json') && !name.endsWith('.state.json'))
+      .sort();
+
+    // Numeric, empty, and renamed internal ids: self-resume must complete
+    // into the contained filename with no stray file, and a later run must
+    // not be refused by a stale in_progress/paused contained manifest.
+    for (const [label, fileId, internalId, status] of [
+      ['numeric', 'batch-001-num', 123, 'in_progress'],
+      ['empty', 'batch-002-empty', '', 'in_progress'],
+      ['renamed', 'batch-001-renamed', 'old-id', 'paused']
+    ]) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-batch-cr001r3-${label}-`));
+      try {
+        const { alpha, config } = makeBatch(root, fileId, status);
+        editStored(config, fileId, stored => { stored.batchId = internalId; });
+        const counter = { calls: 0 };
+        const resumed = captureAll(() => queue.resumeBatch(fileId, {
+          root,
+          noSync: true,
+          _invoke: completingInvoke(root, counter)
+        }));
+        const combined = `${resumed.logs}\n${resumed.errs}`;
+        assert.equal(resumed.result, 0,
+          `CR-001 round 3 (${label}): self-resume delegates and completes, got:\n${combined}`);
+        assert.equal(counter.calls, 1,
+          `CR-001 round 3 (${label}): self-resume delegates exactly once`);
+        assert.deepEqual(manifestJsonFiles(config), [`${fileId}.json`],
+          `CR-001 round 3 (${label}): completion writes only the contained manifest file, no stray`);
+        const stored = JSON.parse(fs.readFileSync(queue.manifestFilePath(config, fileId), 'utf8'));
+        assert.equal(stored.batchId, fileId,
+          `CR-001 round 3 (${label}): persisted batchId is normalized to the filename id`);
+        assert.equal(stored.status, 'completed',
+          `CR-001 round 3 (${label}): contained manifest reaches completed`);
+        assert.equal(queue.findActiveBatchManifest(config), null,
+          `CR-001 round 3 (${label}): no stale active manifest remains after completion`);
+        const afterCounter = { calls: 0 };
+        const rerun = captureAll(() => queue.runBatch([alpha], {
+          root,
+          noSync: true,
+          batchId: 'batch-after-resume',
+          _invoke: completingInvoke(root, afterCounter)
+        }));
+        assert.equal(rerun.result, 0,
+          `CR-001 round 3 (${label}): a later run is not refused by the completed contained manifest, got:\n${rerun.logs}\n${rerun.errs}`);
+        assert.equal(afterCounter.calls, 1,
+          `CR-001 round 3 (${label}): later run delegates normally`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+
+    // Latest-by-mtime resume (no explicit batchId) with a divergent
+    // internal id follows the same contained-filename persistence.
+    {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-cr001r3-latest-'));
+      try {
+        const fileId = 'batch-009-latest';
+        const { config } = makeBatch(root, fileId, 'paused');
+        editStored(config, fileId, stored => { stored.batchId = 456; });
+        const counter = { calls: 0 };
+        const resumed = captureAll(() => queue.resumeBatch(undefined, {
+          root,
+          noSync: true,
+          _invoke: completingInvoke(root, counter)
+        }));
+        assert.equal(resumed.result, 0,
+          `CR-001 round 3 (latest): latest resume delegates and completes, got:\n${resumed.logs}\n${resumed.errs}`);
+        assert.equal(counter.calls, 1, 'CR-001 round 3 (latest): delegates exactly once');
+        assert.deepEqual(manifestJsonFiles(config), [`${fileId}.json`],
+          'CR-001 round 3 (latest): completion writes only the contained manifest file');
+        const stored = JSON.parse(fs.readFileSync(queue.manifestFilePath(config, fileId), 'utf8'));
+        assert.equal(stored.batchId, fileId,
+          'CR-001 round 3 (latest): persisted batchId is normalized to the filename id');
+        assert.equal(stored.status, 'completed',
+          'CR-001 round 3 (latest): contained manifest reaches completed');
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+
+    // --force resume while a different batch is in_progress: the guard is
+    // bypassed but persistence still keys on the target filename, and the
+    // holder manifest is untouched.
+    {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-cr001r3-force-'));
+      try {
+        const { config } = makeBatch(root, 'batch-999-holder', 'in_progress');
+        const holderFile = queue.manifestFilePath(config, 'batch-999-holder');
+        const holderRaw = fs.readFileSync(holderFile, 'utf8');
+        const fileId = 'batch-001-renamed';
+        makeBatch(root, fileId, 'paused');
+        editStored(config, fileId, stored => { stored.batchId = 'old-id'; });
+        const counter = { calls: 0 };
+        const resumed = captureAll(() => queue.resumeBatch(fileId, {
+          root,
+          noSync: true,
+          force: true,
+          _invoke: completingInvoke(root, counter)
+        }));
+        assert.equal(resumed.result, 0,
+          `CR-001 round 3 (force): forced resume delegates and completes, got:\n${resumed.logs}\n${resumed.errs}`);
+        assert.equal(counter.calls, 1, 'CR-001 round 3 (force): delegates exactly once');
+        assert.deepEqual(manifestJsonFiles(config), [`${fileId}.json`, 'batch-999-holder.json'],
+          'CR-001 round 3 (force): no stray manifest file is written');
+        const stored = JSON.parse(fs.readFileSync(queue.manifestFilePath(config, fileId), 'utf8'));
+        assert.equal(stored.batchId, fileId,
+          'CR-001 round 3 (force): persisted batchId is normalized to the filename id');
+        assert.equal(stored.status, 'completed',
+          'CR-001 round 3 (force): contained manifest reaches completed');
+        assert.equal(fs.readFileSync(holderFile, 'utf8'), holderRaw,
+          'CR-001 round 3 (force): in_progress holder manifest is untouched');
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+
+    // Already-completed manifest with a loopError cleanup save on the
+    // resume early-return path: that save also keys on the filename.
+    {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-cr001r3-done-'));
+      try {
+        const fileId = 'batch-003-done';
+        const { config } = makeBatch(root, fileId, 'completed');
+        editStored(config, fileId, stored => {
+          stored.batchId = 999;
+          stored.loopError = 'stale-loop-error';
+        });
+        let invoked = false;
+        const resumed = captureAll(() => queue.resumeBatch(fileId, {
+          root,
+          noSync: true,
+          _invoke: () => { invoked = true; return 0; }
+        }));
+        assert.equal(resumed.result, 0,
+          `CR-001 round 3 (completed): completed resume reports finished, got:\n${resumed.logs}\n${resumed.errs}`);
+        assert.equal(invoked, false, 'CR-001 round 3 (completed): nothing is delegated');
+        assert.deepEqual(manifestJsonFiles(config), [`${fileId}.json`],
+          'CR-001 round 3 (completed): loopError cleanup writes only the contained manifest file');
+        const stored = JSON.parse(fs.readFileSync(queue.manifestFilePath(config, fileId), 'utf8'));
+        assert.equal(stored.batchId, fileId,
+          'CR-001 round 3 (completed): persisted batchId is normalized to the filename id');
+        assert.equal(stored.loopError, undefined,
+          'CR-001 round 3 (completed): loopError cleanup still applies to the contained file');
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('CR-002 round 3 regression: CLI --force help separates run (in_progress or paused) from resume (in_progress only)', () => {
+    assert.match(cli.USAGE,
+      /--force\s+Start a new batch while another batch is in_progress or paused, or resume while a different batch is in_progress/,
+      'CR-002 round 3: --force help states the run condition (in_progress or paused) and the resume condition (in_progress only)');
+    assert.ok(!cli.USAGE.includes('resume a batch while a different batch is in_progress or paused'),
+      'CR-002 round 3: --force help no longer overclaims a paused block for resume');
+  });
 });
 }

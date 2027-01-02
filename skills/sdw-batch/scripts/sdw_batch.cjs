@@ -48,7 +48,7 @@ Options:
   --loop                  Poll the configured SCM provider for open issues between items, import and enqueue them (default: false)
   --no-sync               Skip sdw-spec sync after a completed specification
   --dry-run               Validate the specification list and print the plan only
-  --force                 Start a new batch, or resume a batch while a different batch is in_progress or paused
+  --force                 Start a new batch while another batch is in_progress or paused, or resume while a different batch is in_progress
   --json                  Print the raw manifest file unchanged as JSON
   -h, --help              Show this help`;
 
