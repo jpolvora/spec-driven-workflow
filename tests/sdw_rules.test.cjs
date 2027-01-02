@@ -34,7 +34,7 @@ test('AC1 & AC2: Three-Tier Progressive Disclosure Standard & Announcement Banne
   assert.ok(fs.existsSync(path.join(repoRoot, 'skills', 'sdw-rules', 'scripts', 'sdw_rules.cjs')), 'sdw_rules.cjs must exist');
 });
 
-test('AC3, AC4 & AC5: Codify Core Directives, Clarification Gates, and Simplicity First', (t) => {
+test('AC3, AC4 & AC5: Codify Core Directives, Clarification Gates, and Simplicity First', async (t) => {
   const repoRoot = path.resolve(__dirname, '..');
   const skillPath = path.join(repoRoot, 'skills', 'sdw-rules', 'SKILL.md');
   const content = fs.readFileSync(skillPath, 'utf8');
@@ -45,9 +45,46 @@ test('AC3, AC4 & AC5: Codify Core Directives, Clarification Gates, and Simplicit
   assert.match(content, /Empirical Goal-Driven Verification/i, 'Must define Empirical Goal-Driven Verification');
   assert.match(content, /ask_question/i, 'Must specify ask_question for clarification');
   assert.match(content, /minimal requested scope/i, 'Must recommend minimal requested scope default');
+
+  await t.test('AC1: Directive 4 forbids impossible-scenario error handling within 80-line budget', () => {
+    const lines = content.split(/\r?\n/);
+    assert.ok(lines.length <= 80, `sdw-rules/SKILL.md must stay <= 80 lines (actual: ${lines.length})`);
+
+    // Ordering key invariant: Directives 1-12 stay intact in order.
+    let lastIndex = -1;
+    for (let n = 1; n <= 12; n++) {
+      const m = content.match(new RegExp(`^${n}\\.\\s+\\*\\*`, 'm'));
+      assert.ok(m, `Directive ${n} must remain present`);
+      assert.ok(m.index > lastIndex, `Directive ${n} must appear after Directive ${n - 1}`);
+      lastIndex = m.index;
+    }
+
+    const dir4Match = content.match(/^4\..*$/m);
+    assert.ok(dir4Match, 'Directive 4 must be present');
+    const dir4 = dir4Match[0];
+    assert.match(dir4, /impossible/i, 'Directive 4 must forbid error handling for impossible scenarios');
+    assert.match(dir4, /boundary|anti_patterns\.md/i, 'Directive 4 must reference the boundary distinction or anti_patterns.md');
+
+    const first = sdwRules.cmdDoctor({ root: repoRoot });
+    const second = sdwRules.cmdDoctor({ root: repoRoot });
+    assert.equal(first.passed, true, 'sdw-rules doctor must pass');
+    assert.deepEqual(second, first, 'sdw-rules doctor must be deterministic across repeated runs');
+  });
+
+  await t.test('AC2: Directive 6 requires reproduce-first bugfixes and green refactor baselines', () => {
+    const dir6Match = content.match(/^6\..*$/m);
+    assert.ok(dir6Match, 'Directive 6 must be present');
+    const dir6 = dir6Match[0];
+    assert.match(dir6, /reproduc/i, 'Directive 6 must require reproduce-first for bugfixes');
+    assert.match(dir6, /enableTestingFeatures/i, 'Directive 6 must gate reproduce-first tests on enableTestingFeatures');
+    assert.match(dir6, /Directive\s*8|repro.*test|failing/i, 'Directive 6 must allow new failing reproduction tests under Directive 8');
+    assert.match(dir6, /manual|CLI/i, 'Directive 6 must specify manual/CLI verification when testing features are disabled');
+    assert.match(dir6, /refactor/i, 'Directive 6 must address refactors');
+    assert.match(dir6, /baseline/i, 'Directive 6 must require a green baseline before/after refactors');
+  });
 });
 
-test('AC6: Reference Documentation Details Anti-Patterns and Overengineering Traps', (t) => {
+test('AC6: Reference Documentation Details Anti-Patterns and Overengineering Traps', async (t) => {
   const repoRoot = path.resolve(__dirname, '..');
   const antiPatterns = fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-rules', 'references', 'anti_patterns.md'), 'utf8');
 
@@ -55,6 +92,29 @@ test('AC6: Reference Documentation Details Anti-Patterns and Overengineering Tra
   assert.match(antiPatterns, /Class Hierarchies for Single-Use Logic/i, 'Documents single-use class hierarchies');
   assert.match(antiPatterns, /Rule of Three/i, 'Documents the Rule of Three abstraction threshold');
   assert.match(antiPatterns, /addPrefix/i, 'Includes the minimal implementation example');
+
+  await t.test('AC3: anti_patterns.md documents Karpathy gaps, templates, and MIT attribution', () => {
+    // Legacy sections must remain preserved.
+    assert.match(antiPatterns, /Inventing Unasked Subcommands/i, 'Legacy section 2 preserved');
+    assert.match(antiPatterns, /Adjacent Code/i, 'Legacy section 4 preserved');
+    assert.match(antiPatterns, /Composite \/ Vague Acceptance Criteria/i, 'Legacy section 5 preserved');
+    assert.match(antiPatterns, /Acting Without Explicit Instruction/i, 'Legacy section 6 preserved');
+    assert.match(antiPatterns, /Tampering With Test Assertions/i, 'Legacy section 7 preserved');
+
+    // New Karpathy gap entries.
+    assert.match(antiPatterns, /impossible[\s-]scenario/i, 'Documents impossible-scenario handling');
+    assert.match(antiPatterns, /boundary/i, 'Distinguishes genuine boundary validation');
+    assert.match(antiPatterns, /reproduc/i, 'Documents fix-without-reproduction anti-pattern');
+    assert.match(antiPatterns, /enableTestingFeatures/i, 'Notes enableTestingFeatures gating');
+    assert.match(antiPatterns, /Directive\s*8/i, 'Notes Directive 8 compatibility for new failing repro tests');
+    assert.match(antiPatterns, /refactor/i, 'Documents refactor-baseline verification');
+    assert.match(antiPatterns, /baseline/i, 'Documents green baseline before/after');
+    assert.match(antiPatterns, /caution/i, 'Documents caution-over-speed');
+    assert.match(antiPatterns, /trivial/i, 'Documents trivial-task judgment');
+    assert.match(antiPatterns, /step\s*(?:->|→)\s*verify\s*:/i, 'Documents step -> verify: prompt templates');
+    assert.match(antiPatterns, /Karpathy/i, 'Includes Andrej Karpathy attribution');
+    assert.match(antiPatterns, /\bMIT\b/, 'Includes MIT license attribution');
+  });
 });
 
 test('AC7: Every skill except sdw-rules references the shared rules skill', (t) => {
