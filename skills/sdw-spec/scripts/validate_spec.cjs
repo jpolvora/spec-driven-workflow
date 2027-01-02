@@ -748,22 +748,24 @@ function conflictTokens(text) {
 // prohibition names, when the step itself instructs no mutating action.
 // Affirmative steps contradicting a prohibition still fail closed.
 function isProhibitionCompatibleStep(step, line) {
-  const mutating = /\b(?:modif\w*|alter\w*|chang\w*|increas\w*|delet\w*|remov\w*|edit\w*|writ\w*|updat\w*|renam\w*|rewrit\w*|creat\w*|refact\w*|migrat\w*|replac\w*|mov\w*|drop\w*|merg\w*|add(?:s|ed|ing)?|bump\w*|rais\w*|expand\w*|extend\w*)\b/i;
+  const mutating = /\b(?:modif\w*|alter\w*|chang\w*|increas\w*|delet\w*|remov\w*|edit\w*|writ\w*|updat\w*|renam\w*|rewrit\w*|creat\w*|refact\w*|migrat\w*|replac\w*|mov\w*|drop\w*|merg\w*|add(?:s|ed|ing)?|bump\w*|rais\w*|expand\w*|extend\w*|reset\w*|restor\w*|fix\w*|generat\w*|sav\w*|stor\w*|persist\w*|commit\w*|push\w*|publish\w*|configur\w*|disabl\w*|enabl\w*|install\w*|ship\w*|releas\w*|grow\w*)\b/i;
   const MUTATING_ROOTS = new Set([
     'modify', 'alter', 'change', 'increase', 'delete', 'remove', 'edit', 'write',
     'update', 'rename', 'rewrite', 'create', 'refactor', 'migrate', 'replace',
-    'move', 'drop', 'merge', 'add', 'bump', 'raise', 'expand', 'extend'
+    'move', 'drop', 'merge', 'add', 'bump', 'raise', 'expand', 'extend',
+    'reset', 'restore', 'fix', 'generate', 'save', 'store', 'persist', 'commit', 'committing',
+    'push', 'publish', 'configure', 'disable', 'enable', 'install', 'ship', 'release', 'grow'
   ].map(actionVerbRoot));
   // Strip only the bounded negated/compliance verb phrase (stopping at clause
   // boundaries) so an affirmative mutator later in the same sentence still
   // triggers area-conflict.
   const affirmText = step
     .replace(/\bwithout\s+\w+ing(?:\s+(?!and\b|then\b|but\b)[a-z]+){0,3}/gi, '')
-    .replace(/\b(?:confirm\w*|assert\w*|verify\w*|check\w*)(?:(?!\s+and\s+(?:modif\w*|alter\w*|chang\w*|increas\w*|delet\w*|remov\w*|refact\w*|rais\w*|expand\w*|extend\w*))[^.;,])*?\bout of scope\b/gi, '')
+    .replace(/\b(?:confirm\w*|assert\w*|verify\w*|check\w*)(?:(?!\s+and\s+(?:modif\w*|alter\w*|chang\w*|increas\w*|delet\w*|remov\w*|refact\w*|rais\w*|expand\w*|extend\w*|reset\w*|restor\w*|grow\w*))[^.;,])*?\bout of scope\b/gi, '')
     .replace(/\b\w+\s+(?:are|is|remains|stays)\s+unchanged\b/gi, '')
     .replace(/\bno\s+(?:[a-z]+\s+){0,3}(?:changed|modified|modification|change|increase|deletion)\w*/gi, '')
     .replace(/\bunrelated(?:\s+to\s+\w+ing(?:\s+(?!and\b|then\b|but\b)[a-z]+){0,3})?/gi, '')
-    .replace(/\bhonor\w*(?:\s+(?!and\b|then\b|but\b)(?:the\s+)?[a-z0-9_-]+(?:,\d+)?){0,4}/gi, '');
+    .replace(/\bhonor\w*(?:\s+(?!and\b|then\b|but\b|by\b)(?:the\s+)?[a-z0-9_-]+(?:,\d+)?){0,4}/gi, '');
   const affirmTokens = conflictTokens(affirmText);
   const affirmRoots = new Set([...affirmTokens].map(actionVerbRoot));
   const lineClauses = String(line || '').split(/[;]/).map((c) => c.trim()).filter(Boolean);
@@ -782,7 +784,7 @@ function isProhibitionCompatibleStep(step, line) {
   const stepMentionsCeiling = ceilingWord.test(step) || /\bat\s+or\s+below\b/i.test(step);
   const ceilingCompliant = /\b(?:stay\w*|keep\w*|remain\w*|honor\w*|honour\w*|respect\w*|hold\w*|within)\b/i.test(step)
     || /\bat\s+or\s+below\b/i.test(step);
-  const stepIncreases = /\b(?:increas\w*|rais\w*|bump\w*|exceed\w*|beyond|expand\w*|extend\w*)\b/i.test(affirmText);
+  const stepIncreases = /\b(?:increas\w*|rais\w*|bump\w*|exceed\w*|beyond|expand\w*|extend\w*|grow\w*)\b/i.test(affirmText);
   if (lineMentionsCeiling && stepMentionsCeiling && ceilingCompliant && !stepIncreases) return true;
   const readOnly = /\b(?:run\w*|verif\w*|assert\w*|check\w*|inspect\w*|read\w*|validat\w*|execut\w*|confirm\w*)\b/i;
   if (mutating.test(line) && readOnly.test(step) && !mutating.test(step)) return true;

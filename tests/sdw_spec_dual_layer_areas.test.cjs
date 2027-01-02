@@ -308,10 +308,12 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
       ['Out of scope: modify legacy parser files.', '2. Modify legacy parser files to add fallback.'],
       ['Out of scope: modify legacy parser files.', '2. Add a non-trigger test and modify legacy parser files to add fallback.'],
       ['Out of scope: refactor legacy parser files.', '2. Add a non-trigger test and refactor legacy parser files to use new API.'],
+      ['Out of scope: reset legacy parser files.', '2. Add a non-trigger test and reset legacy parser files to fallback state.'],
       ['Out of scope: modify legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files and modify legacy parser files to add fallback.'],
       ['Out of scope: modify legacy parser files.', '2. Add a non-trigger test without modifying files and modify legacy parser files.'],
       ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Add a non-trigger test and increase top-level tests beyond the 1,938 ceiling.'],
       ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep increasing top-level tests beyond the 1,938 ceiling.'],
+      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Honor the 1,938 ceiling by increasing top-level tests.'],
       ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Honor the 1,938 ceiling and increase top-level tests beyond the ceiling.'],
       ['Out of scope: must not delete existing state records.', '2. Delete existing state records before writing.'],
     ]) {
