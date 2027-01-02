@@ -314,6 +314,7 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
       ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying files and modify legacy parser files.'],
       ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying files while modifying legacy parser files.'],
       ['Out of scope: record legacy parser decisions.', '2. Add a non-trigger test and record legacy parser decisions in the audit log.'],
+      ['Out of scope: record legacy parser decisions in the vault.', '2. Add a non-trigger test and record them in the vault after reviewing legacy parser decisions.'],
       ['Out of scope: test legacy parser files in production.', '2. Add a non-trigger test and test legacy parser files in production.'],
       ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files and then rewrite them completely to add fallback.'],
       ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files and then rewrite the legacy parser files completely.'],

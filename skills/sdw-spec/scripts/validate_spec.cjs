@@ -794,7 +794,8 @@ function isProhibitionCompatibleStep(step, line) {
   const MUTATING_SYNONYMS = new Set(['overhaul', 'rework', 'enlarge', 'surpass'].map(actionVerbRoot));
   const affirmMutator = [...affirmTokens].some((t) => {
     const r = actionVerbRoot(t);
-    return r !== 'add' && (MUTATING_ROOTS.has(r) || MUTATING_SYNONYMS.has(r));
+    return r !== 'add' && ((MUTATING_ROOTS.has(r) || MUTATING_SYNONYMS.has(r))
+      || ((r === 'test' || r === 'record') && /\b(?:them|it|those|these)\b/i.test(affirmText)));
   });
   const lineTokens = conflictTokens(line);
   const sharedClauseTokens = [...affirmTokens].filter((t) => lineTokens.has(t));
