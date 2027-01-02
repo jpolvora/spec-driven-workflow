@@ -1945,3 +1945,171 @@ test('00148 fix CR-005: no-force re-run leaves user-edited llmConfig bytes in .s
   assert.equal(fs.readFileSync(configPath, 'utf8'), custom, 'no-force re-run does not rewrite or reformat user config');
   assert.ok(report.unchanged.includes('.sdw/config.json'), 'the untouched config is reported unchanged');
 });
+
+// ---------- Spec 00595: stale synthesized-through hints at update time ----------
+
+test('00595: sdw-project update surfaces stale synthesized-through prose hints without rewriting agent prose', async (t) => {
+  const agentBlock595 = (area, markerLine, prose) => [
+    `<!-- sdw-constitution:agent-state area:${area} -->`,
+    ...(markerLine ? [markerLine] : []),
+    prose,
+    '<!-- /sdw-constitution:agent-state -->'
+  ].join('\n');
+
+  const injectBlock595 = (file, area, block) => {
+    const content = fs.readFileSync(file, 'utf8');
+    const pattern = new RegExp(`<!-- sdw-constitution:agent-state area:${area} -->[\\s\\S]*?<!-- \\/sdw-constitution:agent-state -->`);
+    assert.ok(pattern.test(content), `area file carries an agent-state block for ${area}`);
+    fs.writeFileSync(file, content.replace(pattern, () => block), 'utf8');
+  };
+
+  const extractBlock595 = (file, area) => {
+    const match = fs.readFileSync(file, 'utf8').match(new RegExp(`<!-- sdw-constitution:agent-state area:${area} -->[\\s\\S]*?<!-- \\/sdw-constitution:agent-state -->`));
+    assert.ok(match, `area file still carries an agent-state block for ${area}`);
+    return match[0];
+  };
+
+  // One alpha-chat spec folded at order 1, then a second alpha-chat spec
+  // arrives so an update --spec leaves the area at highest ledger order 2.
+  const staleProject595 = (sub, label) => {
+    const { root, specsDir } = makeProject(sub, {
+      constitution: { enabled: true, splitLines: 10 },
+      label: `595-${label}`
+    });
+    const alpha = writeSpec(specsDir, {
+      prefix: '00001', suffix: 'alpha-chat', title: 'Alphacharter chat service',
+      token: 'Alphacharter', area: 'alpha-chat'
+    });
+    writeRegistry(specsDir, [alpha]);
+    runBootstrap(root);
+    const alphaFile = path.join(specsDir, 'constitution', 'area-alpha-chat.md');
+    assert.ok(fs.existsSync(alphaFile), 'split bootstrap writes the alpha-chat area file');
+    const gamma = writeSpec(specsDir, {
+      prefix: '00003', suffix: 'alpha-chat-alerts', title: 'Gammacharter alpha alerts',
+      token: 'Gammacharter', area: 'alpha-chat'
+    });
+    writeRegistry(specsDir, [alpha, gamma]);
+    return { root, specsDir, alpha, gamma, alphaFile };
+  };
+
+  await t.test('AC1/AC2: update --spec names a stale area file, marker and highest order, and preserves the agent-state block byte-identical', async (sub) => {
+    const { root, gamma, alphaFile } = staleProject595(sub, 'stale');
+    const block = agentBlock595('alpha-chat', '<!-- synthesized-through: 1 -->', 'Current state alpha-chat records chat messages for the product.');
+    injectBlock595(alphaFile, 'alpha-chat', block);
+
+    const result = runProject(root, 'update', ['--spec', gamma.slug]);
+    assert.equal(result.status, 0, `update --spec exits 0: ${output(result)}`);
+    const text = output(result);
+    assert.match(text, /stale area prose/, 'update emits a stale-prose remediation hint');
+    assert.ok(text.includes('alpha-chat'), 'the hint names the area slug');
+    assert.ok(text.includes('.sdw/specs/constitution/area-alpha-chat.md'), 'the hint names the exact area file path');
+    assert.ok(text.includes('synthesized-through: 1'), 'the hint names the current synthesized-through value');
+    assert.ok(text.includes('highest ledger order 2'), 'the hint names the target highest ledger order');
+    assert.equal(extractBlock595(alphaFile, 'alpha-chat'), block, 'the agent-state block and its marker stay byte-identical');
+
+    const jsonRun = runProject(root, 'update', ['--spec', gamma.slug, '--json']);
+    assert.equal(jsonRun.status, 0, `repeated update --json exits 0: ${output(jsonRun)}`);
+    const report = JSON.parse(jsonRun.stdout);
+    assert.equal(report.staleAreas.length, 1, 'JSON output carries exactly one staleAreas entry');
+    assert.equal(report.staleAreas[0].area, 'alpha-chat', 'the staleAreas entry names the area slug');
+    assert.equal(report.staleAreas[0].file, '.sdw/specs/constitution/area-alpha-chat.md', 'the staleAreas entry names the area file path');
+    assert.equal(report.staleAreas[0].synthesizedThrough, 1, 'the staleAreas entry names the current marker');
+    assert.equal(report.staleAreas[0].highestLedgerOrder, 2, 'the staleAreas entry names the highest ledger order');
+    assert.equal(extractBlock595(alphaFile, 'alpha-chat'), block, 'a repeated update still leaves the block byte-identical');
+  });
+
+  await t.test('AC3: an area with no synthesized-through marker emits no stale hint', async (sub) => {
+    const { root, gamma, alphaFile } = staleProject595(sub, 'missing-marker');
+    const block = agentBlock595('alpha-chat', null, 'Current state alpha-chat records chat messages for the product.');
+    injectBlock595(alphaFile, 'alpha-chat', block);
+
+    const result = runProject(root, 'update', ['--spec', gamma.slug, '--json']);
+    assert.equal(result.status, 0, `update --json exits 0: ${output(result)}`);
+    const report = JSON.parse(result.stdout);
+    assert.deepEqual(report.staleAreas, [], 'a missing marker never produces a staleAreas entry');
+    assert.ok(!JSON.stringify(report.warnings).includes('stale area prose'), 'a missing marker never produces a stale hint');
+    assert.equal(extractBlock595(alphaFile, 'alpha-chat'), block, 'the markerless block stays byte-identical');
+  });
+
+  await t.test('AC3: an area whose marker equals the highest ledger order emits no stale hint', async (sub) => {
+    const { root, gamma, alphaFile } = staleProject595(sub, 'equal-marker');
+    const block = agentBlock595('alpha-chat', '<!-- synthesized-through: 2 -->', 'Current state alpha-chat records chat messages for the product.');
+    injectBlock595(alphaFile, 'alpha-chat', block);
+
+    const result = runProject(root, 'update', ['--spec', gamma.slug, '--json']);
+    assert.equal(result.status, 0, `update --json exits 0: ${output(result)}`);
+    const report = JSON.parse(result.stdout);
+    assert.deepEqual(report.staleAreas, [], 'a marker equal to the highest order produces no staleAreas entry');
+    assert.ok(!JSON.stringify(report.warnings).includes('stale area prose'), 'an equal marker produces no stale hint');
+    assert.equal(extractBlock595(alphaFile, 'alpha-chat'), block, 'the up-to-date block stays byte-identical');
+  });
+
+  await t.test('AC3: an area whose marker exceeds the highest ledger order emits no stale hint', async (sub) => {
+    const { root, gamma, alphaFile } = staleProject595(sub, 'greater-marker');
+    const block = agentBlock595('alpha-chat', '<!-- synthesized-through: 9 -->', 'Current state alpha-chat records chat messages for the product.');
+    injectBlock595(alphaFile, 'alpha-chat', block);
+
+    const result = runProject(root, 'update', ['--spec', gamma.slug, '--json']);
+    assert.equal(result.status, 0, `update --json exits 0: ${output(result)}`);
+    const report = JSON.parse(result.stdout);
+    assert.deepEqual(report.staleAreas, [], 'a marker above the highest order produces no staleAreas entry');
+    assert.ok(!JSON.stringify(report.warnings).includes('stale area prose'), 'a marker above the highest order produces no stale hint');
+    assert.equal(extractBlock595(alphaFile, 'alpha-chat'), block, 'the ahead-of-ledger block stays byte-identical');
+  });
+
+  await t.test('AC4: update without --spec reports a stale hint for every stale area', async (sub) => {
+    const { root, specsDir } = makeProject(sub, {
+      constitution: { enabled: true, splitLines: 10 },
+      label: '595-all-areas'
+    });
+    const alpha = writeSpec(specsDir, {
+      prefix: '00001', suffix: 'alpha-chat', title: 'Alphacharter chat service',
+      token: 'Alphacharter', area: 'alpha-chat'
+    });
+    const beta = writeSpec(specsDir, {
+      prefix: '00002', suffix: 'beta-jobs', title: 'Betajobber pipeline service',
+      token: 'Betajobber', area: 'beta-jobs'
+    });
+    writeRegistry(specsDir, [alpha, beta]);
+    runBootstrap(root);
+    const alphaFile = path.join(specsDir, 'constitution', 'area-alpha-chat.md');
+    const betaFile = path.join(specsDir, 'constitution', 'area-beta-jobs.md');
+    assert.ok(fs.existsSync(alphaFile), 'split bootstrap writes the alpha-chat area file');
+    assert.ok(fs.existsSync(betaFile), 'split bootstrap writes the beta-jobs area file');
+    const alphaBlock = agentBlock595('alpha-chat', '<!-- synthesized-through: 0 -->', 'Current state alpha-chat records chat messages for the product.');
+    const betaBlock = agentBlock595('beta-jobs', '<!-- synthesized-through: 1 -->', 'Current state beta-jobs records scheduled jobs for the product.');
+    injectBlock595(alphaFile, 'alpha-chat', alphaBlock);
+    injectBlock595(betaFile, 'beta-jobs', betaBlock);
+
+    const gamma = writeSpec(specsDir, {
+      prefix: '00003', suffix: 'alpha-chat-alerts', title: 'Gammacharter alpha alerts',
+      token: 'Gammacharter', area: 'alpha-chat'
+    });
+    const delta = writeSpec(specsDir, {
+      prefix: '00004', suffix: 'beta-jobs-alerts', title: 'Deltajobber beta alerts',
+      token: 'Deltajobber', area: 'beta-jobs'
+    });
+    writeRegistry(specsDir, [alpha, beta, gamma, delta]);
+
+    const result = runProject(root, 'update');
+    assert.equal(result.status, 0, `update without --spec exits 0: ${output(result)}`);
+    const text = output(result);
+    assert.ok(text.includes('area alpha-chat (.sdw/specs/constitution/area-alpha-chat.md)'), 'the alpha-chat hint names its area and file');
+    assert.ok(text.includes('synthesized-through: 0'), 'the alpha-chat hint names its current marker');
+    assert.ok(text.includes('highest ledger order 3'), 'the alpha-chat hint names its highest ledger order');
+    assert.ok(text.includes('area beta-jobs (.sdw/specs/constitution/area-beta-jobs.md)'), 'the beta-jobs hint names its area and file');
+    assert.ok(text.includes('synthesized-through: 1'), 'the beta-jobs hint names its current marker');
+    assert.ok(text.includes('highest ledger order 4'), 'the beta-jobs hint names its highest ledger order');
+    assert.equal(extractBlock595(alphaFile, 'alpha-chat'), alphaBlock, 'the alpha-chat block stays byte-identical');
+    assert.equal(extractBlock595(betaFile, 'beta-jobs'), betaBlock, 'the beta-jobs block stays byte-identical');
+
+    const jsonRun = runProject(root, 'update', ['--json']);
+    assert.equal(jsonRun.status, 0, `repeated update --json exits 0: ${output(jsonRun)}`);
+    const report = JSON.parse(jsonRun.stdout);
+    assert.deepEqual(
+      report.staleAreas.map((stale) => [stale.area, stale.synthesizedThrough, stale.highestLedgerOrder]),
+      [['alpha-chat', 0, 3], ['beta-jobs', 1, 4]],
+      'JSON staleAreas reports every stale area with its marker and highest order'
+    );
+  });
+});
