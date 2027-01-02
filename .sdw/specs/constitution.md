@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2027-01-02 · Specs folded: 293 · Areas: 16
+- Updated: 2027-01-02 · Specs folded: 294 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 293 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 294 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -44,7 +44,7 @@ The product is currently delivered by 293 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 75 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 76 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 18 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 7 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 4 | [area-packaging.md](constitution/area-packaging.md) |
@@ -358,6 +358,7 @@ The product is currently delivered by 293 implemented specification(s) across 16
 | 291 | 00584 | 00584-us-584-chore-ci-adopt-agentic-code-review | chore(ci): adopt agentic-code-reviewers reusable review-remote.yml@release workflow | general |
 | 292 | 00586 | 00586-us-586-fix-sdw-spec-remove-stale-confor | fix(sdw-spec): remove stale conformance validation command from spec 00580 | sdw-spec |
 | 293 | 00588 | 00588-us-588-fix-sdw-spec-remove-stale-confor | fix(sdw-spec): remove stale conformance validation command from spec 00581 | sdw-spec |
+| 294 | 00598 | 00598-us-598-fix-sdw-run-exclude-untracked-pe | fix(sdw-run): exclude untracked pending rows from index.specs.md in Step 6 delivery commit | sdw-run |
 
 ## Delivered features
 
@@ -656,4 +657,5 @@ The product is currently delivered by 293 implemented specification(s) across 16
 | 00584-us-584-chore-ci-adopt-agentic-code-review | 00584 | chore(ci): adopt agentic-code-reviewers reusable review-remote.yml@release workflow |
 | 00586-us-586-fix-sdw-spec-remove-stale-confor | 00586 | fix(sdw-spec): remove stale conformance validation command from spec 00580 |
 | 00588-us-588-fix-sdw-spec-remove-stale-confor | 00588 | fix(sdw-spec): remove stale conformance validation command from spec 00581 |
+| 00598-us-598-fix-sdw-run-exclude-untracked-pe | 00598 | fix(sdw-run): exclude untracked pending rows from index.specs.md in Step 6 delivery commit |
 <!-- /sdw-constitution:managed -->
