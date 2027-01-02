@@ -771,7 +771,7 @@ function isProhibitionCompatibleStep(step, line) {
   const affirmRoots = new Set([...affirmTokens].map(actionVerbRoot));
   const hasMainVerbOccurrence = (root, clauseTokens) => {
     const objects = new Set([...clauseTokens].filter((t) => t !== 'out' && t !== 'scope' && !ACTION_VERB_ROOTS.has(actionVerbRoot(t))));
-    for (const m of affirmText.matchAll(new RegExp(`\\b${root}\\w*\\s+([a-z]+(?:\\s+[a-z]+){0,2})`, 'gi'))) {
+    for (const m of affirmText.matchAll(new RegExp(`\\b${root}\\w*\\s+((?!and\\b|or\\b)[a-z]+(?:\\s+(?!and\\b|or\\b)[a-z]+){0,2})`, 'gi'))) {
       const before = affirmText.slice(Math.max(0, m.index - 16), m.index);
       if (/--\s*$/.test(before) || /(?:^|\s)(?:a|an|the)\s+(?:non-[a-z]+\s+)?$/.test(before)) continue;
       const following = (m[1].toLowerCase().match(/[a-z]+/g) || []).map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w));
