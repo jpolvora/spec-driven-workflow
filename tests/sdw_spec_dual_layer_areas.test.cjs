@@ -305,7 +305,9 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
 
   await t.test('00597 AC4: affirmative steps contradicting a prohibition still emit area-conflict', () => {
     for (const [prohibition, step] of [
-      ['Out of scope: modifying legacy parser files.', '2. Modify legacy parser files to add fallback.'],
+      ['Out of scope: modify legacy parser files.', '2. Modify legacy parser files to add fallback.'],
+      ['Out of scope: modify legacy parser files.', '2. Add a non-trigger test and modify legacy parser files to add fallback.'],
+      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep increasing top-level tests beyond the 1,938 ceiling.'],
       ['Out of scope: must not delete existing state records.', '2. Delete existing state records before writing.'],
     ]) {
       const res = validate(fixture(prohibition, step), { mode: 'authoring' });

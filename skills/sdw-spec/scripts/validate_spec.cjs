@@ -748,14 +748,36 @@ function conflictTokens(text) {
 // prohibition names, when the step itself instructs no mutating action.
 // Affirmative steps contradicting a prohibition still fail closed.
 function isProhibitionCompatibleStep(step, line) {
-  if (/\b(?:non-[a-z]+|nontrigger\w*|nonmutat\w*|unrelated|unchanged|without|avoid\w*|no)\b/i.test(step)) return true;
+  const mutating = /\b(?:modif\w*|alter\w*|chang\w*|increas\w*|delet\w*|remov\w*|edit\w*|writ\w*|updat\w*|renam\w*|rewrit\w*|creat\w*|add(?:s|ed|ing)?|bump\w*|rais\w*)\b/i;
+  // Strip clauses that only restate or negate the prohibition so an
+  // affirmative mutator in the remainder still triggers area-conflict.
+  const affirmText = step
+    .replace(/\bwithout[^.;,]*/gi, '')
+    .replace(/\b(?:confirm\w*|assert\w*|verify\w*|check\w*)[^.;,]*\bout of scope\b/gi, '')
+    .replace(/\b\w+\s+(?:are|is|remains|stays)\s+unchanged\b/gi, '')
+    .replace(/\bno\s+(?:[a-z]+\s+){0,3}(?:changed|modified|modification|change|increase|deletion)\w*/gi, '')
+    .replace(/\bunrelated[^.;,]*/gi, '')
+    .replace(/\bhonor\w*[^.;,]*/gi, '');
+  const affirmTokens = conflictTokens(affirmText);
+  const affirmRoots = new Set([...affirmTokens].map(actionVerbRoot));
+  const lineClauses = String(line || '').split(/[;]/).map((c) => c.trim()).filter(Boolean);
+  const hasAffirmativeClauseConflict = lineClauses.some((clause) => {
+    const clauseTokens = conflictTokens(clause);
+    const overlap = [...clauseTokens].filter((t) => affirmRoots.has(actionVerbRoot(t)));
+    return overlap.length >= 3 && overlap.some((t) => mutating.test(t) && ACTION_VERB_ROOTS.has(actionVerbRoot(t)));
+  });
+  if (hasAffirmativeClauseConflict) return false;
+  const scopedNegation = /\b(?:non-[a-z]+|nontrigger\w*|nonmutat\w*|unrelated|unchanged|avoid\w*)\b/i.test(step)
+    || /\bwithout\s+\w+ing\b/i.test(step)
+    || /\bno\s+(?:[a-z]+\s+){0,3}(?:changed|modified|modification|change|increase|deletion)\w*\b/i.test(step);
+  if (scopedNegation) return true;
   const ceilingWord = /\b(?:ceiling|cap|limit|maximum|threshold)\b/i;
   const lineMentionsCeiling = ceilingWord.test(line) || /\b(?:increas\w*|beyond|exceed\w*)\b/i.test(line);
   const stepMentionsCeiling = ceilingWord.test(step) || /\bat\s+or\s+below\b/i.test(step);
   const ceilingCompliant = /\b(?:stay\w*|keep\w*|remain\w*|honor\w*|honour\w*|respect\w*|hold\w*|within)\b/i.test(step)
     || /\bat\s+or\s+below\b/i.test(step);
-  if (lineMentionsCeiling && stepMentionsCeiling && ceilingCompliant) return true;
-  const mutating = /\b(?:modif\w*|alter\w*|chang\w*|increas\w*|delet\w*|remov\w*|edit\w*|writ\w*|updat\w*|renam\w*|rewrit\w*|creat\w*|add(?:s|ed|ing)?|bump\w*|rais\w*)\b/i;
+  const stepIncreases = /\b(?:increas\w*|rais\w*|bump\w*|exceed\w*|beyond)\b/i.test(affirmText);
+  if (lineMentionsCeiling && stepMentionsCeiling && ceilingCompliant && !stepIncreases) return true;
   const readOnly = /\b(?:run\w*|verif\w*|assert\w*|check\w*|inspect\w*|read\w*|validat\w*|execut\w*|confirm\w*)\b/i;
   if (mutating.test(line) && readOnly.test(step) && !mutating.test(step)) return true;
   return false;
@@ -773,8 +795,8 @@ function areaConflictFindings(body1, body2) {
     for (const step of stepLines) {
       if (/\b(?:do not|must not|shall not|never|not)\b/i.test(step)) continue;
       if (isProhibitionCompatibleStep(step, line)) continue;
-      const stepRoots = new Set([...conflictTokens(step)].map(actionVerbRoot));
-      const overlap = [...prohibited].filter((token) => stepRoots.has(actionVerbRoot(token)));
+      const stepTokens = conflictTokens(step);
+      const overlap = [...prohibited].filter((token) => stepTokens.has(token));
       const sharedAction = overlap.some((token) => ACTION_VERB_ROOTS.has(actionVerbRoot(token)));
       if (overlap.length >= 3 && sharedAction) {
         errors.push({
