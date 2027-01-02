@@ -222,12 +222,12 @@ test('AC2: CI workflow uses vars.SDW_CODE_REVIEW_TIMEOUT_MS with 180000 default 
   const workflow = fs.readFileSync(WORKFLOW, 'utf8');
   assert.ok(!workflow.includes('1200000'), 'workflow must not contain the hardcoded 1200000 timeout override');
 
-  const timeoutVar = /AGENTIC_CODE_REVIEWERS_TIMEOUT_MS:\s*\$\{\{\s*vars\.SDW_CODE_REVIEW_TIMEOUT_MS\s*\|\|\s*'180000'\s*\}\}/;
-  assert.match(workflow, timeoutVar, 'workflow must define timeout from vars.SDW_CODE_REVIEW_TIMEOUT_MS || 180000');
+  const timeoutVar = /timeout_ms:\s*\$\{\{\s*vars\.SDW_CODE_REVIEW_TIMEOUT_MS\s*\|\|\s*'180000'\s*\}\}/;
+  assert.match(workflow, timeoutVar, 'workflow must pass timeout_ms from vars.SDW_CODE_REVIEW_TIMEOUT_MS || 180000 to review-remote.yml');
 
   const assignmentLines = workflow
     .split(/\r?\n/)
-    .filter((line) => /^\s*AGENTIC_CODE_REVIEWERS_TIMEOUT_MS\s*:/.test(line));
+    .filter((line) => /^\s*timeout_ms\s*:/.test(line));
   assert.ok(assignmentLines.length >= 1, 'workflow must assign AGENTIC_CODE_REVIEWERS_TIMEOUT_MS at least once');
   for (const line of assignmentLines) {
     assert.match(line, timeoutVar, `unexpected hardcoded timeout assignment: ${line.trim()}`);
@@ -376,11 +376,10 @@ test('AC5: AGENTS.md section 9 documents latest-version parity, accepted skew ri
 
 test('AC6: v2 invocation parameters stay identical between local dry-run and CI workflow', () => {
   const workflow = fs.readFileSync(WORKFLOW, 'utf8');
-  const stepMatch = workflow.match(
-    /-\s+name:\s*Execute agentic code reviewer[\s\S]*?(?=\n\s*-\s+name:\s*Check for unresolved threads)/,
+  assert.ok(
+    workflow.includes('uses: jpolvora/agentic-code-reviewers/.github/workflows/review-remote.yml@release'),
+    'workflow must invoke review-remote.yml@release',
   );
-  assert.ok(stepMatch, 'workflow must contain the Execute agentic code reviewer step');
-  const step = stepMatch[0];
 
   const config = REVIEW_DRY_RUN.resolveReviewerConfig({ OPENCODE_API_KEY: 'test-key' });
   const args = REVIEW_DRY_RUN.buildReviewerArgs(config);
@@ -388,40 +387,35 @@ test('AC6: v2 invocation parameters stay identical between local dry-run and CI 
 
   assert.equal(config.engine, 'opencode-v2');
 
-  const ciEngine = workflow.match(/REVIEW_ENGINE:\s*\$\{\{\s*vars\.SDW_CODE_REVIEW_ENGINE\s*\|\|\s*'([^']+)'\s*\}\}/);
-  const ciModel = workflow.match(/REVIEW_MODEL:\s*\$\{\{\s*vars\.SDW_CODE_REVIEW_MODEL\s*\|\|\s*'([^']+)'\s*\}\}/);
-  const ciVariant = workflow.match(/REVIEW_VARIANT:\s*\$\{\{\s*vars\.SDW_CODE_REVIEW_VARIANT\s*\|\|\s*'([^']+)'\s*\}\}/);
-  assert.ok(ciEngine, 'workflow must define REVIEW_ENGINE default');
-  assert.ok(ciModel, 'workflow must define REVIEW_MODEL default');
-  assert.ok(ciVariant, 'workflow must define REVIEW_VARIANT default');
-
-  assert.match(step, /--engine "\$ENGINE_ARG"/);
-  assert.match(step, /\*\)\s*ENGINE_ARG="\$REVIEW_ENGINE"/);
-  assert.match(step, /--model "\$REVIEW_MODEL"/);
-  assert.match(step, /--variant "\$REVIEW_VARIANT"/);
+  const ciEngine = workflow.match(/engine:\s*\$\{\{\s*vars\.SDW_CODE_REVIEW_ENGINE\s*\|\|\s*'([^']+)'\s*\}\}/);
+  const ciModel = workflow.match(/model:\s*\$\{\{\s*vars\.SDW_CODE_REVIEW_MODEL\s*\|\|\s*'([^']+)'\s*\}\}/);
+  const ciVariant = workflow.match(/variant:\s*\$\{\{\s*vars\.SDW_CODE_REVIEW_VARIANT\s*\|\|\s*'([^']+)'\s*\}\}/);
+  assert.ok(ciEngine, 'workflow must pass engine from vars.SDW_CODE_REVIEW_ENGINE with a default');
+  assert.ok(ciModel, 'workflow must pass model from vars.SDW_CODE_REVIEW_MODEL with a default');
+  assert.ok(ciVariant, 'workflow must pass variant from vars.SDW_CODE_REVIEW_VARIANT with a default');
   assert.equal(config.engine, ciEngine[1]);
   assert.equal(config.model, ciModel[1]);
   assert.equal(config.variant, ciVariant[1]);
 
-  const ciStack = step.match(/--stack\s+([^\s\\]+)/);
-  const ciPrompt = step.match(/--custom-prompt\s+([^\s\\]+)/);
-  const ciScoreMin = step.match(/--score-min\s+([^\s\\]+)/);
-  const ciPatterns = step.match(/--include-patterns\s+"([^"]+)"/);
-  assert.ok(ciStack, 'workflow must pass --stack');
-  assert.ok(ciPrompt, 'workflow must pass --custom-prompt');
-  assert.ok(ciScoreMin, 'workflow must pass --score-min');
-  assert.ok(ciPatterns, 'workflow must pass --include-patterns');
+  const ciStack = workflow.match(/^\s*stack:\s*([^\s]+)\s*$/m);
+  const ciPrompt = workflow.match(/^\s*custom_prompt:\s*([^\s]+)\s*$/m);
+  const ciScoreMin = workflow.match(/^\s*score_min:\s*"?([^\s"]+)"?\s*$/m);
+  const ciPatterns = workflow.match(/^\s*include_patterns:\s*"([^"]+)"\s*$/m);
+  assert.ok(ciStack, 'workflow must pass stack');
+  assert.ok(ciPrompt, 'workflow must pass custom_prompt');
+  assert.ok(ciScoreMin, 'workflow must pass score_min');
+  assert.ok(ciPatterns, 'workflow must pass include_patterns');
   assert.equal(argValue(args, '--stack'), ciStack[1]);
   assert.equal(argValue(args, '--custom-prompt'), ciPrompt[1]);
   assert.equal(argValue(args, '--score-min'), ciScoreMin[1]);
   assert.equal(argValue(args, '--include-patterns'), ciPatterns[1]);
 
-  const ciMaxRounds = step.match(
-    /AGENTIC_CODE_REVIEWERS_MAX_ROUNDS:\s*\$\{\{\s*vars\.SDW_CODE_REVIEW_MAX_ROUNDS\s*\|\|\s*'([^']+)'\s*\}\}/,
+  const ciMaxRounds = workflow.match(
+    /max_rounds:\s*\$\{\{\s*vars\.SDW_CODE_REVIEW_MAX_ROUNDS\s*\|\|\s*'([^']+)'\s*\}\}/,
   );
-  const ciExtraExcludes = step.match(/AGENTIC_CODE_REVIEWERS_EXTRA_EXCLUDE_PATTERNS:\s*"([^"]+)"/);
-  assert.ok(ciMaxRounds, 'workflow must define AGENTIC_CODE_REVIEWERS_MAX_ROUNDS from repo var with default');
-  assert.ok(ciExtraExcludes, 'workflow must define AGENTIC_CODE_REVIEWERS_EXTRA_EXCLUDE_PATTERNS');
+  const ciExtraExcludes = workflow.match(/extra_exclude_patterns:\s*"([^"]+)"/);
+  assert.ok(ciMaxRounds, 'workflow must pass max_rounds from repo var with default');
+  assert.ok(ciExtraExcludes, 'workflow must pass extra_exclude_patterns');
   assert.equal(env.AGENTIC_CODE_REVIEWERS_MAX_ROUNDS, ciMaxRounds[1]);
   assert.equal(env.AGENTIC_CODE_REVIEWERS_EXTRA_EXCLUDE_PATTERNS, ciExtraExcludes[1]);
 });
@@ -457,14 +451,14 @@ test('AC7: dry-run verbose env defaults to true when unset and preserves explici
 test('AC7: dry-run passes verbose=true to the runner when unset, matching CI var-or-true', () => {
   const workflow = fs.readFileSync(WORKFLOW, 'utf8');
   const ciVerbose = workflow.match(
-    /AGENTIC_CODE_REVIEWERS_VERBOSE:\s*\$\{\{\s*vars\.AGENTIC_CODE_REVIEWERS_VERBOSE\s*\|\|\s*'([^']+)'\s*\}\}/,
+    /verbose:\s*\$\{\{\s*vars\.AGENTIC_CODE_REVIEWERS_VERBOSE\s*\|\|\s*'([^']+)'\s*\}\}/,
   );
-  assert.ok(ciVerbose, 'workflow must define AGENTIC_CODE_REVIEWERS_VERBOSE from repo var with a default');
+  assert.ok(ciVerbose, 'workflow must pass verbose from repo var with a default');
   assert.equal(ciVerbose[1], 'true');
 
   const verboseAssignments = workflow
     .split(/\r?\n/)
-    .filter((line) => /^\s*AGENTIC_CODE_REVIEWERS_VERBOSE\s*:/.test(line));
+    .filter((line) => /^\s*verbose\s*:/.test(line));
   assert.ok(verboseAssignments.length >= 1, 'workflow must assign AGENTIC_CODE_REVIEWERS_VERBOSE at least once');
   for (const line of verboseAssignments) {
     assert.match(
