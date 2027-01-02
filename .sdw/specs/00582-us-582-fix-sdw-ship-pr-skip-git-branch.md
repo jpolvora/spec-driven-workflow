@@ -30,7 +30,7 @@ Human-owned decisions: Confirm the settled default in `## Assumptions & Open Que
 
 Reviewed `skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs` around line 2306 (local branch cleanup after merge). Currently `executor(\`git branch -D ${head}\`)` runs unconditionally right after switching away from `head`, and any error is pushed to `reasons` as `local branch deletion failed: ...`.
 
-Also checked `node skills/sdw-run/scripts/conformance_tests.cjs audit`: top-level `tests/` is at 87 files and 1,938 `test()` calls (at the 1,938 call ceiling). New change-scoped validation tests belong under `tests/conformance/00582-us-582-fix-sdw-ship-pr-skip-git-branch/`.
+Also checked `node skills/sdw-run/scripts/conformance_tests.cjs audit`: top-level `tests/` is at 87 files and 1,938 `test()` calls (at the 1,938 call ceiling). New change-scoped validation tests are added as nested subtests inside an existing top-level test (Step 3), keeping `tests/conformance/` empty.
 
 ### Steps
 
@@ -69,7 +69,6 @@ Exact files and symbols:
 
 ### Validation commands
 
-- `node --test tests/conformance/00582-us-582-fix-sdw-ship-pr-skip-git-branch/branch_cleanup_idempotent.test.cjs`
 - `node --test tests/sdw_ship_pr.test.cjs`
 - `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00582-us-582-fix-sdw-ship-pr-skip-git-branch.md`
 
@@ -79,7 +78,7 @@ Exact files and symbols:
 |---------|--------|
 | Changing remote branch deletion behavior | Remote deletion already handles `options.mergeDeletedRemote` |
 | Changing `syncWorkBranchAfterMerge` | Unrelated to local `git branch -D` error |
-| Modifying top-level `tests/` count | Top-level suite is at the 1,938 `test()` ceiling; conformance test is used instead |
+| Modifying top-level `tests/` count | Top-level suite is at the 1,938 `test()` ceiling; nested subtests inside the existing top-level test are used instead |
 
 ## Assumptions & Open Questions
 
