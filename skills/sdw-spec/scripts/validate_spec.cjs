@@ -752,7 +752,7 @@ function isProhibitionCompatibleStep(step, line) {
   // Compound steps introducing a second clause get no compatibility exemption:
   // fall through to the standard areaConflictFindings overlap check so any
   // affirmative contradiction (including synonyms or pronouns) fails closed.
-  const isSimpleSingleClause = !/[;]|\b(?:and\s+(?:then\s+)?(?!confirm\s+\w+ing\b[^.;]*\bout of scope\b)|then|but|while|before|after)\b/i.test(s);
+  const isSimpleSingleClause = !/[;]|\b(?:and\s+(?:then\s+)?(?!confirm\s+\w+ing\b[^.;]*\bout of scope\b|unrelated\s+to\s+\w+ing\b)|then|but|while|before|after)\b/i.test(s);
   const ceilingWord = /\b(?:ceiling|cap|limit|maximum|threshold)\b/i;
   const lineMentionsCeiling = ceilingWord.test(line) || /\b(?:increas\w*|beyond|exceed\w*)\b/i.test(line);
   const stepMentionsCeiling = ceilingWord.test(s) || /\bat\s+or\s+below\b/i.test(s);
@@ -762,7 +762,7 @@ function isProhibitionCompatibleStep(step, line) {
   const stepIncreases = /\b(?:increas\w*|rais\w*|bump\w*|exceed\w*|beyond|past|above|over|expand\w*|extend\w*|grow\w*|enlarg\w*|surpass\w*|add\w*|creat\w*|push\w*)\b/i.test(ceilingCheckText);
   if (isSimpleSingleClause && lineMentionsCeiling && stepMentionsCeiling && ceilingCompliant && !stepIncreases) return true;
   if (isSimpleSingleClause && /\b(?:non-[a-z]+|nontrigger\w*|nonmutat\w*|unrelated|unchanged|without\s+\w+ing|avoid\w*)\b/i.test(s)) {
-    const checkText = s.replace(/\bwithout\s+\w+ing\b/gi, '').replace(/\bconfirm\s+\w+ing\b/gi, '');
+    const checkText = s.replace(/\b(?:without|confirm|unrelated\s+to)\s+\w+ing\b/gi, '');
     const stepVerbs = [...conflictTokens(checkText)].map(actionVerbRoot).filter((r) => ACTION_VERB_ROOTS.has(r));
     const safeNegationVerbs = new Set(['add', 'assert', 'check', 'confirm', 'verify', 'run', 'test', 'keep', 'stay', 'remain', 'honor', 'honour', 'ensure', 'preserve', 'avoid', 'inspect', 'read', 'validate', 'execute'].map(actionVerbRoot));
     if (stepVerbs.every((r) => safeNegationVerbs.has(r))) return true;
