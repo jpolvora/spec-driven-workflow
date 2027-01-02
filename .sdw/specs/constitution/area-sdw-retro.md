@@ -101,4 +101,5 @@ Surrounding workflows consume `sdw-retro` outputs cleanly: verified-delivered tr
 | 00580 | fix(sdw-retro): check Antigravity transcript_full.jsonl directly before generic root scan |
 | 00608 | fix(sdw-retro): finder must find active OpenCode session within entry budget |
 | 00606 | feat(sdw-retro): ingest Antigravity (agy) sqlite conversation transcripts |
+| 00610 | feat(sdw-retro,sdw-monitor): surface missing monitor-event capture in batch retro |
 <!-- /sdw-constitution:managed -->

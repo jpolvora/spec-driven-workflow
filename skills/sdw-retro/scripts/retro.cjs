@@ -424,6 +424,20 @@ function normalizeEventField(value) {
   return redactHistorySecretsFn ? redactHistorySecretsFn(cleaned) : cleaned;
 }
 
+// Spec 00610 AC1/AC2: distinguish "no event capture configured or provided"
+// from "events captured, zero errors". `inputs` in collectEventLogs holds
+// only readable event files, so an empty file still counts as captured.
+const EVENT_CAPTURE_MISSING_WARNING = 'event_capture_missing: no event capture configured or provided (set retro.events or pass --events <path>)';
+
+function eventCaptureSummary(eventLogs) {
+  const inputs = eventLogs ? toArray(eventLogs.inputs) : [];
+  const captured = inputs.length > 0
+    || (Boolean(eventLogs) && eventLogs.captureStatus === 'captured');
+  return captured
+    ? { captureStatus: 'captured', warnings: [] }
+    : { captureStatus: 'missing', warnings: [EVENT_CAPTURE_MISSING_WARNING] };
+}
+
 function resolveEventPath(root, declared) {
   const raw = String(declared).trim();
   const usesProjectRootToken = /\{projectRoot\}/.test(raw);
@@ -532,7 +546,7 @@ function collectEventLogs(root, declaredPaths) {
       || a.step.localeCompare(b.step)
       || a.runId.localeCompare(b.runId));
 
-  return { inputs, warnings, events };
+  return { inputs, warnings, events, captureStatus: inputs.length > 0 ? 'captured' : 'missing' };
 }
 
 function resolveTranscript(root, declared) {
@@ -1211,6 +1225,14 @@ function buildReport(options) {
     artifacts: [...options.inspection.artifacts],
     inspection: options.inspection || null,
     signals: options.signals,
+    events: options.events && typeof options.events === 'object' && !Array.isArray(options.events)
+      ? {
+        captureStatus: options.events.captureStatus === 'captured' ? 'captured' : 'missing',
+        warnings: toArray(options.events.warnings)
+      }
+      : (options.signals && toArray(options.signals.events).length > 0
+        ? { captureStatus: 'captured', warnings: [] }
+        : eventCaptureSummary(null)),
     candidates,
     candidateContract: candidateContract(),
     candidateMode: options.candidateMode || null,
@@ -1366,6 +1388,23 @@ function renderMarkdown(report) {
   lines.push('### Captured Events', '');
   const eventSignals = toArray(signals.events);
   const eventWarnings = toArray(signals.event_warnings);
+  const reportEvents = report.events && typeof report.events === 'object' && !Array.isArray(report.events)
+    ? report.events
+    : null;
+  const captureStatus = reportEvents && (reportEvents.captureStatus === 'captured' || reportEvents.captureStatus === 'missing')
+    ? reportEvents.captureStatus
+    : null;
+  if (captureStatus) {
+    lines.push(`- Capture status: ${captureStatus}.`);
+    if (captureStatus === 'missing') {
+      const captureWarnings = toArray(reportEvents.warnings);
+      const missingWarnings = captureWarnings.length > 0 ? captureWarnings : [EVENT_CAPTURE_MISSING_WARNING];
+      for (const warning of missingWarnings) {
+        const text = typeof warning === 'string' ? warning : JSON.stringify(warning);
+        lines.push(`- ${escapeMarkdownCell(text)}.`);
+      }
+    }
+  }
   if (eventSignals.length === 0 && eventWarnings.length === 0) {
     lines.push('No captured error events ingested.');
   } else {
@@ -1537,6 +1576,7 @@ function runRetro(options = {}) {
     transcriptMode,
     inspection,
     signals,
+    events: eventCaptureSummary(eventLogs),
     transcripts: transcripts.inputs,
     candidates,
     candidateMode,
