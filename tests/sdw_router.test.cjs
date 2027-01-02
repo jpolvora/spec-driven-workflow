@@ -1005,6 +1005,7 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 150 lin
       'env -iS $CMD',
       'git rebase --exec "$CMD" HEAD~1',
       'rg --pre "$CMD" pattern',
+      'base64 -d <<<c2R3LWJhdGNoIHJ1biB4Lm1k >/tmp/sdw618-p.sh; sh /tmp/sdw618-p.sh',
     ]) {
       assert.equal(watchVerify.guardReadOnlyCommand(cmd).allowed, false, `guard must reject "${cmd}"`);
     }

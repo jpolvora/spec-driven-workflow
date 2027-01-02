@@ -360,10 +360,19 @@ function guardReadOnlyCommand(command) {
   // word, so resolve those joins before tokenizing instead of fragmenting
   // sdw-batch/sdw-run and allowing the command fail-open.
   // Fail closed on backtick substitution, command substitution $(...), process
-  // substitution <(...)/>(...), or $-bearing herestrings — regardless of
-  // whether $ is present, because printf/literal producers can assemble
-  // mutating commands without $.
-  if (/`|\$\(|<\(|>\(/.test(trimmed) || (trimmed.includes('$') && /<<</.test(trimmed))) {
+  // substitution <(...)/>(...), or any herestring <<< — regardless of $.
+  if (/`|\$\(|<\(|>\(|<<</.test(trimmed)) {
+    return unresolvedExpansion();
+  }
+  // Fail closed on decoder/staging pipelines (base64 -d / xxd -r) or
+  // interpreter -c/-e code assembling sdw/batch/run fragments via join/concat/decode.
+  if (/\b(?:base64|xxd)\b/i.test(trimmed) && (/[<>|]/.test(trimmed) || /\b(?:ba|z|da|k|a)?sh\b/i.test(trimmed))) {
+    return unresolvedExpansion();
+  }
+  if (/\b(?:python3?|node|perl|ruby)\b/i.test(trimmed) &&
+      /(?:^|\s)(?:-[ce]|--eval)\b/i.test(trimmed) &&
+      (/(?:join|concat|b64decode|from\s*\(|atob|decode)\s*\(/i.test(trimmed) || /\bsdw[_-]/i.test(trimmed)) &&
+      /(sdw)/i.test(trimmed) && /(batch|run)/i.test(trimmed)) {
     return unresolvedExpansion();
   }
   const PURE_PIPE_FILTERS = new Set(['grep', 'rg', 'cat', 'head', 'tail', 'wc', 'tr', 'cut', 'uniq', 'jq']);
@@ -407,10 +416,8 @@ function guardReadOnlyCommand(command) {
   // 'nice -n10 $CMD', 'xargs -I{} $CMD') still land on the executed word.
   // Expansions that are merely arguments to a resolved command
   // ('echo $HOME', 'timeout 1 echo $HOME', 'echo $CMD') stay allowed.
-  // Reject shell stdin execution via herestring (when $ is present) or any
-  // pipe into a non-pure-filter consumer (with or without $, because printf
-  // or base64 pipelines can assemble mutating commands without $).
-  if (dequoted.includes('$') && /<<</.test(dequoted)) return unresolvedExpansion();
+  // Reject any pipe into a non-pure-filter consumer (with or without $,
+  // because printf or base64 pipelines can assemble mutating commands without $).
   const pipeParts = dequoted.split('|');
   if (pipeParts.length > 1) {
     for (let p = 1; p < pipeParts.length; p++) {
