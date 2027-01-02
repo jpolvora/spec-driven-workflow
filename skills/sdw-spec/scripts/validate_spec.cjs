@@ -761,8 +761,9 @@ function isProhibitionCompatibleStep(step, line) {
   const ceilingCheckText = s.replace(/\blimit\s+on\s+\w+ing\b/gi, '');
   const stepIncreases = /\b(?:increas\w*|rais\w*|bump\w*|exceed\w*|beyond|past|above|over|expand\w*|extend\w*|grow\w*|enlarg\w*|surpass\w*|add\w*|creat\w*|push\w*)\b/i.test(ceilingCheckText);
   if (isSimpleSingleClause && lineMentionsCeiling && stepMentionsCeiling && ceilingCompliant && !stepIncreases) return true;
+  const lineWithoutPaths = String(line || '').replace(/`[^`]*`/g, ' ');
   const prohibitedActionRoots = new Set(
-    [...conflictTokens(line)].map(actionVerbRoot).filter((r) => ACTION_VERB_ROOTS.has(r))
+    [...conflictTokens(lineWithoutPaths)].map(actionVerbRoot).filter((r) => ACTION_VERB_ROOTS.has(r))
   );
   if (isSimpleSingleClause && /\b(?:non-[a-z]+|nontrigger\w*|nonmutat\w*|unrelated|unchanged|without\s+\w+ing|avoid\w*)\b/i.test(s)) {
     const checkText = s.replace(/\b(?:without|confirm|unrelated\s+to)\s+\w+ing\b/gi, '');
