@@ -101,4 +101,5 @@ Across neighboring areas, `sdw-spec` sits upstream of execution: `sdw-router` di
 | 00490 | Sync area-sdw-spec constitution marker after 00459 fold reintroduces drift |
 | 00586 | fix(sdw-spec): remove stale conformance validation command from spec 00580 |
 | 00588 | fix(sdw-spec): remove stale conformance validation command from spec 00581 |
+| 00597 | fix(sdw-spec): reduce false positives in validate_spec.cjs area-conflict heuristic |
 <!-- /sdw-constitution:managed -->
