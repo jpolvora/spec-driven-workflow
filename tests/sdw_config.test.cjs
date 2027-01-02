@@ -912,7 +912,7 @@ test('sdw-config: loadConfig parses {projectRoot} tokens and provides defaults',
       assert.ok(!/\b(gh|az)\s+(issue|pr|repos)\b/.test(helperSource), 'verify_history.cjs never invokes SCM CLIs');
       assert.ok(!/sdw[_-]spec/.test(helperSource), 'verify_history.cjs never invokes sdw-spec to create specs');
       const watchVerifySkill = fs.readFileSync(path.join(repoRoot00471, 'skills', 'sdw-watch-verify', 'SKILL.md'), 'utf8');
-      assert.match(watchVerifySkill, /mktemp -d \/tmp\/sdw-verify-/, 'named consumer sdw-watch-verify isolates probes under /tmp');
+      assert.match(watchVerifySkill, /withIsolatedProbe[\s\S]*\/tmp\/sdw-verify-|mktemp -d \/tmp\/sdw-verify-/, 'named consumer sdw-watch-verify isolates probes under /tmp');
       assert.match(watchVerifySkill, /Never edit, stage, commit, checkout, stash, or mutate the repository working tree/, 'named consumer sdw-watch-verify preserves repo read-only invariant');
     } finally {
       fs.rmSync(tmpRepo, { recursive: true, force: true });

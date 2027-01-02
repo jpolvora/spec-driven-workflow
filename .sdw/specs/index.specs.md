@@ -334,6 +334,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00608 | 00608-us-608-fix-sdw-retro-finder-must-find-a | fix(sdw-retro): finder must find active OpenCode session within entry budget | completed | mid | github | 2027-01-02 | PASS | - |
 | 00609 | 00609-us-609-feat-sdw-batch-concurrent-sessio | feat(sdw-batch): concurrent-session guard at batch/working-tree level | completed | mid | github | 2027-01-02 | PASS | - |
 | 00610 | 00610-us-610-feat-sdw-retro-sdw-monitor-surfa | feat(sdw-retro,sdw-monitor): surface missing monitor-event capture in batch retro | completed | mid | github | 2027-01-02 | PASS | - |
+| 00618 | 00618-us-618-fix-sdw-watch-verify-auto-produc | fix(sdw-watch-verify): --auto produced no probes or issues (collapse into sdw-batch); add deterministic runner anchor | completed | high | github | 2027-01-02 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
