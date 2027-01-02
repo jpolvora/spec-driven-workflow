@@ -2003,6 +2003,8 @@ test('00147 AC6: repository preserves zero runtime dependencies and deterministi
 test('00147 AC6: every production .cjs script uses Node standard library or relative modules only', () => {
   const { builtinModules } = require('node:module');
   const builtins = new Set(builtinModules.map((name) => name.replace(/^node:/, '')));
+  // Node 22.x exposes node:sqlite as a built-in without listing it in module.builtinModules.
+  builtins.add('node:sqlite');
   const scriptRoots = ['skills', 'scripts', 'bin']
     .map((dir) => path.join(repoRoot, dir))
     .filter((dir) => fs.existsSync(dir));
@@ -2015,7 +2017,7 @@ test('00147 AC6: every production .cjs script uses Node standard library or rela
     for (const match of source.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
       const required = match[1];
       if (required.startsWith('.')) continue;
-      if (builtins.has(required.replace(/^node:/, ''))) continue;
+      if (builtins.has(required) || builtins.has(required.replace(/^node:/, ''))) continue;
       violations.push(`${rel}: non-standard-library require ${required}`);
     }
   }

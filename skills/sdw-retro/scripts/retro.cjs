@@ -589,6 +589,70 @@ function decodeTranscriptContent(buffer) {
   }
 }
 
+// Spec 00606 AC1-AC3: Antigravity session transcripts may be sqlite `.db`
+// stores. Open them read-only via the built-in `node:sqlite` and flatten
+// each row's text values into one virtual line, so the existing line
+// scanner reports row citations without copying transcript bodies. Any
+// failure (module unavailable, corrupt, locked, unreadable) returns null
+// and the caller records `transcript_unreadable` instead of failing.
+const SQLITE_MAGIC = Buffer.from('SQLite format 3\0', 'utf8');
+
+function decodeSqliteTranscript(absolute) {
+  let DatabaseSync;
+  try {
+    ({ DatabaseSync } = require('node:sqlite'));
+  } catch (error) {
+    return null;
+  }
+  if (typeof DatabaseSync !== 'function') return null;
+  let db = null;
+  try {
+    db = new DatabaseSync(absolute, { readOnly: true });
+    const tables = db.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+    ).all();
+    if (tables.length === 0) return null;
+    const lines = [];
+    for (const table of tables) {
+      const quoted = `"${String(table.name).replace(/"/g, '""')}"`;
+      const collectRows = (sql) => {
+        const collected = [];
+        for (const row of db.prepare(sql).iterate()) {
+          const parts = Object.values(row).map((value) => {
+            if (typeof value === 'string') return value;
+            if (value instanceof Uint8Array) {
+              return Buffer.from(value).toString('latin1').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]+/g, '\n');
+            }
+            return '';
+          }).filter((value) => value.trim() !== '');
+          collected.push(parts.join(' '));
+        }
+        return collected;
+      };
+      try {
+        for (const line of collectRows(`SELECT * FROM ${quoted} ORDER BY rowid`)) lines.push(line);
+      } catch (error) {
+        for (const line of collectRows(`SELECT * FROM ${quoted}`)) lines.push(line);
+      }
+    }
+    return lines.join('\n');
+  } catch (error) {
+    return null;
+  } finally {
+    if (db) {
+      try {
+        db.close();
+      } catch (error) {
+        // The read already completed or failed; closing must not throw.
+      }
+    }
+  }
+}
+
+function isSqliteTranscript(absolute, buffer) {
+  return buffer.subarray(0, SQLITE_MAGIC.length).equals(SQLITE_MAGIC);
+}
+
 // Spec 00045 AC7, 00048 AC1/AC2: format-agnostic command signatures. A line is
 // an orchestrator invocation only when the executable is immediately followed
 // by the `run` or `resume` command word, allowing a closing quote (and the
@@ -681,9 +745,24 @@ function collectTranscripts(root, declaredPaths, mode) {
     const resolved = resolveTranscript(root, declared);
     if (seen.has(resolved.absolute)) continue;
     seen.add(resolved.absolute);
-    let buffer = null;
+    let content;
     try {
-      buffer = fs.readFileSync(resolved.absolute);
+      const fd = fs.openSync(resolved.absolute, 'r');
+      let head;
+      try {
+        const headBuffer = Buffer.alloc(SQLITE_MAGIC.length);
+        const bytes = fs.readSync(fd, headBuffer, 0, headBuffer.length, 0);
+        head = headBuffer.subarray(0, bytes);
+      } finally {
+        try {
+          fs.closeSync(fd);
+        } catch (error) {
+          // The descriptor is already unusable; closing must not throw.
+        }
+      }
+      content = isSqliteTranscript(resolved.absolute, head)
+        ? decodeSqliteTranscript(resolved.absolute)
+        : decodeTranscriptContent(fs.readFileSync(resolved.absolute));
     } catch (error) {
       unreadable.push({
         path: resolved.reported,
@@ -691,7 +770,6 @@ function collectTranscripts(root, declaredPaths, mode) {
       });
       continue;
     }
-    const content = decodeTranscriptContent(buffer);
     if (content === null) {
       unreadable.push({ path: resolved.reported, reason: 'not-text' });
       continue;

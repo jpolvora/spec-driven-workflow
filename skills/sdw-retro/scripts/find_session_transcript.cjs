@@ -13,7 +13,8 @@ const DEFAULT_TIMEOUT_MS = 2000;
 const MAX_DEPTH = 6;
 const MAX_ROOTS = 6;
 const RECENT_MS = 24 * 60 * 60 * 1000;
-const TRANSCRIPT_EXTENSIONS = new Set(['.jsonl', '.json', '.log', '.txt', '.md', '.zst', '.zstd']);
+const TRANSCRIPT_EXTENSIONS = new Set(['.jsonl', '.json', '.log', '.txt', '.md', '.zst', '.zstd', '.db']);
+const SQLITE_MAGIC = Buffer.from('SQLite format 3\0', 'utf8');
 const TRANSCRIPT_ONLY_EXTENSIONS = new Set(['.jsonl', '.json', '.log', '.zst', '.zstd']);
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.cache', 'tmp', 'temp', 'scratch']);
 const ROOT_VARIABLE = /(HOME|DIR|ROOT|DATA|CONFIG|PROFILE)/i;
@@ -104,10 +105,31 @@ function isScratchPath(filePath) {
 }
 
 function isStructuredTranscript(filePath) {
-  if (!TRANSCRIPT_ONLY_EXTENSIONS.has(path.extname(filePath).toLowerCase())) return false;
   const segments = pathSegments(filePath);
+  if (path.extname(filePath).toLowerCase() === '.db') return segments.includes('conversations');
+  if (!TRANSCRIPT_ONLY_EXTENSIONS.has(path.extname(filePath).toLowerCase())) return false;
   const base = segments[segments.length - 1] || '';
   return base.startsWith('transcript') || segments.includes('.system_generated');
+}
+
+function isSqliteFile(file) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const head = Buffer.alloc(SQLITE_MAGIC.length);
+    const bytes = fs.readSync(fd, head, 0, head.length, 0);
+    return head.subarray(0, bytes).equals(SQLITE_MAGIC);
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) {
+      try {
+        fs.closeSync(fd);
+      } catch {
+        // The descriptor is already unusable; there is nothing else to close.
+      }
+    }
+  }
 }
 
 function scoreCandidate(candidate) {
@@ -128,6 +150,7 @@ function matchesSession(relative, sessionId) {
 
 function isEligible(candidate, sessionId) {
   if (isScratchPath(candidate.path)) return false;
+  if (candidate.source === 'antigravity-db') return candidate.sessionMatch === true;
   if (sessionId) return candidate.sessionMatch === true;
   return TRANSCRIPT_ONLY_EXTENSIONS.has(path.extname(candidate.path).toLowerCase());
 }
@@ -144,7 +167,17 @@ function probeAntigravityTranscript(env, sessionId) {
   } catch {
     return null;
   }
-  if (!stat.isFile() || !isTextLike(absolute)) return null;
+  if (!stat.isFile()) return null;
+  try {
+    const realAppDataDir = fs.realpathSync(appDataDir);
+    const expectedBrainDir = path.join(realAppDataDir, 'brain');
+    if (normalizeForCompare(fs.realpathSync(brainDir)) !== normalizeForCompare(expectedBrainDir)) return null;
+    const expected = path.join(expectedBrainDir, sessionId, '.system_generated', 'logs', 'transcript_full.jsonl');
+    if (normalizeForCompare(fs.realpathSync(absolute)) !== normalizeForCompare(expected)) return null;
+  } catch {
+    return null;
+  }
+  if (!isTextLike(absolute)) return null;
   const candidate = {
     path: absolute,
     mtimeMs: stat.mtimeMs,
@@ -155,6 +188,61 @@ function probeAntigravityTranscript(env, sessionId) {
   if (!isEligible(candidate, sessionId)) return null;
   candidate.score = scoreCandidate(candidate);
   return candidate;
+}
+
+// Spec 00606 step 2: when no transcript_full.jsonl exists for the session,
+// fall back to the Antigravity sqlite conversation store at
+// conversations/<sessionId>.db under the app-data dir or
+// ~/.gemini/antigravity. Bounds are unchanged: this is a direct probe of
+// one named path per base, never a tree search.
+function probeAntigravityDbTranscript(env, sessionId) {
+  if (!sessionId || !SESSION_ID.test(sessionId)) return null;
+  const bases = [];
+  if (env.ANTIGRAVITY_APP_DATA_DIR) {
+    const baseRoot = path.resolve(env.ANTIGRAVITY_APP_DATA_DIR);
+    bases.push({
+      baseRoot,
+      segments: ['conversations'],
+      conversationsDir: path.join(baseRoot, 'conversations')
+    });
+  }
+  const homeDir = env.HOME || env.USERPROFILE;
+  if (homeDir) {
+    const baseRoot = path.resolve(homeDir);
+    bases.push({
+      baseRoot,
+      segments: ['.gemini', 'antigravity', 'conversations'],
+      conversationsDir: path.join(baseRoot, '.gemini', 'antigravity', 'conversations')
+    });
+  }
+  for (const base of bases) {
+    const { conversationsDir } = base;
+    const absolute = path.join(conversationsDir, `${sessionId}.db`);
+    if (!absolute.startsWith(`${conversationsDir}${path.sep}`)) continue;
+    let stat;
+    try {
+      stat = fs.statSync(absolute);
+      const expectedRealDir = path.join(fs.realpathSync(base.baseRoot), ...base.segments);
+      const realDir = fs.realpathSync(conversationsDir);
+      if (normalizeForCompare(realDir) !== normalizeForCompare(expectedRealDir)) continue;
+      const expectedRealFile = path.join(expectedRealDir, `${sessionId}.db`);
+      if (normalizeForCompare(fs.realpathSync(absolute)) !== normalizeForCompare(expectedRealFile)) continue;
+    } catch {
+      continue;
+    }
+    if (!stat.isFile() || !isSqliteFile(absolute)) continue;
+    const candidate = {
+      path: absolute,
+      mtimeMs: stat.mtimeMs,
+      source: 'antigravity-db',
+      sessionMatch: true,
+      dataLike: true
+    };
+    if (!isEligible(candidate, sessionId)) continue;
+    candidate.score = scoreCandidate(candidate);
+    return candidate;
+  }
+  return null;
 }
 
 function normalizeForCompare(value) {
@@ -406,7 +494,8 @@ function main(argv) {
     return;
   }
   const facts = collectFacts(process.env);
-  const direct = probeAntigravityTranscript(process.env, facts.sessionId);
+  const direct = probeAntigravityTranscript(process.env, facts.sessionId)
+    || probeAntigravityDbTranscript(process.env, facts.sessionId);
   const discovered = direct
     ? { candidates: [], entriesScanned: 0 }
     : searchRoots(facts.roots, facts.sessionId, options, startedAt);

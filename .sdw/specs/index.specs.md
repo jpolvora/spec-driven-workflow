@@ -328,6 +328,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00597 | 00597-us-597-fix-sdw-spec-reduce-false-positi | fix(sdw-spec): reduce false positives in validate_spec.cjs area-conflict heuristic | completed | mid | github | 2027-01-02 | PASS | - |
 | 00598 | 00598-us-598-fix-sdw-run-exclude-untracked-pe | fix(sdw-run): exclude untracked pending rows from index.specs.md in Step 6 delivery commit | completed | mid | github | 2027-01-02 | PASS | - |
 | 00605 | 00605-us-605-fix-sdw-batch-sdw-run-reconcile | fix(sdw-batch,sdw-run): reconcile run-state terminal status with batch item status (00598 divergence) | completed | mid | github | 2027-01-02 | PASS | - |
+| 00606 | 00606-us-606-feat-sdw-retro-ingest-antigravit | feat(sdw-retro): ingest Antigravity (agy) sqlite conversation transcripts | completed | mid | github | 2027-01-02 | PASS | - |
 | 00608 | 00608-us-608-fix-sdw-retro-finder-must-find-a | fix(sdw-retro): finder must find active OpenCode session within entry budget | completed | mid | github | 2027-01-02 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 

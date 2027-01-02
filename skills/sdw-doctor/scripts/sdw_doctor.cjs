@@ -8,6 +8,8 @@ const { spawnSync } = require('child_process');
 const builtinModules = require('module').builtinModules;
 
 const ALLOWED_BUILTINS = new Set(builtinModules.map(m => m.replace(/^node:/, '')));
+// Node 22.x exposes node:sqlite as a built-in without listing it in module.builtinModules.
+ALLOWED_BUILTINS.add('node:sqlite');
 
 const EXPECTED_SKILLS = [
   'sdw-batch',
