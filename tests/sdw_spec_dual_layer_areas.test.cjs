@@ -324,6 +324,8 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
       ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep top-level tests within the 1,938 ceiling by loosening the ceiling for top-level tests.'],
       ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test to confirm modifying legacy parser files is required.'],
       ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Verify `tests/sdw_spec_dual_layer_areas.test.cjs` by erasing it completely.'],
+      ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files. Alter legacy parser files completely to add fallback.'],
+      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep top-level tests within the 1,938 ceiling by permitting more top-level tests than the ceiling allows.'],
       ['Out of scope: modifying legacy parser files in tests.', '2. Add a non-trigger test and purge legacy parser files in tests.'],
       ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files and rewrite the parser completely.'],
       ['Out of scope: test legacy parser files in production.', '2. Add a non-trigger test and test legacy parser files in production.'],
