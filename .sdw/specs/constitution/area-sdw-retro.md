@@ -99,4 +99,5 @@ Surrounding workflows consume `sdw-retro` outputs cleanly: verified-delivered tr
 | 00513 | fix(sdw-retro): Exclude scratch draft files from find_session_transcript.cjs discovery |
 | 00512 | fix(sdw-retro): Deduplicate repeated same-round entries in Review Findings |
 | 00580 | fix(sdw-retro): check Antigravity transcript_full.jsonl directly before generic root scan |
+| 00608 | fix(sdw-retro): finder must find active OpenCode session within entry budget |
 <!-- /sdw-constitution:managed -->

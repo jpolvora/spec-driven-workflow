@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2027-01-02 · Specs folded: 298 · Areas: 16
+- Updated: 2027-01-02 · Specs folded: 299 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 298 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 299 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -57,7 +57,7 @@ The product is currently delivered by 298 implemented specification(s) across 16
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper for traps, gaps, patterns, and errors. It exposes one uniform entry model and delegates every read and ... | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` maintains an append-only delivery log for completed tasks, recording what was requested (`--prompt`), what work was performed (`--done`), and... | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all qu... | 18 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
-| sdw-retro | `sdw-retro` reviews a single completed `sdw-run` run after delivery, surfacing deterministic friction signals and evidence-bound improvement candidates from ... | 18 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
+| sdw-retro | `sdw-retro` reviews a single completed `sdw-run` run after delivery, surfacing deterministic friction signals and evidence-bound improvement candidates from ... | 19 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution—a mutable, current-state rollup of the product—and scaffolds new projects through guided `init`. Re... | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absen... | 10 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
@@ -363,6 +363,7 @@ The product is currently delivered by 298 implemented specification(s) across 16
 | 296 | 00595 | 00595-us-595-fix-sdw-ship-pr-sdw-project-auto | fix(sdw-ship-pr,sdw-project): automate or surface stale constitution area prose before Step 8 push | sdw-ship-pr |
 | 297 | 00597 | 00597-us-597-fix-sdw-spec-reduce-false-positi | fix(sdw-spec): reduce false positives in validate_spec.cjs area-conflict heuristic | sdw-spec |
 | 298 | 00605 | 00605-us-605-fix-sdw-batch-sdw-run-reconcile | fix(sdw-batch,sdw-run): reconcile run-state terminal status with batch item status (00598 divergence) | sdw-batch |
+| 299 | 00608 | 00608-us-608-fix-sdw-retro-finder-must-find-a | fix(sdw-retro): finder must find active OpenCode session within entry budget | sdw-retro |
 
 ## Delivered features
 
@@ -666,4 +667,5 @@ The product is currently delivered by 298 implemented specification(s) across 16
 | 00595-us-595-fix-sdw-ship-pr-sdw-project-auto | 00595 | fix(sdw-ship-pr,sdw-project): automate or surface stale constitution area prose before Step 8 push |
 | 00597-us-597-fix-sdw-spec-reduce-false-positi | 00597 | fix(sdw-spec): reduce false positives in validate_spec.cjs area-conflict heuristic |
 | 00605-us-605-fix-sdw-batch-sdw-run-reconcile | 00605 | fix(sdw-batch,sdw-run): reconcile run-state terminal status with batch item status (00598 divergence) |
+| 00608-us-608-fix-sdw-retro-finder-must-find-a | 00608 | fix(sdw-retro): finder must find active OpenCode session within entry budget |
 <!-- /sdw-constitution:managed -->

@@ -22,6 +22,7 @@ const DATA_LIKE_VARIABLE = /(HOME|DATA|CONFIG|PROFILE)/i;
 const SESSION_VARIABLE = /(SESSION|CONVERSATION|THREAD|RUN)/i;
 const OS_VARIABLE = /(SYSTEM|DRIVERS|DOTNET|TEMP|TMP)/i;
 const OS_DIR_VARIABLE = /^(SYSTEMROOT|WINDIR|PROGRAMFILES|PROGRAMDATA)/i;
+const NON_SESSION_ROOT_VARIABLE = /^(FONTCONFIG|(.*_)?CACHE(_|$))/i;
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$/;
 const ZSTD_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
 
@@ -174,12 +175,31 @@ function collectOsDirs(env) {
   return dirs;
 }
 
+function realPathOrLexical(absolute) {
+  try {
+    return fs.realpathSync(absolute);
+  } catch {
+    return absolute;
+  }
+}
+
 function isInsideOsTree(absolute, osDirs) {
-  const target = normalizeForCompare(absolute);
+  const target = normalizeForCompare(realPathOrLexical(absolute));
   return osDirs.some((dir) => {
-    const base = normalizeForCompare(dir).replace(/[\\/]+$/, '');
+    const base = normalizeForCompare(realPathOrLexical(dir)).replace(/[\\/]+$/, '');
     return target === base || target.startsWith(`${base}${path.sep}`);
   });
+}
+
+function isNonSessionRoot(variable, absolute) {
+  if (NON_SESSION_ROOT_VARIABLE.test(variable)) return true;
+  const forms = [absolute, realPathOrLexical(absolute)].map((p) => p.replace(/\\/g, '/'));
+  return forms.some((n) => n === '/etc' || n.startsWith('/etc/') || n === '/private/etc' || n.startsWith('/private/etc/'));
+}
+
+function isFilesystemRoot(absolute) {
+  const resolved = realPathOrLexical(absolute);
+  return path.parse(resolved).root === resolved;
 }
 
 function isOpenCodeHost(env) {
@@ -210,7 +230,8 @@ function collectOpenCodeRoots(env, rootsByPath, osDirs) {
   const added = [];
   for (const candidate of candidates) {
     if (added.some((root) => root.path === candidate.path)) continue;
-    if (path.parse(candidate.path).root === candidate.path) continue;
+    if (isFilesystemRoot(candidate.path)) continue;
+    if (isNonSessionRoot(candidate.variable, candidate.path)) continue;
     if (isInsideOsTree(candidate.path, osDirs)) continue;
     if (rootsByPath.has(candidate.path)) {
       const existing = rootsByPath.get(candidate.path);
@@ -256,7 +277,8 @@ function collectFacts(env) {
     if (stat.isDirectory() && ROOT_VARIABLE.test(name)) {
       const absolute = path.resolve(value);
       if (OS_VARIABLE.test(name)) continue;
-      if (path.parse(absolute).root === absolute) continue;
+      if (isNonSessionRoot(name, absolute)) continue;
+      if (isFilesystemRoot(absolute)) continue;
       if (isInsideOsTree(absolute, osDirs)) continue;
       if (!rootsByPath.has(absolute)) {
         rootsByPath.set(absolute, {
