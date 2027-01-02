@@ -821,6 +821,24 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
     && !Array.isArray(step8Output.reviewConvergence)
     ? step8Output.reviewConvergence
     : null;
+  // Spec 00605 AC2: sdw-ship-pr records a Step 8 convergence failure as
+  // `Pull request did not converge: N failing check(s), M active thread(s)
+  // remain` in steps[8].output.error. When the structured
+  // reviewConvergence object did not survive into the run state, parse that
+  // recorded error instead of reporting zero. Structured convergence, when
+  // present, stays authoritative and the parsed counts never double-count.
+  const step8ErrorText = typeof step8Output.error === 'string' ? step8Output.error : '';
+  const step8ErrorFailingMatch = step8ErrorText.match(/(\d+)\s+failing check\(s\)/i);
+  const step8ErrorActiveMatch = step8ErrorText.match(/(\d+)\s+active thread\(s\)/i);
+  const parsedStep8FailingChecks = step8ErrorFailingMatch ? Number(step8ErrorFailingMatch[1]) : null;
+  const parsedStep8ActiveThreads = step8ErrorActiveMatch ? Number(step8ErrorActiveMatch[1]) : null;
+  const hasStep8ErrorCounts = parsedStep8FailingChecks !== null || parsedStep8ActiveThreads !== null;
+  const step8FailingChecks = convergence && Array.isArray(convergence.failingChecks)
+    ? convergence.failingChecks.length
+    : (convergence && typeof convergence.failingChecks === 'number' ? convergence.failingChecks : parsedStep8FailingChecks);
+  const step8ActiveThreads = convergence && convergence.activeThreads !== undefined
+    ? convergence.activeThreads
+    : parsedStep8ActiveThreads;
 
   const dispatch = step4.dispatch && typeof step4.dispatch === 'object' ? step4.dispatch : {};
   const abandonments = toArray(dispatch.abandonments);
@@ -864,13 +882,18 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
     reviewIterations = toNumber(state.reviewIteration);
     reviewRounds = 0;
   }
+  const step8FailureRetryCount = convergence
+    ? 0
+    : ((parsedStep8FailingChecks || 0) + (parsedStep8ActiveThreads || 0));
   const retries = {
     scoreIterations,
     reviewIterations,
     reviewRounds,
     ciReviewRounds,
+    step8FailingChecks,
+    step8ActiveThreads,
     dispatchAbandonments: abandonments.length,
-    total: scoreIterations + reviewIterations + ciReviewRounds + abandonments.length
+    total: scoreIterations + reviewIterations + ciReviewRounds + step8FailureRetryCount + abandonments.length
   };
 
   const abandonedDispatches = abandonments.map((item, index) => ({
@@ -1015,8 +1038,8 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
     ref: `#steps.8.output.reviewConvergence.pendingThreads[${index}]`
   }));
   const unresolvedThreads = {
-    available: Boolean(convergence),
-    active: convergence && convergence.activeThreads !== undefined ? convergence.activeThreads : null,
+    available: Boolean(convergence) || hasStep8ErrorCounts,
+    active: step8ActiveThreads !== undefined ? step8ActiveThreads : null,
     resolved: convergence && convergence.resolvedThreads !== undefined ? convergence.resolvedThreads : null,
     pending: pendingThreads
   };
@@ -1154,6 +1177,12 @@ function renderMarkdown(report) {
   lines.push(`- Review iterations: ${signals.retries.reviewIterations ?? 0}`);
   lines.push(`- Review rounds: ${signals.retries.reviewRounds ?? 0}`);
   lines.push(`- CI review rounds: ${signals.retries.ciReviewRounds ?? 0}`);
+  if (signals.retries.step8FailingChecks !== null && signals.retries.step8FailingChecks !== undefined) {
+    lines.push(`- Step 8 failing checks: ${signals.retries.step8FailingChecks}`);
+  }
+  if (signals.retries.step8ActiveThreads !== null && signals.retries.step8ActiveThreads !== undefined) {
+    lines.push(`- Step 8 active threads: ${signals.retries.step8ActiveThreads}`);
+  }
   lines.push(`- Dispatch abandonments: ${signals.retries.dispatchAbandonments}`);
   lines.push('');
 
