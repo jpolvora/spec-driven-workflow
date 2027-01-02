@@ -560,13 +560,100 @@ function loadManifest(config, batchId) {
 
 function readRunState(config, runId) {
   if (!runId) return null;
+  if (typeof runId !== 'string' || path.basename(runId) !== runId) return null;
   const file = path.join(runStateDir(config), `${runId}.state.json`);
   if (!fs.existsSync(file)) return null;
   try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (fs.realpathSync(file) !== path.join(fs.realpathSync(runStateDir(config)), `${runId}.state.json`)) return null;
+    const stat = fs.statSync(file);
+    if (stat.nlink > 1 || !stat.isFile()) return null;
   } catch (e) {
     return null;
   }
+  try {
+    const state = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (state && typeof state === 'object' && !Array.isArray(state)
+      && state.runId !== undefined && state.runId !== runId) return null;
+    return state;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Spec 00605 AC1/AC3: when a batch item is completed on an observed MERGED
+// pull request, reconcile its linked run state to terminal `completed` so
+// retro/monitor/cleanup do not read a stale `failed`/`awaiting_merge`.
+// The prior Step 8 output (including any convergence error) is preserved
+// verbatim; only `steps[8].reconciledFrom` records the prior status. An
+// already-completed state is a no-op (no rewrite). A missing or unreadable
+// state file never throws: the item still completes and the diagnostic is
+// recorded on the item (and logged) instead.
+function reconcileRunStateAfterMerge(config, item, options) {
+  const diagnose = (note) => {
+    if (item) item.runStateReconciliation = note;
+    say(options, `[sdw-batch] ${note}`);
+    return null;
+  };
+  if (!item || !item.runId) {
+    return diagnose('run-state missing runId on batch item; reconciliation skipped');
+  }
+  if (typeof item.runId !== 'string' || path.basename(item.runId) !== item.runId) {
+    return diagnose(`run-state invalid runId for run ${item.runId}; reconciliation skipped`);
+  }
+  const file = path.join(runStateDir(config), `${item.runId}.state.json`);
+  if (fs.existsSync(file)) {
+    let escapesStateDir = false;
+    try {
+      const stat = fs.statSync(file);
+      escapesStateDir = fs.realpathSync(file) !== path.join(fs.realpathSync(runStateDir(config)), `${item.runId}.state.json`)
+        || stat.nlink > 1 || !stat.isFile();
+    } catch (e) {
+      escapesStateDir = true;
+    }
+    if (escapesStateDir) {
+      return diagnose(`run-state escapes state dir for run ${item.runId}; reconciliation skipped`);
+    }
+  }
+  if (!fs.existsSync(file)) {
+    return diagnose(`run-state missing (not found) for run ${item.runId}; reconciliation skipped`);
+  }
+  let state;
+  try {
+    state = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    return diagnose(`run-state unreadable/invalid for run ${item.runId}; reconciliation skipped`);
+  }
+  if (!state || typeof state !== 'object' || Array.isArray(state)) {
+    return diagnose(`run-state unreadable/invalid for run ${item.runId}; reconciliation skipped`);
+  }
+  if (state.runId !== undefined && state.runId !== item.runId) {
+    return diagnose(`run-state identity mismatch for run ${item.runId}; reconciliation skipped`);
+  }
+  if (state.status === 'completed') return state;
+  if (typeof state.status !== 'string' || !state.status) {
+    return diagnose(`run-state invalid (missing status) for run ${item.runId}; reconciliation skipped`);
+  }
+  if (state.status !== 'failed' && state.status !== 'awaiting_merge') return state;
+  const priorStatus = state.status;
+  if (state.steps !== undefined && (!state.steps || typeof state.steps !== 'object' || Array.isArray(state.steps))) {
+    return diagnose(`run-state invalid (steps) for run ${item.runId}; reconciliation skipped`);
+  }
+  if (!state.steps) state.steps = {};
+  if (state.steps['8'] !== undefined && (!state.steps['8'] || typeof state.steps['8'] !== 'object' || Array.isArray(state.steps['8']))) {
+    return diagnose(`run-state invalid (steps[8]) for run ${item.runId}; reconciliation skipped`);
+  }
+  if (!state.steps['8'] || typeof state.steps['8'] !== 'object' || Array.isArray(state.steps['8'])) {
+    state.steps['8'] = { name: 'pr_preparation', status: priorStatus, output: {} };
+  }
+  state.steps['8'].reconciledFrom = priorStatus;
+  state.status = 'completed';
+  state.updatedAt = new Date().toISOString();
+  try {
+    fs.writeFileSync(file, JSON.stringify(state, null, 2) + '\n', 'utf8');
+  } catch (e) {
+    return diagnose(`run-state reconciliation failed to write run ${item.runId}; reconciliation skipped`);
+  }
+  return state;
 }
 
 function retroFollowUpPolicy(config) {
@@ -1913,7 +2000,7 @@ function reconcileAwaitingMerge({ config, options, item, state }) {
 
 function applyRunState(item, state) {
   if (!state) return;
-  item.runId = state.runId || item.runId;
+  item.runId = (!item.runId || state.runId === item.runId) ? (state.runId || item.runId) : item.runId;
   item.branch = state.branch || item.branch || null;
   item.deliveryCommit = state.deliveryCommit || item.deliveryCommit || null;
   recordPullRequest(item, state);
@@ -2181,6 +2268,7 @@ function executeQueue(manifest, config, options) {
         item.error = null;
         item.blockingReason = null;
         stampItemEndedAt(item);
+        if (recon.merged) reconcileRunStateAfterMerge(config, item, options);
         applyRetroFollowUp({ config, manifest, item, options, deps: options._retroDeps });
         // autoMerge off advances without waiting, but an already-observed
         // MERGED pull request still discharges the source-issue closure;
@@ -2245,6 +2333,7 @@ function executeQueue(manifest, config, options) {
           prNumber: recon.prNumber,
           prUrl: (item.pullRequest && item.pullRequest.url) || null
         });
+        reconcileRunStateAfterMerge(config, item, options);
         manifest.status = 'paused';
         saveManifest(config, manifest);
         say(options, `[sdw-batch] "${item.slug}" remains awaiting_merge for pull request ${prLabel}: ${sync.reason}.`);
@@ -2265,6 +2354,7 @@ function executeQueue(manifest, config, options) {
       item.error = null;
       item.blockingReason = null;
       stampItemEndedAt(item);
+      reconcileRunStateAfterMerge(config, item, options);
       say(options, `[sdw-batch] Pull request ${prLabel} for "${item.slug}" is MERGED; cleared awaiting_merge without re-executing its run${sync.status === 'synced' ? ` and synchronized work branch "${sync.workBranch}" to ${sync.sha}` : ''}.`);
       saveManifest(config, manifest);
       if (hasLaterOpenItem(manifest, i)) renderQueueTable(manifest, options);

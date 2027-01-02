@@ -1,7 +1,7 @@
 # Area — sdw-batch
 <!-- sdw-constitution:managed area:sdw-batch -->
 <!-- sdw-constitution:agent-state area:sdw-batch -->
-<!-- synthesized-through: 295 -->
+<!-- synthesized-through: 298 -->
 ## Current state
 
 `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all queued paths up front, persists a manifest before delegating the first item, runs exactly one `sdw-run` at a time, and records outcomes without duplicating implementation, scoring, review, commit, or shipping logic.
@@ -22,7 +22,7 @@ Neighboring areas stay cleanly separated: `sdw-run` owns every pipeline step, `s
 - Specifications already `completed` or `archived` in `index.specs.md` are skipped as `already_implemented` unless the item records an existing run whose state is `paused`, `in_progress`, `completed`, or `failed`—reconciling completed runs and re-delegating non-terminal runs with their recorded `runId` so paused or failed items are never masked as implemented.
 - Delegation keys on recorded run-state status first, then on the locked `state.mode`; resuming a failed turbo run invokes `sdw-run resume --run-id <recordedId>` with its recorded turbo flags so Steps 3, 5, and 7 remain skipped as turbo and the judge is never dispatched.
 - A failed item halts the queue unless `--continue-on-error` is supplied.
-- When `automation.autoMerge` is enabled, exit `0` with an open pull request marks the item `awaiting_merge`, pauses the manifest, and blocks the next item until observed pull-request state reaches `MERGED`; failing checks, unresolved blocking review threads, a refused merge, or an unrecognized state keep the item paused with the blocking reason.
+- When `automation.autoMerge` is enabled, exit `0` with an open pull request marks the item `awaiting_merge`, pauses the manifest, and blocks the next item until observed pull-request state reaches `MERGED`; failing checks, unresolved blocking review threads, a refused merge, or an unrecognized state keep the item paused with the blocking reason. When `MERGED` is observed, `sdw-batch` reconciles a stale `failed` or `awaiting_merge` run state to `completed` (preserving `steps[8].output` and recording `reconciledFrom`) without failing on unreadable, missing, or escaping run-state paths, and `sdw-retro` parses recorded Step 8 error counts when structured `reviewConvergence` is absent.
 - When `automation.autoMerge` is disabled, exit `0` advances normally while recording the open pull request number and state.
 - Follow-up items created from retrospective candidates carry `followUpDepth: 1`: their own candidates are summarized as `depth-exceeded` and never queued again, and follow-up failures are recorded without prompting or halting the queue.
 - Status rendering and transition tables are pure and read-only: they never write the manifest or run state, and a transition-render failure never alters delegation outcomes or halts the queue.
@@ -98,4 +98,5 @@ Neighboring areas stay cleanly separated: `sdw-run` owns every pipeline step, `s
 | 00488 | Sync area-sdw-batch constitution marker after 00440 fold reintroduces drift |
 | 00535 | fix(sdw-cleanup): classify completed batch manifests, ship logs, runner payloads, and scm-created receipts |
 | 00596 | fix(sdw-batch): skip already-authored untracked specs in --loop issue discovery |
+| 00605 | fix(sdw-batch,sdw-run): reconcile run-state terminal status with batch item status (00598 divergence) |
 <!-- /sdw-constitution:managed -->
