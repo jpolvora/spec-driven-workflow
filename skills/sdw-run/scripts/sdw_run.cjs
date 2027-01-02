@@ -699,11 +699,16 @@ function parseSpecIndexRowCells(line) {
 }
 
 function headFileSet(targetRoot) {
+  const rev = spawnSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: targetRoot, encoding: 'utf8' });
+  if (rev.status !== 0) return new Set();
+  const res = spawnSync('git', ['ls-tree', '-r', '-z', '--name-only', 'HEAD'], {
+    cwd: targetRoot,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024
+  });
+  if (res.error || res.status !== 0) return null;
   const set = new Set();
-  try {
-    const out = execSync('git ls-tree -r -z --name-only HEAD', { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-    for (const f of String(out || '').split('\0')) if (f) set.add(normalizeRel(f));
-  } catch (e) {}
+  for (const f of String(res.stdout || '').split('\0')) if (f) set.add(normalizeRel(f));
   return set;
 }
 
@@ -730,7 +735,9 @@ function filterSpecIndexContent(targetRoot, indexRel, content, stagedFiles) {
     const base = path.posix.basename(n, '.md');
     allowedSlugs.add(base);
   };
-  for (const f of headFileSet(targetRoot)) addAllowed(f);
+  const headFiles = headFileSet(targetRoot);
+  if (headFiles === null) return content;
+  for (const f of headFiles) addAllowed(f);
   for (const f of stagedFiles || []) addAllowed(f);
   const out = [];
   let inTable = false;
@@ -750,7 +757,11 @@ function filterSpecIndexContent(targetRoot, indexRel, content, stagedFiles) {
     if (/^\|[\s:\-|]+\|$/.test(trimmed)) { out.push(line); continue; }
     const cells = parseSpecIndexRowCells(line);
     const slug = String(cells[slugIdx] || '').trim().split('/').pop().replace(/\.md$/, '');
-    if (!slug) { out.push(line); continue; }
+    if (!slug) {
+      const prefix = String(cells[0] || '').trim();
+      if (!/^\d{5,}$/.test(prefix)) out.push(line);
+      continue;
+    }
     if (allowedSlugs.has(slug)) {
       out.push(line);
     }
