@@ -1927,7 +1927,7 @@ test('00148 fix CR-004: no-force re-run preserves user edits under vendored .age
   assert.equal(fs.readFileSync(target, 'utf8').includes('USER EDIT LINE'), false, '--force replaces the user-edited vendored skill');
 });
 
-test('00148 fix CR-005: no-force re-run leaves user-edited llmConfig bytes in .sdw/config.json untouched', (t) => {
+test('00148 fix CR-005: no-force re-run leaves user-edited llmConfig bytes in .sdw/config.json untouched', async (t) => {
   const root = makeRoot(t, '148-fix-cr005');
   readInitJson(runInit(root, ['--json']));
   const configPath = path.join(root, '.sdw', 'config.json');
@@ -1944,11 +1944,10 @@ test('00148 fix CR-005: no-force re-run leaves user-edited llmConfig bytes in .s
   const report = readInitJson(runInit(root, ['--json']));
   assert.equal(fs.readFileSync(configPath, 'utf8'), custom, 'no-force re-run does not rewrite or reformat user config');
   assert.ok(report.unchanged.includes('.sdw/config.json'), 'the untouched config is reported unchanged');
-});
 
-// ---------- Spec 00595: stale synthesized-through hints at update time ----------
+  // ---------- Spec 00595: stale synthesized-through hints at update time ----------
 
-test('00595: sdw-project update surfaces stale synthesized-through prose hints without rewriting agent prose', async (t) => {
+  await t.test('00595: sdw-project update surfaces stale synthesized-through prose hints without rewriting agent prose', async (t) => {
   const agentBlock595 = (area, markerLine, prose) => [
     `<!-- sdw-constitution:agent-state area:${area} -->`,
     ...(markerLine ? [markerLine] : []),
@@ -2111,5 +2110,6 @@ test('00595: sdw-project update surfaces stale synthesized-through prose hints w
       [['alpha-chat', 0, 3], ['beta-jobs', 1, 4]],
       'JSON staleAreas reports every stale area with its marker and highest order'
     );
+  });
   });
 });
