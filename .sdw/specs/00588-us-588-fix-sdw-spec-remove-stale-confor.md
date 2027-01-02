@@ -8,10 +8,9 @@ sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/588
 priority: low
 type: feature
-status: draft
+status: implemented
 specDate: 2027-01-02
 ---
-
 # fix(sdw-spec): remove stale conformance validation command from spec 00581
 
 Goal: Correct the delivered specification 00581-us-581-fix-sdw-run-handle-missing-evide so every validation command it lists resolves to an existing file.

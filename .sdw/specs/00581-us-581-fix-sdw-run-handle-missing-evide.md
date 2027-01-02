@@ -30,7 +30,7 @@ Human-owned decisions: Confirm the settled defaults in `## Assumptions & Open Qu
 
 Reviewed `skills/sdw-run/scripts/sdw_runner.cjs` (`runSingleDispatchAttempt`, `runWatchdogDispatch`, `dispatchEnvelope`), `skills/sdw-run/scripts/score_evaluator.cjs` (`validateVerdict`), and `skills/sdw-run/scripts/review_evaluator.cjs` (`validateReviewReport`). Neither `sdw_runner.cjs` nor `sdw_run.cjs` currently attempts stdout JSON recovery when an `opencode` judge/reviewer dispatch exits `0` without writing `--evidence`.
 
-Also checked `node skills/sdw-run/scripts/conformance_tests.cjs audit`: top-level `tests/` is at 87 files and 1,938 `test()` calls (at the 1,938 call ceiling). New change-scoped validation tests belong under `tests/conformance/00581-us-581-fix-sdw-run-handle-missing-evide/`.
+Also checked `node skills/sdw-run/scripts/conformance_tests.cjs audit`: top-level `tests/` is at 87 files and 1,938 `test()` calls (at the 1,938 call ceiling). Regression tests are nested `await t.test(...)` subtests inside `tests/sdw_run_dispatch.test.cjs` (zero new top-level `test()` calls; honors the `00434` ceiling and keeps `tests/conformance/` empty).
 
 ### Steps
 
@@ -77,7 +77,6 @@ Exact files and symbols:
 
 ### Validation commands
 
-- `node --test tests/conformance/00581-us-581-fix-sdw-run-handle-missing-evide/stdout_evidence_recovery.test.cjs`
 - `node --test tests/sdw_run_dispatch.test.cjs`
 - `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00581-us-581-fix-sdw-run-handle-missing-evide.md`
 
@@ -87,7 +86,7 @@ Exact files and symbols:
 |---------|--------|
 | Modifying `score_evaluator.cjs` or `review_evaluator.cjs` schemas | Reuse existing validators as-is |
 | Recovering evidence for non-judge/reviewer roles | Issue #581 targets judge and reviewer dispatches only |
-| Modifying top-level `tests/` count | Top-level suite is at the 1,938 `test()` ceiling; conformance test is used instead |
+| Modifying top-level `tests/` count | Top-level suite is at the 1,938 `test()` ceiling; nested subtests inside `tests/sdw_run_dispatch.test.cjs` are used instead (zero new top-level `test()` calls) |
 
 ## Assumptions & Open Questions
 
