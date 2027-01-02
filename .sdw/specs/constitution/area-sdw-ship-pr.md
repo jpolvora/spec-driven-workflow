@@ -1,7 +1,7 @@
 # Area — sdw-ship-pr
 <!-- sdw-constitution:managed area:sdw-ship-pr -->
 <!-- sdw-constitution:agent-state area:sdw-ship-pr -->
-<!-- synthesized-through: 174 -->
+<!-- synthesized-through: 582 -->
 ## Current state
 
 `sdw-ship-pr` owns the delivery tail for SDW: pre-PR verification gates, dirty worktree selection, remote branch publishing, pull-request creation or reuse, check watching and review-thread convergence, optional settle-gated merging, and delivery state persistence. It runs standalone or as the `sdw-run` Step 8 delegate, forwarding `--run-id` and `--spec` into its verification board, pull-request body, and run-state updates.
@@ -10,7 +10,7 @@ Before publishing, `sdw-ship-pr` evaluates configured commands, build/test gates
 
 When publishing to `github` or `ado`, `sdw-ship-pr` first inspects existing pull-request state across all states so an already-merged pull request matching current `HEAD` exits cleanly without redundant gates or duplicate creation, while an open pull request for the same head and base always takes precedence over a historical merged row. Generated pull-request bodies include a bounded, spec-derived delivery summary (never truncated mid-sentence and regenerated on PR reuse/push), closing-keyword verification, and optional turbo or state-artifacts disclosures.
 
-During convergence, `sdw-ship-pr` waits for CI checks to start and finish using bounded native watching on GitHub (falling back to bounded polling when no Actions run associates or on timeout) and bounded polling on Azure DevOps. It retrieves full review threads with complete multi-line comments for both operators and `sdw-fixer`, resolves addressed threads only after pushing fixes using canonical model attribution, handles superseded pushes within a preemption budget, and—only when `--merge` / `--allow-merge` is requested—waits for required checks to settle before issuing a single merge attempt.
+During convergence, `sdw-ship-pr` waits for CI checks to start and finish using bounded native watching on GitHub (falling back to bounded polling when no Actions run associates or on timeout) and bounded polling on Azure DevOps. It retrieves full review threads with complete multi-line comments for both operators and `sdw-fixer`, resolves addressed threads only after pushing fixes using canonical model attribution, handles superseded pushes within a preemption budget, and—only when `--merge` / `--allow-merge` is requested—waits for required checks to settle before issuing a single merge attempt. Post-merge local branch cleanup verifies the local ref with `git show-ref --verify --quiet refs/heads/<head>` before running `git branch -D <head>`, treating an already-absent branch as a clean no-op.
 
 ## Architecture & stack
 
@@ -99,4 +99,5 @@ During convergence, `sdw-ship-pr` waits for CI checks to start and finish using 
 | 00193 | fix(sdw-ship-pr): already-merged observation shadows an open PR on reused head branches |
 | 00197 | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) |
 | 00210 | fix(sdw-ship-pr): add --help and reject unknown flags before shipping |
+| 00582 | fix(sdw-ship-pr): skip git branch -D when local branch was already deleted by merge |
 <!-- /sdw-constitution:managed -->
