@@ -551,6 +551,11 @@ function renderTaskPrompt(options) {
   prompt += `## Evidence Schema (\`${evidenceDisplay}\`)\n`;
   prompt += `Write this file when the work is done. Fill every field honestly; no field is pre-filled:\n`;
   prompt += `\`\`\`json\n`;
+  const riskEvidenceIds = [];
+  for (const risk of riskObligations) {
+    const id = String((risk && risk.id) || '').trim();
+    if (id && !riskEvidenceIds.includes(id)) riskEvidenceIds.push(id);
+  }
   const evidenceExample = {
     taskId: task.id,
     status: '',
@@ -558,6 +563,9 @@ function renderTaskPrompt(options) {
     filesChanged: [],
     ...(task.turbo === true ? {
       acEvidence: Object.fromEntries(assignedAcs.map((ac) => [ac.id, '<existing project-relative file>::<test name or line>']))
+    } : {}),
+    ...(riskEvidenceIds.length > 0 ? {
+      riskEvidence: Object.fromEntries(riskEvidenceIds.map((id) => [id, '<existing project-relative test or file>::<test name or line>']))
     } : {}),
     exactFileWaivers: [{
       path: '<project-relative exact-file path intentionally left unchanged>',
@@ -587,6 +595,9 @@ function renderTaskPrompt(options) {
   }) + '\n\n';
   if (task.turbo === true) {
     prompt += 'Turbo evidence gate: `acEvidence` must map EVERY assigned acceptance criterion to a non-empty pointer naming an existing project-relative file, optionally suffixed with `::testName` or `:line` (for example `skills/example.cjs::my test`). A missing or unresolvable pointer rejects acceptance before the checkpoint commit and names the uncovered criteria.\n\n';
+  }
+  if (riskEvidenceIds.length > 0) {
+    prompt += 'Risk evidence gate: `riskEvidence` must map every mapped risk id to a resolvable project-relative pointer naming an existing test or file (optional `::testName` or `:line` suffix).\n\n';
   }
   if (declaredTestFiles.length > 0) {
     prompt += `Declared regression tests gate: \`filesChanged\` must include every spec-declared regression test file (${declaredTestsBackticked}) and \`tests\` must record at least one \`passed\` entry whose \`name\` or \`command\` names each declared file. A missing declared test change or passing entry rejects acceptance before the checkpoint commit.\n\n`;
