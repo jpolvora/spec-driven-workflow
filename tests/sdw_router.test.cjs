@@ -998,6 +998,13 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 150 lin
       "sh < <(printf '%s-%s %s %s' sdw batch run x.md)",
       "eval `printf '%s-%s %s %s' sdw batch run x.md`",
       "printf '%s-%s %s %s' sdw batch run x.md | { sh; }",
+      'node skills/sdw-batch/scripts/sdw_batch.[c]js status b1; node skills/sdw-batch/scripts/sdw_batch.[c]js run x.md',
+      'python3 -c \'import os; os.system("node skills/sdw-batch/scripts/sdw_"+"batch.cjs >status run x.md")\'',
+      'python3 -c \'import subprocess; subprocess.run(("node","".join(("skills/sdw-batch/scripts/sdw_","batch.cjs")),"run","x.md"))\'',
+      'bash +c $CMD',
+      'env -iS $CMD',
+      'git rebase --exec "$CMD" HEAD~1',
+      'rg --pre "$CMD" pattern',
     ]) {
       assert.equal(watchVerify.guardReadOnlyCommand(cmd).allowed, false, `guard must reject "${cmd}"`);
     }
