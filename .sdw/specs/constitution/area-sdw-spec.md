@@ -100,4 +100,5 @@ Across neighboring areas, `sdw-spec` sits upstream of execution: `sdw-router` di
 | 00160 | feat(sdw-spec,sdw-router): write SCM issues in spec format; default to issue during active runs |
 | 00490 | Sync area-sdw-spec constitution marker after 00459 fold reintroduces drift |
 | 00586 | fix(sdw-spec): remove stale conformance validation command from spec 00580 |
+| 00588 | fix(sdw-spec): remove stale conformance validation command from spec 00581 |
 <!-- /sdw-constitution:managed -->
