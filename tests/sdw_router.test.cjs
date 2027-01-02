@@ -147,6 +147,64 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 150 lin
       fs.rmSync(tmpDup, { recursive: true, force: true });
     }
   });
+
+  await t.test('00607 AC1: sdw-watch-verify documents read-only isolated inspection of failed items with open PRs', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const watchSkillPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'SKILL.md');
+    const watchContent = fs.readFileSync(watchSkillPath, 'utf8');
+    const watchLines = watchContent.split(/\r?\n/);
+    assert.ok(watchLines.length <= 150, `skills/sdw-watch-verify/SKILL.md must stay <= 150 lines (got ${watchLines.length})`);
+
+    // Inspect Steps 3-6 (exclude Step 1's snapshot mention of "open PRs").
+    const stepsAfterSnapshot = watchContent.split(/^3\.\s+/m)[1] || '';
+    assert.ok(stepsAfterSnapshot.length > 0, 'SKILL.md must contain Step 3 onward');
+
+    assert.match(stepsAfterSnapshot, /`?failed`?\s+items?/i, 'Steps 3-6 must instruct inspecting failed items');
+    assert.match(stepsAfterSnapshot, /open\s+(?:PRs?|pull requests?)/i, 'Steps 3-6 must cover open pull requests');
+    assert.match(stepsAfterSnapshot, /\bchecks\b/i, 'open-PR inspection must cover checks');
+    assert.match(stepsAfterSnapshot, /review\s+threads?/i, 'open-PR inspection must cover active review threads');
+    assert.match(stepsAfterSnapshot, /\bdiff\b/i, 'open-PR inspection must cover PR diff');
+    assert.match(stepsAfterSnapshot, /spec(?:ification)?\s+(?:ACs?|criteria)/i, 'open-PR inspection must compare diff vs specification criteria');
+    assert.match(stepsAfterSnapshot, /read-only/i, 'open-PR inspection must be read-only');
+    assert.match(stepsAfterSnapshot, /\/tmp|temp(?:orary)?\s+checkout|isolated/i, 'open-PR inspection must run in an isolated temp checkout');
+  });
+
+  await t.test('00607 AC2: sdw-watch-verify consolidated summary includes open PR verdicts alongside merged PR verdicts', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const watchSkillPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'SKILL.md');
+    const watchContent = fs.readFileSync(watchSkillPath, 'utf8');
+
+    const reportSection = watchContent.split(/^5\.\s+/m)[1] || '';
+    assert.ok(reportSection.length > 0, 'SKILL.md must contain Step 5 onward');
+
+    assert.match(reportSection, /halted|halts/i, 'reporting/summary must cover halted batches');
+    assert.match(reportSection, /consolidated.*summary|batch[- ]end.*summary/is, 'SKILL.md must require a consolidated batch summary');
+    assert.match(reportSection, /open[\s-]+(?:PRs?|pull requests?)/i, 'report/summary must include a section or verdicts for open pull requests');
+    assert.match(reportSection, /merged[\s-]+(?:PRs?|pull requests?)/i, 'report/summary must preserve merged pull request verdicts');
+
+    // Legacy merged-PR probing contract stays intact.
+    assert.ok(watchContent.includes('git archive <mergeSha>'), 'merged-PR git archive isolation must remain documented');
+    assert.ok(watchContent.includes("trap 'rm -rf \"$VERIFY_DIR\"' EXIT"), 'temp directory cleanup trap must remain documented');
+  });
+
+  await t.test('00607 AC3: open-PR finding routing preserves manual/auto validation gates and read-only working tree', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const watchSkillPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'SKILL.md');
+    const watchContent = fs.readFileSync(watchSkillPath, 'utf8');
+
+    const reportSection = watchContent.split(/^5\.\s+/m)[1] || '';
+    assert.ok(reportSection.length > 0, 'SKILL.md must contain Step 5 onward');
+    assert.match(reportSection, /open[\s-]+(?:PRs?|pull requests?)/i, 'Step 5/6 routing must explicitly cover findings from open PRs');
+
+    // Existing manual/auto gates and working-tree prohibitions remain intact.
+    assert.match(watchContent, /manual\s+mode/i, 'manual mode must remain documented');
+    assert.match(watchContent, /explicit.*approval/is, 'manual mode must require explicit approval before filing issues');
+    assert.match(watchContent, /--auto/, 'auto mode must remain documented');
+    assert.match(watchContent, /validate.*issue\s+body/is, 'issue body validation gate must remain documented');
+    assert.match(watchContent, /fail(?:s|ed)?\s+closed/i, 'issue filing must fail closed on validation failure');
+    assert.match(watchContent, /never\s+(?:edit|modify|stage|commit).*working\s+tree/is, 'SKILL.md must forbid editing the watched working tree');
+    assert.match(watchContent, /never\s+run\s+`?git worktree add`?/i, 'SKILL.md must forbid git worktree add inside the watched repo');
+  });
 });
 
 test('AC3: Route project configuration & environment verification intents to sdw-config', () => {
