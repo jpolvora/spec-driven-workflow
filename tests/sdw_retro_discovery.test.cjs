@@ -612,6 +612,243 @@ test('AC7: finder output never contains a transcript line body and changes no fi
       assert.deepEqual(report.signals.transcript_unreadable, [{ path: dbRel, reason: 'not-text' }]);
       assert.deepEqual(report.signals.repeated_run_invocation, []);
     });
+
+    await subt.test('CR-001: invocations inside BLOB payload columns emit repeated_run_invocation', async (ct) => {
+      if (!nodeSqlite) {
+        ct.skip('node:sqlite unavailable in current Node runtime');
+        return;
+      }
+      const fx = makeRetroFixture(ct, 'blob');
+      const marker = 'BLOB_BODY_MARKER_00606';
+      const dbRel = 'conversations/blob-00606.db';
+      const dbAbs = path.join(fx.root, dbRel);
+      fs.mkdirSync(path.dirname(dbAbs), { recursive: true });
+      const db = new nodeSqlite.DatabaseSync(dbAbs);
+      try {
+        db.exec('CREATE TABLE steps (id TEXT PRIMARY KEY, step_payload BLOB, metadata BLOB, render_info BLOB);');
+        db.exec('CREATE TABLE trajectory_metadata_blob (data BLOB);');
+        const payload = (text) => Buffer.concat([
+          Buffer.from([0x00, 0x1a, 0x08, 0xff]),
+          Buffer.from(text, 'utf8'),
+          Buffer.from([0x00, 0x07])
+        ]);
+        const insert = db.prepare('INSERT INTO steps (id, step_payload, metadata, render_info) VALUES (?, ?, ?, ?);');
+        insert.run('step-1', payload(`sdw-run run --spec 00606-blob ${marker}`), payload('noise step one'), payload('render one'));
+        insert.run('step-2', payload('intervening assistant text'), Buffer.from([0xde, 0xad, 0x00, 0x01]), payload('more noise'));
+        insert.run('step-3', payload(`sdw-run run --spec 00606-blob ${marker}`), payload('noise step three'), payload('render three'));
+        db.prepare('INSERT INTO trajectory_metadata_blob (data) VALUES (?);').run(payload('trajectory noise'));
+      } finally {
+        db.close();
+      }
+
+      const run = runRetro(fx.root, ['run', '--run-id', fx.runId, '--transcript', dbRel, '--json']);
+      assert.equal(run.status, 0, run.stderr);
+      const report = JSON.parse(run.stdout);
+      assert.deepEqual(report.signals.transcript_unreadable, []);
+      assert.equal(report.transcripts.length, 1);
+      assert.ok(report.transcripts[0].lines >= 3, `expected >= 3 extracted lines, got ${report.transcripts[0].lines}`);
+      assert.equal(report.signals.repeated_run_invocation.length, 1);
+      assert.equal(report.signals.repeated_run_invocation[0].specification, '00606-blob');
+      assert.equal(report.signals.repeated_run_invocation[0].lines.length, 2);
+      assert.equal(JSON.stringify(report).includes(marker), false, 'BLOB transcript body must not enter JSON report');
+    });
+
+    await subt.test('CR-002: sqlite decoding iterates many rows and preserves the WITHOUT ROWID fallback', async (ct) => {
+      if (!nodeSqlite) {
+        ct.skip('node:sqlite unavailable in current Node runtime');
+        return;
+      }
+      const fx = makeRetroFixture(ct, 'stream');
+      const dbRel = 'conversations/stream-00606.db';
+      const dbAbs = path.join(fx.root, dbRel);
+      fs.mkdirSync(path.dirname(dbAbs), { recursive: true });
+      const db = new nodeSqlite.DatabaseSync(dbAbs);
+      try {
+        db.exec('CREATE TABLE events (id TEXT PRIMARY KEY, body TEXT) WITHOUT ROWID;');
+        const insert = db.prepare('INSERT INTO events (id, body) VALUES (?, ?);');
+        for (let index = 0; index < 300; index += 1) {
+          const body = index === 0 || index === 299
+            ? 'sdw-run run --spec 00606-stream'
+            : `filler row ${index}`;
+          insert.run(`event-${String(index).padStart(3, '0')}`, body);
+        }
+      } finally {
+        db.close();
+      }
+
+      const run = runRetro(fx.root, ['run', '--run-id', fx.runId, '--transcript', dbRel, '--json']);
+      assert.equal(run.status, 0, run.stderr);
+      const report = JSON.parse(run.stdout);
+      assert.deepEqual(report.signals.transcript_unreadable, []);
+      assert.ok(report.transcripts[0].lines >= 300, `expected >= 300 extracted lines, got ${report.transcripts[0].lines}`);
+      assert.equal(report.signals.repeated_run_invocation.length, 1);
+      assert.equal(report.signals.repeated_run_invocation[0].specification, '00606-stream');
+    });
+
+    await subt.test('CR-005: plain-text .db file routes by sqlite magic and decodes as text', async (ct) => {
+      const fx = makeRetroFixture(ct, 'plaindb');
+      const dbRel = 'conversations/plain-00606.db';
+      writeFile(path.join(fx.root, dbRel), [
+        'sdw-run run --spec 00606-plain',
+        'assistant filler line',
+        'sdw-run run --spec 00606-plain',
+        ''
+      ].join('\n'));
+
+      const run = runRetro(fx.root, ['run', '--run-id', fx.runId, '--transcript', dbRel, '--json']);
+      assert.equal(run.status, 0, run.stderr);
+      const report = JSON.parse(run.stdout);
+      assert.deepEqual(report.signals.transcript_unreadable, []);
+      assert.equal(report.signals.repeated_run_invocation.length, 1);
+      assert.equal(report.signals.repeated_run_invocation[0].specification, '00606-plain');
+    });
+
+    await subt.test('CR-003 finder: conversations/<id>.db resolves only when transcript_full.jsonl is absent', async (ct) => {
+      const sid = 'session-00606-finder-alpha';
+      const writeSqliteMagic = (file) => {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, Buffer.concat([
+          Buffer.from('SQLite format 3\0', 'utf8'),
+          Buffer.from([0x01, 0x02, 0x03, 0x04])
+        ]));
+        return file;
+      };
+
+      const r = makeDir(ct, 'sdw-retro-finder-db-');
+      const appData = path.join(r, 'appdata');
+      const dbAbs = writeSqliteMagic(path.join(appData, 'conversations', `${sid}.db`));
+      let out = parseResult(runFinder(
+        { ANTIGRAVITY_APP_DATA_DIR: appData, ANTIGRAVITY_CONVERSATION_ID: sid },
+        ['--root', r],
+        r
+      ));
+      assert.equal(out.found, true);
+      assert.equal(out.source, 'antigravity-db');
+      assert.equal(out.entriesScanned, 0);
+      assert.equal(path.resolve(r, out.path), dbAbs);
+
+      const jsonl = path.join(appData, 'brain', sid, '.system_generated', 'logs', 'transcript_full.jsonl');
+      writeFile(jsonl, 'user: jsonl preferred fixture\n');
+      out = parseResult(runFinder(
+        { ANTIGRAVITY_APP_DATA_DIR: appData, ANTIGRAVITY_CONVERSATION_ID: sid },
+        ['--root', r],
+        r
+      ));
+      assert.equal(out.found, true);
+      assert.equal(out.source, 'antigravity-direct');
+      assert.equal(path.resolve(r, out.path), jsonl);
+
+      const home = path.join(r, 'home');
+      const homeDb = writeSqliteMagic(path.join(home, '.gemini', 'antigravity', 'conversations', `${sid}.db`));
+      out = parseResult(runFinder(
+        { HOME: home, ANTIGRAVITY_CONVERSATION_ID: sid },
+        ['--root', r],
+        r
+      ));
+      assert.equal(out.found, true);
+      assert.equal(out.source, 'antigravity-db');
+      assert.equal(path.resolve(r, out.path), homeDb);
+
+      const plainAppData = path.join(r, 'appdata-plain');
+      const plainDb = path.join(plainAppData, 'conversations', `${sid}.db`);
+      fs.mkdirSync(path.dirname(plainDb), { recursive: true });
+      fs.writeFileSync(plainDb, Buffer.from([0x00, 0x01, 0x02, 0x1f, 0xff]));
+      out = parseResult(runFinder(
+        { ANTIGRAVITY_APP_DATA_DIR: plainAppData, ANTIGRAVITY_CONVERSATION_ID: sid },
+        ['--root', r],
+        r
+      ));
+      assert.equal(out.source, null);
+      assert.equal(out.found, false);
+
+      const textAppData = path.join(r, 'appdata-text');
+      const textDb = path.join(textAppData, 'conversations', `${sid}.db`);
+      writeFile(textDb, 'user: not sqlite magic\n');
+      out = parseResult(runFinder(
+        { ANTIGRAVITY_APP_DATA_DIR: textAppData, ANTIGRAVITY_CONVERSATION_ID: sid },
+        ['--root', r],
+        r
+      ));
+      assert.notEqual(out.source, 'antigravity-db', 'plain-text .db must fail the sqlite-magic gate for the db probe');
+    });
+
+    await subt.test('CR-004 finder: symlinked conversations dir, db file, and jsonl file stay confined', async (ct) => {
+      const sid = 'session-00606-symlink-alpha';
+      const r = makeDir(ct, 'sdw-retro-finder-symlink-');
+      const external = path.join(r, 'external');
+      fs.mkdirSync(external, { recursive: true });
+      fs.writeFileSync(path.join(external, `${sid}.db`), Buffer.concat([
+        Buffer.from('SQLite format 3\0', 'utf8'),
+        Buffer.from([0x01, 0x02, 0x03, 0x04])
+      ]));
+      writeFile(path.join(external, 'transcript_full.jsonl'), 'user: external jsonl fixture\n');
+
+      const link = (target, linkPath, type) => {
+        fs.mkdirSync(path.dirname(linkPath), { recursive: true });
+        try {
+          fs.symlinkSync(target, linkPath, type);
+        } catch (error) {
+          ct.skip(`symlink unavailable: ${error.message}`);
+          return false;
+        }
+        return true;
+      };
+
+      const homeDirLink = path.join(r, 'home-dir-link');
+      if (link(external, path.join(homeDirLink, '.gemini', 'antigravity', 'conversations'), 'dir')) {
+        const out = parseResult(runFinder(
+          { HOME: homeDirLink, ANTIGRAVITY_CONVERSATION_ID: sid },
+          ['--root', r],
+          r
+        ));
+        assert.equal(out.found, false);
+        assert.notEqual(out.source, 'antigravity-db');
+        assert.equal(out.path, null);
+      }
+
+      const homeFileLink = path.join(r, 'home-file-link');
+      const realConversations = path.join(homeFileLink, '.gemini', 'antigravity', 'conversations');
+      fs.mkdirSync(realConversations, { recursive: true });
+      if (link(path.join(external, `${sid}.db`), path.join(realConversations, `${sid}.db`), 'file')) {
+        const out = parseResult(runFinder(
+          { HOME: homeFileLink, ANTIGRAVITY_CONVERSATION_ID: sid },
+          ['--root', r],
+          r
+        ));
+        assert.equal(out.found, false);
+        assert.notEqual(out.source, 'antigravity-db');
+        assert.equal(out.path, null);
+      }
+
+      const appData = path.join(r, 'appdata-jsonl-link');
+      const logsDir = path.join(appData, 'brain', sid, '.system_generated', 'logs');
+      fs.mkdirSync(logsDir, { recursive: true });
+      if (link(path.join(external, 'transcript_full.jsonl'), path.join(logsDir, 'transcript_full.jsonl'), 'file')) {
+        const out = parseResult(runFinder(
+          { ANTIGRAVITY_APP_DATA_DIR: appData, ANTIGRAVITY_CONVERSATION_ID: sid },
+          ['--root', r],
+          r
+        ));
+        assert.equal(out.found, false);
+        assert.notEqual(out.source, 'antigravity-direct');
+        assert.equal(out.path, null);
+      }
+
+      const externalBrainSession = path.join(r, 'external-brain', sid);
+      writeFile(path.join(externalBrainSession, '.system_generated', 'logs', 'transcript_full.jsonl'), 'user: external brain fixture\n');
+      const appDataBrainLink = path.join(r, 'appdata-brain-link');
+      fs.mkdirSync(path.join(appDataBrainLink, 'brain'), { recursive: true });
+      if (link(externalBrainSession, path.join(appDataBrainLink, 'brain', sid), 'dir')) {
+        const out = parseResult(runFinder(
+          { ANTIGRAVITY_APP_DATA_DIR: appDataBrainLink, ANTIGRAVITY_CONVERSATION_ID: sid },
+          ['--root', r],
+          r
+        ));
+        assert.equal(out.found, false);
+        assert.notEqual(out.source, 'antigravity-direct');
+        assert.equal(out.path, null);
+      }
+    });
   });
 });
 

@@ -615,15 +615,24 @@ function decodeSqliteTranscript(absolute) {
     const lines = [];
     for (const table of tables) {
       const quoted = `"${String(table.name).replace(/"/g, '""')}"`;
-      let rows;
+      const collectRows = (sql) => {
+        const collected = [];
+        for (const row of db.prepare(sql).iterate()) {
+          const parts = Object.values(row).map((value) => {
+            if (typeof value === 'string') return value;
+            if (value instanceof Uint8Array) {
+              return Buffer.from(value).toString('latin1').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]+/g, '\n');
+            }
+            return '';
+          }).filter((value) => value.trim() !== '');
+          collected.push(parts.join(' '));
+        }
+        return collected;
+      };
       try {
-        rows = db.prepare(`SELECT * FROM ${quoted} ORDER BY rowid`).all();
+        lines.push(...collectRows(`SELECT * FROM ${quoted} ORDER BY rowid`));
       } catch (error) {
-        rows = db.prepare(`SELECT * FROM ${quoted}`).all();
-      }
-      for (const row of rows) {
-        const parts = Object.values(row).filter((value) => typeof value === 'string' && value !== '');
-        lines.push(parts.join(' '));
+        lines.push(...collectRows(`SELECT * FROM ${quoted}`));
       }
     }
     return lines.join('\n');
@@ -641,8 +650,7 @@ function decodeSqliteTranscript(absolute) {
 }
 
 function isSqliteTranscript(absolute, buffer) {
-  return absolute.toLowerCase().endsWith('.db')
-    || buffer.subarray(0, SQLITE_MAGIC.length).equals(SQLITE_MAGIC);
+  return buffer.subarray(0, SQLITE_MAGIC.length).equals(SQLITE_MAGIC);
 }
 
 // Spec 00045 AC7, 00048 AC1/AC2: format-agnostic command signatures. A line is
@@ -737,9 +745,24 @@ function collectTranscripts(root, declaredPaths, mode) {
     const resolved = resolveTranscript(root, declared);
     if (seen.has(resolved.absolute)) continue;
     seen.add(resolved.absolute);
-    let buffer = null;
+    let content;
     try {
-      buffer = fs.readFileSync(resolved.absolute);
+      const fd = fs.openSync(resolved.absolute, 'r');
+      let head;
+      try {
+        const headBuffer = Buffer.alloc(SQLITE_MAGIC.length);
+        const bytes = fs.readSync(fd, headBuffer, 0, headBuffer.length, 0);
+        head = headBuffer.subarray(0, bytes);
+      } finally {
+        try {
+          fs.closeSync(fd);
+        } catch (error) {
+          // The descriptor is already unusable; closing must not throw.
+        }
+      }
+      content = isSqliteTranscript(resolved.absolute, head)
+        ? decodeSqliteTranscript(resolved.absolute)
+        : decodeTranscriptContent(fs.readFileSync(resolved.absolute));
     } catch (error) {
       unreadable.push({
         path: resolved.reported,
@@ -747,9 +770,6 @@ function collectTranscripts(root, declaredPaths, mode) {
       });
       continue;
     }
-    const content = isSqliteTranscript(resolved.absolute, buffer)
-      ? decodeSqliteTranscript(resolved.absolute)
-      : decodeTranscriptContent(buffer);
     if (content === null) {
       unreadable.push({ path: resolved.reported, reason: 'not-text' });
       continue;

@@ -167,7 +167,15 @@ function probeAntigravityTranscript(env, sessionId) {
   } catch {
     return null;
   }
-  if (!stat.isFile() || !isTextLike(absolute)) return null;
+  if (!stat.isFile()) return null;
+  try {
+    const realBrainDir = fs.realpathSync(brainDir);
+    const expected = path.join(realBrainDir, sessionId, '.system_generated', 'logs', 'transcript_full.jsonl');
+    if (normalizeForCompare(fs.realpathSync(absolute)) !== normalizeForCompare(expected)) return null;
+  } catch {
+    return null;
+  }
+  if (!isTextLike(absolute)) return null;
   const candidate = {
     path: absolute,
     mtimeMs: stat.mtimeMs,
@@ -201,6 +209,14 @@ function probeAntigravityDbTranscript(env, sessionId) {
     let stat;
     try {
       stat = fs.statSync(absolute);
+      const realDir = fs.realpathSync(conversationsDir);
+      const expectedRealDir = path.join(
+        fs.realpathSync(path.dirname(conversationsDir)),
+        path.basename(conversationsDir)
+      );
+      if (normalizeForCompare(realDir) !== normalizeForCompare(expectedRealDir)) continue;
+      const expectedRealFile = path.join(realDir, `${sessionId}.db`);
+      if (normalizeForCompare(fs.realpathSync(absolute)) !== normalizeForCompare(expectedRealFile)) continue;
     } catch {
       continue;
     }
