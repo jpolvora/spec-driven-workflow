@@ -1,14 +1,14 @@
 # Area — sdw-spec
 <!-- sdw-constitution:managed area:sdw-spec -->
 <!-- sdw-constitution:agent-state area:sdw-spec -->
-<!-- synthesized-through: 267 -->
+<!-- synthesized-through: 586 -->
 ## Current state
 
 `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM issues, importing tracker items, running authoring validation, guiding optional grilling interviews, managing status transitions, repairing drift, and archiving completed work.
 
 Authoring uses one canonical format: a full title as the first H1, plain human prose directly below it covering goal and scope, and a single `## Implementation Plan` agent area holding ordered steps with `Done when:` gates, exact files and symbols, EARS acceptance criteria, invariants and edge cases, negative scenarios, and validation commands. Deterministic scripts handle only prefix allocation, scaffolding, tracker fetch, validation, and registry plumbing; the configured `refine` model authors acceptance criteria from the verbatim Acceptance sketch, and only a passing authoring validation earns `PASS` in the registry.
 
-Across neighboring areas, `sdw-spec` sits upstream of execution: `sdw-router` dispatches authoring, bugfix-type selection, and grilling intents here; `sdw-memory` supplies constitution and history hints before drafts are finalized and forgets traps backed by passing delivery evidence during `sdw-run` Step 8; `sdw-run` consumes `## Implementation Plan` as the primary execution brief; `sdw-ship-pr` reads persisted frontmatter coordinates for closing references; and `sdw-project` reads frontmatter metadata and the registry ledger to maintain the Product Constitution.
+Across neighboring areas, `sdw-spec` sits upstream of execution: `sdw-router` dispatches authoring, bugfix-type selection, and grilling intents here; `sdw-memory` supplies constitution and history hints before drafts are finalized and forgets traps backed by passing delivery evidence during `sdw-run` Step 8; `sdw-run` consumes `## Implementation Plan` as the primary execution brief; `sdw-ship-pr` reads persisted frontmatter coordinates for closing references; and `sdw-project` reads frontmatter metadata and the registry ledger to maintain the Product Constitution. Completed specs keep their validation commands aligned with the delivered nested test suites so stale conformance paths do not remain.
 
 ## Architecture & stack
 
@@ -99,4 +99,5 @@ Across neighboring areas, `sdw-spec` sits upstream of execution: `sdw-router` di
 | 00459 | Add optional four-level verification priority across sdw-spec, issue import, and verification skills |
 | 00160 | feat(sdw-spec,sdw-router): write SCM issues in spec format; default to issue during active runs |
 | 00490 | Sync area-sdw-spec constitution marker after 00459 fold reintroduces drift |
+| 00586 | fix(sdw-spec): remove stale conformance validation command from spec 00580 |
 <!-- /sdw-constitution:managed -->
