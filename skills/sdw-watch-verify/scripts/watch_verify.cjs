@@ -420,8 +420,8 @@ function guardReadOnlyCommand(command) {
       if (consumer && !PURE_PIPE_FILTERS.has(consumer) && !isBatchToken(consumer) && !isRunToken(consumer) && consumer !== 'echo' && consumer !== 'xargs') {
         return unresolvedExpansion();
       }
-      // Even wrapped shells/interpreters (echo | env sh, echo | timeout 1 sh) fail closed.
-      if (consumer === 'env' || consumer === 'timeout' || consumer === 'sudo' || consumer === 'setsid' || consumer === 'stdbuf' || consumer === 'flock' || consumer === 'busybox' || SHELL_LAUNCHERS.has(consumer)) {
+      // Even wrapped shells/interpreters (echo | env sh, echo | timeout 1 sh, | xargs ...) fail closed.
+      if (consumer === 'xargs' || consumer === 'env' || consumer === 'timeout' || consumer === 'sudo' || consumer === 'setsid' || consumer === 'stdbuf' || consumer === 'flock' || consumer === 'busybox' || SHELL_LAUNCHERS.has(consumer)) {
         return unresolvedExpansion();
       }
     }
@@ -541,11 +541,14 @@ function guardReadOnlyCommand(command) {
   // '|', '&', '<', '>', quotes, backticks, '$()', braces, backslash escapes,
   // '${IFS}'-style glue) so a mutating token glued to an operator is still
   // seen as its own token instead of bypassing the guard fail-open.
-  // Reassemble adjacent quoted literals joined by '+' (e.g. "sdw_"+"batch.cjs")
-  // inside interpreter code arguments before checking token adjacency.
-  const reassembledTrimmed = trimmed
-    .replace(/'([^']*)'\s*\+\s*'([^']*)'|"([^"]*)"\s*\+\s*"([^"]*)"/g, (m, a, b, c, d) => (a ?? c) + (b ?? d))
-    .replace(/'([^']*)'\s*\+\s*'([^']*)'|"([^"]*)"\s*\+\s*"([^"]*)"/g, (m, a, b, c, d) => (a ?? c) + (b ?? d));
+  // Reassemble arbitrary-length quoted/mixed-quote/bareword '+' concatenation chains
+  // to a fixpoint (e.g. "sdw_"+"batch"+".cjs", 'a'+"b"+'c') before checking tokens.
+  let reassembledTrimmed = trimmed;
+  for (let pass = 0; pass < 16; pass++) {
+    const next = reassembledTrimmed.replace(/(['"])\s*\+\s*(['"])/g, '');
+    if (next === reassembledTrimmed) break;
+    reassembledTrimmed = next;
+  }
   if (reassembledTrimmed !== trimmed) {
     const rt = reassembledTrimmed.split(/[^A-Za-z0-9._/-]+/).filter(Boolean);
     for (let i = 0; i < rt.length; i++) {
@@ -557,6 +560,22 @@ function guardReadOnlyCommand(command) {
         allowed: false,
         exitCode: 1,
         reason: `read-only watcher rejected mutating ${kind} command: ${trimmed}`,
+      };
+    }
+  }
+  // Fail closed on glob/brace fragments inside any word touching sdw/batch/run
+  // (e.g. sdw_batch.[c]js, sdw_batch.{cjs}, sdw_{batch.cjs}, sdw_batch.c?js).
+  for (const chunk of dequoted.split(/[\s;|&<>()]+/).filter(Boolean)) {
+    if (!/[*?[\]]|\{[^}]*\}/.test(chunk)) continue;
+    const norm = chunk.replace(/[*?[\]{},]/g, '');
+    if (/(sdw[_-]?batch|sdw[_-]?run|sdw_batch|sdw_run|batch\.?cjs|run\.?cjs)/i.test(norm) || (/(sdw)/i.test(norm) && /(batch|run)/i.test(norm))) {
+      // Preserve explicit read-only brace control like 'sdw-{batch} status'.
+      const nextTok = dequoted.slice(dequoted.indexOf(chunk) + chunk.length).trim().split(/\s+/)[0];
+      if (nextTok && READ_ONLY_SUBCOMMANDS.has(nextTok)) continue;
+      return {
+        allowed: false,
+        exitCode: 1,
+        reason: `read-only watcher rejected pattern-expanded mutating command: ${trimmed}`,
       };
     }
   }
