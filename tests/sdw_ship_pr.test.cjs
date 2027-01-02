@@ -1915,6 +1915,21 @@ test('sdw-ship-pr - CR-001: constitution hook regenerates docs/constitution.html
     assert.ok(calls.includes('git branch -D feature/foo'));
     assert.strictEqual(outcome.localDeleted, false);
     assert.match(outcome.skippedReason, /local branch deletion failed: simulated branch deletion failure/);
+
+    const fatalCalls = [];
+    const fatalOutcome = runBranchCleanup((cmd) => {
+      fatalCalls.push(cmd);
+      if (cmd === 'git rev-parse --abbrev-ref HEAD') return 'develop';
+      if (cmd.startsWith('git show-ref --verify --quiet refs/heads/')) {
+        const err = new Error('fatal: corrupt refdb');
+        err.status = 128;
+        throw err;
+      }
+      return '';
+    });
+    assert.strictEqual(fatalCalls.some((cmd) => cmd.startsWith('git branch -D ')), false);
+    assert.strictEqual(fatalOutcome.localDeleted, false);
+    assert.match(fatalOutcome.skippedReason, /local branch deletion failed: fatal: corrupt refdb/);
   });
 
   await t.test('00582 AC4/INV3: switching off head when current === head happens before show-ref and git branch -D', async () => {

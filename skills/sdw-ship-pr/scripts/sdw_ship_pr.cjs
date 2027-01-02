@@ -2306,7 +2306,10 @@ function cleanupFeatureBranchAfterMerge(options = {}) {
     let localRefExists = true;
     try {
       executor(`git show-ref --verify --quiet refs/heads/${head}`);
-    } catch {
+    } catch (showRefErr) {
+      const missingRef = showRefErr && (showRefErr.status === 1
+        || (typeof showRefErr.status !== 'number' && /does not exist/i.test(showRefErr.message || '')));
+      if (!missingRef) throw showRefErr;
       localRefExists = false;
     }
     if (!localRefExists) {
