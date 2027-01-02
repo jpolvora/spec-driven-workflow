@@ -84,7 +84,10 @@ It inspects environment values:
    a candidate root. Operating-system trees are skipped: a root inside the
    directory named by `SystemRoot`, `windir`, `ProgramFiles`, or `ProgramData`,
    a drive root, and a name matching `SYSTEM`, `DRIVERS`, `DOTNET`, `TEMP`, or
-   `TMP`. Preferred names (`SESSION`, `HARNESS`, `AGENT`, `DATA`, `CONFIG`,
+   `TMP`. Non-session roots are also skipped: names matching `FONTCONFIG*`
+   or containing a `_CACHE` segment (for example `XDG_CACHE_HOME`), and any
+   root under `/etc` (including a symlink that resolves under `/etc`).
+   Preferred names (`SESSION`, `HARNESS`, `AGENT`, `DATA`, `CONFIG`,
    `HOME`, `PROFILE`) come first; at most six roots are searched.
 
 Only these facts affect discovery. The finder does not read project

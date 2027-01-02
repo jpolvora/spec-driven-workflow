@@ -205,6 +205,70 @@ test('AC1: OpenCode data and state roots precede generic environment roots', asy
       assert.ok(subStateIndex < subConfigIndex, `state root ahead of XDG_CONFIG_HOME: state=${subStateIndex} config=${subConfigIndex}`);
     }
   });
+
+  await t.test('CR-001 regression: symlink roots resolving under /etc are excluded (direct, chain, and intermediate)', (st) => {
+    if (process.platform === 'win32' || !fs.existsSync('/etc')) return;
+    const sub = makeDir(st, 'sdw-retro-etc-symlink-');
+    const good = path.join(sub, 'good-data');
+    fs.mkdirSync(good, { recursive: true });
+
+    const directLink = path.join(sub, 'etc-direct-link');
+    fs.symlinkSync('/etc', directLink, 'dir');
+    const chainLink = path.join(sub, 'etc-chain-link');
+    fs.symlinkSync(directLink, chainLink, 'dir');
+    const parentLink = path.join(sub, 'etc-parent-link');
+    fs.symlinkSync('/etc', parentLink, 'dir');
+    const intermediatePath = fs.existsSync('/etc/fonts')
+      ? path.join(parentLink, 'fonts')
+      : parentLink;
+
+    const env = {
+      CUSTOM_ETC_DIR: directLink,
+      CHAIN_ETC_DIR: chainLink,
+      INTERMEDIATE_ETC_DIR: intermediatePath,
+      GOOD_DATA_DIR: good
+    };
+
+    const result = parseResult(runFinder(env, [], sub));
+    const vars = result.roots.map((entry) => entry.variable);
+    const paths = result.roots.map((entry) => entry.path);
+
+    assert.equal(vars.includes('CUSTOM_ETC_DIR'), false, `direct /etc symlink root must be excluded, roots=${JSON.stringify(result.roots)}`);
+    assert.equal(vars.includes('CHAIN_ETC_DIR'), false, `symlink-chain /etc root must be excluded, roots=${JSON.stringify(result.roots)}`);
+    assert.equal(vars.includes('INTERMEDIATE_ETC_DIR'), false, `intermediate-symlink /etc root must be excluded, roots=${JSON.stringify(result.roots)}`);
+    assert.equal(paths.includes(directLink), false, `direct /etc symlink path must be excluded, roots=${JSON.stringify(result.roots)}`);
+    assert.ok(paths.includes(good), `control root must still be listed, roots=${JSON.stringify(result.roots)}`);
+  });
+
+  await t.test('CR-001 sibling sweep: symlink roots resolving into an OS tree or the filesystem root are excluded', (st) => {
+    if (process.platform === 'win32') return;
+    const sub = makeDir(st, 'sdw-retro-os-symlink-');
+    const osRoot = path.join(sub, 'os-root');
+    const osSub = path.join(osRoot, 'sub');
+    fs.mkdirSync(osSub, { recursive: true });
+    const good = path.join(sub, 'good-data');
+    fs.mkdirSync(good, { recursive: true });
+
+    const osLink = path.join(sub, 'os-link');
+    fs.symlinkSync(osSub, osLink, 'dir');
+    const fsRootLink = path.join(sub, 'fs-root-link');
+    fs.symlinkSync('/', fsRootLink, 'dir');
+
+    const env = {
+      SYSTEMROOT: osRoot,
+      CUSTOM_OS_DIR: osLink,
+      CUSTOM_ROOT_DIR: fsRootLink,
+      GOOD_DATA_DIR: good
+    };
+
+    const result = parseResult(runFinder(env, [], sub));
+    const vars = result.roots.map((entry) => entry.variable);
+    const paths = result.roots.map((entry) => entry.path);
+
+    assert.equal(vars.includes('CUSTOM_OS_DIR'), false, `OS-tree symlink root must be excluded, roots=${JSON.stringify(result.roots)}`);
+    assert.equal(vars.includes('CUSTOM_ROOT_DIR'), false, `filesystem-root symlink root must be excluded, roots=${JSON.stringify(result.roots)}`);
+    assert.ok(paths.includes(good), `control root must still be listed, roots=${JSON.stringify(result.roots)}`);
+  });
 });
 
 test('AC2: the current OpenCode session transcript under the data root is found without printing content', async (t) => {
@@ -233,11 +297,11 @@ test('AC2: the current OpenCode session transcript under the data root is found 
     fs.mkdirSync(fakeFontconfig, { recursive: true });
     fs.mkdirSync(extraDir, { recursive: true });
 
-    // Place 700 prior entries under opencodeData so that when non-session
-    // roots (FONTCONFIG_PATH, XDG_CACHE_HOME) fill the 6-root cap, the
-    // per-root budget share (ceil(4000 / 6) = 667) starves the hit.
-    // Once those non-session roots are excluded, the per-root share grows
-    // large enough to locate the active session well inside 4,000 entries.
+    // Place 700 prior entries under opencodeData so the first root share
+    // (ceil(4000 / 6) = 667) cannot reach the transcript. Pre-fix,
+    // FONTCONFIG_PATH and XDG_CACHE_HOME filled the 6-root cap and pushed
+    // the generic XDG_DATA_HOME root (whose recomputed share exceeds 700)
+    // out of the cap; excluding them lets that root find the session.
     const historyDir = path.join(sub.opencodeData, 'history');
     for (let index = 0; index < 700; index += 1) {
       writeFile(path.join(historyDir, `old-${String(index).padStart(4, '0')}.txt`), 'old\n');
@@ -430,6 +494,13 @@ test('documentation contract: session_discovery.md names the OpenCode host roots
     'searched before every environment-derived root'
   ]) {
     assert.ok(doc.includes(needle), `session_discovery.md names "${needle}"`);
+  }
+
+  for (const needle of ['FONTCONFIG*', '_CACHE', 'XDG_CACHE_HOME', '/etc']) {
+    assert.ok(
+      doc.slice(genericIndex).includes(needle),
+      `candidate-roots description names the non-session exclusion "${needle}"`
+    );
   }
 });
 
