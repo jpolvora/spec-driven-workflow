@@ -1859,6 +1859,75 @@ test('sdw-ship-pr - CR-001: constitution hook regenerates docs/constitution.html
       }
     }
   });
+
+  // Spec 00582 AC1-AC4: post-merge cleanup skips git branch -D when the local
+  // ref was already deleted, while still surfacing genuine deletion failures.
+  // Kept as subtests of this existing block to stay within the 00434 ceiling.
+  const makeBranchCleanupExecutor = ({ current = 'develop', localRefExists = true, failBranchDelete = false } = {}) => {
+    const calls = [];
+    const executor = (cmd) => {
+      calls.push(cmd);
+      if (cmd === 'git rev-parse --abbrev-ref HEAD') return current;
+      if (cmd.startsWith('git show-ref --verify --quiet refs/heads/')) {
+        if (!localRefExists) throw new Error('fatal: ref refs/heads/feature/foo does not exist');
+        return '';
+      }
+      if (cmd.startsWith('git branch -D ') && failBranchDelete) {
+        throw new Error('simulated branch deletion failure');
+      }
+      return '';
+    };
+    return { calls, executor };
+  };
+  const runBranchCleanup = (executor) => sdwShipPr.cleanupFeatureBranchAfterMerge({
+    executor,
+    head: 'feature/foo',
+    base: 'develop',
+    branching: { workBranch: 'develop', integrationBranch: 'develop' },
+    syncEnabled: true,
+    syncStatus: 'synced',
+    mergeDeletedRemote: true
+  });
+
+  await t.test('00582 AC2/INV1/INV2/INV5: already-absent local branch is a clean no-op without git branch -D', async () => {
+    const { calls, executor } = makeBranchCleanupExecutor({ localRefExists: false });
+    const outcome = runBranchCleanup(executor);
+    assert.ok(calls.includes('git show-ref --verify --quiet refs/heads/feature/foo'));
+    assert.strictEqual(calls.some((cmd) => cmd.startsWith('git branch -D ')), false);
+    assert.strictEqual(outcome.localDeleted, true);
+    assert.strictEqual(outcome.skippedReason, null);
+  });
+
+  await t.test('00582 AC1: existing local branch is deleted cleanly after show-ref succeeds', async () => {
+    const { calls, executor } = makeBranchCleanupExecutor({ localRefExists: true });
+    const outcome = runBranchCleanup(executor);
+    const showRefIndex = calls.indexOf('git show-ref --verify --quiet refs/heads/feature/foo');
+    const deleteIndex = calls.indexOf('git branch -D feature/foo');
+    assert.ok(showRefIndex >= 0 && deleteIndex > showRefIndex, `show-ref must precede git branch -D; got: ${calls.join(' | ')}`);
+    assert.strictEqual(outcome.localDeleted, true);
+    assert.strictEqual(outcome.skippedReason, null);
+  });
+
+  await t.test('00582 AC3/INV2/INV5: genuine git branch -D failure on an existing branch is surfaced', async () => {
+    const { calls, executor } = makeBranchCleanupExecutor({ localRefExists: true, failBranchDelete: true });
+    const outcome = runBranchCleanup(executor);
+    assert.ok(calls.includes('git show-ref --verify --quiet refs/heads/feature/foo'));
+    assert.ok(calls.includes('git branch -D feature/foo'));
+    assert.strictEqual(outcome.localDeleted, false);
+    assert.match(outcome.skippedReason, /local branch deletion failed: simulated branch deletion failure/);
+  });
+
+  await t.test('00582 AC4/INV3: switching off head when current === head happens before show-ref and git branch -D', async () => {
+    const { calls, executor } = makeBranchCleanupExecutor({ current: 'feature/foo', localRefExists: true });
+    const outcome = runBranchCleanup(executor);
+    const switchIndex = calls.indexOf('git switch develop');
+    const showRefIndex = calls.indexOf('git show-ref --verify --quiet refs/heads/feature/foo');
+    const deleteIndex = calls.indexOf('git branch -D feature/foo');
+    assert.ok(switchIndex >= 0 && showRefIndex > switchIndex && deleteIndex > showRefIndex,
+      `switch must precede show-ref and git branch -D; got: ${calls.join(' | ')}`);
+    assert.strictEqual(outcome.localDeleted, true);
+    assert.strictEqual(outcome.skippedReason, null);
+  });
 });
 
 test('sdw-ship-pr - a failed dirty commit aborts before publishing the branch', async () => {

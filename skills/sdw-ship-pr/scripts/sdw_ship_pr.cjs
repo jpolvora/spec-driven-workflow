@@ -2303,8 +2303,18 @@ function cleanupFeatureBranchAfterMerge(options = {}) {
         : options.base;
       if (switchTarget && switchTarget !== head) executor(`git switch ${switchTarget}`);
     }
-    executor(`git branch -D ${head}`);
-    outcome.localDeleted = true;
+    let localRefExists = true;
+    try {
+      executor(`git show-ref --verify --quiet refs/heads/${head}`);
+    } catch {
+      localRefExists = false;
+    }
+    if (!localRefExists) {
+      outcome.localDeleted = true;
+    } else {
+      executor(`git branch -D ${head}`);
+      outcome.localDeleted = true;
+    }
   } catch (localErr) {
     reasons.push(`local branch deletion failed: ${localErr.message}`);
   }
