@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2027-01-01 · Specs folded: 286 · Areas: 16
+- Updated: 2027-01-02 · Specs folded: 287 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 286 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 287 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -57,7 +57,7 @@ The product is currently delivered by 286 implemented specification(s) across 16
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper for traps, gaps, patterns, and errors. It exposes one uniform entry model and delegates every read and ... | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` maintains an append-only delivery log for completed tasks, recording what was requested (`--prompt`), what work was performed (`--done`), and... | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all qu... | 16 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
-| sdw-retro | `sdw-retro` reviews a single completed `sdw-run` run after delivery, surfacing deterministic friction signals and evidence-bound improvement candidates from ... | 17 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
+| sdw-retro | `sdw-retro` reviews a single completed `sdw-run` run after delivery, surfacing deterministic friction signals and evidence-bound improvement candidates from ... | 18 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution—a mutable, current-state rollup of the product—and scaffolds new projects through guided `init`. Re... | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absen... | 10 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
@@ -351,6 +351,7 @@ The product is currently delivered by 286 implemented specification(s) across 16
 | 284 | 00572 | 00572-us-572-feat-sdw-run-sdw-batch-reload-sd | feat(sdw-run,sdw-batch): reload .sdw/config.json at each workflow step boundary | sdw-run |
 | 285 | 00573 | 00573-us-573-refactor-sdw-run-sdw-config-abst | refactor(sdw-run,sdw-config): abstract agent runners behind pluggable base-class interface, one implementation per agent CLI | sdw-run |
 | 286 | 00576 | 00576-us-576-fix-sdw-run-include-exact-files | fix(sdw-run): include Exact-files new paths in writeSetDeclarations and respect dependency order in dag_planner | sdw-run |
+| 287 | 00580 | 00580-us-580-fix-sdw-retro-check-antigravity | fix(sdw-retro): check Antigravity transcript_full.jsonl directly before generic root scan | sdw-retro |
 
 ## Delivered features
 
@@ -642,4 +643,5 @@ The product is currently delivered by 286 implemented specification(s) across 16
 | 00572-us-572-feat-sdw-run-sdw-batch-reload-sd | 00572 | feat(sdw-run,sdw-batch): reload .sdw/config.json at each workflow step boundary |
 | 00573-us-573-refactor-sdw-run-sdw-config-abst | 00573 | refactor(sdw-run,sdw-config): abstract agent runners behind pluggable base-class interface, one implementation per agent CLI |
 | 00576-us-576-fix-sdw-run-include-exact-files | 00576 | fix(sdw-run): include Exact-files new paths in writeSetDeclarations and respect dependency order in dag_planner |
+| 00580-us-580-fix-sdw-retro-check-antigravity | 00580 | fix(sdw-retro): check Antigravity transcript_full.jsonl directly before generic root scan |
 <!-- /sdw-constitution:managed -->
