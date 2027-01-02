@@ -170,4 +170,5 @@ Steps 5 through 8 verify and deliver the change. Step 5 scores conformance with 
 | 00576 | fix(sdw-run): include Exact-files new paths in writeSetDeclarations and respect dependency order in dag_planner |
 | 00581 | fix(sdw-run): handle missing --evidence file when opencode judge/reviewer prints valid JSON to stdout |
 | 00583 | fix(sdw-run): include required riskEvidence.<INV> keys in generated task prompt evidence template |
+| 00598 | fix(sdw-run): exclude untracked pending rows from index.specs.md in Step 6 delivery commit |
 <!-- /sdw-constitution:managed -->
