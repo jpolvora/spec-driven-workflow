@@ -752,14 +752,15 @@ function isProhibitionCompatibleStep(step, line) {
   // Compound steps introducing a second clause get no compatibility exemption:
   // fall through to the standard areaConflictFindings overlap check so any
   // affirmative contradiction (including synonyms or pronouns) fails closed.
-  const isSimpleSingleClause = !/[;]|\b(?:and\s+(?:then\s+)?(?!confirm\s+\w+ing\b[^.;]*\bout of scope\b|unrelated\s+to\s+\w+ing\b)|then|but|while|before|after)\b/i.test(s);
+  const compoundClause = new RegExp(`[;,]\\s*(?:${ACTION_VERB_BASES.join('|')})\\b|[;]|\\b(?:and\\s+(?:then\\s+)?(?!confirm\\s+\\w+ing\\b[^.;]*\\bout of scope\\b|unrelated\\s+to\\s+\\w+ing\\b)|then|but|while|before|after)\\b`, 'i');
+  const isSimpleSingleClause = !compoundClause.test(s);
   const ceilingWord = /\b(?:ceiling|cap|limit|maximum|threshold)\b/i;
   const lineMentionsCeiling = ceilingWord.test(line) || /\b(?:increas\w*|beyond|exceed\w*)\b/i.test(line);
   const stepMentionsCeiling = ceilingWord.test(s) || /\bat\s+or\s+below\b/i.test(s);
   const ceilingCompliant = /\b(?:stay\w*|keep\w*|remain\w*|honor\w*|honour\w*|respect\w*|hold\w*|within)\b/i.test(s)
     || /\bat\s+or\s+below\b/i.test(s);
   const ceilingCheckText = s.replace(/\blimit\s+on\s+\w+ing\b/gi, '');
-  const stepIncreases = /\b(?:increas\w*|rais\w*|bump\w*|exceed\w*|beyond|past|above|over|expand\w*|extend\w*|grow\w*|enlarg\w*|surpass\w*|add\w*|creat\w*|push\w*)\b/i.test(ceilingCheckText);
+  const stepIncreases = /\b(?:increas\w*|rais\w*|bump\w*|boost\w*|lift\w*|elevat\w*|widen\w*|augment\w*|exceed\w*|beyond|past|above|over|expand\w*|extend\w*|grow\w*|enlarg\w*|surpass\w*|add\w*|creat\w*|push\w*)\b/i.test(ceilingCheckText);
   if (isSimpleSingleClause && lineMentionsCeiling && stepMentionsCeiling && ceilingCompliant && !stepIncreases) return true;
   const lineWithoutPaths = String(line || '').replace(/`[^`]*`/g, ' ');
   const prohibitedActionRoots = new Set(
@@ -772,7 +773,7 @@ function isProhibitionCompatibleStep(step, line) {
     if (stepVerbs.every((r) => safeNegationVerbs.has(r) && !prohibitedActionRoots.has(r))) return true;
   }
   const readOnly = /\b(?:run\w*|verif\w*|assert\w*|check\w*|inspect\w*|read\w*|validat\w*|execut\w*|confirm\w*)\b/i;
-  if (readOnly.test(s) && !/\b(?:and\s+(?:then\s+)?|then|but|while|before|after)\b\s+(?!checking|verifying|asserting|confirming|running|reading|inspecting)/i.test(s)) {
+  if (readOnly.test(s) && !compoundClause.test(s)) {
     const stepVerbs = [...conflictTokens(s)].map(actionVerbRoot).filter((r) => ACTION_VERB_ROOTS.has(r));
     const readOnlyRoots = new Set(['run', 'verify', 'assert', 'check', 'inspect', 'read', 'validate', 'execute', 'confirm', 'test', 'record', 'keep', 'stay', 'remain', 'pass'].map(actionVerbRoot));
     if (stepVerbs.every((r) => readOnlyRoots.has(r) && !prohibitedActionRoots.has(r)) && !/\b(?:purge|overwrite|wipe|demolish|prune|dismantle|overhaul|rework|enlarge|surpass|patch|adjust|revise|amend|tweak|refactor|migrate|replace|modify|alter|change|delete|remove|edit|write|update|rename|rewrite|create|move|drop|merge|bump|raise|expand|extend|reset|restore|fix|generate|save|store|persist|commit|push|publish|configure|disable|enable|install|ship|release|grow)\w*\b/i.test(s)) {

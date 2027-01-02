@@ -318,6 +318,8 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
       ['Out of scope: record legacy parser decisions in the vault.', '2. Add a non-trigger test and record in the audit log all legacy parser decisions.'],
       ['Out of scope: add legacy parser files to the registry.', '2. Add a non-trigger test to add legacy parser files to the registry.'],
       ['Out of scope: record legacy parser decisions in the vault.', '2. Run the legacy parser checker to record legacy parser decisions in the vault.'],
+      ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files, add fallback to legacy parser files.'],
+      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep honoring the 1,938 ceiling, boost top-level tests.'],
       ['Out of scope: modifying legacy parser files in tests.', '2. Add a non-trigger test and purge legacy parser files in tests.'],
       ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files and rewrite the parser completely.'],
       ['Out of scope: test legacy parser files in production.', '2. Add a non-trigger test and test legacy parser files in production.'],
