@@ -169,8 +169,10 @@ function probeAntigravityTranscript(env, sessionId) {
   }
   if (!stat.isFile()) return null;
   try {
-    const realBrainDir = fs.realpathSync(brainDir);
-    const expected = path.join(realBrainDir, sessionId, '.system_generated', 'logs', 'transcript_full.jsonl');
+    const realAppDataDir = fs.realpathSync(appDataDir);
+    const expectedBrainDir = path.join(realAppDataDir, 'brain');
+    if (normalizeForCompare(fs.realpathSync(brainDir)) !== normalizeForCompare(expectedBrainDir)) return null;
+    const expected = path.join(expectedBrainDir, sessionId, '.system_generated', 'logs', 'transcript_full.jsonl');
     if (normalizeForCompare(fs.realpathSync(absolute)) !== normalizeForCompare(expected)) return null;
   } catch {
     return null;
@@ -197,25 +199,33 @@ function probeAntigravityDbTranscript(env, sessionId) {
   if (!sessionId || !SESSION_ID.test(sessionId)) return null;
   const bases = [];
   if (env.ANTIGRAVITY_APP_DATA_DIR) {
-    bases.push(path.resolve(env.ANTIGRAVITY_APP_DATA_DIR, 'conversations'));
+    const baseRoot = path.resolve(env.ANTIGRAVITY_APP_DATA_DIR);
+    bases.push({
+      baseRoot,
+      segments: ['conversations'],
+      conversationsDir: path.join(baseRoot, 'conversations')
+    });
   }
   const homeDir = env.HOME || env.USERPROFILE;
   if (homeDir) {
-    bases.push(path.resolve(homeDir, '.gemini', 'antigravity', 'conversations'));
+    const baseRoot = path.resolve(homeDir);
+    bases.push({
+      baseRoot,
+      segments: ['.gemini', 'antigravity', 'conversations'],
+      conversationsDir: path.join(baseRoot, '.gemini', 'antigravity', 'conversations')
+    });
   }
-  for (const conversationsDir of bases) {
+  for (const base of bases) {
+    const { conversationsDir } = base;
     const absolute = path.join(conversationsDir, `${sessionId}.db`);
     if (!absolute.startsWith(`${conversationsDir}${path.sep}`)) continue;
     let stat;
     try {
       stat = fs.statSync(absolute);
+      const expectedRealDir = path.join(fs.realpathSync(base.baseRoot), ...base.segments);
       const realDir = fs.realpathSync(conversationsDir);
-      const expectedRealDir = path.join(
-        fs.realpathSync(path.dirname(conversationsDir)),
-        path.basename(conversationsDir)
-      );
       if (normalizeForCompare(realDir) !== normalizeForCompare(expectedRealDir)) continue;
-      const expectedRealFile = path.join(realDir, `${sessionId}.db`);
+      const expectedRealFile = path.join(expectedRealDir, `${sessionId}.db`);
       if (normalizeForCompare(fs.realpathSync(absolute)) !== normalizeForCompare(expectedRealFile)) continue;
     } catch {
       continue;

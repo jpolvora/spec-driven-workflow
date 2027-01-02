@@ -630,9 +630,9 @@ function decodeSqliteTranscript(absolute) {
         return collected;
       };
       try {
-        lines.push(...collectRows(`SELECT * FROM ${quoted} ORDER BY rowid`));
+        for (const line of collectRows(`SELECT * FROM ${quoted} ORDER BY rowid`)) lines.push(line);
       } catch (error) {
-        lines.push(...collectRows(`SELECT * FROM ${quoted}`));
+        for (const line of collectRows(`SELECT * FROM ${quoted}`)) lines.push(line);
       }
     }
     return lines.join('\n');
