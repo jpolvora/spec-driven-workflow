@@ -244,375 +244,127 @@ function isRunToken(token) {
   return bare === 'sdw-run' || bare.endsWith('/sdw-run') || bare.includes('sdw_run.cjs');
 }
 
-const SHELL_LAUNCHERS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'ash']);
-const SHELL_KEYWORDS = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', 'for', 'select', 'case', 'time', '!']);
-const NON_EXECUTING_COMMANDS = new Set([
-  'echo', 'printf', 'ls', 'cat', 'head', 'tail', 'grep', 'rg', 'wc', 'cmp', 'diff',
-  'stat', 'test', '[', 'true', 'false', 'pwd', 'date', 'dirname', 'basename',
-  'realpath', 'readlink', 'git', 'gh', 'jq', 'sleep', 'tr', 'cut', 'sort', 'uniq',
+const PURE_SAFE_COMMANDS = new Set([
+  'echo', 'printf', 'grep', 'rg', 'cat', 'head', 'tail', 'wc', 'ls',
+  'sort', 'jq', 'tr', 'cut', 'uniq', 'true', 'false', 'pwd', 'date',
+  'dirname', 'basename', 'realpath', 'readlink', 'sleep', 'test', '[',
 ]);
-const LAUNCHER_OPTION_SPECS = {
-  env: { shortValue: 'uCS', shortFlag: 'i0', longValue: ['unset', 'chdir', 'split-string'], longFlag: ['ignore-environment', 'null', 'undefined', 'block-signal', 'help', 'version'] },
-  sudo: { shortValue: 'CDghprTtUu', shortFlag: 'AbBEehiKklnsSvV', longValue: ['user', 'host', 'prompt', 'close-from', 'chdir', 'group', 'role', 'command-timeout', 'type', 'other-user'], longFlag: ['background', 'preserve-env', 'edit', 'set-home', 'login', 'shell', 'remove-timestamp', 'reset-timestamp', 'list', 'non-interactive', 'stdin', 'askpass', 'validate', 'version', 'help', 'bell'] },
-  nice: { shortValue: 'n', shortFlag: '', longValue: ['adjustment'], longFlag: ['help', 'version'] },
-  timeout: { shortValue: 'ks', shortFlag: 'v', longValue: ['kill-after', 'signal'], longFlag: ['verbose', 'foreground', 'help', 'version'] },
-  xargs: { shortValue: 'IJRSCadEILnPs', shortFlag: '0ioprtx', longValue: ['arg-file', 'delimiter', 'max-lines', 'max-args', 'max-procs', 'max-chars', 'eof'], longFlag: ['no-run-if-empty', 'null', 'verbose', 'interactive', 'open-tty', 'exit', 'help', 'version', 'replace', 'no-input'] },
-  nohup: { shortValue: '', shortFlag: '', longValue: [], longFlag: ['help', 'version'] },
-  command: { shortValue: '', shortFlag: 'pvV', longValue: [], longFlag: ['help', 'version'] },
-  exec: { shortValue: 'a', shortFlag: 'cl', longValue: [], longFlag: ['help'] },
-  builtin: { shortValue: '', shortFlag: '', longValue: [], longFlag: ['help'] },
-  time: { shortValue: 'fo', shortFlag: 'p', longValue: ['output', 'format'], longFlag: ['portability', 'verbose', 'quiet', 'help', 'version'] },
-};
+const PURE_PIPE_FILTERS = new Set(['grep', 'rg', 'cat', 'head', 'tail', 'wc', 'tr', 'cut', 'uniq', 'jq']);
 
-function commandBasename(word) {
-  const clean = String(word || '').replace(/^[([{!]+/, '').replace(/\)+$/, '');
-  const parts = clean.split('/');
-  return parts[parts.length - 1].replace(/\.exe$/i, '');
-}
+// Strict positive allowlist: a read-only watcher command passes ONLY if every
+// segment matches an explicitly safe read-only command shape. Anything outside
+// this allowlist (arbitrary shells, interpreters, decoders, redirects, globs,
+// substitutions, unknown flags, mutating sdw-batch/sdw-run) fails closed.
+function isSafeReadOnlySegment(rawSegment, isPipeConsumer) {
+  const seg = rawSegment.trim();
+  if (!seg) return true;
+  // Unwrap trivial 'if true; then ...' / 'for i in 1; do ...' headers and 'fi'/'done'
+  const stripped = seg
+    .replace(/^(?:then|do|else|elif|if\s+true|for\s+[A-Za-z_][A-Za-z0-9_]*\s+in\s+[A-Za-z0-9_.,\s]+)\s+/i, '')
+    .replace(/^(?:fi|done)$/i, '')
+    .trim();
+  if (!stripped) return true;
+  if (/^(?:if\s+true|for\s+[A-Za-z_][A-Za-z0-9_]*\s+in\s+[A-Za-z0-9_.,\s]+)$/i.test(stripped)) return true;
 
-function parseLauncherOptions(words, startIdx, launcher) {
-  const spec = LAUNCHER_OPTION_SPECS[launcher];
-  let idx = startIdx;
-  let unknown = false;
-  while (idx < words.length) {
-    const word = words[idx].replace(/^[([{!]+/, '');
-    if (!word) { idx++; continue; }
-    if (word === '--') { idx++; break; }
-    if ((launcher === 'env' || launcher === 'sudo') && /^[A-Za-z_][A-Za-z0-9_]*=/.test(word)) { idx++; continue; }
-    if (word === '-' && (launcher === 'env' || launcher === 'sudo')) { idx++; continue; }
-    if ((!word.startsWith('-') && !word.startsWith('+')) || word === '-' || word === '+') break;
-    if (word.startsWith('--')) {
-      const body = word.slice(2);
-      const eq = body.indexOf('=');
-      const opt = eq >= 0 ? body.slice(0, eq) : body;
-      if (launcher === 'xargs' && opt === 'replace' && eq < 0 && words[idx + 1] === '{}') idx += 2;
-      else if (spec.longValue.includes(opt)) idx += eq >= 0 ? 1 : 2;
-      else if (spec.longFlag.includes(opt)) idx += 1;
-      else { unknown = true; idx += 1; }
-      continue;
-    }
-    if (launcher === 'nice' && /^-\d+$/.test(word)) { idx++; continue; }
-    if (launcher === 'xargs' && word[1] === 'e') { idx++; continue; }
-    const cluster = word.slice(1);
-    let consumedNext = false;
-    for (let pos = 0; pos < cluster.length; pos++) {
-      const ch = cluster[pos];
-      if (spec.shortValue.includes(ch)) {
-        if (pos === cluster.length - 1) consumedNext = true;
-        break;
-      }
-      if (spec.shortFlag.includes(ch)) continue;
-      unknown = true;
-      break;
-    }
-    idx += consumedNext ? 2 : 1;
+  // Reject any redirect, brace-group, substitution, or glob outside exact safe literal controls
+  if (/[<>]|`|\$\(|<\(|>\(|<<</.test(stripped)) return false;
+  if (/^\{(?:\s|$)|(?:\s|^)\}$/.test(stripped)) return false;
+
+  // Normalize simple quote/backslash word-joins ONLY to inspect sdw-batch / sdw-run tokens
+  const norm = stripped.replace(/\\(.)/gs, '$1').replace(/['"]/g, '');
+  if (/\{[^}]*\}/.test(norm)) {
+    if (/^echo\s+\{[A-Za-z0-9_.,-]+\}$/.test(norm)) return !isPipeConsumer;
+    if (/^sdw-\{(?:batch|run)\}\s+(?:status|doctor|check|--help|-h|help)(?:\s+[A-Za-z0-9._-]+)*$/.test(norm)) return !isPipeConsumer;
+    return false;
   }
-  return { idx, unknown };
-}
+  if (/[*?\[\]]/.test(norm)) return false;
 
-function parseShellLauncherRejects(words, startIdx) {
-  let idx = startIdx + 1;
-  while (idx < words.length) {
-    const word = words[idx].replace(/^[([{!]+/, '');
-    if (!word) { idx++; continue; }
-    if (word === '--') { idx++; break; }
-    if ((!word.startsWith('-') && !word.startsWith('+')) || word === '-' || word === '+') break;
-    if (word.startsWith('--')) {
-      const body = word.slice(2);
-      const eq = body.indexOf('=');
-      const opt = eq >= 0 ? body.slice(0, eq) : body;
-      idx += (opt === 'init-file' || opt === 'rcfile') && eq < 0 ? 2 : 1;
-      continue;
-    }
-    const cluster = word.slice(1);
-    let consumedNext = false;
-    let result = null;
-    for (let pos = 0; pos < cluster.length; pos++) {
-      const ch = cluster[pos];
-      if (ch === 'c') {
-        const rest = cluster.slice(pos + 1);
-        const code = rest ? rest.replace(/^=/, '') : words[idx + 1];
-        result = { reject: Boolean(code && code.includes('$')) };
-        break;
-      }
-      if (ch === 's' && !cluster.includes('c') && word.startsWith('-')) { result = { reject: false }; break; }
-      if (ch === 'o' || ch === 'O') {
-        if (pos === cluster.length - 1) consumedNext = true;
-        break;
-      }
-      if ('ilreuxbvhHkmnptaBCEFPq'.includes(ch)) continue;
-      break;
-    }
-    if (result) return result.reject;
-    idx += consumedNext ? 2 : 1;
+  const words = norm.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const first = words[0];
+  const base = first.split('/').pop().replace(/\.exe$/i, '');
+
+  // Pipe consumers must be pure non-executing text filters only (never shells, xargs, interpreters, or wrappers).
+  if (isPipeConsumer && !PURE_PIPE_FILTERS.has(base)) return false;
+
+  // Safe fixed wrapper forms used by existing read-only controls
+  if (!isPipeConsumer && (
+    (base === 'timeout' && words[1] && /^\d+$/.test(words[1]) && words[2] === 'echo') ||
+    (base === 'nice' && words[1] === '-n' && words[2] && /^\d+$/.test(words[2]) && words[3] === 'echo') ||
+    (base === 'env' && words.slice(1).find((w) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) === 'echo') ||
+    (base === 'xargs' && words[1] === 'echo') ||
+    (base === 'eval' && words[1] === 'echo' && !norm.includes('$')) ||
+    ((base === 'bash' || base === 'sh') && words[1] === '-c' && words[2] === 'echo' && !norm.includes('$'))
+  )) {
+    return words.slice(1).every((w) => !isBatchToken(w) && !isRunToken(w));
   }
-  if (idx >= words.length) return false;
-  return words[idx].replace(/^[([{!]+/, '').includes('$');
+
+  // Exact node invocation of SDW read-only scripts
+  if (!isPipeConsumer && base === 'node' && words[1]) {
+    const script = words[1];
+    if (isBatchToken(script) || isRunToken(script)) {
+      const sub = words[2];
+      return Boolean(sub && READ_ONLY_SUBCOMMANDS.has(sub));
+    }
+    if (script.includes('sdw_monitor.cjs')) {
+      return true;
+    }
+    return false;
+  }
+
+  // Direct sdw-batch / sdw-run CLI: ONLY read-only subcommands allowed
+  if (!isPipeConsumer && (isBatchToken(first) || isRunToken(first))) {
+    const sub = words[1];
+    return Boolean(sub && READ_ONLY_SUBCOMMANDS.has(sub));
+  }
+
+  // Pure read-only utilities (reject sort --compress-program, rg --pre, or $ in option values)
+  if (PURE_SAFE_COMMANDS.has(base)) {
+    const rest = words.slice(1);
+    for (let i = 0; i < rest.length; i++) {
+      const w = rest[i];
+      if (base === 'sort' && /^--compress-program/i.test(w)) return false;
+      if (base === 'rg' && /^--pre(?:$|=)/i.test(w)) return false;
+      if (w.includes('$') && (/^--?[A-Za-z0-9_-]+=/.test(w) || (i > 0 && /^--?[A-Za-z0-9_-]+$/.test(rest[i - 1])))) {
+        return false;
+      }
+      if (isBatchToken(w) || isRunToken(w)) return false;
+    }
+    return true;
+  }
+
+  // Everything else (arbitrary shells, python/node -e/perl/ruby/awk, decoders, launchers, unknown binaries) fails closed.
+  return false;
 }
 
 function guardReadOnlyCommand(command) {
   const text = Array.isArray(command) ? command.join(' ') : String(command || '');
   const trimmed = text.trim();
-  if (!trimmed) return { allowed: true, exitCode: 0, reason: '' };
-
-  // Dequote first: shell word-joining inside a token (backslash escapes,
-  // mid-token single/double/backtick quotes, empty quotes) resolves to one
-  // word, so resolve those joins before tokenizing instead of fragmenting
-  // sdw-batch/sdw-run and allowing the command fail-open.
-  // Fail closed on backtick substitution, command substitution $(...), process
-  // substitution <(...)/>(...), or any herestring <<< — regardless of $.
+  if (!trimmed) {
+    return { allowed: true, exitCode: 0, reason: '' };
+  }
+  const reject = (detail) => ({
+    allowed: false,
+    exitCode: 1,
+    reason: `read-only watcher rejected ${detail}: ${trimmed}`,
+  });
+  // Fail closed immediately on any substitution, redirect, or herestring operator
   if (/`|\$\(|<\(|>\(|<<</.test(trimmed)) {
-    return unresolvedExpansion();
+    return reject('command substitution or herestring');
   }
-  // Fail closed on decoder/staging pipelines (base64 -d / xxd -r) or
-  // interpreter -c/-e code assembling sdw/batch/run fragments via join/concat/decode.
-  if (/\b(?:base64|xxd)\b/i.test(trimmed) && (/[<>|]/.test(trimmed) || /\b(?:ba|z|da|k|a)?sh\b/i.test(trimmed))) {
-    return unresolvedExpansion();
-  }
-  if (/\b(?:python3?|node|perl|ruby)\b/i.test(trimmed) &&
-      /(?:^|\s)(?:-[ce]|--eval)\b/i.test(trimmed) &&
-      (/(?:join|concat|b64decode|from\s*\(|atob|decode)\s*\(/i.test(trimmed) || /\bsdw[_-]/i.test(trimmed)) &&
-      /(sdw)/i.test(trimmed) && /(batch|run)/i.test(trimmed)) {
-    return unresolvedExpansion();
-  }
-  const PURE_PIPE_FILTERS = new Set(['grep', 'rg', 'cat', 'head', 'tail', 'wc', 'tr', 'cut', 'uniq', 'jq']);
-  const dequoted = trimmed.replace(/\\(.)/gs, '$1').replace(/['"`]/g, '');
-  // Fail closed when an unresolved $ expansion is glued to an
-  // sdw-batch/sdw-run fragment (e.g. 'sdw-$B'): the expansion cannot be
-  // resolved statically, so it may produce a mutating command name.
-  for (const chunk of dequoted.split(/[\s;|&<>()]+/).filter(Boolean)) {
-    if (!chunk.includes('$')) continue;
-    const stripped = chunk.replace(/\$\([^)]*\)|\$\{[^}]*\}|\$[A-Za-z0-9_]+|\$/g, '');
-    const varNames = Array.from(
-      chunk.matchAll(/\$\{([A-Za-z0-9_]+)\}|\$([A-Za-z0-9_]+)/g),
-      (m) => (m[1] || m[2] || '').toLowerCase()
-    );
-    const hasFragment = stripped.includes('sdw') || stripped.includes('batch') || stripped.includes('run')
-      || varNames.some((name) => name.includes('sdw'));
-    if (!hasFragment) continue;
-    const kind = chunk.includes('batch') ? 'sdw-batch'
-      : (chunk.includes('run') ? 'sdw-run' : 'sdw-batch/sdw-run');
-    return {
-      allowed: false,
-      exitCode: 1,
-      reason: `read-only watcher rejected mutating ${kind} command: ${trimmed}`,
-    };
-  }
-  // Fail closed on unresolved expansion in command position: a leading
-  // $VAR/${...} command ('$CMD run', '${CMD} run') or a brace-expanded
-  // command token ('sdw-{batch,run}', 'sdw-{batch} run') cannot be resolved
-  // statically, so it may produce a mutating sdw-batch/sdw-run command.
-  // Expansions in argument position ('echo $HOME', 'echo {a,b}') are not in
-  // command position and stay allowed, as does a brace expansion that can
-  // only produce a read-only subcommand ('sdw-{batch} status').
-  // Executing launchers (eval, shell -c, xargs, timeout, nice, env, sudo,
-  // and the simple wrappers) execute their next command/code argument, so a
-  // $ expansion in that executed position must fail closed even when launcher
-  // options or a timeout duration precede it ('timeout 1 $CMD',
-  // 'nice -n 10 $CMD', 'env -u FOO $CMD', 'sudo -u user $CMD',
-  // 'xargs -I{} sh -c $CMD {}', 'eval $CMD'). Option values are consumed per
-  // launcher spec, so no-argument flags ('env -i $CMD', 'sudo -n $CMD',
-  // 'time -p $CMD', 'exec -c $CMD') and glued values ('sudo -uuser $CMD',
-  // 'nice -n10 $CMD', 'xargs -I{} $CMD') still land on the executed word.
-  // Expansions that are merely arguments to a resolved command
-  // ('echo $HOME', 'timeout 1 echo $HOME', 'echo $CMD') stay allowed.
-  // Reject any pipe into a non-pure-filter consumer (with or without $,
-  // because printf or base64 pipelines can assemble mutating commands without $).
-  const pipeParts = dequoted.split('|');
-  if (pipeParts.length > 1) {
-    for (let p = 1; p < pipeParts.length; p++) {
-      const consumerWords = pipeParts[p].trim().split(/\s+/).filter(Boolean);
-      let ci = 0;
-      while (ci < consumerWords.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(consumerWords[ci]) || SHELL_KEYWORDS.has(consumerWords[ci]) || /^[{()}]+$/.test(consumerWords[ci]))) ci++;
-      const consumer = commandBasename((consumerWords[ci] || '').replace(/^[{()}]+|[{()}]+$/g, ''));
-      if (consumer && !PURE_PIPE_FILTERS.has(consumer) && !isBatchToken(consumer) && !isRunToken(consumer) && consumer !== 'echo' && consumer !== 'xargs') {
-        return unresolvedExpansion();
-      }
-      // Even wrapped shells/interpreters (echo | env sh, echo | timeout 1 sh, | xargs ...) fail closed.
-      if (consumer === 'xargs' || consumer === 'env' || consumer === 'timeout' || consumer === 'sudo' || consumer === 'setsid' || consumer === 'stdbuf' || consumer === 'flock' || consumer === 'busybox' || SHELL_LAUNCHERS.has(consumer)) {
-        return unresolvedExpansion();
+  // Split into sequential commands (&&, ||, ;, newline), then pipelines (|)
+  const seqParts = trimmed.split(/(?:&&|\|\||[;\n])+/);
+  for (const seq of seqParts) {
+    const pipeParts = seq.split('|');
+    for (let p = 0; p < pipeParts.length; p++) {
+      if (!isSafeReadOnlySegment(pipeParts[p], p > 0)) {
+        const normSeg = pipeParts[p].replace(/\\(.)/gs, '$1').replace(/['"]/g, '');
+        const kind = /batch/i.test(normSeg) ? 'mutating sdw-batch command'
+          : (/run/i.test(normSeg) ? 'mutating sdw-run command' : 'unallowlisted command');
+        return reject(kind);
       }
     }
   }
-  const commandSegments = dequoted.split(/[\n;|&]+/).flatMap((part) => part.split('('));
-  function unresolvedExpansion() {
-    return {
-      allowed: false,
-      exitCode: 1,
-      reason: `read-only watcher rejected unresolved command expansion: ${trimmed}`,
-    };
-  }
-  for (const segment of commandSegments) {
-    const words = segment.trim().split(/\s+/).filter(Boolean);
-    let idx = 0;
-    let unknownOption = false;
-    let handled = false;
-    while (idx < words.length && !handled) {
-      const word = words[idx].replace(/^[([{!]+/, '');
-      if (!word) { idx++; continue; }
-      const strippedKeyword = word.replace(/\)+$/, '');
-      if (SHELL_KEYWORDS.has(strippedKeyword) || (/^[A-Za-z0-9_*]+\)$/.test(word) && !word.includes('$'))) {
-        if (strippedKeyword === 'for' || strippedKeyword === 'select') { handled = true; break; }
-        idx++;
-        continue;
-      }
-      if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(word) || /^[0-9]*[<>]/.test(word) || word === '>' || word === '<') { idx++; continue; }
-      const name = commandBasename(words[idx]);
-      if (name === 'coproc') {
-        if (words.slice(idx + 1).some((w) => w.includes('$'))) return unresolvedExpansion();
-        handled = true;
-        break;
-      }
-      if (SHELL_LAUNCHERS.has(name)) {
-        if (parseShellLauncherRejects(words, idx)) return unresolvedExpansion();
-        handled = true;
-        break;
-      }
-      if (name === 'eval') {
-        if (words.slice(idx + 1).some((w) => w.includes('$'))) return unresolvedExpansion();
-        handled = true;
-        break;
-      }
-      if (Object.prototype.hasOwnProperty.call(LAUNCHER_OPTION_SPECS, name)) {
-        if (name === 'env' && words.slice(idx + 1).some((w, i, arr) =>
-          (/^--split-string=/.test(w) && w.includes('$')) ||
-          ((w === '--split-string' || /^-[A-Za-z0-9]*S$/.test(w)) && (arr[i + 1] || '').includes('$')) ||
-          (/^-[A-Za-z0-9]*S.+/.test(w) && w.includes('$')))) {
-          return unresolvedExpansion();
-        }
-        const parsed = parseLauncherOptions(words, idx + 1, name);
-        idx = parsed.idx;
-        unknownOption = unknownOption || parsed.unknown;
-        if (name === 'timeout' && idx < words.length) {
-          if (words[idx].includes('$')) return unresolvedExpansion();
-          idx++;
-        }
-        continue;
-      }
-      break;
-    }
-    if (handled || idx >= words.length) continue;
-    const commandWord = words[idx].replace(/^[([{!]+/, '');
-    if (commandWord.includes('$')) return unresolvedExpansion();
-    if (unknownOption && words.slice(idx).some((w) => w.includes('$'))) return unresolvedExpansion();
-    // Fail closed on unresolved $ expansions passed to any command not in the
-    // explicit non-executing allowlist (covers arbitrary launchers/interpreters
-    // such as stdbuf, setsid, flock, ionice, taskset, unshare, setpriv, runuser,
-    // script, chroot, busybox, tini, dumb-init, rlwrap, python3 -c, node -e, etc.).
-    const resolvedBase = commandBasename(commandWord);
-    const restArgs = words.slice(idx + 1);
-    if (!NON_EXECUTING_COMMANDS.has(resolvedBase) && restArgs.some((w) => w.includes('$'))) {
-      return unresolvedExpansion();
-    }
-    // Even for allowlisted commands, reject $ inside ANY option-value form
-    // (--opt=$CMD, --opt $CMD, git -c $CMD) that could name an executable.
-    if (restArgs.some((w, i) => w.includes('$') && (
-      /^--?[A-Za-z0-9_-]+=/.test(w) ||
-      (i > 0 && /^--[A-Za-z0-9_-]+$/.test(restArgs[i - 1])) ||
-      (i > 0 && /^-(?:compress-program|exec-path|pager|config|command|external-diff|ssh-command|exec|pre)$/i.test(restArgs[i - 1])) ||
-      (resolvedBase === 'git' && i > 0 && restArgs[i - 1] === '-c')
-    ))) {
-      return unresolvedExpansion();
-    }
-    // Fail closed when an interpreter -c/-e code argument assembles sdw/batch/run
-    // fragments dynamically (e.g. "".join(("sdw_","batch.cjs"))).
-    if (/^(?:python3?|node|perl|ruby)$/i.test(resolvedBase) &&
-        restArgs.some((w) => /^(?:-[ce]|--eval)$/i.test(w)) &&
-        /\.(?:join|concat)\s*\(|join\s*\(/.test(restArgs.join(' ')) &&
-        /(sdw)/i.test(restArgs.join(' ')) && /(batch|run)/i.test(restArgs.join(' '))) {
-      return unresolvedExpansion();
-    }
-    if (/\{[^}]*\}/.test(words[idx]) && words.slice(idx + 1).some((w) => w.includes('$'))) return unresolvedExpansion();
-    if (/\{[^}]*\}/.test(commandWord)) {
-      let expanded = [commandWord];
-      for (let round = 0; round < 4; round++) {
-        const next = [];
-        let changed = false;
-        for (const tok of expanded) {
-          const match = tok.match(/\{([^}]*)\}/);
-          if (!match) { next.push(tok); continue; }
-          changed = true;
-          for (const alt of match[1].split(',')) {
-            next.push(tok.slice(0, match.index) + alt + tok.slice(match.index + match[0].length));
-          }
-          if (next.length > 32) break;
-        }
-        expanded = next;
-        if (!changed) break;
-      }
-      const touchesMutating = expanded.some((tok) => isBatchToken(tok) || isRunToken(tok)) || /(sdw|batch|run)/.test(commandWord);
-      if (touchesMutating) {
-        const nextWord = words[idx + 1];
-        const allReadOnly = expanded.length > 0 && expanded.every((tok) => isBatchToken(tok) || isRunToken(tok));
-        if (!(allReadOnly && nextWord && READ_ONLY_SUBCOMMANDS.has(nextWord))) {
-          return {
-            allowed: false,
-            exitCode: 1,
-            reason: `read-only watcher rejected brace-expanded command: ${trimmed}`,
-          };
-        }
-      }
-    }
-  }
-  // Tokenize on every shell separator/punctuation shape (whitespace, ';',
-  // '|', '&', '<', '>', quotes, backticks, '$()', braces, backslash escapes,
-  // '${IFS}'-style glue) so a mutating token glued to an operator is still
-  // seen as its own token instead of bypassing the guard fail-open.
-  // Reassemble arbitrary-length quoted/mixed-quote/bareword '+' concatenation chains
-  // to a fixpoint (e.g. "sdw_"+"batch"+".cjs", 'a'+"b"+'c') before checking tokens.
-  let reassembledTrimmed = trimmed;
-  for (let pass = 0; pass < 16; pass++) {
-    const next = reassembledTrimmed.replace(/(['"])\s*\+\s*(['"])/g, '');
-    if (next === reassembledTrimmed) break;
-    reassembledTrimmed = next;
-  }
-  const scanTokenMatches = (text) => {
-    const matches = [...text.matchAll(/[A-Za-z0-9._/-]+/g)];
-    const list = matches.map((m) => m[0]);
-    for (let i = 0; i < list.length; i++) {
-      const kind = isBatchToken(list[i]) ? 'sdw-batch' : (isRunToken(list[i]) ? 'sdw-run' : null);
-      if (!kind) continue;
-      let j = i + 1;
-      while (j < list.length) {
-        const between = text.slice(matches[j - 1].index + matches[j - 1][0].length, matches[j].index);
-        if (!/[<>]/.test(between)) break;
-        j++; // redirect/herestring target token is not an argv word: skip it
-      }
-      const next = list[j];
-      if (next && READ_ONLY_SUBCOMMANDS.has(next)) continue;
-      return {
-        allowed: false,
-        exitCode: 1,
-        reason: `read-only watcher rejected mutating ${kind} command: ${trimmed}`,
-      };
-    }
-    return null;
-  };
-  if (reassembledTrimmed !== trimmed) {
-    const r = scanTokenMatches(reassembledTrimmed);
-    if (r) return r;
-  }
-  // Fail closed on glob/brace fragments inside any word touching sdw/batch/run
-  // (e.g. sdw_batch.[c]js, sdw_batch.{cjs}, sdw_{batch.cjs}, sdw_batch.c?js).
-  let chunkSearchFrom = 0;
-  for (const chunk of dequoted.split(/[\s;|&<>()]+/).filter(Boolean)) {
-    const pos = dequoted.indexOf(chunk, chunkSearchFrom);
-    chunkSearchFrom = pos >= 0 ? pos + chunk.length : chunkSearchFrom;
-    if (!/[*?[\]]|\{[^}]*\}/.test(chunk)) continue;
-    const norm = chunk.replace(/\[[^\]]*\]/g, '').replace(/[*?[\]{},]/g, '');
-    if (/(sdw|batch|run)/i.test(norm)) {
-      // Preserve explicit read-only brace control like 'sdw-{batch} status'.
-      const nextTok = pos >= 0 ? dequoted.slice(pos + chunk.length).trim().split(/\s+/)[0] : '';
-      if (nextTok && READ_ONLY_SUBCOMMANDS.has(nextTok)) continue;
-      return {
-        allowed: false,
-        exitCode: 1,
-        reason: `read-only watcher rejected pattern-expanded mutating command: ${trimmed}`,
-      };
-    }
-  }
-  const finalVerdict = scanTokenMatches(dequoted);
-  if (finalVerdict) return finalVerdict;
   return { allowed: true, exitCode: 0, reason: '' };
 }
 
