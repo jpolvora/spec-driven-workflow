@@ -761,21 +761,31 @@ function isProhibitionCompatibleStep(step, line) {
   // boundaries) so an affirmative mutator later in the same sentence still
   // triggers area-conflict.
   const affirmText = step
-    .replace(/\bwithout\s+\w+ing(?:\s+(?!and\b|then\b|but\b)[a-z]+){0,3}/gi, '')
-    .replace(/\b(?:confirm\w*|assert\w*|verify\w*|check\w*)\s+(?:that\s+)?\w+ing(?:\s+(?!and\b|then\b|but\b)[a-z]+){0,8}?\s+out of scope\b/gi, '')
+    .replace(/\bwithout\s+\w+ing(?:\s+(?!and\b|then\b|but\b|while\b|before\b|after\b|when\b|during\b|by\b|via\b|as\b)[a-z]+){0,3}/gi, '')
+    .replace(/\b(?:confirm\w*|assert\w*|verify\w*|check\w*)\s+(?:that\s+)?\w+ing(?:\s+(?!and\b|then\b|but\b|while\b|before\b|after\b|when\b|during\b|by\b|via\b|as\b)[a-z]+){0,8}?\s+out of scope\b/gi, '')
     .replace(/\b\w+\s+(?:are|is|remains|stays)\s+unchanged\b/gi, '')
     .replace(/\bno\s+(?:[a-z]+\s+){0,3}(?:changed|modified|modification|change|increase|deletion)\w*/gi, '')
-    .replace(/\bunrelated(?:\s+to\s+\w+ing(?:\s+(?!and\b|then\b|but\b)[a-z]+){0,3})?/gi, '')
-    .replace(/\bhonor\w*(?:\s+(?:the\s+)?(?:[\d,]+\s+)?(?:ceiling|cap|limit|maximum|threshold)\b(?:\s+on\s+\w+ing(?:\s+(?!and\b|then\b|but\b|by\b)[a-z]+){0,3})?)?/gi, '');
+    .replace(/\bunrelated(?:\s+to\s+\w+ing(?:\s+(?!and\b|then\b|but\b|while\b|before\b|after\b|when\b|during\b|by\b|via\b|as\b)[a-z]+){0,3})?/gi, '')
+    .replace(/\bhonor\w*(?:\s+(?:the\s+)?(?:[\d,]+\s+)?(?:ceiling|cap|limit|maximum|threshold)\b(?:\s+on\s+\w+ing(?:\s+(?!and\b|then\b|but\b|while\b|before\b|after\b|when\b|during\b|by\b|via\b|as\b)[a-z]+){0,3})?)?/gi, '');
   const affirmTokens = conflictTokens(affirmText);
   const affirmRoots = new Set([...affirmTokens].map(actionVerbRoot));
+  const hasMainVerbOccurrence = (root, clauseTokens) => {
+    const objects = new Set([...clauseTokens].filter((t) => t !== 'out' && t !== 'scope' && !ACTION_VERB_ROOTS.has(actionVerbRoot(t))));
+    for (const m of affirmText.matchAll(new RegExp(`\\b${root}\\w*\\s+([a-z]+(?:\\s+[a-z]+){0,2})`, 'gi'))) {
+      const before = affirmText.slice(Math.max(0, m.index - 16), m.index);
+      if (/--\s*$/.test(before) || /(?:^|\s)(?:a|an|the)\s+(?:non-[a-z]+\s+)?$/.test(before)) continue;
+      const following = (m[1].toLowerCase().match(/[a-z]+/g) || []).map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w));
+      if (following.some((w) => objects.has(w))) return true;
+    }
+    return false;
+  };
   const lineClauses = String(line || '').split(/[;]/).map((c) => c.trim()).filter(Boolean);
   const hasAffirmativeClauseConflict = lineClauses.some((clause) => {
     const clauseTokens = conflictTokens(clause);
     const overlap = [...clauseTokens].filter((t) => affirmRoots.has(actionVerbRoot(t)));
     return overlap.length >= 3 && overlap.some((t) => {
       const r = actionVerbRoot(t);
-      return MUTATING_ROOTS.has(r) || (ACTION_VERB_ROOTS.has(r) && r !== 'test' && r !== 'record');
+      return MUTATING_ROOTS.has(r) || (ACTION_VERB_ROOTS.has(r) && (r !== 'test' && r !== 'record' || hasMainVerbOccurrence(r, clauseTokens)));
     });
   });
   if (hasAffirmativeClauseConflict) return false;
