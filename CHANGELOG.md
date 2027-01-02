@@ -1,5 +1,10 @@
 # Changelog
 
+### [2027-01-02 01:59] Agent: agent
+- **Prompt**: Release v0.32.2 (patch)
+- **Done**: Merged fixes #598 (PR #601), #596 (PR #602), #595 (PR #603), and #597 (PR #604): filter untracked pending rows from staged index.specs.md blobs, skip already-authored on-disk specs during sdw-batch --loop resume, emit actionable stale synthesized-through hints from sdw-project update, and exempt pure read-only test steps from validate_spec.cjs area-conflict false positives.
+- **Result**: v0.32.2 prepared on develop
+
 ### [2027-01-01 22:11] Agent: agent
 - **Prompt**: Release v0.32.1 (patch): deliver fixes 00580, 00581, 00582, 00583, 00586, 00588 and CI chore 00584.
 - **Done**: Bumped version to 0.32.1, updated README release badges and tag examples, appended changelog entry, regenerated site output via build-site.cjs. Includes: PR #585 (00580 direct Antigravity transcript_full.jsonl probe), PR #587 (00581 stdout JSON evidence recovery for judge/reviewer), PR #589 (00582 show-ref guard before git branch -D), PR #590 (00583 riskEvidence keys in generated task prompt evidence template), PR #591 (00584 adopt agentic-code-reviewers review-remote.yml@release), PR #592 (00586 remove stale conformance command from 00580), PR #593 (00588 remove stale conformance command from 00581).

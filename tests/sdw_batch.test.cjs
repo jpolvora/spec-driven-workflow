@@ -2958,7 +2958,11 @@ test('AC4/NS4: authoring validation failure halts the loop and never delegates t
     }
   });
 
-  await t.test('00439 AC1/NS1: pre-existing orphan spec from failed attempt is retried on resume', () => {
+  // Spec 00596 supersedes the 00439 NS1 retry expectation for this shape:
+  // when a spec file for the failed issue already exists on disk, resume
+  // skips re-import and preserves it instead of halting on overwrite refusal.
+  // The retry still applies when no file exists (see the 00596 AC3 subtest).
+  await t.test('00596 AC2 supersedes 00439 NS1: pre-existing spec on disk for a failed issue is preserved and skipped on resume', () => {
     const { root: r, alpha: a, indexFile } = makeRoot439();
     try {
       const imported = [];
@@ -2972,13 +2976,15 @@ test('AC4/NS4: authoring validation failure halts the loop and never delegates t
       };
       assert.notEqual(queue.runBatch([a], { root: r, noSync: true, loop: true, _invoke: completingInvoke(r, calls), _loopDeps: failingDeps }), 0);
       let manifest = loadManifest(r);
-      writeSpec(r, '02001-loop-2001.md', '02001-loop-2001', 'id: "2001"\nsource: github\nsourceIssue: 2001\n');
+      const existingPath = writeSpec(r, '02001-loop-2001.md', '02001-loop-2001', 'id: "2001"\nsource: github\nsourceIssue: 2001\n');
+      const existingContent = fs.readFileSync(existingPath, 'utf8');
       assert.equal(queue.resumeBatch(manifest.batchId, { root: r, noSync: true, _invoke: completingInvoke(r, calls), _loopDeps: { ...failingDeps, validateSpec: () => ({ ok: true }) } }), 0);
       manifest = loadManifest(r, manifest.batchId);
       assert.equal(manifest.status, 'completed');
-      assert.equal(manifest.queue.length, 2);
-      assert.equal(manifest.queue.filter(item => item.sourceIssue === '2001').length, 1);
-      assert.deepEqual(imported, ['2001', '2001']);
+      assert.equal(manifest.queue.length, 1, 'the on-disk spec is skipped, not re-imported or enqueued');
+      assert.equal(manifest.queue.filter(item => item.sourceIssue === '2001').length, 0);
+      assert.deepEqual(imported, ['2001'], 'resume does not call importIssue again');
+      assert.equal(fs.readFileSync(existingPath, 'utf8'), existingContent, 'the existing spec file is preserved untouched');
       assert.equal(manifest.loopError, undefined);
     } finally {
       fs.rmSync(r, { recursive: true, force: true });
@@ -3242,6 +3248,139 @@ test('AC4/NS4: authoring validation failure halts the loop and never delegates t
       assert.equal(JSON.stringify(manifest.queue), before, 'no reorder or index change on failed validation');
       assert.equal(JSON.stringify(loadManifest(r, 'batch-458test3').queue), persistedBefore);
       assert.equal(fs.existsSync(path.join(r, '.sdw', 'specs', `${badSlug}.md`)), false);
+    } finally {
+      fs.rmSync(r, { recursive: true, force: true });
+    }
+  });
+
+  // Spec 00596: --loop discovery must skip (never re-import) an open issue
+  // whose spec file already sits on disk in specsDir, even when a prior
+  // loopError/loopFailedIssues entry flagged it for retry; retry only when
+  // no such file exists.
+  await t.test('00596 AC1: untracked spec on disk with no loopError is skipped without calling importIssue', () => {
+    const { root: r, alpha: a } = makeRoot();
+    try {
+      const existingPath = writeSpec(r, '05901-existing.md', '05901-existing', 'id: "5901"\nsource: github\nsourceIssue: 5901\n');
+      const existingContent = fs.readFileSync(existingPath, 'utf8');
+      const manifest = manifest458('batch-596a', [queueItem458(r, a, '00001-alpha', 'completed')], 1);
+      queue.saveManifest(queue.loadConfig(r), manifest);
+      const imported = [];
+      const found = queue.discoverAndEnqueueOpenIssues({
+        config: queue.loadConfig(r), manifest,
+        options: {
+          _loopDeps: {
+            listOpenIssues: () => [{ number: 5901, title: 'already authored', url: 'https://example.test/issues/5901' }],
+            importIssue: ({ issue }) => { imported.push(issue.id); throw new Error('must not import an issue with a spec on disk'); },
+            validateSpec: () => { throw new Error('must not validate a skipped issue'); },
+            syncIndex: () => { throw new Error('must not sync a skipped issue'); },
+            commitImportedSpecs: () => { throw new Error('must not commit a skipped issue'); }
+          }
+        }
+      });
+      assert.deepEqual(imported, [], 'importIssue is not called for a spec-backed issue');
+      assert.equal(found.enqueued, 0);
+      assert.equal(found.discovered, 1);
+      assert.equal(found.skipped, 1);
+      assert.equal(manifest.queue.length, 1, 'the existing spec is not enqueued again');
+      assert.equal(fs.readFileSync(existingPath, 'utf8'), existingContent, 'the existing spec file is preserved untouched');
+    } finally {
+      fs.rmSync(r, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00596 AC2: spec on disk referenced by loopError (and by loopFailedIssues on ADO) is preserved and skipped without importIssue', () => {
+    // GitHub loopError mentions #5902.
+    const gh = makeRoot();
+    try {
+      const existingPath = writeSpec(gh.root, '05902-existing.md', '05902-existing', 'id: "5902"\nsource: github\nsourceIssue: 5902\n');
+      const existingContent = fs.readFileSync(existingPath, 'utf8');
+      const manifest = manifest458('batch-596b', [queueItem458(gh.root, gh.alpha, '00001-alpha', 'completed')], 1);
+      manifest.loopError = '--loop: failed to import open issue #5902 via sdw-spec import: Specification for remote work item #5902 already exists on disk. Overwrite rejected without --force.';
+      queue.saveManifest(queue.loadConfig(gh.root), manifest);
+      const imported = [];
+      const found = queue.discoverAndEnqueueOpenIssues({
+        config: queue.loadConfig(gh.root), manifest,
+        options: {
+          _loopDeps: {
+            listOpenIssues: () => [{ number: 5902, title: 'already authored', url: 'https://example.test/issues/5902' }],
+            importIssue: ({ issue }) => { imported.push(issue.id); throw new Error('must not re-import an issue with a spec on disk'); },
+            validateSpec: () => { throw new Error('must not validate a skipped issue'); },
+            syncIndex: () => { throw new Error('must not sync a skipped issue'); },
+            commitImportedSpecs: () => { throw new Error('must not commit a skipped issue'); }
+          }
+        }
+      });
+      assert.deepEqual(imported, [], 'importIssue is not called when loopError names an issue backed by a spec on disk');
+      assert.equal(found.enqueued, 0);
+      assert.equal(found.skipped, 1);
+      assert.equal(manifest.queue.length, 1);
+      assert.equal(fs.readFileSync(existingPath, 'utf8'), existingContent, 'the existing spec file is preserved untouched');
+      assert.equal(manifest.loopError, undefined, 'a skipped discovery clears the stale loopError instead of halting');
+    } finally {
+      fs.rmSync(gh.root, { recursive: true, force: true });
+    }
+
+    // Azure DevOps loopFailedIssues names 5904.
+    const ado = makeRoot('azure-devops');
+    try {
+      const existingPath = writeSpec(ado.root, '05904-existing.md', '05904-existing', 'id: "5904"\nsource: azure-devops\nsourceIssue: 5904\n');
+      const existingContent = fs.readFileSync(existingPath, 'utf8');
+      const manifest = manifest458('batch-596b-ado', [queueItem458(ado.root, ado.alpha, '00001-alpha', 'completed')], 1);
+      manifest.loopFailedIssues = [{ provider: 'azure-devops', id: 5904 }];
+      queue.saveManifest(queue.loadConfig(ado.root), manifest);
+      const imported = [];
+      const found = queue.discoverAndEnqueueOpenIssues({
+        config: queue.loadConfig(ado.root), manifest,
+        options: {
+          _loopDeps: {
+            listOpenIssues: () => [{ id: 5904, title: 'already authored', url: 'https://example.test/issues/5904' }],
+            importIssue: ({ issue }) => { imported.push(issue.id); throw new Error('must not re-import an ADO issue with a spec on disk'); },
+            validateSpec: () => { throw new Error('must not validate a skipped issue'); },
+            syncIndex: () => { throw new Error('must not sync a skipped issue'); },
+            commitImportedSpecs: () => { throw new Error('must not commit a skipped issue'); }
+          }
+        }
+      });
+      assert.deepEqual(imported, [], 'importIssue is not called when loopFailedIssues names an ADO issue backed by a spec on disk');
+      assert.equal(found.enqueued, 0);
+      assert.equal(found.skipped, 1);
+      assert.equal(fs.readFileSync(existingPath, 'utf8'), existingContent, 'the existing ADO spec file is preserved untouched');
+    } finally {
+      fs.rmSync(ado.root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00596 AC3: issue in loopError with no spec file on disk still retries importIssue', () => {
+    const { root: r, alpha: a } = makeRoot();
+    try {
+      const manifest = manifest458('batch-596c', [queueItem458(r, a, '00001-alpha', 'completed')], 1);
+      manifest.loopError = '--loop: failed to import open issue #5903 via sdw-spec import: transient import failure';
+      queue.saveManifest(queue.loadConfig(r), manifest);
+      const imported = [];
+      const found = queue.discoverAndEnqueueOpenIssues({
+        config: queue.loadConfig(r), manifest,
+        options: {
+          _loopDeps: {
+            listOpenIssues: () => [{ number: 5903, title: 'retry me', url: 'https://example.test/issues/5903' }],
+            importIssue: ({ issue }) => {
+              imported.push(issue.id);
+              const slug = `05903-loop-${issue.id}`;
+              const filePath = writeSpec(r, `${slug}.md`, slug, `id: "${issue.id}"\nsource: github\nsourceIssue: ${issue.id}\n`);
+              return { filePath, slug };
+            },
+            validateSpec: () => ({ ok: true }),
+            syncIndex: () => true,
+            commitImportedSpecs: () => ({ committed: true })
+          }
+        }
+      });
+      assert.deepEqual(imported, ['5903'], 'a previously failed issue with no file on disk retries importIssue');
+      assert.equal(found.enqueued, 1);
+      assert.equal(found.skipped, 0);
+      assert.equal(manifest.queue.length, 2);
+      assert.equal(manifest.queue.filter(item => item.sourceIssue === '5903').length, 1);
+      assert.equal(manifest.loopError, undefined);
+      assert.ok(fs.existsSync(path.join(r, '.sdw', 'specs', '05903-loop-5903.md')), 'the retried import lands its spec on disk');
     } finally {
       fs.rmSync(r, { recursive: true, force: true });
     }

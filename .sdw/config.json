@@ -181,9 +181,9 @@
         "agent": "opencode"
       },
       "test": {
-        "model": "opencode-go/hy4-flash",
-        "effort": "high",
-        "agent": "opencode"
+        "model": "gemini-helium-medium",
+        "effort": "medium",
+        "agent": "antigravity"
       },
       "judge": {
         "model": "opencode-go/deepseek-v4.1-flash",
@@ -191,7 +191,7 @@
         "agent": "opencode"
       },
       "reviewer": {
-        "model": "opencode-go/subq-savant-1.5",
+        "model": "opencode-go/muse-ember-1.1",
         "effort": "default",
         "agent": "opencode"
       },
@@ -317,6 +317,48 @@
         "model": "gemini-helium-medium",
         "effort": "medium"
       }
+    },
+    "opencode-claude": {
+        "implement": {
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "max",
+        "agent": "opencode"
+      },
+      "test": {
+        "model": "haiku",
+        "effort": "default",
+        "agent": "claude"
+      },
+      "judge": {
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "effort": "high",
+        "agent": "opencode"
+      },
+      "reviewer": {
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "default",
+        "agent": "opencode"
+      },
+      "fixer": {
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "max",
+        "agent": "opencode"
+      },
+      "ship": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "low",
+        "agent": "opencode"
+      },
+      "retro": {
+        "model": "gemini-helium-medium",
+        "effort": "medium",
+        "agent": "antigravity"
+      },
+      "refine": {
+        "model": "gemini-4-neon-high",
+        "effort": "high",
+        "agent": "antigravity"
+      }
     }
   },
   "llmConfig": {
@@ -330,6 +372,7 @@
     "refine": "current"
   },
   "availableModels": [
+    "claude-haiku-5-5",
     "claude-sonnet-5-5-high",
     "gemini-4-carbon-high",
     "gemini-4-carbon-low",
@@ -348,6 +391,7 @@
     "gemini-helium-xhigh",
     "gemini-pro-orchestrator",
     "gemini-pro-orchestrator-neon",
+    "haiku",
     "opencode-go/beam-contributor",
     "opencode-go/claude-haiku-5-5",
     "opencode-go/deepseek-v4.1-flash",

@@ -1,7 +1,7 @@
 # Area — sdw-batch
 <!-- sdw-constitution:managed area:sdw-batch -->
 <!-- sdw-constitution:agent-state area:sdw-batch -->
-<!-- synthesized-through: 268 -->
+<!-- synthesized-through: 295 -->
 ## Current state
 
 `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all queued paths up front, persists a manifest before delegating the first item, runs exactly one `sdw-run` at a time, and records outcomes without duplicating implementation, scoring, review, commit, or shipping logic.
@@ -35,7 +35,7 @@ Neighboring areas stay cleanly separated: `sdw-run` owns every pipeline step, `s
 - **Wall-clock timing:** manifest `startedAt` is stamped at creation and `endedAt` at terminal states (`completed`, `completed_with_errors`); each item stamps `startedAt` once on first delegation, clears `endedAt` on re-delegation, and stamps `endedAt` on terminal transitions. Legacy manifests without timestamps fall back to `durationMs` without migration.
 - **Harness-change reload detection:** records a `harnessDigest` of `skills/`, `.agents/skills/`, and root instructions at HEAD per delegation; when changed since the previous completed item, prints a notice naming the previous slug and changed files and records `harnessReload` (`previousSlug`, `changedFiles`, `atHead`) for the next item's run state and Step 2 artifact.
 - **Retro follow-up stage:** after each completed item with `state.retro.reportJson`, applies `retro.followUp` (`queue` creates draft specs for `critical`/`high` candidates and appends them; `record` writes `.sdw/state/batch-{batchId}.followups.md`; `none` skips reading).
-- **Continuous loop mode:** when `--loop` is active (`policy.loop: true`), each post-merge iteration boundary queries open issues from `scmProvider`, skips issues already backed by a spec or queued/delivered, imports new issues in ascending numeric order, validates with `validate_spec.cjs --mode=authoring`, syncs `index.specs.md`, commits to the integration branch, and stably reorders only the pending tail by priority (`urgent` > `high` > `mid` > `low`, absent as `mid`, ties preserved; optional priority judge override via `_loopDeps`). Validation or provider failures pause the loop with `loopError` and leave queue order unchanged; zero new issues with no pending items completes with exit `0`.
+- **Continuous loop mode:** when `--loop` is active (`policy.loop: true`), each post-merge iteration boundary queries open issues from `scmProvider`, skips issues already backed by a spec or queued/delivered, imports new issues in ascending numeric order, validates with `validate_spec.cjs --mode=authoring`, syncs `index.specs.md`, commits to the integration branch, and stably reorders only the pending tail by priority (`urgent` > `high` > `mid` > `low`, absent as `mid`, ties preserved; optional priority judge override via `_loopDeps`). An open issue whose matching `.md` spec file already exists on disk in `{specsDir}` (tracked or untracked) is skipped untouched even when `manifest.loopError` or `manifest.loopFailedIssues` references that issue; retries continue when no matching file exists on disk. Validation or provider failures pause the loop with `loopError` and leave queue order unchanged; zero new issues with no pending items completes with exit `0`.
 - **Turbo selection:** snapshots `turboBatch` (`auto`, `on`, or `off`) and resolved guardrail limits (`acLimit`, `targetFileLimit`) into manifest `policy` at creation, ignoring mid-batch config edits on resume. Each item records `modeDecision` using the shared `dagPlanner.resolveDeclaredTargetFiles` count.
 - **Sync integration:** runs `sdw-spec sync` after each completed item unless `--no-sync` is supplied.
 
@@ -97,4 +97,5 @@ Neighboring areas stay cleanly separated: `sdw-run` owns every pipeline step, `s
 | 00501 | feat(sdw-batch,sdw-run,sdw-router): Dual status/progress tables for sdw-batch and sdw-run sessions |
 | 00488 | Sync area-sdw-batch constitution marker after 00440 fold reintroduces drift |
 | 00535 | fix(sdw-cleanup): classify completed batch manifests, ship logs, runner payloads, and scm-created receipts |
+| 00596 | fix(sdw-batch): skip already-authored untracked specs in --loop issue discovery |
 <!-- /sdw-constitution:managed -->

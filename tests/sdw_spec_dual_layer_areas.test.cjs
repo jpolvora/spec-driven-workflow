@@ -235,7 +235,7 @@ test('area-conflict: path-bearing prohibition with a shared action verb still re
 // 00188 AC3: the detector must keep protecting hand-authored specs even while
 // generated output is taught to avoid the lexical collision. The control
 // proves the failure is caused by the conflict, not by a malformed fixture.
-test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step still fails validation and exits non-zero', (t) => {
+test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step still fails validation and exits non-zero', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-188-genuine-conflict-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
@@ -258,6 +258,48 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
   const res = validate(conflicted, { mode: 'authoring' });
   assert.equal(res.ok, false, 'the genuine conflict still fails authoring validation (exact fallback false)');
   assert.ok(res.errors.some((e) => e.code === 'area-conflict'), `expected the exact area-conflict code, got: ${JSON.stringify(res.errors)}`);
+
+  // 00597 AC1-AC2: minimal read-only test-step exemption (isReadOnlyTestStep).
+  // Steps that only run/execute/verify tests without any mutation verb do not
+  // trigger area-conflict; all other steps keep the exact-token overlap check
+  // and fail closed.
+  const OUT_OF_SCOPE = 'Out of scope: forced migration of existing specs.';
+  const STEP_2 = '2. Enforce per-area required content in validate_spec.cjs.';
+  function fixture(prohibition, step) {
+    return canonicalWellFormed().replace(OUT_OF_SCOPE, prohibition).replace(STEP_2, step);
+  }
+
+  await t.test('00597 AC1: read-only test steps do not emit area-conflict', () => {
+    for (const step of [
+      '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` to verify the existing test file still passes.',
+      '2. Verify the existing test file `tests/sdw_spec_dual_layer_areas.test.cjs` passes.',
+      '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` and verify it passes.',
+    ]) {
+      const res = validate(fixture('Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', step), { mode: 'authoring' });
+      assert.equal(res.ok, true, `read-only test step must pass: ${step} :: ${JSON.stringify(res.errors)}`);
+      assert.ok(!res.errors.some((e) => e.code === 'area-conflict'), `no area-conflict for read-only step: ${step}`);
+    }
+  });
+
+  await t.test('00597 AC2: affirmative steps contradicting a prohibition still emit area-conflict', () => {
+    for (const [prohibition, step] of [
+      ['Out of scope: modify legacy parser files.', '2. Modify legacy parser files to add fallback.'],
+      ['Out of scope: must not delete existing state records.', '2. Delete existing state records before writing.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` and modify `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` and overwrite `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` while dropping `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` while altering `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` and adjust `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` and rm `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` after tweaking `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` once you refresh `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` and verify tampering with `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
+    ]) {
+      const res = validate(fixture(prohibition, step), { mode: 'authoring' });
+      assert.equal(res.ok, false, `genuine contradiction must fail: ${step}`);
+      assert.ok(res.errors.some((e) => e.code === 'area-conflict'), `expected area-conflict for: ${step} :: ${JSON.stringify(res.errors)}`);
+    }
+  });
 });
 
 test('canonical scaffold producer: new-spec scaffolding emits the full title H1, human prose, and one Implementation Plan area', () => {

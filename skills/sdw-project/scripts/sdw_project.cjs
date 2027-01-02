@@ -1003,6 +1003,38 @@ function readExistingLedger(paths) {
   return parseLedger(fs.readFileSync(paths.file, 'utf8'));
 }
 
+// Stale-prose hints for cmdUpdate: an area whose synthesized-through
+// marker (when present) is below the highest ledger order folded into it
+// after this update. The marker and prose are only read, never rewritten;
+// a missing marker or a marker at/above the highest order never hints.
+function staleAreasForUpdate(root, paths, ordered, blocks, generatedPaths, onlyArea) {
+  const highestByArea = new Map();
+  ordered.forEach((spec, index) => {
+    const area = slugify(spec.area);
+    const order = index + 1;
+    if (!highestByArea.has(area) || order > highestByArea.get(area)) {
+      highestByArea.set(area, order);
+    }
+  });
+  const generated = new Set((generatedPaths || []).map((filePath) => path.resolve(filePath)));
+  const staleAreas = [];
+  for (const [area, highest] of highestByArea) {
+    if (onlyArea && area !== onlyArea) continue;
+    const through = synthesizedThrough(blocks ? blocks.get(area) : undefined);
+    if (through === null || through >= highest) continue;
+    const areaFile = path.join(paths.areasDir, `area-${area}.md`);
+    const file = normalizePath(path.relative(root, generated.has(path.resolve(areaFile)) ? areaFile : paths.file));
+    staleAreas.push({
+      area,
+      file,
+      synthesizedThrough: through,
+      highestLedgerOrder: highest,
+      message: `hint: stale area prose: area ${area} (${file}) synthesized-through: ${through} is below highest ledger order ${highest}; refresh the agent-state prose in ${file} and set synthesized-through to ${highest}`
+    });
+  }
+  return staleAreas;
+}
+
 function cmdUpdate(root, paths, options) {
   const implemented = listImplementedSpecs(paths.specsDir);
   const bySlug = new Map(implemented.map((spec) => [spec.slug, spec]));
@@ -1063,12 +1095,22 @@ function cmdUpdate(root, paths, options) {
   const result = generate(root, paths, ordered, false, blocks);
   // Update never renames or deletes an area (spec 00089 area model), so it
   // never prunes stale subfiles; that cleanup belongs to bootstrap only.
+  let targetArea = null;
+  if (options.spec) {
+    const targetSpec = ordered.find((spec) => spec.slug === options.spec);
+    targetArea = targetSpec ? slugify(targetSpec.area) : null;
+  }
+  const staleAreas = staleAreasForUpdate(root, paths, ordered, blocks, result.generatedPaths, targetArea);
   return {
     code: 0,
     written: result.written,
     unchanged: result.unchanged,
     removed: [],
-    warnings: missingAreas.map((area) => `current-state-missing: ${area}`)
+    warnings: [
+      ...missingAreas.map((area) => `current-state-missing: ${area}`),
+      ...staleAreas.map((stale) => stale.message)
+    ],
+    staleAreas
   };
 }
 
@@ -2353,7 +2395,7 @@ function main(argv) {
     else result = cmdCheck(root, paths, options);
 
     if (options.json) {
-      console.log(JSON.stringify({ command: options.subcommand, code: result.code, written: result.written, unchanged: result.unchanged, removed: result.removed || [], drift: result.drift || [], warnings: result.warnings || [], gaps: result.gaps || [] }, null, 2));
+      console.log(JSON.stringify({ command: options.subcommand, code: result.code, written: result.written, unchanged: result.unchanged, removed: result.removed || [], drift: result.drift || [], warnings: result.warnings || [], gaps: result.gaps || [], staleAreas: result.staleAreas || [] }, null, 2));
     } else if (options.subcommand === 'reverse-specs') {
       if (result.code === 0) {
         for (const file of result.written) console.log(`written: ${file}`);

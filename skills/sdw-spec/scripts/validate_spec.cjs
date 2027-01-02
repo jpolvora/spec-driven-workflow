@@ -704,7 +704,7 @@ function actionVerbRoot(token) {
   if (t.length > 4 && (t.endsWith('ies') || t.endsWith('ied'))) t = `${t.slice(0, -3)}y`;
   else if (t.length > 5 && t.endsWith('ing')) t = t.slice(0, -3);
   else if (t.length > 4 && t.endsWith('ed')) t = t.slice(0, -2);
-  if (t.length > 3 && t.endsWith('s') && !t.endsWith('ss')) t = t.slice(0, -1);
+  else if (t.length > 3 && t.endsWith('s') && !t.endsWith('ss')) t = t.slice(0, -1);
   if (t.length >= 3 && t.endsWith('e')) t = t.slice(0, -1);
   if (t.length > 3 && t.endsWith('y')) t = `${t.slice(0, -1)}i`;
   return t;
@@ -740,6 +740,43 @@ function conflictTokens(text) {
 // describe intent and state, not prohibitions, and overlap must include a
 // shared action verb so incidental file-path/config vocabulary alone never
 // looks like a contradiction.
+// Spec 00597: a step whose only action is running or asserting against an
+// existing test file (no mutation verb in the step) never contradicts a
+// prohibition against modifying files. All other steps use the unchanged
+// exact-token overlap check and fail closed.
+function isReadOnlyTestStep(step, line) {
+  const s = String(step || '');
+  if (!/^\s*(?:run|execute|verify)\b/i.test(s)) return false;
+  if (!/\btest\b/i.test(s)) return false;
+  if (/[;]/.test(s)) return false;
+  const mutationRoots = new Set(
+    ['adjust', 'alter', 'amend', 'append', 'clear', 'clobber', 'corrupt', 'destroy', 'empty', 'erase', 'format', 'insert', 'mutate', 'overwrite', 'patch', 'purge', 'put', 'regenerate', 'revise', 'rm', 'sed', 'swap', 'touch', 'truncate', 'tweak', 'wipe']
+      .map(actionVerbRoot)
+  );
+  const rootCandidates = (token) => {
+    const r = actionVerbRoot(token);
+    const out = [r];
+    if (/(.)\1$/.test(r)) out.push(r.slice(0, -1)); // committing -> commit, dropping -> drop
+    return out;
+  };
+  const readOnlyRoots = new Set(['run', 'execute', 'verify', 'assert', 'check', 'test', 'pass'].map(actionVerbRoot));
+  const verbs = [...conflictTokens(s)].flatMap((token) => rootCandidates(token)
+    .filter((r) => ACTION_VERB_ROOTS.has(r) || mutationRoots.has(r)));
+  if (!verbs.every((r) => readOnlyRoots.has(r))) return false;
+  // Fail closed on clause heads the closed verb lists do not recognize
+  // (adjust, tweak, rm, ...): each and/while/then/to/&& clause must head
+  // with a read-only verb, otherwise the exact-token check decides.
+  const headSkip = new Set(['the', 'a', 'an', 'it', 'its', 'this', 'that', 'also', 'please', 'just']);
+  return s.split(/\b(?:and|while|then|to|after|before|by|once|when|with|via|using|as|upon|until|if)\b|&&|,/i).every((clause) => {
+    const tokens = clause.toLowerCase().match(/[a-z]+/g) || [];
+    const head = tokens.find((token) => !headSkip.has(token) && !token.endsWith('ly'));
+    if (!head || !rootCandidates(head).some((r) => readOnlyRoots.has(r))) return false;
+    return !tokens.some((token) => /(?:ing|ed)$/.test(token)
+      && !['existing', 'following', 'remaining'].includes(token)
+      && !rootCandidates(token).some((r) => readOnlyRoots.has(r)));
+  });
+}
+
 function areaConflictFindings(body1, body2) {
   const errors = [];
   const prohibitionLines = String(body1 || '').split('\n')
@@ -751,6 +788,7 @@ function areaConflictFindings(body1, body2) {
     const prohibited = conflictTokens(line);
     for (const step of stepLines) {
       if (/\b(?:do not|must not|shall not|never|not)\b/i.test(step)) continue;
+      if (isReadOnlyTestStep(step, line)) continue;
       const stepTokens = conflictTokens(step);
       const overlap = [...prohibited].filter((token) => stepTokens.has(token));
       const sharedAction = overlap.some((token) => ACTION_VERB_ROOTS.has(actionVerbRoot(token)));
