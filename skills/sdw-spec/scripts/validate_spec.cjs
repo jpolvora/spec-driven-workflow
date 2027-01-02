@@ -767,10 +767,13 @@ function isReadOnlyTestStep(step, line) {
   // (adjust, tweak, rm, ...): each and/while/then/to/&& clause must head
   // with a read-only verb, otherwise the exact-token check decides.
   const headSkip = new Set(['the', 'a', 'an', 'it', 'its', 'this', 'that', 'also', 'please', 'just']);
-  return s.split(/\b(?:and|while|then|to|after|before|by)\b|&&|,/i).every((clause) => {
-    const head = (clause.toLowerCase().match(/[a-z]+/g) || [])
-      .find((token) => !headSkip.has(token) && !token.endsWith('ly'));
-    return !head || rootCandidates(head).some((r) => readOnlyRoots.has(r));
+  return s.split(/\b(?:and|while|then|to|after|before|by|once|when|with|via|using|as|upon|until|if)\b|&&|,/i).every((clause) => {
+    const tokens = clause.toLowerCase().match(/[a-z]+/g) || [];
+    const head = tokens.find((token) => !headSkip.has(token) && !token.endsWith('ly'));
+    if (!head || !rootCandidates(head).some((r) => readOnlyRoots.has(r))) return false;
+    return !tokens.some((token) => /(?:ing|ed)$/.test(token)
+      && !['existing', 'following', 'remaining'].includes(token)
+      && !rootCandidates(token).some((r) => readOnlyRoots.has(r)));
   });
 }
 
