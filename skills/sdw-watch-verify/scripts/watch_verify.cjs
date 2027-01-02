@@ -406,18 +406,23 @@ function guardReadOnlyCommand(command) {
   // 'nice -n10 $CMD', 'xargs -I{} $CMD') still land on the executed word.
   // Expansions that are merely arguments to a resolved command
   // ('echo $HOME', 'timeout 1 echo $HOME', 'echo $CMD') stay allowed.
-  if (dequoted.includes('$')) {
-    // Reject shell stdin execution via herestring or pipe into any non-pure-filter consumer
-    // (covers bare shells, python3/node/perl/ruby, env sh, timeout 1 sh, setsid sh, etc.).
-    if (/<<</.test(dequoted)) return unresolvedExpansion();
-    const pipeParts = dequoted.split('|');
-    if (pipeParts.length > 1) {
-      for (let p = 1; p < pipeParts.length; p++) {
-        const consumerWords = pipeParts[p].trim().split(/\s+/).filter(Boolean);
-        let ci = 0;
-        while (ci < consumerWords.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(consumerWords[ci]) || SHELL_KEYWORDS.has(consumerWords[ci]))) ci++;
-        const consumer = commandBasename(consumerWords[ci] || '');
-        if (!PURE_PIPE_FILTERS.has(consumer)) return unresolvedExpansion();
+  // Reject shell stdin execution via herestring (when $ is present) or any
+  // pipe into a non-pure-filter consumer (with or without $, because printf
+  // or base64 pipelines can assemble mutating commands without $).
+  if (dequoted.includes('$') && /<<</.test(dequoted)) return unresolvedExpansion();
+  const pipeParts = dequoted.split('|');
+  if (pipeParts.length > 1) {
+    for (let p = 1; p < pipeParts.length; p++) {
+      const consumerWords = pipeParts[p].trim().split(/\s+/).filter(Boolean);
+      let ci = 0;
+      while (ci < consumerWords.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(consumerWords[ci]) || SHELL_KEYWORDS.has(consumerWords[ci]))) ci++;
+      const consumer = commandBasename(consumerWords[ci] || '');
+      if (consumer && !PURE_PIPE_FILTERS.has(consumer) && !isBatchToken(consumer) && !isRunToken(consumer) && consumer !== 'echo' && consumer !== 'xargs') {
+        return unresolvedExpansion();
+      }
+      // Even wrapped shells/interpreters (echo | env sh, echo | timeout 1 sh) fail closed.
+      if (consumer === 'env' || consumer === 'timeout' || consumer === 'sudo' || consumer === 'setsid' || consumer === 'stdbuf' || consumer === 'flock' || consumer === 'busybox' || SHELL_LAUNCHERS.has(consumer)) {
+        return unresolvedExpansion();
       }
     }
   }
@@ -536,11 +541,37 @@ function guardReadOnlyCommand(command) {
   // '|', '&', '<', '>', quotes, backticks, '$()', braces, backslash escapes,
   // '${IFS}'-style glue) so a mutating token glued to an operator is still
   // seen as its own token instead of bypassing the guard fail-open.
-  const tokens = dequoted.split(/[^A-Za-z0-9._/-]+/).filter(Boolean);
+  // Reassemble adjacent quoted literals joined by '+' (e.g. "sdw_"+"batch.cjs")
+  // inside interpreter code arguments before checking token adjacency.
+  const reassembledTrimmed = trimmed
+    .replace(/'([^']*)'\s*\+\s*'([^']*)'|"([^"]*)"\s*\+\s*"([^"]*)"/g, (m, a, b, c, d) => (a ?? c) + (b ?? d))
+    .replace(/'([^']*)'\s*\+\s*'([^']*)'|"([^"]*)"\s*\+\s*"([^"]*)"/g, (m, a, b, c, d) => (a ?? c) + (b ?? d));
+  if (reassembledTrimmed !== trimmed) {
+    const rt = reassembledTrimmed.split(/[^A-Za-z0-9._/-]+/).filter(Boolean);
+    for (let i = 0; i < rt.length; i++) {
+      const kind = isBatchToken(rt[i]) ? 'sdw-batch' : (isRunToken(rt[i]) ? 'sdw-run' : null);
+      if (!kind) continue;
+      const next = rt[i + 1];
+      if (next && READ_ONLY_SUBCOMMANDS.has(next)) continue;
+      return {
+        allowed: false,
+        exitCode: 1,
+        reason: `read-only watcher rejected mutating ${kind} command: ${trimmed}`,
+      };
+    }
+  }
+  const tokenMatches = [...dequoted.matchAll(/[A-Za-z0-9._/-]+/g)];
+  const tokens = tokenMatches.map((m) => m[0]);
   for (let i = 0; i < tokens.length; i++) {
     const kind = isBatchToken(tokens[i]) ? 'sdw-batch' : (isRunToken(tokens[i]) ? 'sdw-run' : null);
     if (!kind) continue;
-    const next = tokens[i + 1];
+    let j = i + 1;
+    while (j < tokens.length) {
+      const between = dequoted.slice(tokenMatches[j - 1].index + tokenMatches[j - 1][0].length, tokenMatches[j].index);
+      if (!/[<>]/.test(between)) break;
+      j++; // redirect/herestring target token is not an argv word: skip it
+    }
+    const next = tokens[j];
     if (next && READ_ONLY_SUBCOMMANDS.has(next)) continue;
     return {
       allowed: false,

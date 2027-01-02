@@ -979,6 +979,18 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 150 lin
     }
     assert.equal(watchVerify.guardReadOnlyCommand('echo $CMD | grep foo').allowed, true, 'pure pipe filter must stay allowed');
     assert.equal(watchVerify.guardReadOnlyCommand('sort $FILE').allowed, true, 'plain sort arg must stay allowed');
+    // PR #623 CI review regressions: redirect/herestring targets, $-less pipe-to-shell, and split literals
+    for (const cmd of [
+      'node skills/sdw-batch/scripts/sdw_batch.cjs >status run x.md',
+      'sdw-batch <<<status run x.md',
+      'sdw-batch >>status run x.md',
+      'sdw-run >status resume',
+      "printf '%s-%s %s %s\\n' sdw batch run x.md | sh",
+      'echo c2R3LWJhdGNoIHJ1biB4Lm1k | base64 -d | sh',
+      'python3 -c \'import subprocess; subprocess.run(["node","skills/sdw-batch/scripts/sdw_"+"batch.cjs","run","x.md"])\'',
+    ]) {
+      assert.equal(watchVerify.guardReadOnlyCommand(cmd).allowed, false, `guard must reject "${cmd}"`);
+    }
   });
 
   await t.test('00618 CR-002 round-4 regression: recordWatchState rejects duplicate normalized probe ids and non-scalar batchId values', () => {
