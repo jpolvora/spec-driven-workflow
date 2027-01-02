@@ -766,7 +766,7 @@ function isProhibitionCompatibleStep(step, line) {
     .replace(/\b\w+\s+(?:are|is|remains|stays)\s+unchanged\b/gi, '')
     .replace(/\bno\s+(?:[a-z]+\s+){0,3}(?:changed|modified|modification|change|increase|deletion)\w*/gi, '')
     .replace(/\bunrelated(?:\s+to\s+\w+ing(?:\s+(?!and\b|then\b|but\b)[a-z]+){0,3})?/gi, '')
-    .replace(/\bhonor\w*(?:\s+(?!and\b|then\b|but\b|by\b)(?:the\s+)?[a-z0-9_-]+(?:,\d+)?){0,4}/gi, '');
+    .replace(/\bhonor\w*(?:\s+(?:the\s+)?(?:[\d,]+\s+)?(?:ceiling|cap|limit|maximum|threshold)\b(?:\s+on\s+\w+ing(?:\s+(?!and\b|then\b|but\b|by\b)[a-z]+){0,3})?)?/gi, '');
   const affirmTokens = conflictTokens(affirmText);
   const affirmRoots = new Set([...affirmTokens].map(actionVerbRoot));
   const lineClauses = String(line || '').split(/[;]/).map((c) => c.trim()).filter(Boolean);
@@ -779,6 +779,14 @@ function isProhibitionCompatibleStep(step, line) {
     });
   });
   if (hasAffirmativeClauseConflict) return false;
+  // Affirmative mutator in the stripped remainder referring anaphorically
+  // (rewrite/delete/overhaul them) still contradicts the prohibition.
+  const MUTATING_SYNONYMS = new Set(['overhaul', 'rework', 'enlarge', 'surpass'].map(actionVerbRoot));
+  const affirmMutator = [...affirmTokens].some((t) => {
+    const r = actionVerbRoot(t);
+    return r !== 'add' && (MUTATING_ROOTS.has(r) || MUTATING_SYNONYMS.has(r));
+  });
+  if (affirmMutator && /\b(?:them|it|those|these)\b/i.test(affirmText)) return false;
   const scopedNegation = /\b(?:non-[a-z]+|nontrigger\w*|nonmutat\w*|unrelated|unchanged|avoid\w*)\b/i.test(step)
     || /\bwithout\s+\w+ing\b/i.test(step)
     || /\bno\s+(?:[a-z]+\s+){0,3}(?:changed|modified|modification|change|increase|deletion)\w*\b/i.test(step);
@@ -788,8 +796,8 @@ function isProhibitionCompatibleStep(step, line) {
   const stepMentionsCeiling = ceilingWord.test(step) || /\bat\s+or\s+below\b/i.test(step);
   const ceilingCompliant = /\b(?:stay\w*|keep\w*|remain\w*|honor\w*|honour\w*|respect\w*|hold\w*|within)\b/i.test(step)
     || /\bat\s+or\s+below\b/i.test(step);
-  const stepIncreases = /\b(?:increas\w*|rais\w*|bump\w*|exceed\w*|beyond|expand\w*|extend\w*|grow\w*)\b/i.test(affirmText)
-    || /\b(?:add\w*|creat\w*|push\w*|increas\w*|rais\w*|bump\w*|expand\w*|extend\w*|grow\w*)\b[^.;]{0,40}\b(?:beyond|past|above|exceed\w*)\b/i.test(affirmText);
+  const stepIncreases = /\b(?:increas\w*|rais\w*|bump\w*|exceed\w*|beyond|past|above|expand\w*|extend\w*|grow\w*|enlarg\w*|surpass\w*)\b/i.test(affirmText)
+    || /\b(?:add\w*|creat\w*|push\w*|increas\w*|rais\w*|bump\w*|expand\w*|extend\w*|grow\w*|enlarg\w*|surpass\w*)\b[^.;]{0,40}\b(?:beyond|past|above|exceed\w*)\b/i.test(affirmText);
   if (lineMentionsCeiling && stepMentionsCeiling && ceilingCompliant && !stepIncreases) return true;
   const readOnly = /\b(?:run\w*|verif\w*|assert\w*|check\w*|inspect\w*|read\w*|validat\w*|execut\w*|confirm\w*)\b/i;
   if (mutating.test(line) && readOnly.test(step) && !mutating.test(step)) return true;
