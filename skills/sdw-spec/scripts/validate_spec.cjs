@@ -748,8 +748,19 @@ function isReadOnlyTestStep(step, line) {
   const s = String(step || '');
   if (!/^\s*(?:run|execute|verify)\b/i.test(s)) return false;
   if (!/\btest\b/i.test(s)) return false;
-  if (/[;]/.test(s)) return false;
-  const verbs = [...conflictTokens(s)].map(actionVerbRoot).filter((r) => ACTION_VERB_ROOTS.has(r));
+  if (/[;]|\band\b/i.test(s)) return false;
+  const mutationRoots = new Set(
+    ['overwrite', 'purge', 'erase', 'destroy', 'truncate', 'wipe', 'clobber']
+      .map(actionVerbRoot)
+  );
+  const rootCandidates = (token) => {
+    const r = actionVerbRoot(token);
+    const out = [r];
+    if (/(.)\1$/.test(r)) out.push(r.slice(0, -1)); // committing -> commit, dropping -> drop
+    return out;
+  };
+  const verbs = [...conflictTokens(s)].flatMap((token) => rootCandidates(token)
+    .filter((r) => ACTION_VERB_ROOTS.has(r) || mutationRoots.has(r)));
   const readOnlyRoots = new Set(['run', 'execute', 'verify', 'assert', 'check', 'test', 'pass'].map(actionVerbRoot));
   return verbs.every((r) => readOnlyRoots.has(r));
 }

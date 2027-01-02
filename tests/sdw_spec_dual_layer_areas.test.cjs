@@ -271,10 +271,10 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
 
   await t.test('00597 AC1: read-only test steps do not emit area-conflict', () => {
     for (const step of [
-      '2. Run \`node --test tests/sdw_spec_dual_layer_areas.test.cjs\` to verify the existing test file still passes.',
-      '2. Verify the existing test file \`tests/sdw_spec_dual_layer_areas.test.cjs\` passes.',
+      '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` to verify the existing test file still passes.',
+      '2. Verify the existing test file `tests/sdw_spec_dual_layer_areas.test.cjs` passes.',
     ]) {
-      const res = validate(fixture('Out of scope: modifying \`tests/sdw_spec_dual_layer_areas.test.cjs\`.', step), { mode: 'authoring' });
+      const res = validate(fixture('Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', step), { mode: 'authoring' });
       assert.equal(res.ok, true, `read-only test step must pass: ${step} :: ${JSON.stringify(res.errors)}`);
       assert.ok(!res.errors.some((e) => e.code === 'area-conflict'), `no area-conflict for read-only step: ${step}`);
     }
@@ -284,7 +284,9 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
     for (const [prohibition, step] of [
       ['Out of scope: modify legacy parser files.', '2. Modify legacy parser files to add fallback.'],
       ['Out of scope: must not delete existing state records.', '2. Delete existing state records before writing.'],
-      ['Out of scope: modifying \`tests/sdw_spec_dual_layer_areas.test.cjs\`.', '2. Run \`node --test tests/sdw_spec_dual_layer_areas.test.cjs\` and modify \`tests/sdw_spec_dual_layer_areas.test.cjs\`.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` and modify `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` and overwrite `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` while dropping `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
     ]) {
       const res = validate(fixture(prohibition, step), { mode: 'authoring' });
       assert.equal(res.ok, false, `genuine contradiction must fail: ${step}`);
