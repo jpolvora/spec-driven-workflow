@@ -682,6 +682,106 @@ function isGitTracked(targetRoot, rel) {
   return r.status === 0;
 }
 
+// Spec 00598 AC1/AC3: a scoped commit must never carry registry rows whose
+// spec file is neither in HEAD nor in the staged file set (the working-tree
+// index may hold pending rows for untracked specs authored ahead of time).
+function parseSpecIndexRowCells(line) {
+  const cells = [];
+  let current = '';
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '\\' && line[i + 1] === '|') { current += '|'; i++; }
+    else if (ch === '|') { cells.push(current.trim()); current = ''; }
+    else current += ch;
+  }
+  cells.push(current.trim());
+  return cells.slice(1, -1);
+}
+
+function headFileSet(targetRoot) {
+  const set = new Set();
+  try {
+    const out = execSync('git ls-tree -r -z --name-only HEAD', { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    for (const f of String(out || '').split('\0')) if (f) set.add(normalizeRel(f));
+  } catch (e) {}
+  return set;
+}
+
+function filterSpecIndexContent(targetRoot, indexRel, content, stagedFiles) {
+  const lines = String(content).split('\n');
+  let headerIdx = -1;
+  let slugIdx = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].trim();
+    if (t.startsWith('|') && /prefix/i.test(t) && /slug/i.test(t)) {
+      const cols = t.split('|').slice(1, -1).map(c => c.trim().toLowerCase());
+      slugIdx = cols.indexOf('slug');
+      headerIdx = i;
+      break;
+    }
+  }
+  if (headerIdx < 0 || slugIdx < 0) return content;
+  const dirRel = normalizeRel(path.posix.dirname(normalizeRel(indexRel)));
+  const allowedSlugs = new Set();
+  const addAllowed = (rel) => {
+    const n = normalizeRel(rel);
+    const dir = path.posix.dirname(n);
+    if (dir !== dirRel || !n.endsWith('.md')) return;
+    const base = path.posix.basename(n, '.md');
+    allowedSlugs.add(base);
+    // Versioned revisions (NNNNN-v01-slug) back the same registry row.
+    allowedSlugs.add(base.replace(/^(\d{5,})-v\d{2}-(.+)$/, '$1-$2'));
+  };
+  for (const f of headFileSet(targetRoot)) addAllowed(f);
+  for (const f of stagedFiles || []) addAllowed(f);
+  const out = [];
+  let inTable = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (!inTable) {
+      out.push(line);
+      if (i === headerIdx) inTable = true;
+      continue;
+    }
+    if (!trimmed.startsWith('|')) {
+      if (trimmed) inTable = false;
+      out.push(line);
+      continue;
+    }
+    if (/^\|[\s:\-|]+\|$/.test(trimmed)) { out.push(line); continue; }
+    const cells = parseSpecIndexRowCells(line);
+    const slug = String(cells[slugIdx] || '').trim().split('/').pop().replace(/\.md$/, '');
+    if (!slug) { out.push(line); continue; }
+    if (allowedSlugs.has(slug) || allowedSlugs.has(slug.replace(/^(\d{5,})-v\d{2}-(.+)$/, '$1-$2'))) {
+      out.push(line);
+    }
+  }
+  return out.join('\n');
+}
+
+// Rewrite only the staged blob of index.specs.md (spec 00598 AC2): the
+// working-tree registry and untracked spec files stay untouched on disk.
+function stageFilteredSpecIndex(targetRoot, indexRel, stagedFiles) {
+  const abs = path.join(targetRoot, indexRel);
+  if (!fs.existsSync(abs)) return;
+  const original = fs.readFileSync(abs, 'utf8');
+  const filtered = filterSpecIndexContent(targetRoot, indexRel, original, stagedFiles);
+  if (filtered === original) return;
+  const hashRes = spawnSync('git', ['hash-object', '-w', '--stdin'], { cwd: targetRoot, input: filtered, encoding: 'utf8' });
+  if (hashRes.error || hashRes.status !== 0) {
+    throw new Error(`git hash-object failed for ${indexRel}: ${hashRes.error ? hashRes.error.message : (hashRes.stderr || '').trim()}`);
+  }
+  const sha = String(hashRes.stdout || '').trim();
+  let mode = '100644';
+  try {
+    const ls = spawnSync('git', ['ls-files', '-s', '--', indexRel], { cwd: targetRoot, encoding: 'utf8' });
+    const m = String(ls.stdout || '').trim().match(/^(\d+)\s/);
+    if (m) mode = m[1];
+  } catch (e) {}
+  git(targetRoot, ['update-index', '--cacheinfo', mode, sha, indexRel], { stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
 function stageAndCommitOnly(targetRoot, files, message) {
   if (!isGitRepo(targetRoot)) {
     return { committed: false, commitSha: null, files: [] };
@@ -705,6 +805,11 @@ function stageAndCommitOnly(targetRoot, files, message) {
     return { committed: false, commitSha: getBaseCommit(targetRoot), files: [] };
   }
   git(targetRoot, ['add', '--', ...stageable], { stdio: ['ignore', 'pipe', 'pipe'] });
+  // Spec 00598: filter any staged spec registry to rows whose spec file is
+  // in HEAD or in this staged set, without touching the working tree.
+  for (const f of stageable) {
+    if (f.split('/').pop() === 'index.specs.md') stageFilteredSpecIndex(targetRoot, f, stageable);
+  }
   let staged = '';
   try {
     staged = execSync('git diff --cached --name-only', { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
