@@ -558,6 +558,52 @@ function loadManifest(config, batchId) {
   return raw === null ? null : JSON.parse(raw);
 }
 
+// Spec 00609: concurrent-session guard. Scan stateDir for batch-*.json
+// manifests in deterministic sorted-filename order, ignoring unreadable or
+// malformed files; the first in_progress/paused manifest is the active
+// holder. Legacy manifests without currentIndex fall back to the first
+// open queue item (then the first queued item).
+function currentItemSlugOf(manifest) {
+  const queueItems = manifest && Array.isArray(manifest.queue) ? manifest.queue : [];
+  let item = null;
+  if (manifest && Number.isInteger(manifest.currentIndex)
+    && manifest.currentIndex >= 0 && manifest.currentIndex < queueItems.length) {
+    item = queueItems[manifest.currentIndex];
+  }
+  if (!item) {
+    item = queueItems.find(entry => entry
+      && entry.status !== 'completed' && entry.status !== 'already_implemented')
+      || queueItems[0] || null;
+  }
+  return item ? (item.slug || item.spec || null) : null;
+}
+
+function findActiveBatchManifest(config) {
+  if (!config || !config.stateDir || !fs.existsSync(config.stateDir)) return null;
+  const names = fs.readdirSync(config.stateDir)
+    .filter(name => name.startsWith('batch-') && name.endsWith('.json'))
+    .sort();
+  for (const name of names) {
+    let manifest;
+    try {
+      manifest = JSON.parse(fs.readFileSync(path.join(config.stateDir, name), 'utf8'));
+    } catch (e) {
+      continue;
+    }
+    if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) continue;
+    if (manifest.status !== 'in_progress' && manifest.status !== 'paused') continue;
+    const currentSlug = currentItemSlugOf(manifest);
+    return {
+      batchId: manifest.batchId || name.slice(0, -'.json'.length),
+      status: manifest.status,
+      currentIndex: Number.isInteger(manifest.currentIndex) ? manifest.currentIndex : null,
+      currentItem: currentSlug,
+      currentSlug
+    };
+  }
+  return null;
+}
+
 function readRunState(config, runId) {
   if (!runId) return null;
   if (typeof runId !== 'string' || path.basename(runId) !== runId) return null;
@@ -2733,6 +2779,17 @@ function runBatch(specs, options = {}) {
     console.log('No specification executed (--dry-run).\n');
     return 0;
   }
+  // Spec 00609 AC1/AC2/AC4: refuse a second mutating batch while another
+  // manifest is in_progress/paused unless --force is given. --dry-run has
+  // already returned above, so it is never blocked and never writes a
+  // manifest; read-only status/resume paths never reach this guard.
+  if (options.force !== true) {
+    const active = findActiveBatchManifest(config);
+    if (active) {
+      console.error(`Error: refusing to start a new batch while "${active.batchId}" is ${active.status} (current item: ${active.currentItem || 'unknown'}). Resume it with: sdw-batch resume ${active.batchId}, or start anyway with --force.`);
+      return 1;
+    }
+  }
   const manifest = createManifest({ specs: validation.resolved, options, config });
   say(options, `[sdw-batch] Initialized "${manifest.batchId}" with ${manifest.total} specification(s).`);
   say(options, `Policy: continueOnError=${manifest.policy.continueOnError}, syncIndex=${manifest.policy.syncIndex}, loop=${manifest.policy.loop}, turboBatch=${manifest.policy.turboBatch}${manifest.policy.turboCli ? ' (CLI --turbo overrides)' : ''}`);
@@ -3047,6 +3104,7 @@ module.exports = {
   ALREADY_IMPLEMENTED_EXIT,
   countSpecAcceptanceCriteria,
   countNamedExistingTargetFiles,
+  findActiveBatchManifest,
   resolveBatchTurboDecision,
   discoverAndEnqueueOpenIssues,
   reorderPendingQueueByPriority
