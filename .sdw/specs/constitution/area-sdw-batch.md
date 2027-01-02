@@ -1,7 +1,7 @@
 # Area — sdw-batch
 <!-- sdw-constitution:managed area:sdw-batch -->
 <!-- sdw-constitution:agent-state area:sdw-batch -->
-<!-- synthesized-through: 298 -->
+<!-- synthesized-through: 302 -->
 ## Current state
 
 `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all queued paths up front, persists a manifest before delegating the first item, runs exactly one `sdw-run` at a time, and records outcomes without duplicating implementation, scoring, review, commit, or shipping logic.
@@ -18,6 +18,7 @@ Neighboring areas stay cleanly separated: `sdw-run` owns every pipeline step, `s
 ## Business rules
 
 - Every queued specification path is validated before creating a manifest or delegating work; a missing file rejects the entire batch cleanly.
+- Before starting a new mutating batch or resuming a paused batch while another manifest in `stateDir` is `in_progress` (or `in_progress`/`paused` for `run`), `sdw-batch` refuses with a non-zero exit naming the holder `batchId`, status, and current item unless `--force` is supplied; `--dry-run` and read-only `status` remain unblocked.
 - Exactly one delegated `sdw-run` executes at a time, and no `sdw-run` step logic is duplicated inside `sdw-batch`.
 - Specifications already `completed` or `archived` in `index.specs.md` are skipped as `already_implemented` unless the item records an existing run whose state is `paused`, `in_progress`, `completed`, or `failed`—reconciling completed runs and re-delegating non-terminal runs with their recorded `runId` so paused or failed items are never masked as implemented.
 - Delegation keys on recorded run-state status first, then on the locked `state.mode`; resuming a failed turbo run invokes `sdw-run resume --run-id <recordedId>` with its recorded turbo flags so Steps 3, 5, and 7 remain skipped as turbo and the judge is never dispatched.
@@ -99,4 +100,5 @@ Neighboring areas stay cleanly separated: `sdw-run` owns every pipeline step, `s
 | 00535 | fix(sdw-cleanup): classify completed batch manifests, ship logs, runner payloads, and scm-created receipts |
 | 00596 | fix(sdw-batch): skip already-authored untracked specs in --loop issue discovery |
 | 00605 | fix(sdw-batch,sdw-run): reconcile run-state terminal status with batch item status (00598 divergence) |
+| 00609 | feat(sdw-batch): concurrent-session guard at batch/working-tree level |
 <!-- /sdw-constitution:managed -->

@@ -48,6 +48,7 @@ Options:
   --loop                  Poll the configured SCM provider for open issues between items, import and enqueue them (default: false)
   --no-sync               Skip sdw-spec sync after a completed specification
   --dry-run               Validate the specification list and print the plan only
+  --force                 Start a new batch while another batch is in_progress or paused, or resume while a different batch is in_progress
   --json                  Print the raw manifest file unchanged as JSON
   -h, --help              Show this help`;
 
@@ -59,6 +60,7 @@ function parseArgs(argv) {
     root: null,
     json: false,
     dryRun: false,
+    force: false,
     turbo: false,
     loop: false
   };
@@ -73,6 +75,7 @@ function parseArgs(argv) {
     else if (arg === '--turbo') options.turbo = true;
     else if (arg === '--loop') options.loop = true;
     else if (arg === '--dry-run') options.dryRun = true;
+    else if (arg === '--force') options.force = true;
     else if (arg === '--root') options.root = argv[++i];
     else if (arg.startsWith('--root=')) options.root = arg.slice(7);
     else if (arg === '--batch-id') options.batchId = argv[++i];
