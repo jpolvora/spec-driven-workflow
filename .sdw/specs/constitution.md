@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2027-01-02 · Specs folded: 296 · Areas: 16
+- Updated: 2027-01-02 · Specs folded: 297 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 296 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 297 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -45,7 +45,7 @@ The product is currently delivered by 296 implemented specification(s) across 16
 | Area | Summary | Specs | Details |
 |---|---|---|---|
 | sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 76 | [area-sdw-run.md](constitution/area-sdw-run.md) |
-| sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 18 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
+| sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 19 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 7 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 4 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only scanner for secrets, credentials, and PII leaks. It runs automatically before delivery commit... | 2 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
@@ -361,6 +361,7 @@ The product is currently delivered by 296 implemented specification(s) across 16
 | 294 | 00598 | 00598-us-598-fix-sdw-run-exclude-untracked-pe | fix(sdw-run): exclude untracked pending rows from index.specs.md in Step 6 delivery commit | sdw-run |
 | 295 | 00596 | 00596-us-596-fix-sdw-batch-skip-already-autho | fix(sdw-batch): skip already-authored untracked specs in --loop issue discovery | sdw-batch |
 | 296 | 00595 | 00595-us-595-fix-sdw-ship-pr-sdw-project-auto | fix(sdw-ship-pr,sdw-project): automate or surface stale constitution area prose before Step 8 push | sdw-ship-pr |
+| 297 | 00597 | 00597-us-597-fix-sdw-spec-reduce-false-positi | fix(sdw-spec): reduce false positives in validate_spec.cjs area-conflict heuristic | sdw-spec |
 
 ## Delivered features
 
@@ -662,4 +663,5 @@ The product is currently delivered by 296 implemented specification(s) across 16
 | 00598-us-598-fix-sdw-run-exclude-untracked-pe | 00598 | fix(sdw-run): exclude untracked pending rows from index.specs.md in Step 6 delivery commit |
 | 00596-us-596-fix-sdw-batch-skip-already-autho | 00596 | fix(sdw-batch): skip already-authored untracked specs in --loop issue discovery |
 | 00595-us-595-fix-sdw-ship-pr-sdw-project-auto | 00595 | fix(sdw-ship-pr,sdw-project): automate or surface stale constitution area prose before Step 8 push |
+| 00597-us-597-fix-sdw-spec-reduce-false-positi | 00597 | fix(sdw-spec): reduce false positives in validate_spec.cjs area-conflict heuristic |
 <!-- /sdw-constitution:managed -->

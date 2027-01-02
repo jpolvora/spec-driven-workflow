@@ -325,6 +325,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00588 | 00588-us-588-fix-sdw-spec-remove-stale-confor | fix(sdw-spec): remove stale conformance validation command from spec 00581 | completed | low | github | 2027-01-02 | PASS | - |
 | 00595 | 00595-us-595-fix-sdw-ship-pr-sdw-project-auto | fix(sdw-ship-pr,sdw-project): automate or surface stale constitution area prose before Step 8 push | completed | mid | github | 2027-01-02 | PASS | - |
 | 00596 | 00596-us-596-fix-sdw-batch-skip-already-autho | fix(sdw-batch): skip already-authored untracked specs in --loop issue discovery | completed | mid | github | 2027-01-02 | PASS | - |
+| 00597 | 00597-us-597-fix-sdw-spec-reduce-false-positi | fix(sdw-spec): reduce false positives in validate_spec.cjs area-conflict heuristic | completed | mid | github | 2027-01-02 | PASS | - |
 | 00598 | 00598-us-598-fix-sdw-run-exclude-untracked-pe | fix(sdw-run): exclude untracked pending rows from index.specs.md in Step 6 delivery commit | completed | mid | github | 2027-01-02 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
