@@ -4035,6 +4035,12 @@ test('00475 AC1-AC3: sdw_yolo plan CLI discloses state-dir, evidence, and watchd
       const recRaw = sdwRunner581.recoverMissingEvidenceFromStdout({ role: 'reviewer', evidenceFile: rawEvidence, stdout: JSON.stringify(reviewerReport581) });
       assert.equal(recRaw.recovered, true, 'AC1-AC2: raw JSON stdout recovers for reviewer');
       assert.deepEqual(JSON.parse(fs.readFileSync(rawEvidence, 'utf8')), reviewerReport581);
+
+      const multiEvidence = path.join(root581, 'multi.json');
+      const multiStdout = '```json\n{"example":true}\n```\nwrapper ' + JSON.stringify({ wrapper: reviewerReport581 });
+      const recMulti = sdwRunner581.recoverMissingEvidenceFromStdout({ role: 'reviewer', evidenceFile: multiEvidence, stdout: multiStdout });
+      assert.equal(recMulti.recovered, true, 'PR #587: recovery skips invalid earlier candidates and accepts valid nested payload');
+      assert.deepEqual(JSON.parse(fs.readFileSync(multiEvidence, 'utf8')), reviewerReport581);
     } finally {
       fs.rmSync(root581, { recursive: true, force: true });
     }

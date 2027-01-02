@@ -210,8 +210,9 @@ function parseJsonObjectText(text) {
   }
 }
 
-function scanBalancedJsonObject(text) {
-  if (typeof text !== 'string' || !text.includes('{')) return null;
+function scanBalancedJsonObjects(text) {
+  const found = [];
+  if (typeof text !== 'string' || !text.includes('{')) return found;
   for (let start = text.indexOf('{'); start !== -1; start = text.indexOf('{', start + 1)) {
     let depth = 0;
     let inString = false;
@@ -230,17 +231,26 @@ function scanBalancedJsonObject(text) {
         depth -= 1;
         if (depth === 0) {
           const parsed = parseJsonObjectText(text.slice(start, i + 1));
-          if (parsed) return parsed;
+          if (parsed) found.push(parsed);
           break;
         }
       }
     }
   }
-  return null;
+  return found;
 }
 
-function extractJsonObjectFromStdout(stdout) {
-  if (typeof stdout !== 'string' || !stdout.trim()) return null;
+function extractJsonObjectCandidatesFromStdout(stdout) {
+  const candidates = [];
+  const seen = new Set();
+  const push = (obj) => {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return;
+    const key = JSON.stringify(obj);
+    if (seen.has(key)) return;
+    seen.add(key);
+    candidates.push(obj);
+  };
+  if (typeof stdout !== 'string' || !stdout.trim()) return candidates;
   const fenceRe = /```([^\n`]*)\r?\n([\s\S]*?)```/g;
   let match;
   while ((match = fenceRe.exec(stdout)) !== null) {
@@ -248,11 +258,35 @@ function extractJsonObjectFromStdout(stdout) {
     if (lang && lang !== 'json') continue;
     const body = match[2] || '';
     const direct = parseJsonObjectText(body);
-    if (direct) return direct;
-    const scanned = scanBalancedJsonObject(body);
-    if (scanned) return scanned;
+    if (direct) {
+      push(direct);
+      for (const nested of scanBalancedJsonObjects(body)) push(nested);
+    } else {
+      for (const scanned of scanBalancedJsonObjects(body)) push(scanned);
+    }
   }
-  return scanBalancedJsonObject(stdout);
+  for (const scanned of scanBalancedJsonObjects(stdout)) push(scanned);
+  return candidates;
+}
+
+function extractJsonObjectFromStdout(stdout) {
+  const candidates = extractJsonObjectCandidatesFromStdout(stdout);
+  return candidates.length > 0 ? candidates[0] : null;
+}
+
+function validateEvidenceCandidateForRole(candidate, llmRole) {
+  if (llmRole === 'judge') {
+    const scoreEvaluator = require('./score_evaluator.cjs');
+    const derivedAcs = Array.isArray(candidate.verdicts)
+      ? candidate.verdicts
+        .filter((entry) => entry && typeof entry === 'object' && typeof entry.id === 'string' && entry.id.trim())
+        .map((entry) => ({ id: entry.id.trim() }))
+      : [];
+    const acs = [...new Map(derivedAcs.map((ac) => [ac.id, ac])).values()];
+    return scoreEvaluator.validateVerdict(candidate, { acs });
+  }
+  const reviewEvaluator = require('./review_evaluator.cjs');
+  return reviewEvaluator.validateReviewReport(candidate);
 }
 
 function recoverMissingEvidenceFromStdout(input) {
@@ -295,41 +329,35 @@ function recoverMissingEvidenceFromStdout(input) {
       reason: 'stdout JSON evidence recovery skipped: --evidence file already exists and is non-empty.'
     };
   }
-  const extracted = extractJsonObjectFromStdout(stdout);
-  if (!extracted) {
+  const candidates = extractJsonObjectCandidatesFromStdout(stdout);
+  if (candidates.length === 0) {
     return {
       recovered: false,
       reason: `stdout JSON evidence recovery extraction failed: no parseable JSON object found in stdout for role "${llmRole}" evidence "${evidenceFile}".`
     };
   }
-  let validation;
-  try {
-    if (llmRole === 'judge') {
-      const scoreEvaluator = require('./score_evaluator.cjs');
-      const derivedAcs = Array.isArray(extracted.verdicts)
-        ? extracted.verdicts
-          .filter((entry) => entry && typeof entry === 'object' && typeof entry.id === 'string' && entry.id.trim())
-          .map((entry) => ({ id: entry.id.trim() }))
-        : [];
-      const acs = [...new Map(derivedAcs.map((ac) => [ac.id, ac])).values()];
-      validation = scoreEvaluator.validateVerdict(extracted, { acs });
-    } else {
-      const reviewEvaluator = require('./review_evaluator.cjs');
-      validation = reviewEvaluator.validateReviewReport(extracted);
+  let extracted = null;
+  let lastErrors = 'schema validation failed';
+  for (const candidate of candidates) {
+    let validation;
+    try {
+      validation = validateEvidenceCandidateForRole(candidate, llmRole);
+    } catch (err) {
+      lastErrors = err && err.message ? err.message : String(err);
+      continue;
     }
-  } catch (err) {
-    return {
-      recovered: false,
-      reason: `stdout JSON evidence recovery validation failed for role "${llmRole}": ${err && err.message ? err.message : String(err)}`
-    };
+    if (validation && validation.valid === true) {
+      extracted = candidate;
+      break;
+    }
+    if (validation && Array.isArray(validation.errors) && validation.errors.length > 0) {
+      lastErrors = validation.errors.join('; ');
+    }
   }
-  if (!validation || validation.valid !== true) {
-    const errors = validation && Array.isArray(validation.errors) && validation.errors.length > 0
-      ? validation.errors.join('; ')
-      : 'schema validation failed';
+  if (!extracted) {
     return {
       recovered: false,
-      reason: `stdout JSON evidence recovery validation failed for role "${llmRole}": ${errors}`
+      reason: `stdout JSON evidence recovery validation failed for role "${llmRole}": ${lastErrors}`
     };
   }
   try {
