@@ -253,8 +253,9 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 150 lin
       const lines = content.split(/\r?\n/);
       const termLine = lines.find((l) => /halted/.test(l) && /completed_with_errors/.test(l) && /failed/.test(l) && /skip/i.test(l) && /open-PR sweep/i.test(l));
       assert.ok(termLine, `${label} must include the already-terminal snapshot shortcut to the open-PR sweep`);
-      const watchLine = lines.find((l) => /--watch --ndjson/.test(l) || (/exit `?124`?/.test(l) && /--once/.test(l) && /terminal/i.test(l)));
-      assert.ok(watchLine, `${label} must document --watch --ndjson and/or exit-124 --once re-snapshot`);
+      const watchLine = lines.find((l) => /--watch --ndjson/.test(l) && /background/i.test(l));
+      assert.ok(watchLine, `${label} must document --watch --ndjson in the background`);
+      assert.ok(lines.some((l) => /stop/i.test(l) && /batch_finished/.test(l) && /never exits/i.test(l)), `${label} must instruct stopping --watch on batch_finished because it never exits`);
       assert.ok(lines.some((l) => /exit `?124`?/.test(l) && /--once/.test(l) && /terminal/i.test(l)), `${label} must document exit-124 --once terminal re-snapshot`);
     }
   });
