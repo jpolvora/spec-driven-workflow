@@ -748,9 +748,9 @@ function isReadOnlyTestStep(step, line) {
   const s = String(step || '');
   if (!/^\s*(?:run|execute|verify)\b/i.test(s)) return false;
   if (!/\btest\b/i.test(s)) return false;
-  if (/[;]|\band\b/i.test(s)) return false;
+  if (/[;]/.test(s)) return false;
   const mutationRoots = new Set(
-    ['overwrite', 'purge', 'erase', 'destroy', 'truncate', 'wipe', 'clobber']
+    ['overwrite', 'purge', 'erase', 'destroy', 'truncate', 'wipe', 'clobber', 'alter', 'amend', 'append', 'clear', 'corrupt', 'empty', 'format', 'insert', 'mutate', 'patch', 'put', 'regenerate', 'revise', 'swap', 'touch']
       .map(actionVerbRoot)
   );
   const rootCandidates = (token) => {

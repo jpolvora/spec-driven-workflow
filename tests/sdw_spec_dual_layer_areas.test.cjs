@@ -273,6 +273,7 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
     for (const step of [
       '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` to verify the existing test file still passes.',
       '2. Verify the existing test file `tests/sdw_spec_dual_layer_areas.test.cjs` passes.',
+      '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` and verify it passes.',
     ]) {
       const res = validate(fixture('Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', step), { mode: 'authoring' });
       assert.equal(res.ok, true, `read-only test step must pass: ${step} :: ${JSON.stringify(res.errors)}`);
@@ -287,6 +288,7 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
       ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` and modify `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
       ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` and overwrite `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
       ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` while dropping `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` while altering `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
     ]) {
       const res = validate(fixture(prohibition, step), { mode: 'authoring' });
       assert.equal(res.ok, false, `genuine contradiction must fail: ${step}`);
