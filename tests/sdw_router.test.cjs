@@ -259,6 +259,923 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 150 lin
       assert.ok(lines.some((l) => /exit `?124`?/.test(l) && /--once/.test(l) && /terminal/i.test(l)), `${label} must document exit-124 --once terminal re-snapshot`);
     }
   });
+
+  await t.test('00618 AC1: watch_verify.cjs records .sdw/verify/<batchId>.json with probed, unprobed, probeResults, and filedIssues', () => {
+    const { spawnSync } = require('node:child_process');
+    const repoRoot = path.resolve(__dirname, '..');
+    const scriptPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs');
+    assert.equal(fs.existsSync(scriptPath), true, 'skills/sdw-watch-verify/scripts/watch_verify.cjs must exist');
+
+    const helpRes = spawnSync(process.execPath, [scriptPath, '--help'], { encoding: 'utf8' });
+    assert.equal(helpRes.status, 0, `watch_verify.cjs --help must exit 0 (got ${helpRes.status}: ${helpRes.stderr})`);
+    assert.match(helpRes.stdout, /watch_verify\.cjs/, '--help output must reference watch_verify.cjs');
+
+    const watchVerify = require(scriptPath);
+    assert.equal(typeof watchVerify.recordWatchState, 'function', 'watch_verify.cjs must export recordWatchState');
+
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-ac1-'));
+    try {
+      const verifyDir = path.join(tmpRoot, '.sdw', 'verify');
+      fs.mkdirSync(verifyDir, { recursive: true });
+      const legacyReport = path.join(verifyDir, 'legacy-report.md');
+      fs.writeFileSync(legacyReport, '# legacy report\n', 'utf8');
+
+      // Initial record: PR 101 probed (failed), PR 102 merged but unprobed, PR 103 probed (passed) with issue URL.
+      const batchId = 'batch-00618-test';
+      const first = watchVerify.recordWatchState({
+        root: tmpRoot,
+        batchId,
+        mode: 'auto',
+        lastEvent: 'batch_advanced',
+        mergedPrs: [101, 102, 103],
+        probeResults: {
+          101: { status: 'failed', summary: 'initial probe failed' },
+          103: { status: 'passed', summary: 'clean' },
+        },
+        filedIssues: ['https://github.com/example/repo/issues/901'],
+      });
+      const statePath = path.join(verifyDir, `${batchId}.json`);
+      assert.equal(fs.existsSync(statePath), true, 'state artifact must be written under .sdw/verify/<batchId>.json');
+      assert.equal(first.batchId, batchId);
+      const disk1 = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+      assert.equal(disk1.mode, 'auto');
+      assert.equal(disk1.lastEvent, 'batch_advanced');
+      assert.deepEqual(disk1.probed, [101, 103], 'probed PRs must preserve queue/merge order without duplicates');
+      assert.deepEqual(disk1.unprobed, [102], 'missing probe for a merged PR must appear under unprobed');
+      assert.equal(disk1.probeResults['101'].status, 'failed');
+      assert.equal(disk1.probeResults['103'].status, 'passed');
+      assert.deepEqual(disk1.filedIssues, ['https://github.com/example/repo/issues/901']);
+
+      // Re-record PR 101 as passed (idempotent update, no duplicate) and keep PR 102 unprobed.
+      watchVerify.recordWatchState({
+        root: tmpRoot,
+        batchId,
+        mode: 'auto',
+        lastEvent: 'batch_advanced',
+        mergedPrs: [101, 102, 103],
+        probeResults: {
+          101: { status: 'passed', summary: 'retry passed' },
+        },
+        filedIssues: ['https://github.com/example/repo/issues/901'],
+      });
+      const disk2 = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+      assert.deepEqual(disk2.probed, [101, 103], 're-recording an already-probed PR must not duplicate it in probed');
+      assert.deepEqual(disk2.unprobed, [102], 'unprobed PR 102 must remain visible until probed');
+      assert.equal(disk2.probeResults['101'].status, 'passed', 're-recording PR 101 must update its probe outcome');
+      assert.deepEqual(disk2.filedIssues, ['https://github.com/example/repo/issues/901'], 'filedIssues must remain deduplicated');
+
+      // Failure-after-success sequence: PR 103 re-recorded as failed updates outcome idempotently.
+      watchVerify.recordWatchState({
+        root: tmpRoot,
+        batchId,
+        mode: 'auto',
+        lastEvent: 'batch_finished',
+        mergedPrs: [101, 102, 103],
+        probeResults: {
+          103: { status: 'failed', summary: 'regression found on re-probe' },
+        },
+        filedIssues: ['https://github.com/example/repo/issues/902'],
+      });
+      const disk3 = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+      assert.deepEqual(disk3.probed, [101, 103], 'failure-after-success must not duplicate PR 103');
+      assert.equal(disk3.probeResults['103'].status, 'failed', 'failure-after-success must record failed status');
+      assert.deepEqual(disk3.filedIssues, [
+        'https://github.com/example/repo/issues/901',
+        'https://github.com/example/repo/issues/902',
+      ]);
+      assert.deepEqual(disk3.unprobed, [102], 'PR 102 must still appear under unprobed');
+
+      // Legacy markdown report remains untouched.
+      assert.equal(fs.readFileSync(legacyReport, 'utf8'), '# legacy report\n', 'existing markdown reports under .sdw/verify/ must remain untouched');
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00618 AC2: watch_verify.cjs guard rejects mutating sdw-batch and sdw-run commands', () => {
+    const { spawnSync } = require('node:child_process');
+    const repoRoot = path.resolve(__dirname, '..');
+    const scriptPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs');
+    assert.equal(fs.existsSync(scriptPath), true, 'skills/sdw-watch-verify/scripts/watch_verify.cjs must exist');
+
+    const watchVerify = require(scriptPath);
+    assert.equal(typeof watchVerify.guardReadOnlyCommand, 'function', 'watch_verify.cjs must export guardReadOnlyCommand');
+
+    for (const cmd of ['sdw-batch run', 'sdw-batch --loop', 'sdw-run', 'node skills/sdw-batch/scripts/sdw_batch.cjs run', 'node skills/sdw-run/scripts/sdw_run.cjs']) {
+      const verdict = watchVerify.guardReadOnlyCommand(cmd);
+      assert.equal(verdict.allowed, false, `guardReadOnlyCommand must reject "${cmd}"`);
+      assert.ok(Number.isInteger(verdict.exitCode) && verdict.exitCode !== 0, `guardReadOnlyCommand must return non-zero exitCode for "${cmd}" (got ${verdict.exitCode})`);
+      assert.ok(typeof verdict.reason === 'string' && verdict.reason.trim().length > 0, `guardReadOnlyCommand must return diagnostic reason for "${cmd}"`);
+    }
+
+    for (const cmd of ['node skills/sdw-monitor/scripts/sdw_monitor.cjs --once', 'node skills/sdw-batch/scripts/sdw_batch.cjs status b1']) {
+      const verdict = watchVerify.guardReadOnlyCommand(cmd);
+      assert.equal(verdict.allowed, true, `guardReadOnlyCommand must allow read-only command "${cmd}"`);
+      assert.equal(verdict.exitCode, 0, `guardReadOnlyCommand must return exitCode 0 for "${cmd}"`);
+    }
+
+    for (const cmd of ['sdw-batch run', 'sdw-run']) {
+      const res = spawnSync(process.execPath, [scriptPath, 'guard', cmd], { encoding: 'utf8' });
+      assert.notEqual(res.status, 0, `CLI guard must exit non-zero for "${cmd}"`);
+      const diag = `${res.stderr || ''}\n${res.stdout || ''}`.trim();
+      assert.ok(diag.length > 0, `CLI guard must emit a diagnostic message for "${cmd}"`);
+      assert.match(diag, /read-only|rejected|forbidden/i, `CLI guard diagnostic must explain read-only rejection for "${cmd}"`);
+    }
+  });
+
+  await t.test('00618 AC3: watch_verify.cjs isolates merged-PR probe in /tmp with guaranteed cleanup and zero repo mutation', async () => {
+    const { spawnSync } = require('node:child_process');
+    const repoRoot = path.resolve(__dirname, '..');
+    const scriptPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs');
+    assert.equal(fs.existsSync(scriptPath), true, 'skills/sdw-watch-verify/scripts/watch_verify.cjs must exist');
+
+    const watchVerify = require(scriptPath);
+    assert.equal(typeof watchVerify.withIsolatedProbe, 'function', 'watch_verify.cjs must export withIsolatedProbe');
+
+    const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-repo-'));
+    try {
+      const git = (args) => {
+        const res = spawnSync('git', args, { cwd: tmpRepo, encoding: 'utf8' });
+        assert.equal(res.status, 0, `git ${args.join(' ')} failed: ${res.stderr}`);
+        return res.stdout.trim();
+      };
+      git(['init']);
+      git(['config', 'user.email', 'test@example.com']);
+      git(['config', 'user.name', 'Test User']);
+      fs.writeFileSync(path.join(tmpRepo, 'probe.txt'), 'isolated-ok\n', 'utf8');
+      git(['add', 'probe.txt']);
+      git(['commit', '-m', 'init']);
+      const sha = git(['rev-parse', 'HEAD']);
+
+      // Happy path: extracted into /tmp/sdw-verify-* and removed on return.
+      let seenDir = null;
+      const result = await watchVerify.withIsolatedProbe({ repoRoot: tmpRepo, ref: sha, label: 'pr-101' }, (dir) => {
+        seenDir = dir;
+        assert.ok(path.basename(dir).startsWith('sdw-verify-'), `expected isolated dir prefix sdw-verify-, got ${dir}`);
+        assert.equal(fs.readFileSync(path.join(dir, 'probe.txt'), 'utf8'), 'isolated-ok\n');
+        return 'probe-value';
+      });
+      assert.equal(result, 'probe-value');
+      assert.ok(seenDir, 'probe callback must receive isolated directory path');
+      assert.equal(fs.existsSync(seenDir), false, 'isolated /tmp directory must be removed after probe returns');
+
+      // Failure path: cleanup still runs when probe throws.
+      let failedDir = null;
+      await assert.rejects(
+        () => watchVerify.withIsolatedProbe({ repoRoot: tmpRepo, ref: sha, label: 'pr-102' }, (dir) => {
+          failedDir = dir;
+          assert.equal(fs.existsSync(dir), true);
+          throw new Error('probe failed');
+        }),
+        /probe failed/
+      );
+      assert.ok(failedDir, 'failing probe callback must receive isolated directory path');
+      assert.equal(fs.existsSync(failedDir), false, 'isolated /tmp directory must be removed even when probe throws');
+
+      // Watched repository working tree remains untouched and has no extra worktrees.
+      assert.equal(git(['status', '--porcelain']), '', 'watched repository working tree must remain clean');
+      const worktreeLines = git(['worktree', 'list', '--porcelain']).split(/\r?\n/).filter((l) => l.startsWith('worktree '));
+      assert.equal(worktreeLines.length, 1, 'watch_verify.cjs must not add git worktrees inside the watched repo');
+    } finally {
+      fs.rmSync(tmpRepo, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00618 AC4: SKILL.md and watch_verify_protocol.md anchor auto runs through watch_verify.cjs and enforce read-only guard', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const watchSkillPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'SKILL.md');
+    const watchProtocolPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'references', 'watch_verify_protocol.md');
+    const watchContent = fs.readFileSync(watchSkillPath, 'utf8');
+    const protocolContent = fs.readFileSync(watchProtocolPath, 'utf8');
+
+    assert.ok(watchContent.split(/\r?\n/).length <= 150, 'skills/sdw-watch-verify/SKILL.md must stay <= 150 lines');
+
+    // Co-located single-line instruction assertions (never scattered keyword regexes).
+    for (const [label, content] of [['SKILL.md', watchContent], ['watch_verify_protocol.md', protocolContent]]) {
+      const lines = content.split(/\r?\n/);
+      const anchorLine = lines.find((l) =>
+        /--auto/i.test(l) &&
+        /watch_verify\.cjs/.test(l) &&
+        /\.sdw\/verify\//.test(l));
+      assert.ok(anchorLine, `${label} must have one instruction binding --auto + watch_verify.cjs + .sdw/verify/ state anchor`);
+
+      const guardLine = lines.find((l) =>
+        /read-only/i.test(l) &&
+        /sdw-run/.test(l) &&
+        /sdw-batch/.test(l) &&
+        /(?:never|forbid|refuse|reject|must not)/i.test(l));
+      assert.ok(guardLine, `${label} must have one instruction binding read-only boundary + forbidding mutating sdw-run and sdw-batch commands`);
+    }
+  });
+
+  await t.test('00618 CR-001 regression: guard rejects shell-glued mutating sdw-batch and sdw-run commands', () => {
+    const { spawnSync } = require('node:child_process');
+    const repoRoot = path.resolve(__dirname, '..');
+    const scriptPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs');
+    const watchVerify = require(scriptPath);
+
+    for (const cmd of [
+      'true&&sdw-batch run x.md',
+      'true;sdw-batch run x.md',
+      '$(sdw-batch run x.md)',
+      'sdw-batch\\ run x.md',
+      'sdw-batch${IFS}run x.md',
+      '(sdw-batch run x.md)',
+      'true||sdw-batch run x.md',
+      '`sdw-run x.md`',
+      'node skills/sdw-batch/scripts/sdw_batch.cjs run x.md',
+    ]) {
+      const verdict = watchVerify.guardReadOnlyCommand(cmd);
+      assert.equal(verdict.allowed, false, `guard must reject shell-glued mutating command "${cmd}"`);
+      assert.notEqual(verdict.exitCode, 0, `guard must return non-zero exitCode for "${cmd}"`);
+    }
+
+    for (const cmd of [
+      'sdw-batch status',
+      'sdw-batch status&&echo ok',
+      'node skills/sdw-batch/scripts/sdw_batch.cjs status b1',
+      'node skills/sdw-monitor/scripts/sdw_monitor.cjs --once',
+    ]) {
+      assert.equal(watchVerify.guardReadOnlyCommand(cmd).allowed, true, `guard must allow read-only command "${cmd}"`);
+    }
+
+    const res = spawnSync(process.execPath, [scriptPath, 'guard', 'true&&sdw-batch run x.md'], { encoding: 'utf8' });
+    assert.notEqual(res.status, 0, 'CLI guard must exit non-zero for a shell-glued mutating command');
+  });
+
+  await t.test('00618 CR-002 regression: recordWatchState fails closed on degenerate input and preserves __proto__ probe results', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const scriptPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs');
+    const watchVerify = require(scriptPath);
+    const roots = [];
+    const makeRoot = () => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-cr002-'));
+      roots.push(root);
+      return root;
+    };
+    try {
+      assert.throws(
+        () => watchVerify.recordWatchState({ root: makeRoot(), batchId: 'b', mergedPrs: '42' }),
+        /mergedPrs must be an array/,
+        'scalar mergedPrs must fail closed instead of silently dropping PR 42'
+      );
+      assert.throws(
+        () => watchVerify.recordWatchState({ root: makeRoot(), batchId: 'b', mergedPrs: [1], filedIssues: 'https://example.invalid/1' }),
+        /filedIssues must be an array/,
+        'scalar filedIssues must fail closed instead of silently dropping the issue'
+      );
+      assert.throws(
+        () => watchVerify.recordWatchState({ root: makeRoot(), batchId: 'b', mergedPrs: [1], probeResults: 'passed' }),
+        /probeResults must be an object/,
+        'scalar probeResults must fail closed instead of silently dropping probe outcomes'
+      );
+
+      const orphanRoot = makeRoot();
+      assert.throws(
+        () => watchVerify.recordWatchState({ root: orphanRoot, batchId: 'b', mergedPrs: [7], probeResults: { 9: { status: 'passed' } } }),
+        /probeResults ids absent from mergedPrs: 9/,
+        'a probe result for a PR absent from mergedPrs must fail closed instead of leaving it in neither probed nor unprobed'
+      );
+      assert.equal(fs.existsSync(path.join(orphanRoot, '.sdw', 'verify', 'b.json')), false, 'orphan probe result must fail closed before any state write');
+
+      const protoRoot = makeRoot();
+      const protoState = watchVerify.recordWatchState({
+        root: protoRoot,
+        batchId: 'b',
+        mergedPrs: ['__proto__', 7],
+        probeResults: JSON.parse('{"__proto__":{"status":"passed"},"7":{"status":"passed"}}'),
+      });
+      assert.deepEqual(protoState.probed, ['__proto__', 7], '__proto__ probe result must be visible in probed');
+      const protoDisk = JSON.parse(fs.readFileSync(path.join(protoRoot, '.sdw', 'verify', 'b.json'), 'utf8'));
+      assert.equal(Object.prototype.hasOwnProperty.call(protoDisk.probeResults, '__proto__'), true, '__proto__ probe result must persist as an own key on disk');
+      assert.equal(protoDisk.probeResults['__proto__'].status, 'passed');
+      assert.equal({}.status, undefined, 'recording a __proto__ probe result must not pollute Object.prototype');
+
+      const okState = watchVerify.recordWatchState({ root: makeRoot(), batchId: 'b', mergedPrs: [42], probeResults: {} });
+      assert.deepEqual(okState.unprobed, [42], 'a merged PR without a probe outcome must remain visible under unprobed');
+    } finally {
+      for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00618 CR-003 regression: isolation and state paths fail closed on git-option refs, in-repo TMPDIR, and symlinked state dirs', async () => {
+    const { spawnSync } = require('node:child_process');
+    const repoRoot = path.resolve(__dirname, '..');
+    const scriptPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs');
+    const watchVerify = require(scriptPath);
+
+    const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-cr003-repo-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-cr003-out-'));
+    const extraRoots = [];
+    const prevTmpdir = process.env.TMPDIR;
+    try {
+      const git = (args) => {
+        const res = spawnSync('git', args, { cwd: tmpRepo, encoding: 'utf8' });
+        assert.equal(res.status, 0, `git ${args.join(' ')} failed: ${res.stderr}`);
+        return res.stdout.trim();
+      };
+      git(['init']);
+      git(['config', 'user.email', 'test@example.com']);
+      git(['config', 'user.name', 'Test User']);
+      fs.writeFileSync(path.join(tmpRepo, 'probe.txt'), 'isolated-ok\n', 'utf8');
+      git(['add', 'probe.txt']);
+      git(['commit', '-m', 'init']);
+      const sha = git(['rev-parse', 'HEAD']);
+
+      const evilPath = path.join(outside, 'evil.tar');
+      let callbackCalled = false;
+      await assert.rejects(
+        () => watchVerify.withIsolatedProbe({ repoRoot: tmpRepo, ref: `--output=${evilPath}` }, () => { callbackCalled = true; }),
+        /tree-ish, not a git option/,
+        'a ref that is a git option must fail closed before git archive runs'
+      );
+      assert.equal(callbackCalled, false, 'probe callback must not run for a git-option ref');
+      assert.equal(fs.existsSync(evilPath), false, 'git archive must never write to an --output path from an unsanitized ref');
+
+      const insideTmp = path.join(tmpRepo, 'inside-tmp');
+      fs.mkdirSync(insideTmp);
+      process.env.TMPDIR = insideTmp;
+      try {
+        callbackCalled = false;
+        await assert.rejects(
+          () => watchVerify.withIsolatedProbe({ repoRoot: tmpRepo, ref: sha }, () => { callbackCalled = true; }),
+          /TMPDIR must resolve outside the watched repository/,
+          'a TMPDIR inside the watched repository must fail closed'
+        );
+        assert.equal(callbackCalled, false, 'probe callback must not run when TMPDIR is inside the watched repository');
+        assert.deepEqual(fs.readdirSync(insideTmp), [], 'no extraction directory may be created inside the watched repository');
+      } finally {
+        if (prevTmpdir === undefined) delete process.env.TMPDIR;
+        else process.env.TMPDIR = prevTmpdir;
+      }
+
+      const linkRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-cr003-state-'));
+      extraRoots.push(linkRoot);
+      fs.mkdirSync(path.join(linkRoot, '.sdw'));
+      fs.symlinkSync(outside, path.join(linkRoot, '.sdw', 'verify'), 'dir');
+      assert.throws(
+        () => watchVerify.recordWatchState({ root: linkRoot, batchId: 'blink', mergedPrs: [1] }),
+        /refuses symlinked \.sdw\/verify/,
+        'a symlinked .sdw/verify must fail closed instead of redirecting state writes outside the repo'
+      );
+      assert.equal(fs.existsSync(path.join(outside, 'blink.json')), false, 'state must not be written through a symlinked .sdw/verify');
+
+      const linkRoot2 = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-cr003-state2-'));
+      extraRoots.push(linkRoot2);
+      fs.symlinkSync(outside, path.join(linkRoot2, '.sdw'), 'dir');
+      assert.throws(
+        () => watchVerify.recordWatchState({ root: linkRoot2, batchId: 'blink2', mergedPrs: [1] }),
+        /refuses symlinked \.sdw directory/,
+        'a symlinked .sdw must fail closed instead of redirecting state writes outside the repo'
+      );
+      assert.equal(fs.existsSync(path.join(outside, 'blink2.json')), false, 'state must not be written through a symlinked .sdw');
+
+      const value = await watchVerify.withIsolatedProbe({ repoRoot: tmpRepo, ref: sha, label: 'cr003-ok' }, (dir) => {
+        assert.equal(fs.readFileSync(path.join(dir, 'probe.txt'), 'utf8'), 'isolated-ok\n');
+        return 'ok';
+      });
+      assert.equal(value, 'ok', 'happy-path isolated probe must keep working after the containment checks');
+      assert.equal(git(['status', '--porcelain']), '', 'watched repository working tree must remain clean');
+    } finally {
+      if (prevTmpdir === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = prevTmpdir;
+      fs.rmSync(tmpRepo, { recursive: true, force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
+      for (const root of extraRoots) fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00618 CR-001 round-2 regression: guard rejects shell word-joining obfuscations and $ expansion glued to sdw-batch/sdw-run fragments', () => {
+    const { spawnSync } = require('node:child_process');
+    const repoRoot = path.resolve(__dirname, '..');
+    const scriptPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs');
+    const watchVerify = require(scriptPath);
+
+    for (const cmd of [
+      's\\dw-batch run x.md',
+      'sdw\\-batch run x.md',
+      'sdw-"batch" run x.md',
+      "sdw'-batch' run x.md",
+      'sdw-""batch run x.md',
+      '"sdw"-batch run x.md',
+      'sdw-$B run x.md',
+      'sdw-${B} run x.md',
+      's\\dw-run x.md',
+    ]) {
+      const verdict = watchVerify.guardReadOnlyCommand(cmd);
+      assert.equal(verdict.allowed, false, `guard must reject shell word-joined mutating command "${cmd}"`);
+      assert.notEqual(verdict.exitCode, 0, `guard must return non-zero exitCode for "${cmd}"`);
+    }
+
+    for (const cmd of [
+      'sdw-batch status',
+      'sdw-"batch" status',
+      's\\dw-batch status',
+      'echo $HOME',
+    ]) {
+      assert.equal(watchVerify.guardReadOnlyCommand(cmd).allowed, true, `guard must allow read-only command "${cmd}"`);
+    }
+
+    for (const cmd of ['sdw-"batch" run x.md', 's\\dw-batch run x.md']) {
+      const res = spawnSync(process.execPath, [scriptPath, 'guard', cmd], { encoding: 'utf8' });
+      assert.notEqual(res.status, 0, `CLI guard must exit non-zero for word-joined mutating command "${cmd}"`);
+    }
+  });
+
+  await t.test('00618 CR-002 round-2 regression: recordWatchState fails closed on degenerate entries instead of coercing or dropping them', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const scriptPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs');
+    const watchVerify = require(scriptPath);
+    const roots = [];
+    const makeRoot = () => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-cr002r2-'));
+      roots.push(root);
+      return root;
+    };
+    try {
+      const degenerateInputs = [
+        [{ mergedPrs: [7], filedIssues: [null, 'https://x/1'] }, /filedIssues entries must be strings/, 'null filedIssues entry must fail closed instead of persisting as "null"'],
+        [{ mergedPrs: [7], filedIssues: [''] }, /filedIssues entries must be strings/, 'empty filedIssues entry must fail closed instead of being silently dropped'],
+        [{ mergedPrs: [7, null] }, /mergedPrs entries must be strings or numbers/, 'null mergedPrs entry must fail closed instead of being silently dropped'],
+        [{ mergedPrs: ['', 7] }, /mergedPrs entries must be strings or numbers/, 'empty mergedPrs entry must fail closed instead of being silently dropped'],
+        [{ mergedPrs: ['  '] }, /mergedPrs entries must be strings or numbers/, 'blank mergedPrs entry must fail closed instead of being silently dropped'],
+        [{ mergedPrs: [7], probeResults: { 7: null } }, /probeResults values must be objects/, 'null probe value must fail closed instead of marking the PR probed with a fabricated status'],
+        [{ mergedPrs: [1], probeResults: { 1: ['passed'] } }, /probeResults values must be objects/, 'array probe value must fail closed instead of coercing to a fabricated status'],
+        [{ mergedPrs: [3], probeResults: { 3: 42 } }, /probeResults values must be objects/, 'numeric probe value must fail closed instead of coercing to a fabricated status'],
+      ];
+      for (const [input, pattern, message] of degenerateInputs) {
+        assert.throws(
+          () => watchVerify.recordWatchState({ root: makeRoot(), batchId: 'b', ...input }),
+          pattern,
+          message
+        );
+      }
+
+      const combinedRoot = makeRoot();
+      assert.throws(
+        () => watchVerify.recordWatchState({ root: combinedRoot, batchId: 'b', mergedPrs: [7, null], filedIssues: [null], probeResults: { 7: null } }),
+        /mergedPrs entries must be strings or numbers/,
+        'degenerate mergedPrs entry must fail closed before any state write'
+      );
+      assert.equal(fs.existsSync(path.join(combinedRoot, '.sdw', 'verify', 'b.json')), false, 'degenerate input must fail closed before any state write');
+
+      const diskRoot = makeRoot();
+      fs.mkdirSync(path.join(diskRoot, '.sdw', 'verify'), { recursive: true });
+      const degenerateOnDisk = JSON.stringify({ batchId: 'b', mergedPrs: [7], filedIssues: [null], probeResults: {} });
+      fs.writeFileSync(path.join(diskRoot, '.sdw', 'verify', 'b.json'), degenerateOnDisk, 'utf8');
+      assert.throws(
+        () => watchVerify.recordWatchState({ root: diskRoot, batchId: 'b', mergedPrs: [7] }),
+        /filedIssues entries must be strings/,
+        'degenerate entry in existing on-disk state must fail closed instead of being coerced on re-record'
+      );
+      assert.equal(fs.readFileSync(path.join(diskRoot, '.sdw', 'verify', 'b.json'), 'utf8'), degenerateOnDisk, 'existing state must be unchanged when a degenerate entry fails closed');
+
+      const okState = watchVerify.recordWatchState({
+        root: makeRoot(),
+        batchId: 'b',
+        mergedPrs: [7],
+        probeResults: { 7: { status: 'passed' } },
+        filedIssues: [],
+      });
+      assert.deepEqual(okState.probed, [7], 'a valid object probe result must still mark the PR probed');
+    } finally {
+      for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00618 CR-001 round-3 regression: guard rejects unresolved command-position expansion and brace-expanded mutating commands', () => {
+    const { spawnSync } = require('node:child_process');
+    const repoRoot = path.resolve(__dirname, '..');
+    const scriptPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs');
+    const watchVerify = require(scriptPath);
+
+    for (const cmd of [
+      'sdw-{batch,run} x.md',
+      'sdw-{batch} run x.md',
+      'sdw-ba{tch} run x.md',
+      '{sdw-batch,sdw-run} x.md',
+      '$CMD run x.md',
+      '${CMD} run x.md',
+      '$CMD',
+      'true&&$CMD run x.md',
+      'echo $($CMD run x.md)',
+      'FOO=1 $CMD run x.md',
+      'time $CMD run x.md',
+      'env FOO=1 $CMD run x.md',
+    ]) {
+      const verdict = watchVerify.guardReadOnlyCommand(cmd);
+      assert.equal(verdict.allowed, false, `guard must reject unresolved/brace-expanded mutating command "${cmd}"`);
+      assert.notEqual(verdict.exitCode, 0, `guard must return non-zero exitCode for "${cmd}"`);
+      assert.ok(typeof verdict.reason === 'string' && verdict.reason.trim().length > 0, `guard must return diagnostic reason for "${cmd}"`);
+    }
+
+    for (const cmd of [
+      'sdw-batch status',
+      's\\dw-batch status',
+      'sdw-{batch} status',
+      'echo $HOME',
+      'echo {a,b}',
+      'node skills/sdw-batch/scripts/sdw_batch.cjs status b1',
+      'node skills/sdw-monitor/scripts/sdw_monitor.cjs --once',
+    ]) {
+      assert.equal(watchVerify.guardReadOnlyCommand(cmd).allowed, true, `guard must allow read-only command "${cmd}"`);
+    }
+
+    for (const cmd of ['sdw-{batch} run x.md', '$CMD run x.md', '${CMD} run x.md']) {
+      const res = spawnSync(process.execPath, [scriptPath, 'guard', cmd], { encoding: 'utf8' });
+      assert.notEqual(res.status, 0, `CLI guard must exit non-zero for "${cmd}"`);
+    }
+    const okRes = spawnSync(process.execPath, [scriptPath, 'guard', 'echo $HOME'], { encoding: 'utf8' });
+    assert.equal(okRes.status, 0, 'CLI guard must allow an expansion in argument position');
+  });
+
+  await t.test('00618 CR-002 round-3 regression: recordWatchState requires a recorded probe outcome and validates mode, lastEvent, and PR ids', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const scriptPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs');
+    const watchVerify = require(scriptPath);
+    const roots = [];
+    const makeRoot = () => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-cr002r3-'));
+      roots.push(root);
+      return root;
+    };
+    try {
+      const degenerateInputs = [
+        [{ mergedPrs: [7], probeResults: { 7: {} } }, /probeResults values must record an outcome/, 'empty probe result must fail closed instead of marking the PR probed'],
+        [{ mergedPrs: [7], probeResults: { 7: { note: 'looked' } } }, /probeResults values must record an outcome/, 'probe result without status/outcome must fail closed instead of marking the PR probed'],
+        [{ mergedPrs: [7], probeResults: { 7: { status: 42 } } }, /probeResults values must record an outcome/, 'non-string probe status must fail closed'],
+        [{ mergedPrs: [7], probeResults: { 7: { status: '  ' } } }, /probeResults values must record an outcome/, 'blank probe status must fail closed'],
+        [{ mergedPrs: [7], probeResults: { 7: { outcome: '' } } }, /probeResults values must record an outcome/, 'empty probe outcome must fail closed'],
+        [{ mergedPrs: [7], mode: { x: 1 } }, /mode must be a string/, 'object mode must fail closed instead of persisting unvalidated'],
+        [{ mergedPrs: [7], mode: 42 }, /mode must be a string/, 'numeric mode must fail closed instead of persisting unvalidated'],
+        [{ mergedPrs: [7], lastEvent: 42 }, /lastEvent must be a string/, 'numeric lastEvent must fail closed instead of persisting unvalidated'],
+        [{ mergedPrs: [7], lastEvent: { x: 1 } }, /lastEvent must be a string/, 'object lastEvent must fail closed instead of persisting unvalidated'],
+        [{ mergedPrs: [1.5] }, /mergedPrs entries must be positive integers or strings/, 'float PR id must fail closed'],
+        [{ mergedPrs: [-3] }, /mergedPrs entries must be positive integers or strings/, 'negative PR id must fail closed'],
+        [{ mergedPrs: [0] }, /mergedPrs entries must be positive integers or strings/, 'zero PR id must fail closed'],
+        [{ mergedPrs: ['1.5'] }, /mergedPrs entries must be positive integers or strings/, 'float string PR id must fail closed'],
+        [{ mergedPrs: ['-3'] }, /mergedPrs entries must be positive integers or strings/, 'negative string PR id must fail closed'],
+      ];
+      for (const [input, pattern, message] of degenerateInputs) {
+        const root = makeRoot();
+        assert.throws(
+          () => watchVerify.recordWatchState({ root, batchId: 'b', ...input }),
+          pattern,
+          message
+        );
+        assert.equal(fs.existsSync(path.join(root, '.sdw', 'verify', 'b.json')), false, 'degenerate input must fail closed before any state write');
+      }
+
+      for (const [onDisk, pattern, message] of [
+        [JSON.stringify({ batchId: 'b', mergedPrs: [7], probeResults: { 7: {} } }), /probeResults values must record an outcome/, 'empty probe result in existing on-disk state must fail closed on re-record'],
+        [JSON.stringify({ batchId: 'b', mergedPrs: [7], mode: { x: 1 }, probeResults: {} }), /mode must be a string/, 'non-string mode in existing on-disk state must fail closed on re-record'],
+      ]) {
+        const diskRoot = makeRoot();
+        fs.mkdirSync(path.join(diskRoot, '.sdw', 'verify'), { recursive: true });
+        fs.writeFileSync(path.join(diskRoot, '.sdw', 'verify', 'b.json'), onDisk, 'utf8');
+        assert.throws(
+          () => watchVerify.recordWatchState({ root: diskRoot, batchId: 'b', mergedPrs: [7] }),
+          pattern,
+          message
+        );
+        assert.equal(fs.readFileSync(path.join(diskRoot, '.sdw', 'verify', 'b.json'), 'utf8'), onDisk, 'existing state must be unchanged when degenerate on-disk state fails closed');
+      }
+
+      const okRoot = makeRoot();
+      const okState = watchVerify.recordWatchState({
+        root: okRoot,
+        batchId: 'b',
+        mergedPrs: [7],
+        probeResults: { 7: { outcome: 'passed' } },
+      });
+      assert.deepEqual(okState.probed, [7], 'a probe result with an outcome field must mark the PR probed');
+      const again = watchVerify.recordWatchState({ root: okRoot, batchId: 'b', mergedPrs: [7, 8] });
+      assert.deepEqual(again.probed, [7], 're-record must keep the probed PR');
+      assert.deepEqual(again.unprobed, [8], 're-record must keep the unprobed PR visible (null mode/lastEvent defaults round-trip)');
+    } finally {
+      for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00618 CR-001 round-4 regression: guard rejects unresolved expansion executed through eval, shell -c, xargs, timeout, nice, env, and sudo launchers', () => {
+    const { spawnSync } = require('node:child_process');
+    const repoRoot = path.resolve(__dirname, '..');
+    const scriptPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs');
+    const watchVerify = require(scriptPath);
+
+    for (const cmd of [
+      'eval $CMD',
+      'eval "$CMD"',
+      'eval ${CMD}',
+      'eval $CMD run',
+      'bash -c "$CMD"',
+      'bash -c $CMD',
+      'bash -c $CMD run',
+      'sh -c $CMD',
+      'zsh -c $CMD',
+      'bash -lc $CMD',
+      'xargs $CMD',
+      'xargs -I{} sh -c $CMD {}',
+      'xargs -I {} $CMD',
+      'xargs -n 1 $CMD',
+      'timeout 1 $CMD',
+      'timeout 1 $CMD run',
+      'timeout -k 5 1 $CMD',
+      'timeout -k5 1 $CMD',
+      'timeout --signal KILL 1 $CMD',
+      'nice -n 10 $CMD',
+      'nice -n10 $CMD',
+      'nice --adjustment=10 $CMD',
+      'env -u FOO $CMD',
+      'env -uFOO $CMD',
+      'env --unset FOO $CMD',
+      'env -i $CMD',
+      'sudo -u acct $CMD',
+      'sudo -uacct $CMD',
+      'sudo --user acct $CMD',
+      `sudo --us${'er'}=acct $CMD`,
+      'sudo -n $CMD',
+      'sudo timeout 1 $CMD',
+      'timeout 1 nice -n 10 $CMD',
+      'env FOO=1 timeout 1 $CMD',
+      '/usr/bin/timeout 1 $CMD',
+      '/bin/bash -c $CMD',
+      'exec -c $CMD',
+      'command -p $CMD',
+      'time -p $CMD',
+      'nohup $CMD',
+      'builtin $CMD',
+    ]) {
+      const verdict = watchVerify.guardReadOnlyCommand(cmd);
+      assert.equal(verdict.allowed, false, `guard must reject unresolved expansion in executed position for "${cmd}"`);
+      assert.notEqual(verdict.exitCode, 0, `guard must return non-zero exitCode for "${cmd}"`);
+      assert.ok(typeof verdict.reason === 'string' && verdict.reason.trim().length > 0, `guard must return diagnostic reason for "${cmd}"`);
+    }
+
+    for (const cmd of [
+      'sdw-batch status',
+      'sdw-batch doctor',
+      'echo $HOME',
+      'echo {a,b}',
+      'echo $CMD',
+      'timeout 1 echo hi',
+      'timeout 1 echo $HOME',
+      'eval echo hi',
+      'bash -c "echo hi"',
+      'sdw-{batch} status',
+      'env FOO=bar echo $HOME',
+      'xargs echo hi',
+      'nice -n 10 echo hi',
+    ]) {
+      assert.equal(watchVerify.guardReadOnlyCommand(cmd).allowed, true, `guard must allow read-only command "${cmd}"`);
+    }
+
+    for (const cmd of ['eval $CMD', 'bash -c $CMD', 'timeout 1 $CMD run']) {
+      const res = spawnSync(process.execPath, [scriptPath, 'guard', cmd], { encoding: 'utf8' });
+      assert.notEqual(res.status, 0, `CLI guard must exit non-zero for "${cmd}"`);
+    }
+  });
+
+  await t.test('00618 CR-001 round-5 regression: guard fails closed on shell keywords, coproc/stdin, and unlisted launchers/interpreters with $', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const watchVerify = require(path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs'));
+    for (const cmd of [
+      'if true; then $CMD run; fi',
+      'if $CMD run; then echo hi; fi',
+      'while true; do $CMD run; break; done',
+      'while $CMD run; do echo hi; break; done',
+      'until false; do $CMD run; break; done',
+      'for i in 1; do $CMD run; done',
+      'case 1 in 1) $CMD run;; esac',
+      'coproc $CMD run',
+      'bash -s <<< $CMD',
+      'echo $CMD | sh',
+      'stdbuf -oL $CMD run',
+      'setsid -w $CMD run',
+      'flock /tmp/sdw618.lock $CMD run',
+      'python3 -c $CMD',
+      'node -e $CMD',
+      'env --split-string=$CMD run',
+    ]) {
+      const res = watchVerify.guardReadOnlyCommand(cmd);
+      assert.equal(res.allowed, false, `guard must reject "${cmd}"`);
+      assert.equal(res.exitCode, 1, `guard exitCode must be 1 for "${cmd}"`);
+    }
+    for (const cmd of ['if true; then echo hi; fi', 'for i in 1; do echo hi; done', 'echo $HOME']) {
+      assert.equal(watchVerify.guardReadOnlyCommand(cmd).allowed, true, `guard must allow "${cmd}"`);
+    }
+    for (const cmd of [
+      'echo $CMD | python3',
+      'echo $CMD | env sh',
+      'echo $CMD | timeout 1 sh',
+      'bash < <(echo $CMD)',
+      'source <(echo $CMD)',
+      'echo `$CMD`',
+      'echo $($CMD)',
+      'sort --compress-program=$CMD /tmp/x.txt',
+      'git -c core.pager=$CMD --paginate log',
+    ]) {
+      assert.equal(watchVerify.guardReadOnlyCommand(cmd).allowed, false, `guard must reject "${cmd}"`);
+    }
+    assert.equal(watchVerify.guardReadOnlyCommand('echo $CMD | grep foo').allowed, true, 'pure pipe filter must stay allowed');
+    assert.equal(watchVerify.guardReadOnlyCommand('sort $FILE').allowed, true, 'plain sort arg must stay allowed');
+    // PR #623 CI review regressions: redirect/herestring targets, $-less pipe-to-shell, and split literals
+    for (const cmd of [
+      'node skills/sdw-batch/scripts/sdw_batch.cjs >status run x.md',
+      'sdw-batch <<<status run x.md',
+      'sdw-batch >>status run x.md',
+      'sdw-run >status resume',
+      "printf '%s-%s %s %s\\n' sdw batch run x.md | sh",
+      'echo c2R3LWJhdGNoIHJ1biB4Lm1k | base64 -d | sh',
+      'python3 -c \'import subprocess; subprocess.run(["node","skills/sdw-batch/scripts/sdw_"+"batch.cjs","run","x.md"])\'',
+      'node skills/sdw-batch/scripts/sdw_batch.[c]js run x.md',
+      'node skills/sdw-batch/scripts/sdw_batch.{cjs} run x.md',
+      'node skills/sdw-batch/scripts/sdw_{batch.cjs} run x.md',
+      'node skills/sdw-batch/scripts/sdw_batch.c?js run x.md',
+      'python3 -c \'import subprocess; subprocess.run(["node","skills/sdw-batch/scripts/sdw_"+"batch"+".cjs","run","x.md"])\'',
+      "printf '%s%s %s %s\\n' 'node skills/sdw-batch/scripts/sdw_' 'batch.cjs' 'run' 'x.md' | xargs -I{} sh -c '{}'",
+      'node */*/sdw_batc[a-z].cjs run x.md',
+      "sh < <(printf '%s-%s %s %s' sdw batch run x.md)",
+      "eval `printf '%s-%s %s %s' sdw batch run x.md`",
+      "printf '%s-%s %s %s' sdw batch run x.md | { sh; }",
+      'node skills/sdw-batch/scripts/sdw_batch.[c]js status b1; node skills/sdw-batch/scripts/sdw_batch.[c]js run x.md',
+      'python3 -c \'import os; os.system("node skills/sdw-batch/scripts/sdw_"+"batch.cjs >status run x.md")\'',
+      'python3 -c \'import subprocess; subprocess.run(("node","".join(("skills/sdw-batch/scripts/sdw_","batch.cjs")),"run","x.md"))\'',
+      'bash +c $CMD',
+      'env -iS $CMD',
+      'git rebase --exec "$CMD" HEAD~1',
+      'rg --pre "$CMD" pattern',
+      'base64 -d <<<c2R3LWJhdGNoIHJ1biB4Lm1k >/tmp/sdw618-p.sh; sh /tmp/sdw618-p.sh',
+      "printf '%s-%s %s %s' sdw batch run x.md | { echo hi; sh; }",
+      'bash -s -c $CMD',
+      'env --split-str=$CMD run x.md',
+      'git -ccore.pager="$CMD" --paginate log',
+      'awk \'BEGIN{system("sdw-" "batch run x.md")}\'',
+      'sdw-batch status & sdw-batch run x.md',
+      'echo hi&sdw-batch run x.md',
+      'sort -o .sdw/config.json .sdw/config.json',
+      'sort --output=.sdw/config.json input.txt',
+      'jq -i . file.json',
+      'rg --pre$CMD pattern',
+    ]) {
+      assert.equal(watchVerify.guardReadOnlyCommand(cmd).allowed, false, `guard must reject "${cmd}"`);
+    }
+  });
+
+  await t.test('00618 CR-002 round-4 regression: recordWatchState rejects duplicate normalized probe ids and non-scalar batchId values', () => {
+    const { spawnSync } = require('node:child_process');
+    const repoRoot = path.resolve(__dirname, '..');
+    const scriptPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs');
+    const watchVerify = require(scriptPath);
+    const roots = [];
+    const makeRoot = () => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-cr002r4-'));
+      roots.push(root);
+      return root;
+    };
+    try {
+      const duplicatePayloads = [
+        '{"7":{"status":"pass"},"07":{"status":"fail"}}',
+        '{"7":{"status":"pass"}," 7 ":{"status":"fail"}}',
+        '{"7":{"status":"pass"},"+7":{"status":"fail"}}',
+      ];
+      for (const payload of duplicatePayloads) {
+        const root = makeRoot();
+        assert.throws(
+          () => watchVerify.recordWatchState({ root, batchId: 'b', mergedPrs: [7], probeResults: JSON.parse(payload) }),
+          /probeResults duplicate PR id after normalization: 7/,
+          `duplicate normalized probe id must fail closed for ${payload}`
+        );
+        assert.equal(fs.existsSync(path.join(root, '.sdw', 'verify', 'b.json')), false, 'duplicate normalized probe id must fail closed before any state write');
+      }
+
+      const diskRoot = makeRoot();
+      fs.mkdirSync(path.join(diskRoot, '.sdw', 'verify'), { recursive: true });
+      const duplicateOnDisk = JSON.stringify({ batchId: 'b', mergedPrs: [7], probeResults: JSON.parse(duplicatePayloads[0]) });
+      fs.writeFileSync(path.join(diskRoot, '.sdw', 'verify', 'b.json'), duplicateOnDisk, 'utf8');
+      assert.throws(
+        () => watchVerify.recordWatchState({ root: diskRoot, batchId: 'b', mergedPrs: [7] }),
+        /probeResults duplicate PR id after normalization: 7/,
+        'duplicate normalized probe id in existing on-disk state must fail closed on re-record'
+      );
+      assert.equal(fs.readFileSync(path.join(diskRoot, '.sdw', 'verify', 'b.json'), 'utf8'), duplicateOnDisk, 'existing state must be unchanged when duplicate on-disk probe ids fail closed');
+
+      for (const batchId of [{}, [], true, { toString: () => 'x' }]) {
+        const root = makeRoot();
+        assert.throws(
+          () => watchVerify.recordWatchState({ root, batchId, mergedPrs: [7] }),
+          /recordWatchState requires a string batchId/,
+          'non-string/non-number batchId must fail closed instead of String()-coercing'
+        );
+        assert.equal(fs.existsSync(path.join(root, '.sdw', 'verify')), false, 'degenerate batchId must fail closed before any state write');
+      }
+
+      const numericState = watchVerify.recordWatchState({ root: makeRoot(), batchId: 123, mergedPrs: [7] });
+      assert.equal(numericState.batchId, '123', 'numeric batchId must still coerce to its string form');
+      const updated = watchVerify.recordWatchState({
+        root: makeRoot(),
+        batchId: 'b',
+        mergedPrs: [7],
+        probeResults: { 7: { status: 'pass' } },
+      });
+      assert.deepEqual(updated.probed, [7], 'a single normalized probe result must still mark the PR probed');
+
+      const cliRoot = makeRoot();
+      const cliInput = JSON.stringify({ batchId: 'b', mergedPrs: [7], probeResults: JSON.parse(duplicatePayloads[1]) });
+      const cliRes = spawnSync(process.execPath, [scriptPath, 'record', '--json', cliInput, '--root', cliRoot], { encoding: 'utf8' });
+      assert.notEqual(cliRes.status, 0, 'CLI record must exit non-zero for duplicate normalized probe ids');
+      assert.equal(fs.existsSync(path.join(cliRoot, '.sdw', 'verify', 'b.json')), false, 'CLI record must not write state for duplicate normalized probe ids');
+    } finally {
+      for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00618 CR-003 round-3 regression: withIsolatedProbe guaranteed cleanup removes read-only trees and never follows symlinks', async () => {
+    const { spawnSync } = require('node:child_process');
+    const repoRoot = path.resolve(__dirname, '..');
+    const scriptPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'scripts', 'watch_verify.cjs');
+    const watchVerify = require(scriptPath);
+
+    const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-cr003r3-repo-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-watch-cr003r3-out-'));
+    const stash = path.join(os.tmpdir(), `sdw-watch-cr003r3-stash-${process.pid}`);
+    try {
+      const git = (args) => {
+        const res = spawnSync('git', args, { cwd: tmpRepo, encoding: 'utf8' });
+        assert.equal(res.status, 0, `git ${args.join(' ')} failed: ${res.stderr}`);
+        return res.stdout.trim();
+      };
+      git(['init']);
+      git(['config', 'user.email', 'test@example.com']);
+      git(['config', 'user.name', 'Test User']);
+      fs.writeFileSync(path.join(tmpRepo, 'probe.txt'), 'isolated-ok\n', 'utf8');
+      git(['add', 'probe.txt']);
+      git(['commit', '-m', 'init']);
+      const sha = git(['rev-parse', 'HEAD']);
+
+      const sentinel = path.join(outside, 'sentinel.txt');
+      fs.writeFileSync(sentinel, 'keep-me\n', 'utf8');
+
+      let roDir = null;
+      await watchVerify.withIsolatedProbe({ repoRoot: tmpRepo, ref: sha, label: 'cr003r3-ro' }, (dir) => {
+        roDir = dir;
+        const sub = path.join(dir, 'readonly-sub');
+        fs.mkdirSync(sub);
+        fs.writeFileSync(path.join(sub, 'held.txt'), 'held\n', 'utf8');
+        fs.symlinkSync(sentinel, path.join(dir, 'inside-link.txt'));
+        fs.chmodSync(sub, 0o555);
+        return 'done';
+      });
+      assert.ok(roDir, 'read-only-tree probe callback must receive the isolated directory');
+      assert.throws(() => fs.lstatSync(roDir), /ENOENT/, 'isolated directory with a read-only subdirectory must be removed after the probe');
+      assert.equal(fs.readFileSync(sentinel, 'utf8'), 'keep-me\n', 'cleanup must unlink an inner symlink without touching its outside target');
+
+      let swapDir = null;
+      await watchVerify.withIsolatedProbe({ repoRoot: tmpRepo, ref: sha, label: 'cr003r3-swap' }, (dir) => {
+        swapDir = dir;
+        fs.renameSync(dir, stash);
+        fs.symlinkSync(outside, dir, 'dir');
+      });
+      assert.throws(() => fs.lstatSync(swapDir), /ENOENT/, 'a probe directory swapped for a symlink must have only the link removed');
+      assert.equal(fs.readFileSync(sentinel, 'utf8'), 'keep-me\n', 'cleanup must preserve the outside target of a swapped-in symlink');
+      assert.equal(fs.existsSync(stash), true, 'the renamed original probe copy must be preserved for the caller, never followed through the symlink');
+      fs.rmSync(stash, { recursive: true, force: true });
+
+      assert.equal(git(['status', '--porcelain']), '', 'watched repository working tree must remain clean');
+    } finally {
+      try { fs.chmodSync(path.join(stash, 'noop'), 0o755); } catch (_) {}
+      fs.rmSync(stash, { recursive: true, force: true });
+      fs.rmSync(tmpRepo, { recursive: true, force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00618 CR-004/CR-005 round-3 regression: glossary retired-token sweep is clean and probe docs anchor through withIsolatedProbe', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const glossary = fs.readFileSync(path.join(repoRoot, 'GLOSSARY.md'), 'utf8');
+    assert.equal(glossary.includes('LLM-only skill such as `sdw-watch-verify`'), false, 'GLOSSARY must not describe sdw-watch-verify as an LLM-only skill with a placeholder scripts directory');
+    assert.equal(glossary.includes('placeholder `scripts/`'), false, 'GLOSSARY must not claim a placeholder scripts directory for sdw-watch-verify');
+    assert.equal(glossary.includes('placeholders for LLM-only skills'), false, 'GLOSSARY Product term must not carry the retired LLM-only placeholder wording');
+    assert.ok(glossary.includes('`sdw-watch-verify` ships the deterministic `scripts/watch_verify.cjs`'), 'GLOSSARY Skill term must credit sdw-watch-verify with its deterministic .cjs anchor');
+
+    for (const rel of [
+      path.join('skills', 'sdw-watch-verify', 'SKILL.md'),
+      path.join('skills', 'sdw-watch-verify', 'references', 'watch_verify_protocol.md'),
+    ]) {
+      const content = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+      assert.ok(content.includes('withIsolatedProbe({ ref:'), `${rel} probe instructions must invoke withIsolatedProbe`);
+      assert.equal(/mktemp -d \/tmp\/sdw-verify/.test(content), false, `${rel} must not instruct the manual mktemp probe pipeline`);
+      assert.equal(/VERIFY_DIR=\$\(mktemp/.test(content), false, `${rel} must not instruct a VERIFY_DIR mktemp assignment`);
+      assert.equal(/```bash[\s\S]*?VERIFY_DIR=/.test(content), false, `${rel} must not instruct the manual VERIFY_DIR bash block`);
+    }
+    // The protocol carries no legacy manual-pipeline tokens at all; SKILL.md
+    // names the retired pipeline only in a never-use clause (the legacy
+    // 00607 wording checks still bind those tokens there).
+    const protocolContent = fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-watch-verify', 'references', 'watch_verify_protocol.md'), 'utf8');
+    assert.equal(/trap 'rm -rf/.test(protocolContent), false, 'watch_verify_protocol.md must not instruct trap-based probe cleanup');
+    assert.equal(/git archive <mergeSha> \| tar/.test(protocolContent), false, 'watch_verify_protocol.md must not instruct the manual git-archive|tar probe pipeline');
+    assert.equal(/\$VERIFY_DIR/.test(protocolContent), false, 'watch_verify_protocol.md must not reference the manual VERIFY_DIR shell variable');
+  });
 });
 
 test('AC3: Route project configuration & environment verification intents to sdw-config', () => {

@@ -17,7 +17,7 @@ Read-only parallel watcher and verifier for an active `sdw-batch` / `sdw-run` se
 ## Invocation & Modes
 
 - `/sdw-watch-verify [batchId]` — **Manual mode (default):** watch read-only, run isolated `/tmp` adversarial probes on each merged PR and on open PRs of `failed` items in halted/finished batches, present a numbered findings report, and **wait for explicit per-finding user approval** before opening any GitHub issue.
-- `/sdw-watch-verify [batchId] --auto` — **Auto mode:** pre-authorizes isolated `/tmp` adversarial probes AND automatic GitHub issue creation for confirmed defects via `sdw-spec issue create --provider github` (using scratch files outside the repo, zero local repo writes).
+- `/sdw-watch-verify [batchId] --auto` — **Auto mode:** pre-authorizes isolated `/tmp` adversarial probes AND automatic GitHub issue creation for confirmed defects via `sdw-spec issue create --provider github` (using scratch files outside the repo, zero local repo writes); anchor every `--auto` run through `node skills/sdw-watch-verify/scripts/watch_verify.cjs` (`recordWatchState`, `guardReadOnlyCommand`, `withIsolatedProbe`), which records durable watcher state under `.sdw/verify/<batchId>.json` (`probed`, `unprobed`, `probeResults`, `filedIssues`) and isolates each probe in `/tmp/sdw-verify-*` with guaranteed cleanup.
 
 ## Steps
 
@@ -35,15 +35,13 @@ Read-only parallel watcher and verifier for an active `sdw-batch` / `sdw-run` se
    - Done when: `mergeSha`, changed files, and all EARS ACs, invariants, and negative scenarios are mapped, and any `failed` item with an open PR has its checks, review threads, and diff vs specification criteria mapped.
 
 4. **Run isolated `/tmp` adversarial `sdw-verify` probes.**
-   Extract the exact merged commit outside the repository worktree and clean up unconditionally on exit:
-   ```bash
-   VERIFY_DIR=$(mktemp -d /tmp/sdw-verify-<spec>-XXXXXX)
-   trap 'rm -rf "$VERIFY_DIR"' EXIT
-   git archive <mergeSha> | tar -x -C "$VERIFY_DIR"
-   cd "$VERIFY_DIR"
+   Extract the exact merged commit outside the repository worktree through `withIsolatedProbe` from `skills/sdw-watch-verify/scripts/watch_verify.cjs`, which archives the commit into an isolated `/tmp/sdw-verify-*` directory and removes that directory unconditionally when the callback returns or throws (never the manual pipeline `git archive <mergeSha> | tar -x -C "$VERIFY_DIR"` paired with `trap 'rm -rf "$VERIFY_DIR"' EXIT`: that `EXIT` trap fires at the end of the creating shell invocation, before later probe calls in a separate harness process):
+   ```js
+   const { withIsolatedProbe } = require('./skills/sdw-watch-verify/scripts/watch_verify.cjs');
+   await withIsolatedProbe({ ref: '<mergeSha>' }, async (dir) => { /* run probes with cwd=dir */ });
    ```
-   For an open PR from a `failed` item, get its head with `gh pr view <n> --json headRefOid` (fetching it first if absent locally, e.g. `git fetch origin pull/<n>/head`) and archive that head commit the same way into the isolated `/tmp` temp checkout instead of a merge commit. Execute targeted adversarial probes in `$VERIFY_DIR`: spec validation commands, cross-harness determinism (`ANTIGRAVITY_AGENT=1`, `OPENCODE=1`, `env -i`), boundary/negative inputs, and non-regression invariants.
-   - Done when: all probes finish and `$VERIFY_DIR` is removed; repository working tree remains untouched.
+   For an open PR from a `failed` item, get its head with `gh pr view <n> --json headRefOid` (fetching it first if absent locally, e.g. `git fetch origin pull/<n>/head`) and archive that head commit the same way through `withIsolatedProbe` instead of a merge commit. Execute targeted adversarial probes in `dir`: spec validation commands, cross-harness determinism (`ANTIGRAVITY_AGENT=1`, `OPENCODE=1`, `env -i`), boundary/negative inputs, and non-regression invariants.
+   - Done when: all probes finish and the isolated probe directory is removed; repository working tree remains untouched.
 
 5. **Report findings and route follow-up issues.**
    Emit a structured report per merged PR: Verdict, Probe Results, Confirmed Findings (numbered with file, symbol, severity, evidence, suggested fix), and Unverified Items. When summarizing a halted or finished batch, include a report section for each open pull request alongside merged PR verdicts in the consolidated batch verification summary, so halted failures are never silently skipped.
@@ -60,10 +58,11 @@ Read-only parallel watcher and verifier for an active `sdw-batch` / `sdw-run` se
 ## Forbidden Actions
 
 - Never modify, stage, commit, checkout, reset, or stash files in the repository while another session is running.
-- Never run `git worktree add` inside the watched repo for verification (always use `git archive <mergeSha>` into `/tmp`).
+- Never run `git worktree add` inside the watched repo for verification (always isolate probes through `withIsolatedProbe`, which archives into `/tmp`).
 - Never create local `.sdw/specs/` files or edit `index.specs.md` during watch-verify; follow-up work goes only to remote GitHub issues via `sdw-spec issue create`.
 - Never file an issue whose body failed validation, and never convert an unverified or advisory-only observation into an issue.
 - Never silently skip a `failed` item that references an open PR in the consolidated summary, and never edit the watched working tree or bypass the manual/auto gates when routing open-PR findings.
+- Read-only watcher boundary: never invoke mutating `sdw-run` or `sdw-batch` commands (`sdw-batch run`, `sdw-batch --loop`, `sdw-run`) from a watcher session; reject them through `node skills/sdw-watch-verify/scripts/watch_verify.cjs guard <command>` instead of replacing verification.
 
 ## References
 

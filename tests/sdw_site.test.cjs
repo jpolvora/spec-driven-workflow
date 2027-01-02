@@ -1985,9 +1985,9 @@ test('00147 AC6: repository preserves zero runtime dependencies and deterministi
   const skillDirs = fs.readdirSync(skillsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(skillsDir, entry.name, 'SKILL.md')));
   assert.equal(skillDirs.length, 20, `repo must ship 20 skills, found ${skillDirs.length}`);
-  // Spec 00471 gave sdw-verify its deterministic verify_history.cjs CLI anchor;
-  // spec 00456 ships sdw-watch-verify as an LLM-only skill with no .cjs CLI anchor script.
-  const LLM_ONLY_SKILLS = new Set(['sdw-watch-verify']);
+  // Spec 00471 gave sdw-verify verify_history.cjs; spec 00618 gave sdw-watch-verify watch_verify.cjs.
+  // All 20 shipped skills now ship at least one deterministic .cjs CLI anchor script.
+  const LLM_ONLY_SKILLS = new Set();
   for (const dir of skillDirs) {
     const scriptsDir = path.join(skillsDir, dir.name, 'scripts');
     assert.ok(fs.existsSync(scriptsDir), `skill ${dir.name} must keep its scripts/ directory`);
