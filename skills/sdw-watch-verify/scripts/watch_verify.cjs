@@ -359,10 +359,11 @@ function guardReadOnlyCommand(command) {
   // mid-token single/double/backtick quotes, empty quotes) resolves to one
   // word, so resolve those joins before tokenizing instead of fragmenting
   // sdw-batch/sdw-run and allowing the command fail-open.
-  // Fail closed when a $ expansion appears alongside backtick substitution,
-  // command substitution $(...), process substitution <(...)/>(...), or a
-  // herestring <<<. Wait: check backticks on `trimmed` before quote stripping!
-  if (trimmed.includes('$') && /`|\$\(|<\(|>\(|<<</.test(trimmed)) {
+  // Fail closed on backtick substitution, command substitution $(...), process
+  // substitution <(...)/>(...), or $-bearing herestrings — regardless of
+  // whether $ is present, because printf/literal producers can assemble
+  // mutating commands without $.
+  if (/`|\$\(|<\(|>\(/.test(trimmed) || (trimmed.includes('$') && /<<</.test(trimmed))) {
     return unresolvedExpansion();
   }
   const PURE_PIPE_FILTERS = new Set(['grep', 'rg', 'cat', 'head', 'tail', 'wc', 'tr', 'cut', 'uniq', 'jq']);
@@ -415,8 +416,8 @@ function guardReadOnlyCommand(command) {
     for (let p = 1; p < pipeParts.length; p++) {
       const consumerWords = pipeParts[p].trim().split(/\s+/).filter(Boolean);
       let ci = 0;
-      while (ci < consumerWords.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(consumerWords[ci]) || SHELL_KEYWORDS.has(consumerWords[ci]))) ci++;
-      const consumer = commandBasename(consumerWords[ci] || '');
+      while (ci < consumerWords.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(consumerWords[ci]) || SHELL_KEYWORDS.has(consumerWords[ci]) || /^[{()}]+$/.test(consumerWords[ci]))) ci++;
+      const consumer = commandBasename((consumerWords[ci] || '').replace(/^[{()}]+|[{()}]+$/g, ''));
       if (consumer && !PURE_PIPE_FILTERS.has(consumer) && !isBatchToken(consumer) && !isRunToken(consumer) && consumer !== 'echo' && consumer !== 'xargs') {
         return unresolvedExpansion();
       }
@@ -567,8 +568,8 @@ function guardReadOnlyCommand(command) {
   // (e.g. sdw_batch.[c]js, sdw_batch.{cjs}, sdw_{batch.cjs}, sdw_batch.c?js).
   for (const chunk of dequoted.split(/[\s;|&<>()]+/).filter(Boolean)) {
     if (!/[*?[\]]|\{[^}]*\}/.test(chunk)) continue;
-    const norm = chunk.replace(/[*?[\]{},]/g, '');
-    if (/(sdw[_-]?batch|sdw[_-]?run|sdw_batch|sdw_run|batch\.?cjs|run\.?cjs)/i.test(norm) || (/(sdw)/i.test(norm) && /(batch|run)/i.test(norm))) {
+    const norm = chunk.replace(/\[[^\]]*\]/g, '').replace(/[*?[\]{},]/g, '');
+    if (/(sdw|batch|run)/i.test(norm)) {
       // Preserve explicit read-only brace control like 'sdw-{batch} status'.
       const nextTok = dequoted.slice(dequoted.indexOf(chunk) + chunk.length).trim().split(/\s+/)[0];
       if (nextTok && READ_ONLY_SUBCOMMANDS.has(nextTok)) continue;
