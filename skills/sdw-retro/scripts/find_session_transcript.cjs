@@ -193,8 +193,8 @@ function isInsideOsTree(absolute, osDirs) {
 
 function isNonSessionRoot(variable, absolute) {
   if (NON_SESSION_ROOT_VARIABLE.test(variable)) return true;
-  const normalized = realPathOrLexical(absolute).replace(/\\/g, '/');
-  return normalized === '/etc' || normalized.startsWith('/etc/');
+  const forms = [absolute, realPathOrLexical(absolute)].map((p) => p.replace(/\\/g, '/'));
+  return forms.some((n) => n === '/etc' || n.startsWith('/etc/') || n === '/private/etc' || n.startsWith('/private/etc/'));
 }
 
 function isFilesystemRoot(absolute) {

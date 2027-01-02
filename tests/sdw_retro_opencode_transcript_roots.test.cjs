@@ -186,9 +186,9 @@ test('AC1: OpenCode data and state roots precede generic environment roots', asy
     assert.equal(paths.includes(xdgCache), false, `cache path must be excluded, roots=${JSON.stringify(result.roots)}`);
     assert.equal(paths.includes(fakeFontconfig), false, `fontconfig path must be excluded, roots=${JSON.stringify(result.roots)}`);
     assert.equal(
-      paths.some((p) => p === '/etc' || p.startsWith('/etc/')),
+      paths.some((p) => p === '/etc' || p.startsWith('/etc/') || p === '/private/etc' || p.startsWith('/private/etc/')),
       false,
-      `/etc/* paths must be excluded, roots=${JSON.stringify(result.roots)}`
+      `/etc/* and /private/etc/* paths must be excluded, roots=${JSON.stringify(result.roots)}`
     );
 
     const subDataIndex = paths.indexOf(sub.opencodeData);
@@ -237,6 +237,64 @@ test('AC1: OpenCode data and state roots precede generic environment roots', asy
     assert.equal(vars.includes('CHAIN_ETC_DIR'), false, `symlink-chain /etc root must be excluded, roots=${JSON.stringify(result.roots)}`);
     assert.equal(vars.includes('INTERMEDIATE_ETC_DIR'), false, `intermediate-symlink /etc root must be excluded, roots=${JSON.stringify(result.roots)}`);
     assert.equal(paths.includes(directLink), false, `direct /etc symlink path must be excluded, roots=${JSON.stringify(result.roots)}`);
+    assert.ok(paths.includes(good), `control root must still be listed, roots=${JSON.stringify(result.roots)}`);
+  });
+
+  await t.test('CR-001 round-2 regression: canonicalization-out (/etc lexical, /private/etc realpath) roots are excluded in both forms', (st) => {
+    if (process.platform === 'win32') return;
+    if (!fs.existsSync('/etc') && !fs.existsSync('/private/etc')) return;
+    const sub = makeDir(st, 'sdw-retro-etc-round2-');
+    const good = path.join(sub, 'good-data');
+    fs.mkdirSync(good, { recursive: true });
+
+    const env = { GOOD_DATA_DIR: good };
+    const excludedVars = [];
+    const addEtcRoot = (variable, value) => { env[variable] = value; excludedVars.push(variable); };
+
+    // Lexical /etc form: on darwin realpathSync('/etc') is '/private/etc', so
+    // a realpath-only check admits it; the lexical form must also be checked.
+    // Non-FONTCONFIG variable names keep the exclusion path-based.
+    if (fs.existsSync('/etc')) addEtcRoot('CUSTOM_ETC_DIR', '/etc');
+    if (fs.existsSync('/etc/fonts')) addEtcRoot('CUSTOM_ETC_FONTS_DIR', '/etc/fonts');
+
+    // Canonical /private/etc form (darwin target of /etc): direct, subpath,
+    // symlink, chain, and intermediate-component shapes.
+    if (fs.existsSync('/private/etc')) {
+      addEtcRoot('CUSTOM_PRIVATE_ETC_DIR', '/private/etc');
+      if (fs.existsSync('/private/etc/fonts')) addEtcRoot('CUSTOM_PRIVATE_ETC_FONTS_DIR', '/private/etc/fonts');
+      const privateLink = path.join(sub, 'private-etc-link');
+      fs.symlinkSync('/private/etc', privateLink, 'dir');
+      addEtcRoot('PRIVATE_ETC_LINK_DIR', privateLink);
+      const privateChain = path.join(sub, 'private-etc-chain-link');
+      fs.symlinkSync(privateLink, privateChain, 'dir');
+      addEtcRoot('PRIVATE_ETC_CHAIN_DIR', privateChain);
+      if (fs.existsSync('/private/etc/fonts')) addEtcRoot('PRIVATE_ETC_INTERMEDIATE_DIR', path.join(privateLink, 'fonts'));
+    }
+
+    // Symlink to /etc: on darwin its realpath canonicalizes out to
+    // /private/etc; on Linux it resolves to /etc. Either form excludes it.
+    if (fs.existsSync('/etc')) {
+      const etcLink = path.join(sub, 'etc-link-round2');
+      fs.symlinkSync('/etc', etcLink, 'dir');
+      addEtcRoot('ETC_LINK_DIR', etcLink);
+      const etcChain = path.join(sub, 'etc-chain-link-round2');
+      fs.symlinkSync(etcLink, etcChain, 'dir');
+      addEtcRoot('ETC_CHAIN_DIR', etcChain);
+      if (fs.existsSync('/etc/fonts')) addEtcRoot('ETC_INTERMEDIATE_DIR', path.join(etcLink, 'fonts'));
+    }
+
+    const result = parseResult(runFinder(env, [], sub));
+    const vars = result.roots.map((entry) => entry.variable);
+    const paths = result.roots.map((entry) => entry.path);
+
+    for (const variable of excludedVars) {
+      assert.equal(vars.includes(variable), false, `${variable} must be excluded, roots=${JSON.stringify(result.roots)}`);
+    }
+    assert.equal(
+      paths.some((p) => p === '/etc' || p === '/private/etc' || p.startsWith('/etc/') || p.startsWith('/private/etc/')),
+      false,
+      `/etc and /private/etc paths must be excluded, roots=${JSON.stringify(result.roots)}`
+    );
     assert.ok(paths.includes(good), `control root must still be listed, roots=${JSON.stringify(result.roots)}`);
   });
 
