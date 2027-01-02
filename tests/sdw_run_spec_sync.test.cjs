@@ -109,12 +109,15 @@ test('00071 AC2: collectDeliveryFiles includes spec header file and index with e
       [...header, row('00590', '00590-tracked-spec', 'completed')].join('\n') + '\n', 'utf8');
     execSync('git add -A && git commit -m init', { cwd: root598, stdio: 'ignore' });
     // Working tree now also carries the active completed row, an untracked
-    // pending spec file + row, and a dangling row with no file at all.
+    // pending spec file + row, an untracked -v02- revision row for a tracked
+    // base spec, and a dangling row with no file at all.
     writeSpec(root598, '00998-active-delivery', 'implemented');
     const untrackedAbs = writeSpec(root598, '00999-untracked-pending', 'ready-to-implement');
+    const untrackedRevAbs = writeSpec(root598, '00590-v02-tracked-spec', 'draft');
     const untrackedBefore = fs.readFileSync(untrackedAbs, 'utf8');
     const wtIndex = [...header,
       row('00590', '00590-tracked-spec', 'completed'),
+      row('00590', '00590-v02-tracked-spec', 'pending'),
       row('00997', '00997-ghost-row', 'pending'),
       row('00998', '00998-active-delivery', 'completed'),
       row('00999', '00999-untracked-pending', 'pending')
@@ -127,8 +130,10 @@ test('00071 AC2: collectDeliveryFiles includes spec header file and index with e
 
     await t.test('00598 AC1: committed index.specs.md omits untracked pending and dangling rows', () => {
       assert.ok(!committedBlob.includes('00999-untracked-pending'), 'untracked pending row omitted from committed blob');
+      assert.ok(!committedBlob.includes('00590-v02-tracked-spec'), 'untracked revision row omitted even when base file is tracked');
       assert.ok(!committedBlob.includes('00997-ghost-row'), 'row with no spec file omitted from committed blob');
       assert.ok(committedBlob.includes('00590-tracked-spec'), 'HEAD-tracked spec row retained');
+      assert.ok(fs.existsSync(untrackedRevAbs), 'untracked revision .md still exists on disk');
     });
 
     await t.test('00598 AC2: untracked spec file and working-tree index remain intact on disk', () => {

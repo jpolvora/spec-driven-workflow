@@ -729,8 +729,6 @@ function filterSpecIndexContent(targetRoot, indexRel, content, stagedFiles) {
     if (dir !== dirRel || !n.endsWith('.md')) return;
     const base = path.posix.basename(n, '.md');
     allowedSlugs.add(base);
-    // Versioned revisions (NNNNN-v01-slug) back the same registry row.
-    allowedSlugs.add(base.replace(/^(\d{5,})-v\d{2}-(.+)$/, '$1-$2'));
   };
   for (const f of headFileSet(targetRoot)) addAllowed(f);
   for (const f of stagedFiles || []) addAllowed(f);
@@ -753,7 +751,7 @@ function filterSpecIndexContent(targetRoot, indexRel, content, stagedFiles) {
     const cells = parseSpecIndexRowCells(line);
     const slug = String(cells[slugIdx] || '').trim().split('/').pop().replace(/\.md$/, '');
     if (!slug) { out.push(line); continue; }
-    if (allowedSlugs.has(slug) || allowedSlugs.has(slug.replace(/^(\d{5,})-v\d{2}-(.+)$/, '$1-$2'))) {
+    if (allowedSlugs.has(slug)) {
       out.push(line);
     }
   }
