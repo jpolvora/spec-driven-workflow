@@ -22,6 +22,7 @@ const DATA_LIKE_VARIABLE = /(HOME|DATA|CONFIG|PROFILE)/i;
 const SESSION_VARIABLE = /(SESSION|CONVERSATION|THREAD|RUN)/i;
 const OS_VARIABLE = /(SYSTEM|DRIVERS|DOTNET|TEMP|TMP)/i;
 const OS_DIR_VARIABLE = /^(SYSTEMROOT|WINDIR|PROGRAMFILES|PROGRAMDATA)/i;
+const NON_SESSION_ROOT_VARIABLE = /^(FONTCONFIG|(.*_)?CACHE(_|$))/i;
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$/;
 const ZSTD_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
 
@@ -182,6 +183,12 @@ function isInsideOsTree(absolute, osDirs) {
   });
 }
 
+function isNonSessionRoot(variable, absolute) {
+  if (NON_SESSION_ROOT_VARIABLE.test(variable)) return true;
+  const normalized = absolute.replace(/\\/g, '/');
+  return normalized === '/etc' || normalized.startsWith('/etc/');
+}
+
 function isOpenCodeHost(env) {
   return Boolean(
     env.OPENCODE_RUN
@@ -211,6 +218,7 @@ function collectOpenCodeRoots(env, rootsByPath, osDirs) {
   for (const candidate of candidates) {
     if (added.some((root) => root.path === candidate.path)) continue;
     if (path.parse(candidate.path).root === candidate.path) continue;
+    if (isNonSessionRoot(candidate.variable, candidate.path)) continue;
     if (isInsideOsTree(candidate.path, osDirs)) continue;
     if (rootsByPath.has(candidate.path)) {
       const existing = rootsByPath.get(candidate.path);
@@ -256,6 +264,7 @@ function collectFacts(env) {
     if (stat.isDirectory() && ROOT_VARIABLE.test(name)) {
       const absolute = path.resolve(value);
       if (OS_VARIABLE.test(name)) continue;
+      if (isNonSessionRoot(name, absolute)) continue;
       if (path.parse(absolute).root === absolute) continue;
       if (isInsideOsTree(absolute, osDirs)) continue;
       if (!rootsByPath.has(absolute)) {
