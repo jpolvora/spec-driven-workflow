@@ -1,14 +1,14 @@
 # Area — sdw-batch
 <!-- sdw-constitution:managed area:sdw-batch -->
 <!-- sdw-constitution:agent-state area:sdw-batch -->
-<!-- synthesized-through: 302 -->
+<!-- synthesized-through: 303 -->
 ## Current state
 
 `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all queued paths up front, persists a manifest before delegating the first item, runs exactly one `sdw-run` at a time, and records outcomes without duplicating implementation, scoring, review, commit, or shipping logic.
 
 As items progress, `sdw-batch` manages pause/resume continuity, merge convergence, harness-change reload notices, retrospective follow-up queuing, and optional continuous loop discovery. Exit `0` advances the queue unless `automation.autoMerge` is enabled and the item's pull request is still open (recording `awaiting_merge`); exit `4` (dispatch) or `5` (judgment) pauses the queue with the item's `runId` preserved for `resume`. In `--loop` mode, open SCM issues are discovered, imported, validated, committed to the integration branch, and stably ordered into the pending queue tail by specification priority (`urgent` > `high` > `mid` > `low`).
 
-Neighboring areas stay cleanly separated: `sdw-run` owns every pipeline step, `state.mode` lock, and run-state file; `sdw-spec` owns registry status and imports; `sdw-retro` produces candidate reports consumed by the follow-up stage; `sdw-ship-pr` owns pull-request shipping and merge evidence; and `sdw-router` routes multi-spec requests here while presenting the Batch Queue Table ahead of the `sdw-run` Run Progress & Model Table during active batch sessions. For working-tree hygiene, `sdw-cleanup` reads batch manifests, ship-pr logs, runner dispatch records, and scm-created receipts as read-only evidence, classifying them `disposable` only when backed by terminal batch, run-state, dispatch, or registry evidence and failing safe to `keep` or `warn` otherwise.
+Neighboring areas stay cleanly separated: `sdw-run` owns every pipeline step, `state.mode` lock, and run-state file; `sdw-spec` owns registry status and imports; `sdw-retro` produces candidate reports consumed by the follow-up stage; `sdw-ship-pr` owns pull-request shipping and merge evidence; `sdw-watch-verify` observes active and halted/finished batches read-only (inspecting merged PRs and open PRs of `failed` items via isolated `/tmp` head-commit archives without editing the watched tree); and `sdw-router` routes multi-spec requests here while presenting the Batch Queue Table ahead of the `sdw-run` Run Progress & Model Table during active batch sessions. For working-tree hygiene, `sdw-cleanup` reads batch manifests, ship-pr logs, runner dispatch records, and scm-created receipts as read-only evidence, classifying them `disposable` only when backed by terminal batch, run-state, dispatch, or registry evidence and failing safe to `keep` or `warn` otherwise.
 
 ## Architecture & stack
 
@@ -101,4 +101,5 @@ Neighboring areas stay cleanly separated: `sdw-run` owns every pipeline step, `s
 | 00596 | fix(sdw-batch): skip already-authored untracked specs in --loop issue discovery |
 | 00605 | fix(sdw-batch,sdw-run): reconcile run-state terminal status with batch item status (00598 divergence) |
 | 00609 | feat(sdw-batch): concurrent-session guard at batch/working-tree level |
+| 00607 | feat(sdw-watch-verify): cover halted-batch open PRs, not only merged PRs |
 <!-- /sdw-constitution:managed -->

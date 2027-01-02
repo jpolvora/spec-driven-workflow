@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2027-01-02 · Specs folded: 302 · Areas: 16
+- Updated: 2027-01-02 · Specs folded: 303 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 302 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 303 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -56,7 +56,7 @@ The product is currently delivered by 302 implemented specification(s) across 16
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship loops across SDW. It accepts a JSON findings batch (`file`, `line`, `rule`... | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper for traps, gaps, patterns, and errors. It exposes one uniform entry model and delegates every read and ... | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` maintains an append-only delivery log for completed tasks, recording what was requested (`--prompt`), what work was performed (`--done`), and... | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
-| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all qu... | 19 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
+| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all qu... | 20 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews a single completed `sdw-run` run after delivery, surfacing deterministic friction signals and evidence-bound improvement candidates from ... | 21 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution—a mutable, current-state rollup of the product—and scaffolds new projects through guided `init`. Re... | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absen... | 10 | [area-sdw-config.md](constitution/area-sdw-config.md) |
@@ -367,6 +367,7 @@ The product is currently delivered by 302 implemented specification(s) across 16
 | 300 | 00606 | 00606-us-606-feat-sdw-retro-ingest-antigravit | feat(sdw-retro): ingest Antigravity (agy) sqlite conversation transcripts | sdw-retro |
 | 301 | 00610 | 00610-us-610-feat-sdw-retro-sdw-monitor-surfa | feat(sdw-retro,sdw-monitor): surface missing monitor-event capture in batch retro | sdw-retro |
 | 302 | 00609 | 00609-us-609-feat-sdw-batch-concurrent-sessio | feat(sdw-batch): concurrent-session guard at batch/working-tree level | sdw-batch |
+| 303 | 00607 | 00607-us-607-feat-sdw-watch-verify-cover-halt | feat(sdw-watch-verify): cover halted-batch open PRs, not only merged PRs | sdw-batch |
 
 ## Delivered features
 
@@ -674,4 +675,5 @@ The product is currently delivered by 302 implemented specification(s) across 16
 | 00606-us-606-feat-sdw-retro-ingest-antigravit | 00606 | feat(sdw-retro): ingest Antigravity (agy) sqlite conversation transcripts |
 | 00610-us-610-feat-sdw-retro-sdw-monitor-surfa | 00610 | feat(sdw-retro,sdw-monitor): surface missing monitor-event capture in batch retro |
 | 00609-us-609-feat-sdw-batch-concurrent-sessio | 00609 | feat(sdw-batch): concurrent-session guard at batch/working-tree level |
+| 00607-us-607-feat-sdw-watch-verify-cover-halt | 00607 | feat(sdw-watch-verify): cover halted-batch open PRs, not only merged PRs |
 <!-- /sdw-constitution:managed -->
