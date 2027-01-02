@@ -168,7 +168,7 @@ test('AC1: retro.events config supports {projectRoot} and ignores unreferenced m
   assert.doesNotMatch(serialized, /should-not-auto-scan/);
 });
 
-test('AC2: unconfigured retro.cjs run leaves .jsonl host logs excluded and monitor-events/*.ndjson unread', (t) => {
+test('AC2: unconfigured retro.cjs run leaves .jsonl host logs excluded and monitor-events/*.ndjson unread', async (t) => {
   const root = makeProject(t);
   const run = writeMinimalRun(root, { runId: 'run-ac2-unconfigured' });
 
@@ -201,6 +201,115 @@ test('AC2: unconfigured retro.cjs run leaves .jsonl host logs excluded and monit
   assert.doesNotMatch(serialized, /host-log-sentinel/);
   assert.doesNotMatch(serialized, /unconfigured-event-sentinel/);
   assert.doesNotMatch(reportMd, /unconfigured-event-sentinel/);
+
+  await t.test('00610 AC1: missing event capture records captureStatus "missing" and warns naming retro.events and --events', () => {
+    assert.ok(reportJson.events && typeof reportJson.events === 'object', 'expected report.events object');
+    assert.equal(reportJson.events.captureStatus, 'missing');
+    assert.ok(Array.isArray(reportJson.events.warnings) && reportJson.events.warnings.length > 0, 'expected non-empty events.warnings');
+    const warningText = reportJson.events.warnings.map((w) => (typeof w === 'string' ? w : JSON.stringify(w))).join(' ');
+    assert.match(warningText, /retro\.events/);
+    assert.match(warningText, /--events/);
+    assert.match(reportMd, /retro\.events/);
+    assert.match(reportMd, /--events/);
+  });
+
+  await t.test('00610 AC1: unreadable retro.events config with no --events flag records captureStatus "missing" and warns', (sub) => {
+    const subRoot = makeProject(sub);
+    const subRun = writeMinimalRun(subRoot, { runId: 'run-00610-ac1-unreadable' });
+    const missingRelPath = '.sdw/state/monitor-events/missing.ndjson';
+    fs.writeFileSync(
+      path.join(subRoot, '.sdw', 'config.json'),
+      JSON.stringify({ retro: { events: [`{projectRoot}/${missingRelPath}`] } }, null, 2),
+      'utf8'
+    );
+
+    const subResult = runRetro(subRoot, ['--run-id', subRun.runId]);
+    assert.equal(subResult.status, 0, subResult.stderr || subResult.stdout);
+
+    const subJson = readJson(subRun.retroJsonPath);
+    const subMd = fs.readFileSync(subRun.retroMdPath, 'utf8');
+
+    assert.ok(subJson.events && typeof subJson.events === 'object', 'expected report.events object');
+    assert.equal(subJson.events.captureStatus, 'missing');
+    assert.ok(Array.isArray(subJson.events.warnings) && subJson.events.warnings.length > 0, 'expected non-empty events.warnings');
+    const warningText = subJson.events.warnings.map((w) => (typeof w === 'string' ? w : JSON.stringify(w))).join(' ');
+    assert.match(warningText, /retro\.events/);
+    assert.match(warningText, /--events/);
+    assert.match(subMd, /retro\.events/);
+    assert.match(subMd, /--events/);
+    assert.deepEqual(subJson.signals.event_warnings, [
+      { path: missingRelPath, reason: 'not-found' }
+    ]);
+  });
+
+  await t.test('00610 AC2: empty valid ndjson file records captureStatus "captured" with no missing-capture warning', (sub) => {
+    const subRoot = makeProject(sub);
+    const subRun = writeMinimalRun(subRoot, { runId: 'run-00610-ac2-empty' });
+    const eventsRelPath = '.sdw/state/monitor-events/empty.ndjson';
+    const eventsFullPath = path.join(subRoot, eventsRelPath);
+    fs.mkdirSync(path.dirname(eventsFullPath), { recursive: true });
+    fs.writeFileSync(eventsFullPath, '', 'utf8');
+
+    const subResult = runRetro(subRoot, ['--run-id', subRun.runId, '--events', eventsRelPath]);
+    assert.equal(subResult.status, 0, subResult.stderr || subResult.stdout);
+
+    const subJson = readJson(subRun.retroJsonPath);
+    const subMd = fs.readFileSync(subRun.retroMdPath, 'utf8');
+
+    assert.ok(subJson.events && typeof subJson.events === 'object', 'expected report.events object');
+    assert.equal(subJson.events.captureStatus, 'captured');
+    assert.ok(Array.isArray(subJson.events.warnings), 'expected events.warnings array');
+    const warningText = subJson.events.warnings.map((w) => (typeof w === 'string' ? w : JSON.stringify(w))).join(' ');
+    assert.doesNotMatch(warningText, /event_capture_missing|no event capture|retro\.events|--events/i);
+    assert.doesNotMatch(subMd, /event_capture_missing|no event capture|retro\.events|--events/i);
+    assert.deepEqual(subJson.signals.events, []);
+  });
+
+  await t.test('00610 AC3: valid ndjson file with error events preserves grouping deterministically and records captureStatus "captured"', (sub) => {
+    const subRoot = makeProject(sub);
+    const subRun = writeMinimalRun(subRoot, { runId: 'run-00610-ac3-grouped' });
+    const eventsRelPath = '.sdw/state/monitor-events/grouped.ndjson';
+    writeNdjson(path.join(subRoot, eventsRelPath), [
+      { ts: '2026-12-23T00:01:00.000Z', skill: 'sdw-run', category: 'timeout', step: '4', runId: subRun.runId },
+      { ts: '2026-12-23T00:02:00.000Z', skill: 'sdw-run', category: 'timeout', step: '4', runId: subRun.runId },
+      { ts: '2026-12-23T00:03:00.000Z', skill: 'sdw-ship-pr', category: 'check-fail', step: '8', runId: subRun.runId }
+    ]);
+
+    const first = runRetro(subRoot, ['--run-id', subRun.runId, '--events', eventsRelPath]);
+    assert.equal(first.status, 0, first.stderr || first.stdout);
+    const firstJson = readJson(subRun.retroJsonPath);
+    const firstMd = fs.readFileSync(subRun.retroMdPath, 'utf8');
+
+    const second = runRetro(subRoot, ['--run-id', subRun.runId, '--events', eventsRelPath]);
+    assert.equal(second.status, 0, second.stderr || second.stdout);
+    const secondJson = readJson(subRun.retroJsonPath);
+
+    assert.ok(firstJson.events && typeof firstJson.events === 'object', 'expected report.events object');
+    assert.equal(firstJson.events.captureStatus, 'captured');
+    assert.equal(secondJson.events.captureStatus, 'captured');
+    const warningText = firstJson.events.warnings.map((w) => (typeof w === 'string' ? w : JSON.stringify(w))).join(' ');
+    assert.doesNotMatch(warningText, /event_capture_missing|no event capture|retro\.events|--events/i);
+    assert.doesNotMatch(firstMd, /event_capture_missing|no event capture|retro\.events|--events/i);
+    assert.deepEqual(firstJson.signals.events, [
+      {
+        skill: 'sdw-run',
+        category: 'timeout',
+        step: '4',
+        runId: subRun.runId,
+        count: 2,
+        citations: [{ path: eventsRelPath, lines: [1, 2] }]
+      },
+      {
+        skill: 'sdw-ship-pr',
+        category: 'check-fail',
+        step: '8',
+        runId: subRun.runId,
+        count: 1,
+        citations: [{ path: eventsRelPath, lines: [3] }]
+      }
+    ]);
+    assert.deepEqual(secondJson.signals.events, firstJson.signals.events);
+  });
 });
 
 test('AC3: grouped captured-error signals emit skill, category, step, runId, and count even when state.errors is empty', (t) => {
