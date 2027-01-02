@@ -739,18 +739,28 @@ function failedLoopIssueKeys(config, manifest) {
   return failed;
 }
 
-function knownLoopIssueKeys(config, manifest) {
-  const specKeys = new Set();
+// Spec 00596: every `.md` spec already on disk in specsDir (tracked or
+// untracked, never index.specs.md), keyed by (provider, numericId) from its
+// frontmatter. Discovery consults this set directly so a spec that
+// failedLoopIssueKeys() flagged for retry is still skipped, never re-imported,
+// when its file already exists.
+function onDiskLoopIssueKeys(config) {
+  const keys = new Set();
   try {
-    if (config.specsDir && fs.existsSync(config.specsDir)) {
+    if (config && config.specsDir && fs.existsSync(config.specsDir)) {
       for (const name of fs.readdirSync(config.specsDir)) {
         if (!name.endsWith('.md') || name === 'index.specs.md') continue;
         try {
-          addFrontmatterIssueKeys(specKeys, parseFrontmatterFields(fs.readFileSync(path.join(config.specsDir, name), 'utf8')));
+          addFrontmatterIssueKeys(keys, parseFrontmatterFields(fs.readFileSync(path.join(config.specsDir, name), 'utf8')));
         } catch (e) {}
       }
     }
   } catch (e) {}
+  return keys;
+}
+
+function knownLoopIssueKeys(config, manifest) {
+  const specKeys = onDiskLoopIssueKeys(config);
   const queueKeys = new Set();
   for (const item of (manifest && manifest.queue) || []) {
     if (!item) continue;
@@ -1067,6 +1077,7 @@ function discoverAndEnqueueOpenIssues({ config, manifest, options, deps } = {}) 
   }
   const issues = rawIssues.map(normalizeLoopIssue).filter(Boolean).sort((a, b) => a.numericId - b.numericId);
   const known = knownLoopIssueKeys(config, manifest);
+  const onDisk = onDiskLoopIssueKeys(config);
   const importIssue = typeof loopDeps.importIssue === 'function' ? loopDeps.importIssue : defaultImportLoopIssue;
   const validateSpec = typeof loopDeps.validateSpec === 'function' ? loopDeps.validateSpec : defaultValidateLoopSpec;
   const commitImportedSpecs = typeof loopDeps.commitImportedSpecs === 'function' ? loopDeps.commitImportedSpecs : defaultCommitLoopImport;
@@ -1075,6 +1086,15 @@ function discoverAndEnqueueOpenIssues({ config, manifest, options, deps } = {}) 
   for (const issue of issues) {
     const key = `${provider}:${issue.numericId}`;
     if (known.has(key)) {
+      skipped += 1;
+      continue;
+    }
+    // Spec 00596: an issue failedLoopIssueKeys() flagged for retry (so it is
+    // absent from `known`) whose spec file already exists on disk is skipped
+    // untouched instead of halting on sdw-spec import's overwrite refusal.
+    // With no file on disk the 00439 retry below still imports it.
+    if (onDisk.has(key)) {
+      known.add(key);
       skipped += 1;
       continue;
     }
