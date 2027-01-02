@@ -9688,5 +9688,282 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
       }
     }
   });
+
+  // Spec 00609: concurrent-session guard at batch/working-tree level (AC1-AC4).
+  await t.test('00609 AC1: run without --force or --dry-run refuses when an in_progress or paused manifest exists', () => {
+    for (const activeStatus of ['in_progress', 'paused']) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-batch-00609-ac1-${activeStatus}-`));
+      try {
+        const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+        const beta = writeSpec(root, '00002-beta.md', '00002-beta');
+        const config = queue.loadConfig(root);
+        const existing = queue.createManifest({
+          specs: [alpha, beta],
+          options: { batchId: `batch-active-${activeStatus}` },
+          config
+        });
+        existing.status = activeStatus;
+        existing.currentIndex = 1;
+        existing.queue[0].status = 'completed';
+        existing.queue[1].status = activeStatus === 'paused' ? 'awaiting_implementation' : 'pending';
+        queue.saveManifest(config, existing);
+
+        const stateDir = queue.loadConfig(root).stateDir;
+        const beforeFiles = fs.readdirSync(stateDir).filter(name => name.startsWith('batch-') && name.endsWith('.json')).sort();
+        const beforeRaw = fs.readFileSync(queue.manifestFilePath(config, existing.batchId), 'utf8');
+
+        let invoked = false;
+        const { result, logs, errs } = captureAll(() => queue.runBatch([alpha], {
+          root,
+          noSync: true,
+          batchId: 'batch-blocked',
+          _invoke: () => { invoked = true; return 0; }
+        }));
+        const combined = `${logs}\n${errs}`;
+
+        assert.notEqual(result, 0, `AC1 (${activeStatus}): must exit non-zero when active batch exists`);
+        assert.equal(invoked, false, `AC1 (${activeStatus}): must not delegate any spec`);
+        const afterFiles = fs.readdirSync(stateDir).filter(name => name.startsWith('batch-') && name.endsWith('.json')).sort();
+        assert.deepEqual(afterFiles, beforeFiles, `AC1 (${activeStatus}): must not create a new manifest`);
+        assert.equal(fs.readFileSync(queue.manifestFilePath(config, existing.batchId), 'utf8'), beforeRaw,
+          `AC1 (${activeStatus}): existing manifest must remain untouched`);
+        assert.ok(combined.includes(existing.batchId),
+          `AC1 (${activeStatus}): refusal must name active batchId (${existing.batchId}), got:\n${combined}`);
+        assert.ok(combined.includes(activeStatus),
+          `AC1 (${activeStatus}): refusal must name active status (${activeStatus}), got:\n${combined}`);
+        assert.ok(combined.includes('00002-beta'),
+          `AC1 (${activeStatus}): refusal must name current item slug (00002-beta), got:\n${combined}`);
+        assert.ok(combined.includes(`sdw-batch resume ${existing.batchId}`) && combined.includes('--force'),
+          `AC1 (${activeStatus}): refusal must include resume and --force recovery hints, got:\n${combined}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('00609 AC1 invariants: legacy manifest without currentIndex refuses, malformed JSON ignored, --dry-run allowed', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-00609-ac1-inv-'));
+    try {
+      const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+      const config = queue.loadConfig(root);
+      const stateDir = config.stateDir;
+      fs.mkdirSync(stateDir, { recursive: true });
+      // Malformed JSON file sorted before the real active manifest.
+      fs.writeFileSync(path.join(stateDir, 'batch-000-corrupt.json'), '{not valid json', 'utf8');
+      // Legacy manifest without currentIndex field.
+      const legacyId = 'batch-001-legacy';
+      fs.writeFileSync(path.join(stateDir, `${legacyId}.json`), JSON.stringify({
+        batchId: legacyId,
+        status: 'in_progress',
+        queue: [{ index: 0, slug: '00001-alpha', status: 'pending' }]
+      }, null, 2), 'utf8');
+
+      const { result: dryResult, logs: dryLogs, errs: dryErrs } = captureAll(() => queue.runBatch([alpha], {
+        root,
+        noSync: true,
+        dryRun: true,
+        _invoke: () => { throw new Error('--dry-run must not delegate'); }
+      }));
+      assert.equal(dryResult, 0, 'AC1 inv: --dry-run must succeed even alongside an active manifest');
+      assert.ok(`${dryLogs}\n${dryErrs}`.includes('Dry-run plan'),
+        'AC1 inv: --dry-run prints the dry-run plan');
+      assert.deepEqual(
+        fs.readdirSync(stateDir).filter(name => name.startsWith('batch-') && name.endsWith('.json')).sort(),
+        ['batch-000-corrupt.json', `${legacyId}.json`],
+        'AC1 inv: --dry-run must not create any manifest'
+      );
+
+      let invoked = false;
+      const { result: runResult, logs: runLogs, errs: runErrs } = captureAll(() => queue.runBatch([alpha], {
+        root,
+        noSync: true,
+        batchId: 'batch-002-new',
+        _invoke: () => { invoked = true; return 0; }
+      }));
+      const combined = `${runLogs}\n${runErrs}`;
+      assert.notEqual(runResult, 0, 'AC1 inv: legacy manifest without currentIndex still refuses');
+      assert.equal(invoked, false, 'AC1 inv: legacy refusal does not delegate');
+      assert.ok(combined.includes(legacyId), `AC1 inv: refusal names legacy batchId, got:\n${combined}`);
+      assert.ok(combined.includes('in_progress'), `AC1 inv: refusal names status, got:\n${combined}`);
+      assert.ok(combined.includes('00001-alpha'), `AC1 inv: refusal names fallback first item slug, got:\n${combined}`);
+      assert.deepEqual(
+        fs.readdirSync(stateDir).filter(name => name.startsWith('batch-') && name.endsWith('.json')).sort(),
+        ['batch-000-corrupt.json', `${legacyId}.json`],
+        'AC1 inv: refusal writes no new manifest'
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00609 AC2: --force is parsed by CLI and allows starting a new batch alongside an active manifest', () => {
+    const parsed = cli.parseArgs(['run', 'a.md', '--force']);
+    assert.equal(parsed.force, true, 'AC2: CLI parseArgs recognizes --force');
+    const parsedDefault = cli.parseArgs(['run', 'a.md']);
+    assert.equal(Boolean(parsedDefault.force), false, 'AC2: CLI parseArgs defaults force to false');
+
+    for (const activeStatus of ['in_progress', 'paused']) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-batch-00609-ac2-${activeStatus}-`));
+      try {
+        const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+        const config = queue.loadConfig(root);
+        const existing = queue.createManifest({
+          specs: [alpha],
+          options: { batchId: `batch-prior-${activeStatus}` },
+          config
+        });
+        existing.status = activeStatus;
+        queue.saveManifest(config, existing);
+        const priorRaw = fs.readFileSync(queue.manifestFilePath(config, existing.batchId), 'utf8');
+
+        let calls = 0;
+        const { result } = captureAll(() => queue.runBatch([alpha], {
+          root,
+          noSync: true,
+          force: true,
+          batchId: `batch-forced-${activeStatus}`,
+          _invoke: ({ runId }) => {
+            calls += 1;
+            writeState(root, runId, 'completed', { deliveryCommit: 'forced-ok' });
+            return 0;
+          }
+        }));
+        assert.equal(result, 0, `AC2 (${activeStatus}): --force must allow starting a new batch`);
+        assert.equal(calls, 1, `AC2 (${activeStatus}): --force delegates the new batch`);
+        const created = queue.loadManifest(config, `batch-forced-${activeStatus}`);
+        assert.equal(created.status, 'completed', `AC2 (${activeStatus}): new batch manifest exists and completes`);
+        assert.equal(fs.readFileSync(queue.manifestFilePath(config, existing.batchId), 'utf8'), priorRaw,
+          `AC2 (${activeStatus}): prior non-terminal manifest is preserved untouched`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('00609 AC3: read-only status succeeds without being blocked while a batch is in_progress or paused', () => {
+    for (const activeStatus of ['in_progress', 'paused']) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-batch-00609-ac3-${activeStatus}-`));
+      try {
+        const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+        const config = queue.loadConfig(root);
+        const manifest = queue.createManifest({
+          specs: [alpha],
+          options: { batchId: `batch-status-${activeStatus}` },
+          config
+        });
+        manifest.status = activeStatus;
+        queue.saveManifest(config, manifest);
+        const manifestFile = queue.manifestFilePath(config, manifest.batchId);
+        const beforeRaw = fs.readFileSync(manifestFile, 'utf8');
+        const beforeMtime = fs.statSync(manifestFile).mtimeMs;
+
+        const textRes = captureStatus(['status', '--root', root]);
+        assert.equal(textRes.code, 0, `AC3 (${activeStatus}): status must exit 0`);
+        assert.ok(textRes.out.includes(manifest.batchId), `AC3 (${activeStatus}): status names the active batchId`);
+
+        const jsonRes = captureStatus(['status', '--root', root, '--json']);
+        assert.equal(jsonRes.code, 0, `AC3 (${activeStatus}): status --json must exit 0`);
+        assert.equal(JSON.parse(jsonRes.out).batchId, manifest.batchId);
+
+        assert.equal(fs.readFileSync(manifestFile, 'utf8'), beforeRaw, `AC3 (${activeStatus}): status is read-only`);
+        assert.equal(fs.statSync(manifestFile).mtimeMs, beforeMtime, `AC3 (${activeStatus}): status leaves mtime untouched`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('00609 AC4: terminal manifests (completed, completed_with_errors, halted) allow new batch without --force', () => {
+    const terminalStatuses = ['completed', 'completed_with_errors', 'halted'];
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-00609-ac4-'));
+    try {
+      const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+      const config = queue.loadConfig(root);
+      for (const status of terminalStatuses) {
+        const m = queue.createManifest({
+          specs: [alpha],
+          options: { batchId: `batch-term-${status}` },
+          config
+        });
+        m.status = status;
+        queue.saveManifest(config, m);
+      }
+
+      let calls = 0;
+      const { result } = captureAll(() => queue.runBatch([alpha], {
+        root,
+        noSync: true,
+        batchId: 'batch-after-terminal',
+        _invoke: ({ runId }) => {
+          calls += 1;
+          writeState(root, runId, 'completed', { deliveryCommit: 'after-terminal-ok' });
+          return 0;
+        }
+      }));
+      assert.equal(result, 0, 'AC4: runBatch without --force succeeds when all manifests are terminal');
+      assert.equal(calls, 1, 'AC4: new batch delegates normally');
+      assert.equal(queue.loadManifest(config, 'batch-after-terminal').status, 'completed');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00609 sequence: refused while active -> allowed once completed -> refused again on new paused manifest', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-00609-seq-'));
+    try {
+      const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+      const config = queue.loadConfig(root);
+      const first = queue.createManifest({
+        specs: [alpha],
+        options: { batchId: 'batch-seq-1' },
+        config
+      });
+      first.status = 'in_progress';
+      queue.saveManifest(config, first);
+
+      // Step 1: blocked while in_progress.
+      const blocked1 = captureAll(() => queue.runBatch([alpha], {
+        root,
+        noSync: true,
+        batchId: 'batch-seq-blocked-1',
+        _invoke: () => { throw new Error('must not invoke while blocked'); }
+      }));
+      assert.notEqual(blocked1.result, 0, 'seq 1: blocked while batch-seq-1 is in_progress');
+
+      // Step 2: once batch-seq-1 completes, a new batch runs without --force.
+      first.status = 'completed';
+      queue.saveManifest(config, first);
+      const allowed = captureAll(() => queue.runBatch([alpha], {
+        root,
+        noSync: true,
+        batchId: 'batch-seq-2',
+        _invoke: ({ runId }) => {
+          writeState(root, runId, 'completed', { deliveryCommit: 'seq-ok' });
+          return 0;
+        }
+      }));
+      assert.equal(allowed.result, 0, 'seq 2: allowed after batch-seq-1 completes');
+
+      // Step 3: failure-after-success — a later paused batch blocks again.
+      const third = queue.createManifest({
+        specs: [alpha],
+        options: { batchId: 'batch-seq-3' },
+        config
+      });
+      third.status = 'paused';
+      queue.saveManifest(config, third);
+      const blocked2 = captureAll(() => queue.runBatch([alpha], {
+        root,
+        noSync: true,
+        batchId: 'batch-seq-blocked-2',
+        _invoke: () => { throw new Error('must not invoke while paused batch exists'); }
+      }));
+      assert.notEqual(blocked2.result, 0, 'seq 3: blocked again once batch-seq-3 is paused');
+      assert.ok(`${blocked2.logs}\n${blocked2.errs}`.includes('batch-seq-3'),
+        'seq 3: refusal names batch-seq-3');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
 }
