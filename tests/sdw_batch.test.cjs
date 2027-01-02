@@ -9965,5 +9965,272 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
+
+  // Step 7 review round 1 regressions (CR-001..CR-004).
+  await t.test('CR-001 regression: stateDir scan ignores non-regular/unreadable entries without throwing or hanging', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-cr001-scan-'));
+    try {
+      const config = queue.loadConfig(root);
+      const stateDir = config.stateDir;
+      fs.mkdirSync(stateDir, { recursive: true });
+      const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-cr001-outside-'));
+      try {
+        const outsideManifest = path.join(outsideDir, 'outside.json');
+        fs.writeFileSync(outsideManifest, JSON.stringify({
+          batchId: 'outside-batch',
+          status: 'in_progress',
+          currentIndex: 0,
+          queue: [{ index: 0, slug: '00009-outside', status: 'pending' }]
+        }, null, 2), 'utf8');
+        // Symlink and hardlink entries sorted before the real manifest must
+        // never be followed, and a directory entry must be skipped.
+        fs.symlinkSync(outsideManifest, path.join(stateDir, 'batch-00-link.json'));
+        fs.linkSync(outsideManifest, path.join(stateDir, 'batch-01-hard.json'));
+        fs.mkdirSync(path.join(stateDir, 'batch-02-dir.json'));
+        let fifoCreated = false;
+        try {
+          const mkfifo = spawnSync('mkfifo', [path.join(stateDir, 'batch-03-fifo.json')]);
+          fifoCreated = mkfifo.status === 0;
+        } catch (e) { fifoCreated = false; }
+        fs.writeFileSync(path.join(stateDir, 'batch-real.json'), JSON.stringify({
+          batchId: 'batch-real',
+          status: 'paused',
+          currentIndex: 0,
+          queue: [{ index: 0, slug: '00001-alpha', status: 'pending' }]
+        }, null, 2), 'utf8');
+
+        const active = queue.findActiveBatchManifest(config);
+        assert.equal(active && active.batchId, 'batch-real',
+          `CR-001: symlink/hardlink/dir${fifoCreated ? '/fifo' : ''} entries are ignored and the real manifest wins, got ${JSON.stringify(active)}`);
+        assert.equal(queue.loadManifest(config, 'batch-real').batchId, 'batch-real',
+          'CR-001 sibling: loadManifest still reads the real contained manifest');
+        assert.equal(queue.loadManifest(config, 'batch-00-link'), null,
+          'CR-001 sibling: loadManifest does not follow a symlinked manifest entry');
+      } finally {
+        fs.rmSync(outsideDir, { recursive: true, force: true });
+      }
+      // stateDir as a regular file (ENOTDIR) and as an unreadable directory
+      // (EACCES for non-root) must read as "no active batch", never throw.
+      const fileAsDir = path.join(root, 'state-as-file');
+      fs.writeFileSync(fileAsDir, 'not a directory', 'utf8');
+      assert.equal(queue.findActiveBatchManifest({ stateDir: fileAsDir }), null,
+        'CR-001: regular-file stateDir returns null instead of throwing ENOTDIR');
+      assert.equal(queue.loadManifest({ stateDir: fileAsDir }), null,
+        'CR-001 sibling: loadManifest on a regular-file stateDir returns null');
+      const unreadableDir = path.join(root, 'unreadable-state');
+      fs.mkdirSync(unreadableDir, { recursive: true });
+      fs.chmodSync(unreadableDir, 0o000);
+      try {
+        assert.equal(queue.findActiveBatchManifest({ stateDir: unreadableDir }), null,
+          'CR-001: unreadable stateDir returns null instead of throwing EACCES');
+      } finally {
+        fs.chmodSync(unreadableDir, 0o755);
+      }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('CR-002 regression: resume refuses while a different batch is in_progress, --force and self-resume allowed', () => {
+    const makeBatch = (root, batchId, status) => {
+      const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+      const config = queue.loadConfig(root);
+      const manifest = queue.createManifest({
+        specs: [alpha],
+        options: { batchId },
+        config
+      });
+      manifest.status = status;
+      queue.saveManifest(config, manifest);
+      return { config, manifest };
+    };
+    // Case 1: holder sorts first (batch-A in_progress, batch-B paused).
+    {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-cr002-a-'));
+      try {
+        const { config, manifest: holder } = makeBatch(root, 'batch-A', 'in_progress');
+        const { manifest: target } = makeBatch(root, 'batch-B', 'paused');
+        const targetFile = queue.manifestFilePath(config, target.batchId);
+        const beforeRaw = fs.readFileSync(targetFile, 'utf8');
+        let invoked = false;
+        const refused = captureAll(() => queue.resumeBatch(target.batchId, {
+          root,
+          noSync: true,
+          _invoke: () => { invoked = true; return 0; }
+        }));
+        const combined = `${refused.logs}\n${refused.errs}`;
+        assert.equal(refused.result, 1, 'CR-002: resume of a different batch while batch-A is in_progress exits 1');
+        assert.equal(invoked, false, 'CR-002: refused resume delegates nothing');
+        assert.equal(fs.readFileSync(targetFile, 'utf8'), beforeRaw,
+          'CR-002: refused resume leaves the target manifest untouched');
+        assert.ok(combined.includes('refusing to resume') && combined.includes('batch-A')
+          && combined.includes('in_progress') && combined.includes(`sdw-batch resume ${holder.batchId}`)
+          && combined.includes('--force'),
+          `CR-002: refusal names target, holder, resume and --force remedies, got:\n${combined}`);
+
+        const forced = captureAll(() => queue.resumeBatch(target.batchId, {
+          root,
+          noSync: true,
+          force: true,
+          _invoke: ({ runId }) => {
+            invoked = true;
+            writeState(root, runId, 'completed', { deliveryCommit: 'cr002-forced-ok' });
+            return 0;
+          }
+        }));
+        assert.equal(forced.result, 0, 'CR-002: resume --force delegates despite the in_progress holder');
+        assert.equal(invoked, true, 'CR-002: forced resume invokes the delegated run');
+        assert.equal(queue.loadManifest(config, target.batchId).status, 'completed',
+          'CR-002: forced resume completes the target batch');
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+    // Case 2: target sorts before the holder, so the first sorted active
+    // manifest is the paused target itself; the holder must still be found.
+    {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-cr002-b-'));
+      try {
+        makeBatch(root, 'batch-999-holder', 'in_progress');
+        const { manifest: target } = makeBatch(root, 'batch-001-target', 'paused');
+        let invoked = false;
+        const refused = captureAll(() => queue.resumeBatch(target.batchId, {
+          root,
+          noSync: true,
+          _invoke: () => { invoked = true; return 0; }
+        }));
+        assert.equal(refused.result, 1,
+          'CR-002: resume refuses even when the paused target sorts before the in_progress holder');
+        assert.equal(invoked, false, 'CR-002 (sorted-first target): refused resume delegates nothing');
+        assert.ok(`${refused.logs}\n${refused.errs}`.includes('batch-999-holder'),
+          'CR-002 (sorted-first target): refusal names the later-sorted holder');
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+    // Case 3: resuming the in_progress holder itself, and resuming while
+    // only paused manifests exist, stay allowed without --force.
+    {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-cr002-c-'));
+      try {
+        const { manifest: self } = makeBatch(root, 'batch-self', 'in_progress');
+        let calls = 0;
+        const selfResume = captureAll(() => queue.resumeBatch(self.batchId, {
+          root,
+          noSync: true,
+          _invoke: ({ runId }) => {
+            calls += 1;
+            writeState(root, runId, 'completed', { deliveryCommit: 'cr002-self-ok' });
+            return 0;
+          }
+        }));
+        assert.equal(selfResume.result, 0, 'CR-002: resuming the in_progress holder itself is allowed');
+        assert.equal(calls, 1, 'CR-002: self-resume delegates exactly once');
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('CR-003 regression: degenerate manifest summary fields fall back to strings and open slug items', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-cr003-'));
+    try {
+      const config = queue.loadConfig(root);
+      const stateDir = config.stateDir;
+      fs.mkdirSync(stateDir, { recursive: true });
+      const writeRaw = (name, manifest) => {
+        fs.writeFileSync(path.join(stateDir, name), JSON.stringify(manifest, null, 2), 'utf8');
+      };
+      const clearState = () => {
+        for (const name of fs.readdirSync(stateDir)) {
+          fs.rmSync(path.join(stateDir, name), { recursive: true, force: true });
+        }
+      };
+
+      writeRaw('batch-001-numeric.json', {
+        batchId: 123,
+        status: 'in_progress',
+        currentIndex: 0,
+        queue: [{ index: 0, slug: '00001-alpha', status: 'pending' }]
+      });
+      let active = queue.findActiveBatchManifest(config);
+      assert.equal(typeof active.batchId, 'string', 'CR-003: numeric batchId is never returned as a number');
+      assert.equal(active.batchId, 'batch-001-numeric',
+        'CR-003: non-string batchId falls back to the filename-derived id');
+      clearState();
+
+      writeRaw('batch-002-slugless.json', {
+        batchId: 'batch-002-slugless',
+        status: 'paused',
+        currentIndex: 0,
+        queue: [
+          { index: 0, status: 'pending' },
+          { index: 1, slug: '00002-beta', status: 'pending' }
+        ]
+      });
+      active = queue.findActiveBatchManifest(config);
+      assert.equal(active.currentItem, '00002-beta',
+        'CR-003: slugless currentIndex item falls back to the next slug-bearing open item');
+      clearState();
+
+      writeRaw('batch-003-failed.json', {
+        batchId: 'batch-003-failed',
+        status: 'in_progress',
+        queue: [
+          { index: 0, slug: '00001-failed', status: 'failed' },
+          { index: 1, slug: '00002-beta', status: 'pending' }
+        ]
+      });
+      active = queue.findActiveBatchManifest(config);
+      assert.equal(active.currentItem, '00002-beta',
+        'CR-003: a failed item is not treated as the open current item');
+      clearState();
+
+      writeRaw('batch-004-numslug.json', {
+        batchId: 'batch-004-numslug',
+        status: 'paused',
+        currentIndex: 0,
+        queue: [
+          { index: 0, slug: 42, status: 'pending' },
+          { index: 1, slug: '00002-beta', status: 'pending' }
+        ]
+      });
+      active = queue.findActiveBatchManifest(config);
+      assert.equal(active.currentItem, '00002-beta',
+        'CR-003: a non-string slug is ignored in favour of the next string slug');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('CR-004 regression: --force run/resume refusal and flag are documented in SKILL.md, batch_protocol.md, and CLI usage', () => {
+    const repoRoot = path.join(__dirname, '..');
+    const skillText = fs.readFileSync(path.join(repoRoot, 'skills', 'sdw-batch', 'SKILL.md'), 'utf8');
+    assert.ok(skillText.includes('`run <specPath...> [--turbo] [--loop] [--force]`'),
+      'CR-004: SKILL.md documents run with [--force]');
+    assert.ok(skillText.includes('--force') && skillText.includes('refuses')
+      && skillText.includes('in_progress') && skillText.includes('paused'),
+      'CR-004: SKILL.md describes the in_progress/paused run refusal and --force remedy');
+    assert.ok(skillText.includes('`resume [batchId] [--loop] [--force]`'),
+      'CR-004: SKILL.md documents resume with [--force]');
+    assert.ok(skillText.includes('different batch manifest is `in_progress`'),
+      'CR-004: SKILL.md describes the resume refusal while a different batch is in_progress');
+
+    const protocolText = fs.readFileSync(
+      path.join(repoRoot, 'skills', 'sdw-batch', 'references', 'batch_protocol.md'), 'utf8');
+    assert.ok(protocolText.includes('Concurrent-session guard'),
+      'CR-004: batch_protocol.md names the concurrent-session guard');
+    assert.ok(protocolText.includes('--force') && protocolText.includes('in_progress')
+      && protocolText.includes('paused'),
+      'CR-004: batch_protocol.md documents the start guard statuses and --force remedy');
+    assert.ok(protocolText.includes('Resume is refused'),
+      'CR-004: batch_protocol.md documents the resume refusal');
+
+    assert.ok(cli.USAGE.includes('--force'), 'CR-004: CLI usage lists --force');
+    assert.equal(cli.parseArgs(['resume', 'batch-x', '--force']).force, true,
+      'CR-004: CLI parseArgs accepts --force on resume');
+    assert.equal(cli.parseArgs(['run', 'a.md', '--force']).force, true,
+      'CR-004: CLI parseArgs accepts --force on run');
+  });
 });
 }

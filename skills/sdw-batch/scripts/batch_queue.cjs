@@ -528,24 +528,57 @@ function saveManifest(config, manifest) {
   return manifest;
 }
 
+// A stateDir entry is a readable manifest only when it is a plain regular
+// file (never a symlink, FIFO, directory, or hardlinked entry) whose real
+// path stays directly inside the real stateDir under the same name; the
+// same containment rule readRunState applies to run-state files.
+function containedManifestFile(stateDir, realStateDir, name) {
+  if (!name || path.basename(name) !== name) return null;
+  const full = path.join(stateDir, name);
+  try {
+    const stat = fs.lstatSync(full);
+    if (!stat.isFile() || stat.nlink > 1) return null;
+    if (fs.realpathSync(full) !== path.join(realStateDir, name)) return null;
+    return { full, stat };
+  } catch (e) {
+    return null;
+  }
+}
+
 // Resolve the manifest file shared by the parsed and raw loads so that
 // `status --json` can print the stored bytes exactly as written.
 function findManifestFile(config, batchId) {
   const stateDir = runStateDir(config);
-  if (batchId) {
-    const clean = String(batchId).replace(/^batch-/, '');
-    const direct = path.join(stateDir, `batch-${clean}.json`);
-    if (fs.existsSync(direct)) return direct;
-    const alt = path.join(stateDir, `${batchId}.json`);
-    if (fs.existsSync(alt)) return alt;
+  let realStateDir;
+  try {
+    realStateDir = fs.realpathSync(stateDir);
+  } catch (e) {
     return null;
   }
-  const files = fs.readdirSync(stateDir)
-    .filter(name => name.startsWith('batch-') && name.endsWith('.json'))
-    .map(name => ({ name, mtimeMs: fs.statSync(path.join(stateDir, name)).mtimeMs }))
+  if (batchId) {
+    const clean = String(batchId).replace(/^batch-/, '');
+    for (const name of [`batch-${clean}.json`, `${batchId}.json`]) {
+      const found = containedManifestFile(stateDir, realStateDir, name);
+      if (found) return found.full;
+    }
+    return null;
+  }
+  let names;
+  try {
+    names = fs.readdirSync(stateDir)
+      .filter(name => name.startsWith('batch-') && name.endsWith('.json'));
+  } catch (e) {
+    return null;
+  }
+  const files = names
+    .map(name => {
+      const found = containedManifestFile(stateDir, realStateDir, name);
+      return found ? { full: found.full, mtimeMs: found.stat.mtimeMs } : null;
+    })
+    .filter(Boolean)
     .sort((a, b) => b.mtimeMs - a.mtimeMs);
   if (files.length === 0) return null;
-  return path.join(stateDir, files[0].name);
+  return files[0].full;
 }
 
 function loadManifestRaw(config, batchId) {
@@ -563,6 +596,12 @@ function loadManifest(config, batchId) {
 // malformed files; the first in_progress/paused manifest is the active
 // holder. Legacy manifests without currentIndex fall back to the first
 // open queue item (then the first queued item).
+function itemSlugOf(item) {
+  if (item && typeof item.slug === 'string' && item.slug) return item.slug;
+  if (item && typeof item.spec === 'string' && item.spec) return item.spec;
+  return null;
+}
+
 function currentItemSlugOf(manifest) {
   const queueItems = manifest && Array.isArray(manifest.queue) ? manifest.queue : [];
   let item = null;
@@ -570,38 +609,62 @@ function currentItemSlugOf(manifest) {
     && manifest.currentIndex >= 0 && manifest.currentIndex < queueItems.length) {
     item = queueItems[manifest.currentIndex];
   }
-  if (!item) {
-    item = queueItems.find(entry => entry
-      && entry.status !== 'completed' && entry.status !== 'already_implemented')
-      || queueItems[0] || null;
-  }
-  return item ? (item.slug || item.spec || null) : null;
+  const indexedSlug = itemSlugOf(item);
+  if (indexedSlug) return indexedSlug;
+  const isOpen = entry => entry
+    && entry.status !== 'completed' && entry.status !== 'already_implemented'
+    && entry.status !== 'failed';
+  const open = queueItems.find(entry => isOpen(entry) && itemSlugOf(entry));
+  if (open) return itemSlugOf(open);
+  const firstWithSlug = queueItems.find(entry => itemSlugOf(entry));
+  return firstWithSlug ? itemSlugOf(firstWithSlug) : null;
 }
 
-function findActiveBatchManifest(config) {
-  if (!config || !config.stateDir || !fs.existsSync(config.stateDir)) return null;
-  const names = fs.readdirSync(config.stateDir)
-    .filter(name => name.startsWith('batch-') && name.endsWith('.json'))
-    .sort();
+function scanActiveBatchManifests(config) {
+  if (!config || !config.stateDir) return [];
+  let names;
+  try {
+    names = fs.readdirSync(config.stateDir)
+      .filter(name => name.startsWith('batch-') && name.endsWith('.json'))
+      .sort();
+  } catch (e) {
+    return [];
+  }
+  let realStateDir;
+  try {
+    realStateDir = fs.realpathSync(config.stateDir);
+  } catch (e) {
+    return [];
+  }
+  const actives = [];
   for (const name of names) {
+    const found = containedManifestFile(config.stateDir, realStateDir, name);
+    if (!found) continue;
     let manifest;
     try {
-      manifest = JSON.parse(fs.readFileSync(path.join(config.stateDir, name), 'utf8'));
+      manifest = JSON.parse(fs.readFileSync(found.full, 'utf8'));
     } catch (e) {
       continue;
     }
     if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) continue;
     if (manifest.status !== 'in_progress' && manifest.status !== 'paused') continue;
     const currentSlug = currentItemSlugOf(manifest);
-    return {
-      batchId: manifest.batchId || name.slice(0, -'.json'.length),
+    actives.push({
+      batchId: typeof manifest.batchId === 'string' && manifest.batchId
+        ? manifest.batchId
+        : name.slice(0, -'.json'.length),
       status: manifest.status,
       currentIndex: Number.isInteger(manifest.currentIndex) ? manifest.currentIndex : null,
       currentItem: currentSlug,
       currentSlug
-    };
+    });
   }
-  return null;
+  return actives;
+}
+
+function findActiveBatchManifest(config) {
+  const actives = scanActiveBatchManifests(config);
+  return actives.length > 0 ? actives[0] : null;
 }
 
 function readRunState(config, runId) {
@@ -2820,6 +2883,19 @@ function resumeBatch(batchId, options = {}) {
     say(options, `[sdw-batch] Batch "${manifest.batchId}" is already finished (${manifest.status}).`);
     printSummary(manifest, options);
     return ok ? 0 : 1;
+  }
+  // Spec 00609 review CR-002: resume is mutating, so refuse while a
+  // different batch is in_progress (unless --force); resuming the holder
+  // itself, or any batch while only paused manifests exist, stays allowed.
+  // Scan every active manifest: the first sorted active may be this paused
+  // target itself, which would hide a later-sorted in_progress holder.
+  if (options.force !== true) {
+    const conflict = scanActiveBatchManifests(config)
+      .find(entry => entry.batchId !== manifest.batchId && entry.status === 'in_progress');
+    if (conflict) {
+      console.error(`Error: refusing to resume "${manifest.batchId}" while "${conflict.batchId}" is in_progress (current item: ${conflict.currentItem || 'unknown'}). Resume it with: sdw-batch resume ${conflict.batchId}, or start anyway with --force.`);
+      return 1;
+    }
   }
   manifest.status = 'in_progress';
   // Spec 00432 AC2: --loop on resume enables it; omitting it preserves the
