@@ -565,14 +565,15 @@ function readRunState(config, runId) {
   if (!fs.existsSync(file)) return null;
   try {
     if (fs.realpathSync(file) !== path.join(fs.realpathSync(runStateDir(config)), `${runId}.state.json`)) return null;
-    if (fs.statSync(file).nlink > 1) return null;
+    const stat = fs.statSync(file);
+    if (stat.nlink > 1 || !stat.isFile()) return null;
   } catch (e) {
     return null;
   }
   try {
     const state = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (state && typeof state === 'object' && !Array.isArray(state)
-      && typeof state.runId === 'string' && state.runId !== runId) return null;
+      && state.runId !== undefined && state.runId !== runId) return null;
     return state;
   } catch (e) {
     return null;
@@ -603,8 +604,9 @@ function reconcileRunStateAfterMerge(config, item, options) {
   if (fs.existsSync(file)) {
     let escapesStateDir = false;
     try {
+      const stat = fs.statSync(file);
       escapesStateDir = fs.realpathSync(file) !== path.join(fs.realpathSync(runStateDir(config)), `${item.runId}.state.json`)
-        || fs.statSync(file).nlink > 1;
+        || stat.nlink > 1 || !stat.isFile();
     } catch (e) {
       escapesStateDir = true;
     }
@@ -624,7 +626,7 @@ function reconcileRunStateAfterMerge(config, item, options) {
   if (!state || typeof state !== 'object' || Array.isArray(state)) {
     return diagnose(`run-state unreadable/invalid for run ${item.runId}; reconciliation skipped`);
   }
-  if (typeof state.runId === 'string' && state.runId !== item.runId) {
+  if (state.runId !== undefined && state.runId !== item.runId) {
     return diagnose(`run-state identity mismatch for run ${item.runId}; reconciliation skipped`);
   }
   if (state.status === 'completed') return state;
@@ -2331,6 +2333,7 @@ function executeQueue(manifest, config, options) {
           prNumber: recon.prNumber,
           prUrl: (item.pullRequest && item.pullRequest.url) || null
         });
+        reconcileRunStateAfterMerge(config, item, options);
         manifest.status = 'paused';
         saveManifest(config, manifest);
         say(options, `[sdw-batch] "${item.slug}" remains awaiting_merge for pull request ${prLabel}: ${sync.reason}.`);

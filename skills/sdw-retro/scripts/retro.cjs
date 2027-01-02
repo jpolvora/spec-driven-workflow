@@ -833,8 +833,9 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
   const finiteCount = (value) => {
     if (typeof value !== 'number' && typeof value !== 'string') return null;
     if (typeof value === 'string' && value.trim() === '') return null;
+    if (typeof value === 'string' && !/^\d+$/.test(value.trim())) return null;
     const n = Number(value);
-    return Number.isFinite(n) && n >= 0 ? n : null;
+    return Number.isFinite(n) && Number.isInteger(n) && n >= 0 ? n : null;
   };
   const parsedStep8FailingChecks = step8ErrorFailingMatch ? finiteCount(step8ErrorFailingMatch[1]) : null;
   const parsedStep8ActiveThreads = step8ErrorActiveMatch ? finiteCount(step8ErrorActiveMatch[1]) : null;

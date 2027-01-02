@@ -9467,5 +9467,226 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
       }
     }
   });
+
+  await t.test('CR-001 (00605 fix round 3): FIFO at the run-state path does not hang and completes with an escapes-state-dir diagnostic', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-00605-cr001r3-fifo-'));
+    try {
+      const specFile = writeSpec(root, '00598-cr001r3-fifo.md', '00598-cr001r3-fifo');
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      fs.writeFileSync(cfgPath, JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        branching: { autoMerge: true }
+      }, null, 2), 'utf8');
+
+      const config = queue.loadConfig(root);
+      const runId = 'run-00605-cr001r3-fifo';
+      const stateDir = path.join(root, '.sdw', 'state');
+      fs.mkdirSync(stateDir, { recursive: true });
+      const statePath = path.join(stateDir, `${runId}.state.json`);
+      const mkfifo = spawnSync('mkfifo', [statePath], { encoding: 'utf8' });
+      assert.equal(mkfifo.status, 0, `CR-001 round 3: mkfifo must succeed: ${mkfifo.stderr || ''}`);
+
+      const manifest = queue.createManifest({ specs: [specFile], options: { batchId: 'batch-00605-cr001r3-fifo' }, config });
+      manifest.status = 'paused';
+      manifest.queue[0].status = 'awaiting_merge';
+      manifest.queue[0].runId = runId;
+      manifest.queue[0].pullRequest = { number: 607, state: 'OPEN', url: 'https://example.invalid/pull/607' };
+      manifest.queue[0].prNumber = 607;
+      manifest.queue[0].prState = 'OPEN';
+      queue.saveManifest(config, manifest);
+
+      const { result, logs } = captureLogs(() => queue.resumeBatch(manifest.batchId, {
+        root,
+        noSync: true,
+        autoMerge: true,
+        observePullRequest: () => ({ number: 607, state: 'MERGED', merged: true }),
+        _invoke: () => { throw new Error('must not re-invoke'); }
+      }));
+      assert.equal(result, 0, 'CR-001 round 3: FIFO run state must not hang MERGED reconciliation');
+      const afterManifest = queue.loadManifest(config, manifest.batchId);
+      assert.equal(afterManifest.queue[0].status, 'completed', 'CR-001 round 3: batch item completes');
+      assert.equal(fs.statSync(statePath).isFile(), false, 'CR-001 round 3: FIFO is left in place, not read or overwritten');
+      const diagnosticSource = `${logs.join('\n')}\n${JSON.stringify(afterManifest.queue[0].runStateReconciliation || '')}`;
+      assert.match(diagnosticSource, /escapes state dir/i,
+        'CR-001 round 3: non-regular run state records an escapes-state-dir diagnostic');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('CR-002 (00605 fix round 3): merged-sync pause still reconciles run state to completed while the queue stays paused', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-00605-cr002r3-'));
+    const git = (...args) => {
+      const run = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+      if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
+      return String(run.stdout || '').trim();
+    };
+    try {
+      const alpha = writeSpec(root, '00598-cr002r3-alpha.md', '00598-cr002r3-alpha');
+      const beta = writeSpec(root, '00598-cr002r3-beta.md', '00598-cr002r3-beta');
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      fs.writeFileSync(cfgPath, JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        automation: { autoMerge: true },
+        branching: {
+          workBranch: 'develop',
+          integrationBranch: 'develop',
+          syncWorkBranchAfterMerge: true,
+          featurePrefix: 'feature/'
+        },
+        scmProvider: 'github'
+      }, null, 2), 'utf8');
+
+      git('init', '-q');
+      git('config', 'user.email', 'batch-test@example.invalid');
+      git('config', 'user.name', 'Batch Test');
+      git('config', 'commit.gpgsign', 'false');
+      fs.writeFileSync(path.join(root, 'base.txt'), 'base\n', 'utf8');
+      git('add', '-A');
+      git('commit', '-q', '-m', 'base');
+      git('branch', '-M', 'develop');
+      // Broken origin: `remote get-url` succeeds but the fetch fails, so
+      // syncWorkBranchAfterMerge returns failed and (with a next item
+      // pending) the queue pauses.
+      git('remote', 'add', 'origin', path.join(root, 'missing-origin.git'));
+
+      const config = queue.loadConfig(root);
+      const runId = 'run-00605-cr002r3';
+      const priorError = 'Pull request did not converge: 2 failing check(s), 1 active thread(s) remain';
+      const statePath = path.join(root, '.sdw', 'state', `${runId}.state.json`);
+      fs.mkdirSync(path.dirname(statePath), { recursive: true });
+      fs.writeFileSync(statePath, JSON.stringify({
+        runId,
+        status: 'failed',
+        specSlug: '00598-cr002r3-alpha',
+        deliveryCommit: 'commit-cr002r3',
+        branch: 'feature/00598-cr002r3-alpha',
+        pullRequest: { number: 608, state: 'OPEN', url: 'https://example.invalid/pull/608' },
+        branchingSync: {
+          status: 'skipped',
+          reason: 'pull request not observed as MERGED',
+          workBranch: 'develop',
+          integrationBranch: 'develop'
+        },
+        steps: {
+          '8': {
+            name: 'pr_preparation',
+            status: 'failed',
+            output: { error: priorError }
+          }
+        }
+      }, null, 2), 'utf8');
+
+      const manifest = queue.createManifest({ specs: [alpha, beta], options: { batchId: 'batch-00605-cr002r3' }, config });
+      manifest.status = 'paused';
+      manifest.queue[0].status = 'awaiting_merge';
+      manifest.queue[0].runId = runId;
+      manifest.queue[0].deliveryCommit = 'commit-cr002r3';
+      manifest.queue[0].branch = 'feature/00598-cr002r3-alpha';
+      manifest.queue[0].pullRequest = { number: 608, state: 'OPEN', url: 'https://example.invalid/pull/608' };
+      manifest.queue[0].prNumber = 608;
+      manifest.queue[0].prState = 'OPEN';
+      queue.saveManifest(config, manifest);
+
+      const { result } = captureLogs(() => queue.resumeBatch(manifest.batchId, {
+        root,
+        noSync: true,
+        autoMerge: true,
+        observePullRequest: () => ({ number: 608, state: 'MERGED', merged: true }),
+        _invoke: () => { throw new Error('must not delegate the next item while paused'); }
+      }));
+
+      assert.equal(result, 1, 'CR-002 round 3: sync failure with a pending next item pauses the queue');
+      const afterManifest = queue.loadManifest(config, manifest.batchId);
+      assert.equal(afterManifest.status, 'paused', 'CR-002 round 3: manifest stays paused');
+      assert.equal(afterManifest.queue[0].status, 'awaiting_merge', 'CR-002 round 3: item stays awaiting_merge on sync failure');
+      assert.equal(afterManifest.queue[0].workBranchSync.status, 'failed', 'CR-002 round 3: work-branch sync failure is recorded');
+      const afterState = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+      assert.equal(afterState.status, 'completed',
+        'CR-002 round 3: observed MERGED must reconcile the failed run state even on the sync-pause path');
+      assert.equal(afterState.steps['8'].reconciledFrom, 'failed', 'CR-002 round 3: reconciledFrom records the prior status');
+      assert.equal(afterState.steps['8'].output.error, priorError, 'CR-002 round 3: prior Step 8 error is preserved verbatim');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('CR-003 (00605 fix round 3): non-string internal runId is diagnosed as identity mismatch and left unchanged, missing runId still reconciles', () => {
+    for (const mode of ['numeric', 'missing']) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-batch-00605-cr003r3-${mode}-`));
+      try {
+        const specFile = writeSpec(root, `00598-cr003r3-${mode}.md`, `00598-cr003r3-${mode}`);
+        const cfgPath = path.join(root, '.sdw', 'config.json');
+        fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+        fs.writeFileSync(cfgPath, JSON.stringify({
+          specsDir: '{projectRoot}/.sdw/specs',
+          branching: { autoMerge: true }
+        }, null, 2), 'utf8');
+
+        const config = queue.loadConfig(root);
+        const runId = `run-00605-cr003r3-${mode}`;
+        const priorError = 'Pull request did not converge: 1 failing check(s), 0 active thread(s) remain';
+        const statePath = path.join(root, '.sdw', 'state', `${runId}.state.json`);
+        fs.mkdirSync(path.dirname(statePath), { recursive: true });
+        const initialState = {
+          ...(mode === 'numeric' ? { runId: 123 } : {}),
+          status: 'failed',
+          specSlug: `00598-cr003r3-${mode}`,
+          deliveryCommit: 'commit-cr003r3',
+          branch: 'feature/00598-cr003r3',
+          pullRequest: { number: 609, state: 'OPEN', url: 'https://example.invalid/pull/609' },
+          steps: {
+            '8': {
+              name: 'pr_preparation',
+              status: 'failed',
+              output: { error: priorError }
+            }
+          }
+        };
+        fs.writeFileSync(statePath, JSON.stringify(initialState, null, 2), 'utf8');
+
+        const manifest = queue.createManifest({ specs: [specFile], options: { batchId: `batch-00605-cr003r3-${mode}` }, config });
+        manifest.status = 'paused';
+        manifest.queue[0].status = 'awaiting_merge';
+        manifest.queue[0].runId = runId;
+        manifest.queue[0].pullRequest = { number: 609, state: 'OPEN', url: 'https://example.invalid/pull/609' };
+        manifest.queue[0].prNumber = 609;
+        manifest.queue[0].prState = 'OPEN';
+        queue.saveManifest(config, manifest);
+
+        const { result, logs } = captureLogs(() => queue.resumeBatch(manifest.batchId, {
+          root,
+          noSync: true,
+          autoMerge: true,
+          observePullRequest: () => ({ number: 609, state: 'MERGED', merged: true }),
+          _invoke: () => { throw new Error('must not re-invoke'); }
+        }));
+        assert.equal(result, 0, `CR-003 round 3 (${mode}): MERGED reconciliation completes without throwing`);
+        const afterManifest = queue.loadManifest(config, manifest.batchId);
+        assert.equal(afterManifest.queue[0].status, 'completed', `CR-003 round 3 (${mode}): batch item completes`);
+        assert.equal(afterManifest.queue[0].runId, runId,
+          `CR-003 round 3 (${mode}): batch item must not adopt a non-string internal runId`);
+        const afterState = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+        if (mode === 'numeric') {
+          assert.deepEqual(afterState, initialState,
+            'CR-003 round 3 (numeric): identity-mismatched run state must be unchanged, not silently rewritten');
+          const diagnosticSource = `${logs.join('\n')}\n${JSON.stringify(afterManifest.queue[0].runStateReconciliation || '')}`;
+          assert.match(diagnosticSource, /identity mismatch/i,
+            'CR-003 round 3 (numeric): reconciliation records an identity-mismatch diagnostic');
+        } else {
+          assert.equal(afterState.status, 'completed',
+            'CR-003 round 3 (missing): a missing internal runId remains allowed and reconciles');
+          assert.equal(afterState.steps['8'].reconciledFrom, 'failed',
+            'CR-003 round 3 (missing): reconciledFrom records the prior status');
+          assert.equal(afterState.steps['8'].output.error, priorError,
+            'CR-003 round 3 (missing): prior Step 8 error is preserved verbatim');
+        }
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
 });
 }

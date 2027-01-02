@@ -1403,4 +1403,60 @@ test('AC14 & AC15: a successful sdw-run run records the exact retro command with
         `CR-002 round 2 (${fixture.mode}): retries.total`);
     }
   });
+
+  await t.test('CR-004 (00605 fix round 3): non-integer and exotic numeric convergence counts are rejected, bounded integer strings stay authoritative', (t2) => {
+    const cases = [
+      {
+        mode: 'exotic-numerics',
+        convergence: { activeThreads: 2.5, failingChecks: '0x2', resolvedThreads: ' 4 ', rounds: '1e1' },
+        step8FailingChecks: 2, step8ActiveThreads: 3, unresolvedActive: 3, resolved: 4, ciRounds: 0, total: 5
+      },
+      {
+        mode: 'negative-decimal-exponential-strings',
+        convergence: { activeThreads: '-1', failingChecks: '2.0', resolvedThreads: '1e1', rounds: 2.5 },
+        step8FailingChecks: 2, step8ActiveThreads: 3, unresolvedActive: 3, resolved: null, ciRounds: 0, total: 5
+      },
+      {
+        mode: 'trimmed-integer-strings',
+        convergence: { activeThreads: ' 3 ', failingChecks: '2', resolvedThreads: ' 4 ', rounds: '1' },
+        step8FailingChecks: 2, step8ActiveThreads: 3, unresolvedActive: 3, resolved: 4, ciRounds: 1, total: 1
+      }
+    ];
+    for (const fixture of cases) {
+      const retroRoot = makeProject(t2);
+      const runId = `run-00605-cr004r3-${fixture.mode}`;
+      const state = makeState({ runId, slug: `00598-cr004r3-${fixture.mode}`, status: 'failed' });
+      state.scoreIteration = 0;
+      state.reviewIteration = 0;
+      state.steps['4'].dispatch.abandonments = [];
+      state.steps['7'].output = { findings: [], blockingCount: 0 };
+      state.steps['8'] = {
+        name: 'pr_preparation',
+        status: 'failed',
+        artifact: null,
+        output: {
+          error: 'Pull request did not converge: 2 failing check(s), 3 active thread(s) remain',
+          reviewConvergence: fixture.convergence
+        }
+      };
+      writeState(retroRoot, state);
+      writeDefaultArtifacts(retroRoot, state);
+
+      const res = runRetroCli(retroRoot, ['run', '--run-id', state.runId, '--json']);
+      assert.equal(res.status, 0, res.stderr);
+      const report = JSON.parse(res.stdout);
+      assert.equal(report.signals.retries.step8FailingChecks, fixture.step8FailingChecks,
+        `CR-004 round 3 (${fixture.mode}): failing checks`);
+      assert.equal(report.signals.retries.step8ActiveThreads, fixture.step8ActiveThreads,
+        `CR-004 round 3 (${fixture.mode}): active threads`);
+      assert.equal(report.signals.unresolvedThreads.active, fixture.unresolvedActive,
+        `CR-004 round 3 (${fixture.mode}): unresolvedThreads.active`);
+      assert.equal(report.signals.unresolvedThreads.resolved, fixture.resolved,
+        `CR-004 round 3 (${fixture.mode}): unresolvedThreads.resolved`);
+      assert.equal(report.signals.retries.ciReviewRounds, fixture.ciRounds,
+        `CR-004 round 3 (${fixture.mode}): ciReviewRounds`);
+      assert.equal(report.signals.retries.total, fixture.total,
+        `CR-004 round 3 (${fixture.mode}): retries.total`);
+    }
+  });
 });
