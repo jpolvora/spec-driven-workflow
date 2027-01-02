@@ -100,4 +100,5 @@ During convergence, `sdw-ship-pr` waits for CI checks to start and finish using 
 | 00197 | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) |
 | 00210 | fix(sdw-ship-pr): add --help and reject unknown flags before shipping |
 | 00582 | fix(sdw-ship-pr): skip git branch -D when local branch was already deleted by merge |
+| 00595 | fix(sdw-ship-pr,sdw-project): automate or surface stale constitution area prose before Step 8 push |
 <!-- /sdw-constitution:managed -->
