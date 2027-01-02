@@ -975,4 +975,86 @@ Exact files and symbols:
       assert.ok(result.violations.length > 0, `must record violation for ${JSON.stringify(badPath)}`);
     }
   });
+
+  // ---------------------------------------------------------------------------
+  // 00583: generated task prompts pre-populate riskEvidence with every mapped
+  // risk id (matching evidence_validator.cjs riskObligationIds) plus a Risk
+  // evidence gate note, while prompts without mapped risks stay unchanged.
+  // Nested subtests honor the 00434 top-level test() ceiling.
+  // ---------------------------------------------------------------------------
+  const evidenceExampleFromSection = (section) => {
+    const match = section.match(/```json\n([\s\S]*?)\n```/);
+    assert.ok(match, 'Evidence Schema contains a JSON template block');
+    return JSON.parse(match[1]);
+  };
+  const riskTaskWith = (riskObligations, extra = {}) => ({
+    id: 'task-risk-impl',
+    role: 'implementation',
+    title: 'Implement',
+    coveredAcs: ['AC1'],
+    targetFiles: ['src/a.cjs'],
+    riskObligations,
+    ...extra
+  });
+  const mappedRisks = [
+    { id: 'INV1', text: 'first invariant holds', acIds: ['AC1'] },
+    { id: 'INV2', text: 'second invariant holds', acIds: ['AC1'] },
+    { id: 'NS1', text: 'negative scenario is rejected', acIds: ['AC1'] }
+  ];
+
+  await t.test('00583 AC1/AC2/NS3: prompt with mapped INV1/INV2/NS1 risks includes riskEvidence keys, placeholder, and gate note (non-turbo)', () => {
+    const section = evidenceSectionFor(riskTaskWith(mappedRisks), { enableTestingFeatures: true });
+    const example = evidenceExampleFromSection(section);
+    assert.deepEqual(Object.keys(example.riskEvidence || {}), ['INV1', 'INV2', 'NS1'],
+      'riskEvidence contains exactly the mapped risk ids in order');
+    for (const id of ['INV1', 'INV2', 'NS1']) {
+      assert.equal(example.riskEvidence[id], '<existing project-relative test or file>::<test name or line>',
+        `riskEvidence["${id}"] uses the required placeholder`);
+    }
+    assert.match(section, /Risk evidence gate:/, 'prompt carries the Risk evidence gate line');
+    assert.match(section, /every mapped risk id[\s\S]{0,200}resolvable project-relative pointer/,
+      'gate note requires a resolvable project-relative pointer for every mapped risk id');
+    assert.match(section, /optional `::testName` or `:line` suffix/, 'gate note documents the optional suffixes');
+    assert.ok(!('acEvidence' in example), 'non-turbo prompt has no acEvidence field (NS3)');
+    for (const field of ['taskId', 'status', 'acIds', 'filesChanged', 'exactFileWaivers',
+      'writeSetDeclarations', 'noChange', 'noChangeReason', 'tests', 'summary']) {
+      assert.ok(field in example, `existing evidenceExample field "${field}" is unchanged`);
+    }
+    assert.equal(example.taskId, 'task-risk-impl');
+
+    const turboSection = evidenceSectionFor(riskTaskWith(mappedRisks, { id: 'task-risk-turbo', turbo: true }), { enableTestingFeatures: true });
+    const turboExample = evidenceExampleFromSection(turboSection);
+    assert.deepEqual(Object.keys(turboExample.riskEvidence || {}), ['INV1', 'INV2', 'NS1'],
+      'turbo prompt also pre-populates the exact riskEvidence keys');
+    assert.deepEqual(Object.keys(turboExample.acEvidence || {}), ['AC1'],
+      'turbo prompt keeps the existing acEvidence field unchanged');
+  });
+
+  await t.test('00583 AC4/NS2/INV5: duplicate trimmed risk ids are emitted once in first-seen order deterministically', () => {
+    const task = riskTaskWith([
+      { id: ' INV1 ', text: 'first invariant holds', acIds: ['AC1'] },
+      { id: 'INV1', text: 'duplicate invariant holds', acIds: ['AC1'] },
+      '',
+      { id: 'NS1', text: 'negative scenario is rejected', acIds: ['AC1'] },
+      { id: ' INV1', text: 'another duplicate invariant', acIds: ['AC1'] },
+      { id: 'NS1 ', text: 'duplicate negative scenario', acIds: ['AC1'] },
+      { id: 'INV2', text: 'second invariant holds', acIds: ['AC1'] }
+    ]);
+    const first = evidenceExampleFromSection(evidenceSectionFor(task, { enableTestingFeatures: true }));
+    assert.deepEqual(Object.keys(first.riskEvidence || {}), ['INV1', 'NS1', 'INV2'],
+      'each unique trimmed risk id appears once in first-seen order and blank entries are ignored');
+    const second = evidenceExampleFromSection(evidenceSectionFor(task, { enableTestingFeatures: true }));
+    assert.deepEqual(Object.keys(second.riskEvidence || {}), Object.keys(first.riskEvidence || {}),
+      're-generating the prompt produces the same riskEvidence keys deterministically');
+  });
+
+  await t.test('00583 AC3/NS1: prompt with no mapped risks omits riskEvidence and the gate note', () => {
+    const section = evidenceSectionFor(riskTaskWith([]), { enableTestingFeatures: true });
+    assert.ok(!section.includes('"riskEvidence"'), 'no-risk prompt omits riskEvidence from the JSON template');
+    assert.ok(!section.includes('Risk evidence gate:'), 'no-risk prompt omits the Risk evidence gate line');
+    const example = evidenceExampleFromSection(section);
+    assert.deepEqual(Object.keys(example), ['taskId', 'status', 'acIds', 'filesChanged',
+      'exactFileWaivers', 'writeSetDeclarations', 'noChange', 'noChangeReason', 'tests', 'summary'],
+      'no-risk prompt keeps the existing evidenceExample fields unchanged and in order');
+  });
 });

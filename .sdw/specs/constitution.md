@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2027-01-02 · Specs folded: 289 · Areas: 16
+- Updated: 2027-01-02 · Specs folded: 290 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 289 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 290 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -44,7 +44,7 @@ The product is currently delivered by 289 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 74 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 75 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 16 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 7 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 4 | [area-packaging.md](constitution/area-packaging.md) |
@@ -354,6 +354,7 @@ The product is currently delivered by 289 implemented specification(s) across 16
 | 287 | 00580 | 00580-us-580-fix-sdw-retro-check-antigravity | fix(sdw-retro): check Antigravity transcript_full.jsonl directly before generic root scan | sdw-retro |
 | 288 | 00581 | 00581-us-581-fix-sdw-run-handle-missing-evide | fix(sdw-run): handle missing --evidence file when opencode judge/reviewer prints valid JSON to stdout | sdw-run |
 | 289 | 00582 | 00582-us-582-fix-sdw-ship-pr-skip-git-branch | fix(sdw-ship-pr): skip git branch -D when local branch was already deleted by merge | sdw-ship-pr |
+| 290 | 00583 | 00583-us-583-fix-sdw-run-include-required-ris | fix(sdw-run): include required riskEvidence.<INV> keys in generated task prompt evidence template | sdw-run |
 
 ## Delivered features
 
@@ -648,4 +649,5 @@ The product is currently delivered by 289 implemented specification(s) across 16
 | 00580-us-580-fix-sdw-retro-check-antigravity | 00580 | fix(sdw-retro): check Antigravity transcript_full.jsonl directly before generic root scan |
 | 00581-us-581-fix-sdw-run-handle-missing-evide | 00581 | fix(sdw-run): handle missing --evidence file when opencode judge/reviewer prints valid JSON to stdout |
 | 00582-us-582-fix-sdw-ship-pr-skip-git-branch | 00582 | fix(sdw-ship-pr): skip git branch -D when local branch was already deleted by merge |
+| 00583-us-583-fix-sdw-run-include-required-ris | 00583 | fix(sdw-run): include required riskEvidence.<INV> keys in generated task prompt evidence template |
 <!-- /sdw-constitution:managed -->
