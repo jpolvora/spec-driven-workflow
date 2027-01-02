@@ -327,6 +327,114 @@ test('AC7: finder output never contains a transcript line body and changes no fi
     assert.equal(res.found, false);
     assert.equal(res.path, null);
   });
+
+  await t.test('00580 AC1-AC5: Antigravity direct transcript_full.jsonl probe', async (subt) => {
+    const sid = 'session-antigravity-00580-alpha';
+    const marker = 'FIXTURE_TRANSCRIPT_BODY_00580';
+    const buildDirectFixture = (ctx) => {
+      const r = makeDir(ctx, 'sdw-retro-antigravity-direct-');
+      const appData = path.join(r, 'antigravity-app-data');
+      const tPath = path.join(appData, 'brain', sid, '.system_generated', 'logs', 'transcript_full.jsonl');
+      writeFile(tPath, `user: ${marker}\nassistant: fixture reply\n`);
+      return { root: r, appData, transcript: tPath, env: { ANTIGRAVITY_APP_DATA_DIR: appData, ANTIGRAVITY_CONVERSATION_ID: sid } };
+    };
+    const fallbackTranscript = (tPath) => {
+      const fb = tPath.replace(/transcript_full\.jsonl$/, 'transcript.jsonl');
+      writeFile(fb, 'user: fallback transcript fixture\n');
+      return fb;
+    };
+
+    await subt.test('AC1: direct hit with >4000 unrelated files returns entriesScanned 0', (ct) => {
+      const fx = buildDirectFixture(ct);
+      for (let i = 0; i < 4100; i += 1) {
+        fs.writeFileSync(path.join(fx.appData, `flood-${String(i).padStart(4, '0')}.txt`), 'user: flood\n');
+      }
+      const run = runFinder(fx.env, ['--root', fx.root], fx.root);
+      const out = parseResult(run);
+      assert.equal(out.found, true);
+      assert.equal(out.source, 'antigravity-direct');
+      assert.equal(out.entriesScanned, 0);
+      assert.equal(out.sessionId, sid);
+      assert.equal(out.score, 140);
+      assert.equal(path.resolve(fx.root, out.path), fx.transcript);
+      assert.equal(run.stdout.includes(marker), false);
+    });
+
+    await subt.test('AC2: absent direct transcript falls back to searchRoots', (ct) => {
+      const fx = buildDirectFixture(ct);
+      fs.rmSync(fx.transcript);
+      const fb = fallbackTranscript(fx.transcript);
+      const out = parseResult(runFinder(fx.env, ['--root', fx.root], fx.root));
+      assert.equal(out.found, true);
+      assert.equal(out.source, 'search-root');
+      assert.ok(out.entriesScanned > 0);
+      assert.equal(path.resolve(fx.root, out.path), fb);
+    });
+
+    await subt.test('AC2: directory or binary direct transcript falls back to searchRoots', (ct) => {
+      const fxDir = buildDirectFixture(ct);
+      fs.rmSync(fxDir.transcript);
+      fs.mkdirSync(fxDir.transcript, { recursive: true });
+      const fbDir = fallbackTranscript(fxDir.transcript);
+      const outDir = parseResult(runFinder(fxDir.env, ['--root', fxDir.root], fxDir.root));
+      assert.equal(outDir.found, true);
+      assert.equal(outDir.source, 'search-root');
+      assert.equal(path.resolve(fxDir.root, outDir.path), fbDir);
+
+      const fxBin = buildDirectFixture(ct);
+      fs.writeFileSync(fxBin.transcript, Buffer.from([0x00, 0x01, 0x02, 0x1f, 0xff]));
+      const fbBin = fallbackTranscript(fxBin.transcript);
+      const outBin = parseResult(runFinder(fxBin.env, ['--root', fxBin.root], fxBin.root));
+      assert.equal(outBin.found, true);
+      assert.equal(outBin.source, 'search-root');
+      assert.equal(path.resolve(fxBin.root, outBin.path), fbBin);
+    });
+
+    await subt.test('AC3: missing ANTIGRAVITY_APP_DATA_DIR or sessionId skips direct probe', (ct) => {
+      const r = makeDir(ct, 'sdw-retro-antigravity-missing-');
+      const home = path.join(r, 'home');
+      const tp = path.join(home, 'brain', sid, '.system_generated', 'logs', 'transcript_full.jsonl');
+      writeFile(tp, 'user: home fixture\n');
+      for (const env of [
+        { SDW_FIXTURE_HOME: home, ANTIGRAVITY_CONVERSATION_ID: sid },
+        { SDW_FIXTURE_HOME: home, ANTIGRAVITY_APP_DATA_DIR: '', ANTIGRAVITY_CONVERSATION_ID: sid }
+      ]) {
+        const out = parseResult(runFinder(env, ['--root', r], r));
+        assert.equal(out.found, true);
+        assert.equal(out.source, 'search-root');
+      }
+      const fx = buildDirectFixture(ct);
+      for (const env of [
+        { ANTIGRAVITY_APP_DATA_DIR: fx.appData },
+        { ANTIGRAVITY_APP_DATA_DIR: fx.appData, ANTIGRAVITY_CONVERSATION_ID: '' }
+      ]) {
+        const out = parseResult(runFinder(env, ['--root', fx.root], fx.root));
+        assert.equal(out.found, true);
+        assert.equal(out.source, 'search-root');
+        assert.equal(out.sessionId, null);
+      }
+    });
+
+    await subt.test('AC4/AC5: read-only determinism and traversal rejection', (ct) => {
+      const fx = buildDirectFixture(ct);
+      const before = snapshotTree(fx.root);
+      const first = parseResult(runFinder(fx.env, ['--root', fx.root], fx.root));
+      const second = parseResult(runFinder(fx.env, ['--root', fx.root], fx.root));
+      assert.equal(first.source, 'antigravity-direct');
+      assert.deepEqual(first.path, second.path);
+      assert.deepEqual(snapshotTree(fx.root), before);
+
+      const travRoot = makeDir(ct, 'sdw-retro-antigravity-traversal-');
+      const appData = path.join(travRoot, 'antigravity-app-data');
+      fs.mkdirSync(path.join(appData, 'brain'), { recursive: true });
+      writeFile(path.join(travRoot, 'canary-session', '.system_generated', 'logs', 'transcript_full.jsonl'), `user: ${marker}\n`);
+      const travRun = runFinder({ ANTIGRAVITY_APP_DATA_DIR: appData, ANTIGRAVITY_CONVERSATION_ID: '../../canary-session' }, ['--root', travRoot], travRoot);
+      const travOut = parseResult(travRun);
+      assert.equal(travOut.found, false);
+      assert.notEqual(travOut.source, 'antigravity-direct');
+      assert.equal(travRun.stdout.includes(marker), false);
+    });
+  });
 });
 
 test('AC6: the skill states both discovery branches and the host default', () => {
