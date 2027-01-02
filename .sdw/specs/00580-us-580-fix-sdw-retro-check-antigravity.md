@@ -30,7 +30,7 @@ Human-owned decisions: Confirm the settled defaults in `## Assumptions & Open Qu
 
 Reviewed `skills/sdw-retro/scripts/find_session_transcript.cjs` (`collectFacts`, `searchRoots`, `scoreCandidate`, `isEligible`, `reportPath`, `main`) and existing discovery tests (`tests/sdw_retro_discovery.test.cjs`, `tests/sdw_retro_opencode_transcript_roots.test.cjs`). No direct Antigravity `brain/<sessionId>/.system_generated/logs/transcript_full.jsonl` fast-path probe currently exists; `collectFacts` only adds `ANTIGRAVITY_APP_DATA_DIR` as a generic root for `searchRoots`.
 
-Also checked `node skills/sdw-run/scripts/conformance_tests.cjs audit`: top-level `tests/` is at 87 files and 1,938 `test()` calls (at the 1,938 call ceiling). New change-scoped validation tests belong under `tests/conformance/00580-us-580-fix-sdw-retro-check-antigravity/`.
+Also checked `node skills/sdw-run/scripts/conformance_tests.cjs audit`: top-level `tests/` is at 87 files and 1,938 `test()` calls (at the 1,938 call ceiling). Nested subtests inside `tests/sdw_retro_discovery.test.cjs` (zero new top-level `test()` calls) honor that ceiling and keep `tests/conformance/` empty, matching Step 3.
 
 ### Steps
 
@@ -72,7 +72,7 @@ Exact files and symbols:
 
 ### Validation commands
 
-- `node --test tests/conformance/00580-us-580-fix-sdw-retro-check-antigravity/antigravity_direct_probe.test.cjs`
+- `node --test tests/sdw_retro_discovery.test.cjs`
 - `node --test tests/sdw_retro_discovery.test.cjs tests/sdw_retro_opencode_transcript_roots.test.cjs`
 - `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00580-us-580-fix-sdw-retro-check-antigravity.md`
 
@@ -82,7 +82,7 @@ Exact files and symbols:
 |---------|--------|
 | Changing `DEFAULT_MAX_ENTRIES` or `MAX_DEPTH` | Direct probe solves the Antigravity starvation bug without raising walk budgets |
 | Refactoring OpenCode transcript root discovery | Covered by existing tests and unrelated to #580 |
-| Modifying top-level `tests/` count | Top-level suite is at the 1,938 `test()` ceiling; conformance test is used instead |
+| Modifying top-level `tests/` count | Top-level suite is at the 1,938 `test()` ceiling; nested subtests inside `tests/sdw_retro_discovery.test.cjs` add zero new top-level `test()` calls instead |
 
 ## Assumptions & Open Questions
 
