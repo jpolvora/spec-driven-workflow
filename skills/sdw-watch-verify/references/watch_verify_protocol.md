@@ -9,17 +9,15 @@
 
 ## Event Waiting
 
-Identify the active batch read-only, then block on delivery events with `sdw-monitor`:
+Identify the active batch read-only. If the snapshot batch status is already terminal (`halted`, `completed`, `completed_with_errors`, or `failed`), skip event waiting (no transition event will fire) and go straight to the halted/finished open-PR sweep below. Otherwise watch continuously with `sdw-monitor` so a mid-batch halt is never masked by a single non-terminal `--until` filter:
 
 ```bash
 node skills/sdw-monitor/scripts/sdw_monitor.cjs --once
 node skills/sdw-batch/scripts/sdw_batch.cjs status <batchId>
-node skills/sdw-monitor/scripts/sdw_monitor.cjs --until run_finished --ndjson --interval 15 --timeout-ms 1800000
-node skills/sdw-monitor/scripts/sdw_monitor.cjs --until batch_advanced --ndjson --interval 15 --timeout-ms 1800000
-node skills/sdw-monitor/scripts/sdw_monitor.cjs --until batch_finished --ndjson --interval 15 --timeout-ms 1800000
+node skills/sdw-monitor/scripts/sdw_monitor.cjs --watch --ndjson --interval 15
 ```
 
-Restart the watcher immediately after each advance so no transition is missed. Repeat until `batch_finished` (or `run_finished` for a single-spec run), then present a consolidated batch verification summary. A halted batch is terminal for watching: `batch_finished` also fires when the manifest becomes halted, and the halted-batch sweep below then runs before the summary.
+React to `run_finished`, `batch_advanced`, and `batch_finished`; do not use a single `--until run_finished`/`--until batch_advanced` wait as the sole gate for a batch watch, because a failing run halts without either event. If a `--until` wait is used, restart it immediately after each advance, and on timeout (exit `124`) re-snapshot with `--once`: when the manifest is terminal, proceed directly to the open-PR sweep. Repeat until `batch_finished` (or `run_finished` for a single-spec run), then present a consolidated batch verification summary. A halted batch is terminal for watching: `batch_finished` also fires when the manifest becomes halted, and the halted-batch sweep below then runs before the summary.
 
 ## Isolated `/tmp` Verification With Cleanup
 

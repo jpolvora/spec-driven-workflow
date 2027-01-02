@@ -23,11 +23,11 @@ Read-only parallel watcher and verifier for an active `sdw-batch` / `sdw-run` se
 
 1. **Snapshot the active batch (read-only).**
    Run `node skills/sdw-monitor/scripts/sdw_monitor.cjs --once` (and optionally `node skills/sdw-batch/scripts/sdw_batch.cjs status <batchId>`) to identify the active batch, current spec, and open PRs.
-   - Done when: active `batchId` and current item index are known.
+   - Done when: active `batchId` and current item index are known. If the snapshot batch status is already terminal (`halted`, `completed`, `completed_with_errors`, or `failed`), skip Step 2 (no transition event will fire) and go straight to the Step 3 open-PR sweep.
 
 2. **Watch for the next delivery event.**
-   Start `node skills/sdw-monitor/scripts/sdw_monitor.cjs --until run_finished --ndjson --interval 15 --timeout-ms 1800000` in the background (or `--until batch_advanced` after each item, and `--until batch_finished` on the final item; `--until run_finished` for a single-spec run). Immediately restart the watcher after each advance so no transition is missed.
-   - Done when: `run_finished`, `batch_advanced`, or `batch_finished` fires for a completed/merged item, or `batch_finished` fires for a halted batch with `failed` items.
+   Watch a batch with a continuous event stream (`node skills/sdw-monitor/scripts/sdw_monitor.cjs --watch --ndjson --interval 15`) and react to `run_finished`, `batch_advanced`, and `batch_finished`; do not use a single `--until run_finished`/`--until batch_advanced` wait as the sole gate, because a failing run halts without either event. If a `--until` wait is used, restart it immediately after each advance, and on timeout (exit `124`) re-snapshot with `--once`: when the manifest is terminal, proceed directly to Step 3.
+   - Done when: `run_finished`, `batch_advanced`, or `batch_finished` fires for a completed/merged item, `batch_finished` fires for a halted batch with `failed` items, or a re-snapshot shows the batch already terminal.
 
 3. **Inspect the merged PR and spec (read-only); cover halted-batch open PRs.**
    Fetch the merged PR metadata and diff from GitHub (`gh pr view <n> --json number,state,mergedAt,mergeCommit,files`, `gh pr diff <n>`) and read the delivered specification under `.sdw/specs/` (or via `git show <mergeSha>:<specPath>`).
