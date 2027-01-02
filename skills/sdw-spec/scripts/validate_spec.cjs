@@ -752,7 +752,7 @@ function isProhibitionCompatibleStep(step, line) {
   // Compound steps introducing a second clause get no compatibility exemption:
   // fall through to the standard areaConflictFindings overlap check so any
   // affirmative contradiction (including synonyms or pronouns) fails closed.
-  const compoundClause = new RegExp(`[;,]\\s*(?:${ACTION_VERB_BASES.join('|')})\\b|[;]|\\b(?:and\\s+(?:then\\s+)?(?!confirm\\s+\\w+ing\\b[^.;]*\\bout of scope\\b|unrelated\\s+to\\s+\\w+ing\\b)|then|but|while|before|after)\\b`, 'i');
+  const compoundClause = new RegExp(`[;,]\\s*(?:${ACTION_VERB_BASES.join('|')})\\b|[;]|\\b(?:and\\s+(?:then\\s+)?(?!confirm\\s+\\w+ing\\b[^.;]*\\bout of scope\\b|unrelated\\s+to\\s+\\w+ing\\b|(?:checking|verifying|asserting|confirming|running|reading|inspecting)\\b)|then|but|while|before|after)\\b`, 'i');
   const isSimpleSingleClause = !compoundClause.test(s);
   const ceilingWord = /\b(?:ceiling|cap|limit|maximum|threshold)\b/i;
   const lineMentionsCeiling = ceilingWord.test(line) || /\b(?:increas\w*|beyond|exceed\w*)\b/i.test(line);
