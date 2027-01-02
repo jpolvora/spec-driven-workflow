@@ -15,6 +15,7 @@ const { spawnSync } = require('child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const FINDER = path.join(REPO_ROOT, 'skills', 'sdw-retro', 'scripts', 'find_session_transcript.cjs');
+const RETRO = path.join(REPO_ROOT, 'skills', 'sdw-retro', 'scripts', 'retro.cjs');
 const SKILL_DIR = path.join(REPO_ROOT, 'skills', 'sdw-retro');
 
 function makeDir(t, prefix) {
@@ -433,6 +434,183 @@ test('AC7: finder output never contains a transcript line body and changes no fi
       assert.equal(travOut.found, false);
       assert.notEqual(travOut.source, 'antigravity-direct');
       assert.equal(travRun.stdout.includes(marker), false);
+    });
+  });
+
+  await t.test('00606 AC1-AC3: Antigravity sqlite .db transcript ingestion', async (subt) => {
+    let nodeSqlite = null;
+    try {
+      nodeSqlite = require('node:sqlite');
+    } catch {
+      nodeSqlite = null;
+    }
+
+    const sha256 = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+
+    const makeRetroFixture = (ctx, suffix) => {
+      const r = makeDir(ctx, `sdw-retro-sqlite-${suffix}-`);
+      const slug = `00606-fixture-${suffix}`;
+      const runId = `run-00606-${suffix}`;
+      const artifactsDir = `.sdw/state/${slug}/${runId}`;
+      fs.mkdirSync(path.join(r, artifactsDir), { recursive: true });
+      const state = {
+        orchestrator: 'sdw-run',
+        runId,
+        specSlug: slug,
+        status: 'completed',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:01:00.000Z',
+        artifactsDir,
+        steps: {
+          '1': { name: 'derivation', status: 'skipped', artifact: null },
+          '2': { name: 'refinement', status: 'completed', artifact: null },
+          '3': { name: 'dag_generation', status: 'completed', artifact: null },
+          '4': { name: 'implementation', status: 'completed', artifact: null, tasks: {} },
+          '5': { name: 'scoring', status: 'completed', artifact: null, output: { score: 9, minScore: 8, passed: true } },
+          '6': { name: 'delivery_commit', status: 'completed', artifact: null },
+          '7': { name: 'code_review', status: 'completed', artifact: null, output: { findings: [], blockingCount: 0 } },
+          '8': { name: 'pr_preparation', status: 'completed', artifact: null }
+        }
+      };
+      writeFile(path.join(r, '.sdw', 'state', `${slug}-${runId}.state.json`), JSON.stringify(state, null, 2));
+      writeFile(path.join(r, '.sdw', 'config.json'), JSON.stringify({ retro: { enabled: false, transcripts: [] } }, null, 2));
+      return { root: r, runId, slug };
+    };
+
+    const runRetro = (cwd, args, preloadLines = []) => {
+      const nodeArgs = [];
+      let preload = null;
+      if (preloadLines.length > 0) {
+        preload = path.join(os.tmpdir(), `sdw-retro-preload-${process.pid}-${crypto.randomUUID()}.cjs`);
+        fs.writeFileSync(preload, ["'use strict';", ...preloadLines, ''].join('\n'), 'utf8');
+        nodeArgs.push('--require', preload);
+      }
+      nodeArgs.push(RETRO, ...args);
+      try {
+        return spawnSync(process.execPath, nodeArgs, { cwd, encoding: 'utf8' });
+      } finally {
+        if (preload) fs.rmSync(preload, { force: true });
+      }
+    };
+
+    const createSqliteTranscript = (dbFile, rows, { wal = false } = {}) => {
+      fs.mkdirSync(path.dirname(dbFile), { recursive: true });
+      const db = new nodeSqlite.DatabaseSync(dbFile);
+      try {
+        if (wal) db.exec('PRAGMA journal_mode = WAL;');
+        db.exec('CREATE TABLE messages (id INTEGER PRIMARY KEY, role TEXT, content TEXT);');
+        const insert = db.prepare('INSERT INTO messages (role, content) VALUES (?, ?);');
+        for (const [role, content] of rows) {
+          insert.run(role, content);
+        }
+      } finally {
+        db.close();
+      }
+    };
+
+    await subt.test('AC1/AC2: readable .db emits repeated_run_invocation without mutating .db or -wal or leaking bodies', (ct) => {
+      if (!nodeSqlite) {
+        ct.skip('node:sqlite unavailable in current Node runtime');
+        return;
+      }
+      const fx = makeRetroFixture(ct, 'ac12');
+      const marker = 'SQLITE_BODY_MARKER_00606';
+      const dbRel = 'conversations/session-00606.db';
+      const dbAbs = path.join(fx.root, dbRel);
+      createSqliteTranscript(dbAbs, [
+        ['user', `sdw-run run --spec 00606-target ${marker}`],
+        ['assistant', `acknowledged step one ${marker}`],
+        ['user', `sdw-run run --spec 00606-target ${marker}`]
+      ], { wal: true });
+      const walAbs = `${dbAbs}-wal`;
+      const beforeDb = sha256(dbAbs);
+      const beforeWal = fs.existsSync(walAbs) ? sha256(walAbs) : null;
+
+      const run = runRetro(fx.root, ['run', '--run-id', fx.runId, '--transcript', dbRel, '--json']);
+      assert.equal(run.status, 0, run.stderr);
+      const report = JSON.parse(run.stdout);
+
+      assert.deepEqual(report.signals.transcript_unreadable, []);
+      assert.equal(report.transcripts.length, 1);
+      assert.equal(report.transcripts[0].path, dbRel);
+      assert.ok(report.transcripts[0].lines >= 3, `expected >= 3 extracted lines, got ${report.transcripts[0].lines}`);
+
+      assert.equal(report.signals.repeated_run_invocation.length, 1);
+      const finding = report.signals.repeated_run_invocation[0];
+      assert.equal(finding.path, dbRel);
+      assert.equal(finding.specification, '00606-target');
+      assert.equal(finding.lines.length, 2);
+      assert.ok(finding.lines.every((n) => Number.isInteger(n) && n >= 1));
+      assert.ok(finding.lines[0] < finding.lines[1]);
+
+      assert.equal(JSON.stringify(report).includes(marker), false, 'transcript body marker must not enter JSON report');
+      assert.equal(JSON.stringify(report.signals.repeated_run_invocation).includes('sdw-run'), false);
+
+      // Re-scan purity and zero mutation on .db (and -wal when present).
+      const second = runRetro(fx.root, ['run', '--run-id', fx.runId, '--transcript', dbRel, '--json']);
+      assert.equal(second.status, 0, second.stderr);
+      assert.equal(sha256(dbAbs), beforeDb, '.db file bytes must be identical after scanning');
+      if (beforeWal !== null) {
+        assert.equal(fs.existsSync(walAbs), true, '-wal file must remain intact');
+        assert.equal(sha256(walAbs), beforeWal, '-wal file bytes must be identical after scanning');
+      }
+    });
+
+    await subt.test('AC3: corrupt .db exits 0 and records transcript_unreadable', (ct) => {
+      const fx = makeRetroFixture(ct, 'corrupt');
+      const dbRel = 'conversations/corrupt-00606.db';
+      const dbAbs = path.join(fx.root, dbRel);
+      fs.mkdirSync(path.dirname(dbAbs), { recursive: true });
+      fs.writeFileSync(dbAbs, Buffer.concat([Buffer.from('SQLite format 3\0'), Buffer.from([0xde, 0xad, 0xbe, 0xef, 0x00, 0xff])]));
+
+      const run = runRetro(fx.root, ['run', '--run-id', fx.runId, '--transcript', dbRel, '--json']);
+      assert.equal(run.status, 0, run.stderr);
+      const report = JSON.parse(run.stdout);
+      assert.deepEqual(report.signals.transcript_unreadable, [{ path: dbRel, reason: 'not-text' }]);
+      assert.deepEqual(report.signals.repeated_run_invocation, []);
+    });
+
+    await subt.test('AC3: missing .db exits 0 and records transcript_unreadable not-found', (ct) => {
+      const fx = makeRetroFixture(ct, 'missing');
+      const dbRel = 'conversations/missing-00606.db';
+
+      const run = runRetro(fx.root, ['run', '--run-id', fx.runId, '--transcript', dbRel, '--json']);
+      assert.equal(run.status, 0, run.stderr);
+      const report = JSON.parse(run.stdout);
+      assert.deepEqual(report.signals.transcript_unreadable, [{ path: dbRel, reason: 'not-found' }]);
+      assert.deepEqual(report.signals.repeated_run_invocation, []);
+    });
+
+    await subt.test('AC3: valid .db when node:sqlite is unavailable exits 0 and records transcript_unreadable', (ct) => {
+      if (!nodeSqlite) {
+        ct.skip('node:sqlite unavailable in current Node runtime');
+        return;
+      }
+      const fx = makeRetroFixture(ct, 'nosqlite');
+      const dbRel = 'conversations/valid-no-sqlite-00606.db';
+      const dbAbs = path.join(fx.root, dbRel);
+      createSqliteTranscript(dbAbs, [
+        ['user', 'sdw-run run --spec 00606-target'],
+        ['assistant', 'ok'],
+        ['user', 'sdw-run run --spec 00606-target']
+      ]);
+
+      const run = runRetro(fx.root, ['run', '--run-id', fx.runId, '--transcript', dbRel, '--json'], [
+        "const Module = require('module');",
+        'const origLoad = Module._load;',
+        'Module._load = function (request, parent, isMain) {',
+        "  if (request === 'node:sqlite') {",
+        "    const err = new Error(\"No such built-in module: node:sqlite\");",
+        "    err.code = 'ERR_UNKNOWN_BUILTIN_MODULE';",
+        '    throw err;',
+        '  }',
+        '  return origLoad.call(this, request, parent, isMain);',
+        '};'
+      ]);
+      assert.equal(run.status, 0, run.stderr);
+      const report = JSON.parse(run.stdout);
+      assert.deepEqual(report.signals.transcript_unreadable, [{ path: dbRel, reason: 'not-text' }]);
+      assert.deepEqual(report.signals.repeated_run_invocation, []);
     });
   });
 });
