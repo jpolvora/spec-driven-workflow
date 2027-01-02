@@ -19,7 +19,7 @@ node skills/sdw-monitor/scripts/sdw_monitor.cjs --until batch_advanced --ndjson 
 node skills/sdw-monitor/scripts/sdw_monitor.cjs --until batch_finished --ndjson --interval 15 --timeout-ms 1800000
 ```
 
-Restart the watcher immediately after each advance so no transition is missed. Repeat until `batch_finished` (or `run_finished` for a single-spec run), then present a consolidated batch verification summary.
+Restart the watcher immediately after each advance so no transition is missed. Repeat until `batch_finished` (or `run_finished` for a single-spec run), then present a consolidated batch verification summary. A halted batch is terminal for watching: `batch_finished` also fires when the manifest becomes halted, and the halted-batch sweep below then runs before the summary.
 
 ## Isolated `/tmp` Verification With Cleanup
 
@@ -34,9 +34,13 @@ cd "$VERIFY_DIR"
 
 Run targeted adversarial probes in `$VERIFY_DIR`: the specification's validation commands, cross-harness determinism checks (`ANTIGRAVITY_AGENT=1`, `OPENCODE=1`, `env -i`), boundary and negative inputs, and non-regression invariants. The `trap` cleanup removes `$VERIFY_DIR` unconditionally on exit, including probe failure and interruption; the watched repository working tree remains untouched. Never use `git worktree add` inside the watched repo for verification; always use `git archive <mergeSha>` into `/tmp`.
 
+## Halted/Finished Batch Open-PR Inspection
+
+When a batch halts or finishes, enumerate `failed` items that reference an open pull request (item `prNumber`, in queue order) from the batch manifest. For each open PR, inspect read-only, in an isolated `/tmp` temp checkout: its checks (`gh pr checks <n>`), active review threads, and diff vs specification criteria (`gh pr diff <n>` compared with the spec's EARS ACs). Archive the PR head commit into `$VERIFY_DIR` exactly as for a merged PR, and run the same targeted probes there. Re-running the watcher over a halted batch repeats this sweep read-only and idempotently.
+
 ## Report
 
-Emit one structured report per merged PR:
+Emit one structured report per merged PR, plus one section per open pull request found on a `failed` item at batch halt/end, carried alongside the merged PR verdicts in the consolidated batch verification summary so halted failures are never silently skipped:
 
 - **Verdict** for the delivered specification.
 - **Probe Results**: each probe, its command, and its observed outcome.
@@ -45,7 +49,7 @@ Emit one structured report per merged PR:
 
 ## Validated Issue Filing
 
-Convert only confirmed defects into follow-up GitHub issues, never advisory-only observations or unverified items.
+Convert only confirmed defects into follow-up GitHub issues, never advisory-only observations or unverified items. Findings from an open PR route through the same manual/auto gates as merged-PR findings; probing an open PR never bypasses validation or approval and never edits the watched working tree.
 
 - **Manual mode:** present the numbered findings list and create nothing until the user explicitly approves a finding.
 - **Auto mode:** file one issue per confirmed defect with `node skills/sdw-spec/scripts/sdw_spec.cjs issue create --body-file <scratch-file-outside-repo> --provider github --json`, keeping the scratch body file outside the repo, and report each created issue URL.
@@ -59,3 +63,4 @@ Filed issues are the feed for the companion `sdw-batch --loop` session: at its n
 - Never modify, stage, commit, checkout, reset, or stash files in the repository, and never mutate `.git/worktrees`, while another session is running.
 - Never create local `.sdw/specs/` files or edit `index.specs.md` during watch-verify; follow-up work goes only to remote GitHub issues via `sdw-spec issue create`.
 - Never file an issue whose body failed validation, and never invent a `**Priority:**` marker when no priority is set.
+- Never silently skip a `failed` item that references an open PR at batch halt/end, and never edit the watched working tree while probing it.

@@ -27,11 +27,12 @@ Read-only parallel watcher and verifier for an active `sdw-batch` / `sdw-run` se
 
 2. **Watch for the next delivery event.**
    Start `node skills/sdw-monitor/scripts/sdw_monitor.cjs --until run_finished --ndjson --interval 15 --timeout-ms 1800000` in the background (or `--until batch_advanced` after each item, and `--until batch_finished` on the final item; `--until run_finished` for a single-spec run). Immediately restart the watcher after each advance so no transition is missed.
-   - Done when: `run_finished`, `batch_advanced`, or `batch_finished` fires for a completed/merged item.
+   - Done when: `run_finished`, `batch_advanced`, or `batch_finished` fires for a completed/merged item, or `batch_finished` fires for a halted batch with `failed` items.
 
-3. **Inspect the merged PR and spec (read-only).**
+3. **Inspect the merged PR and spec (read-only); cover halted-batch open PRs.**
    Fetch the merged PR metadata and diff from GitHub (`gh pr view <n> --json number,state,mergedAt,mergeCommit,files`, `gh pr diff <n>`) and read the delivered specification under `.sdw/specs/` (or via `git show <mergeSha>:<specPath>`).
-   - Done when: `mergeSha`, changed files, and all EARS ACs, invariants, and negative scenarios are mapped.
+   - **Batch halt/end open-PR inspection:** when a batch halts or finishes, enumerate `failed` items that reference an open pull request (item `prNumber` in queue order) and, for each open PR, inspect its checks (`gh pr checks <n>`), active review threads, and diff vs specification criteria read-only in an isolated temp checkout under `/tmp` (archive the PR head commit as in Step 4; never the watched working tree). Re-running this enumeration over a halted batch is read-only and idempotent.
+   - Done when: `mergeSha`, changed files, and all EARS ACs, invariants, and negative scenarios are mapped, and any `failed` item with an open PR has its checks, review threads, and diff vs specification criteria mapped.
 
 4. **Run isolated `/tmp` adversarial `sdw-verify` probes.**
    Extract the exact merged commit outside the repository worktree and clean up unconditionally on exit:
@@ -41,18 +42,19 @@ Read-only parallel watcher and verifier for an active `sdw-batch` / `sdw-run` se
    git archive <mergeSha> | tar -x -C "$VERIFY_DIR"
    cd "$VERIFY_DIR"
    ```
-   Execute targeted adversarial probes in `$VERIFY_DIR`: spec validation commands, cross-harness determinism (`ANTIGRAVITY_AGENT=1`, `OPENCODE=1`, `env -i`), boundary/negative inputs, and non-regression invariants.
+   For an open PR from a `failed` item, archive its head commit the same way into the isolated `/tmp` temp checkout instead of a merge commit. Execute targeted adversarial probes in `$VERIFY_DIR`: spec validation commands, cross-harness determinism (`ANTIGRAVITY_AGENT=1`, `OPENCODE=1`, `env -i`), boundary/negative inputs, and non-regression invariants.
    - Done when: all probes finish and `$VERIFY_DIR` is removed; repository working tree remains untouched.
 
 5. **Report findings and route follow-up issues.**
-   Emit a structured report per merged PR: Verdict, Probe Results, Confirmed Findings (numbered with file, symbol, severity, evidence, suggested fix), and Unverified Items.
-   - **Manual mode (default):** Present the numbered findings list and ask the user which findings to convert into GitHub issues (or skip). Create nothing until the user explicitly approves.
+   Emit a structured report per merged PR: Verdict, Probe Results, Confirmed Findings (numbered with file, symbol, severity, evidence, suggested fix), and Unverified Items. When summarizing a halted or finished batch, include a report section for each open pull request alongside merged PR verdicts in the consolidated batch verification summary, so halted failures are never silently skipped.
+   - **Manual mode (default):** Present the numbered findings list (including findings from open PRs) and ask the user which findings to convert into GitHub issues (or skip). Create nothing until the user explicitly approves.
+   - **Open-PR routing:** confirmed defects from an open PR follow the same manual/auto gates below as merged-PR findings; open-PR probing never bypasses those gates and never edits the watched working tree.
    - **`--auto` mode:** Automatically file one GitHub issue per confirmed defect using `node skills/sdw-spec/scripts/sdw_spec.cjs issue create --body-file <scratch-file-outside-repo> --provider github --json` and report each created issue URL. Validate the scratch issue body (title, prose, evidence sections) before `issue create` and fail closed without filing when validation fails. Never file issues for advisory-only observations or unverified items.
    - Attach an optional `priority` to each filed issue when one is set: use one of `low`, `mid`, `high`, or `urgent` and emit `**Priority:** <level>` in the issue body (via `sdw-spec issue create` structured priority or the body marker), so a later import persists `priority: <level>`. Omitting `priority` is valid; never invent a marker when none is set.
    - Done when: report is delivered and approved/auto issues are filed (or zero defects confirmed).
 
 6. **Loop until `batch_finished`.**
-   Repeat Steps 2–5 for each delivered item until the batch completes or halts, then present a consolidated batch verification summary. Filed issues feed the parallel `sdw-batch --loop` companion at its next boundary.
+   Repeat Steps 2–5 for each delivered item until the batch completes or halts, then present a consolidated batch verification summary. That summary must carry a section and verdict for each open pull request from a `failed` item alongside the merged pull request verdicts, so a halted batch never drops its open-PR failures. Filed issues feed the parallel `sdw-batch --loop` companion at its next boundary.
    - Done when: the consolidated summary is delivered and no watcher transition is still pending.
 
 ## Forbidden Actions
@@ -61,6 +63,7 @@ Read-only parallel watcher and verifier for an active `sdw-batch` / `sdw-run` se
 - Never run `git worktree add` inside the watched repo for verification (always use `git archive <mergeSha>` into `/tmp`).
 - Never create local `.sdw/specs/` files or edit `index.specs.md` during watch-verify; follow-up work goes only to remote GitHub issues via `sdw-spec issue create`.
 - Never file an issue whose body failed validation, and never convert an unverified or advisory-only observation into an issue.
+- Never silently skip a `failed` item that references an open PR in the consolidated summary, and never edit the watched working tree or bypass the manual/auto gates when routing open-PR findings.
 
 ## References
 
