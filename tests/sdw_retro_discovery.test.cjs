@@ -493,7 +493,7 @@ test('AC7: finder output never contains a transcript line body and changes no fi
       }
     };
 
-    const createSqliteTranscript = (dbFile, rows, { wal = false } = {}) => {
+    const createSqliteTranscript = (dbFile, rows, { wal = false, keepOpen = false } = {}) => {
       fs.mkdirSync(path.dirname(dbFile), { recursive: true });
       const db = new nodeSqlite.DatabaseSync(dbFile);
       try {
@@ -504,8 +504,9 @@ test('AC7: finder output never contains a transcript line body and changes no fi
           insert.run(role, content);
         }
       } finally {
-        db.close();
+        if (!keepOpen) db.close();
       }
+      return db;
     };
 
     await subt.test('AC1/AC2: readable .db emits repeated_run_invocation without mutating .db or -wal or leaking bodies', (ct) => {
@@ -517,14 +518,16 @@ test('AC7: finder output never contains a transcript line body and changes no fi
       const marker = 'SQLITE_BODY_MARKER_00606';
       const dbRel = 'conversations/session-00606.db';
       const dbAbs = path.join(fx.root, dbRel);
-      createSqliteTranscript(dbAbs, [
+      const writer = createSqliteTranscript(dbAbs, [
         ['user', `sdw-run run --spec 00606-target ${marker}`],
         ['assistant', `acknowledged step one ${marker}`],
         ['user', `sdw-run run --spec 00606-target ${marker}`]
-      ], { wal: true });
+      ], { wal: true, keepOpen: true });
+      ct.after(() => { try { writer.close(); } catch { /* already closed */ } });
       const walAbs = `${dbAbs}-wal`;
       const beforeDb = sha256(dbAbs);
-      const beforeWal = fs.existsSync(walAbs) ? sha256(walAbs) : null;
+      assert.equal(fs.existsSync(walAbs), true, 'fixture must leave a live -wal while the writer is open');
+      const beforeWal = sha256(walAbs);
 
       const run = runRetro(fx.root, ['run', '--run-id', fx.runId, '--transcript', dbRel, '--json']);
       assert.equal(run.status, 0, run.stderr);
@@ -550,10 +553,9 @@ test('AC7: finder output never contains a transcript line body and changes no fi
       const second = runRetro(fx.root, ['run', '--run-id', fx.runId, '--transcript', dbRel, '--json']);
       assert.equal(second.status, 0, second.stderr);
       assert.equal(sha256(dbAbs), beforeDb, '.db file bytes must be identical after scanning');
-      if (beforeWal !== null) {
-        assert.equal(fs.existsSync(walAbs), true, '-wal file must remain intact');
-        assert.equal(sha256(walAbs), beforeWal, '-wal file bytes must be identical after scanning');
-      }
+      assert.equal(fs.existsSync(walAbs), true, '-wal file must remain intact');
+      assert.equal(sha256(walAbs), beforeWal, '-wal file bytes must be identical after scanning');
+      writer.close();
     });
 
     await subt.test('AC3: corrupt .db exits 0 and records transcript_unreadable', (ct) => {
