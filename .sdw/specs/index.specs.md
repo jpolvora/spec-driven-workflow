@@ -330,6 +330,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00605 | 00605-us-605-fix-sdw-batch-sdw-run-reconcile | fix(sdw-batch,sdw-run): reconcile run-state terminal status with batch item status (00598 divergence) | completed | mid | github | 2027-01-02 | PASS | - |
 | 00606 | 00606-us-606-feat-sdw-retro-ingest-antigravit | feat(sdw-retro): ingest Antigravity (agy) sqlite conversation transcripts | completed | mid | github | 2027-01-02 | PASS | - |
 | 00608 | 00608-us-608-fix-sdw-retro-finder-must-find-a | fix(sdw-retro): finder must find active OpenCode session within entry budget | completed | mid | github | 2027-01-02 | PASS | - |
+| 00609 | 00609-us-609-feat-sdw-batch-concurrent-sessio | feat(sdw-batch): concurrent-session guard at batch/working-tree level | completed | mid | github | 2027-01-02 | PASS | - |
 | 00610 | 00610-us-610-feat-sdw-retro-sdw-monitor-surfa | feat(sdw-retro,sdw-monitor): surface missing monitor-event capture in batch retro | completed | mid | github | 2027-01-02 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
