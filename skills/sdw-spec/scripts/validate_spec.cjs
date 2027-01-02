@@ -750,7 +750,7 @@ function isReadOnlyTestStep(step, line) {
   if (!/\btest\b/i.test(s)) return false;
   if (/[;]/.test(s)) return false;
   const mutationRoots = new Set(
-    ['overwrite', 'purge', 'erase', 'destroy', 'truncate', 'wipe', 'clobber', 'alter', 'amend', 'append', 'clear', 'corrupt', 'empty', 'format', 'insert', 'mutate', 'patch', 'put', 'regenerate', 'revise', 'swap', 'touch']
+    ['adjust', 'alter', 'amend', 'append', 'clear', 'clobber', 'corrupt', 'destroy', 'empty', 'erase', 'format', 'insert', 'mutate', 'overwrite', 'patch', 'purge', 'put', 'regenerate', 'revise', 'rm', 'sed', 'swap', 'touch', 'truncate', 'tweak', 'wipe']
       .map(actionVerbRoot)
   );
   const rootCandidates = (token) => {
@@ -767,7 +767,7 @@ function isReadOnlyTestStep(step, line) {
   // (adjust, tweak, rm, ...): each and/while/then/to/&& clause must head
   // with a read-only verb, otherwise the exact-token check decides.
   const headSkip = new Set(['the', 'a', 'an', 'it', 'its', 'this', 'that', 'also', 'please', 'just']);
-  return s.split(/\b(?:and|while|then|to)\b|&&/i).every((clause) => {
+  return s.split(/\b(?:and|while|then|to|after|before|by)\b|&&|,/i).every((clause) => {
     const head = (clause.toLowerCase().match(/[a-z]+/g) || [])
       .find((token) => !headSkip.has(token) && !token.endsWith('ly'));
     return !head || rootCandidates(head).some((r) => readOnlyRoots.has(r));

@@ -291,6 +291,7 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
       ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` while altering `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
       ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` and adjust `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
       ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` and rm `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` after tweaking `tests/sdw_spec_dual_layer_areas.test.cjs`.'],
     ]) {
       const res = validate(fixture(prohibition, step), { mode: 'authoring' });
       assert.equal(res.ok, false, `genuine contradiction must fail: ${step}`);
