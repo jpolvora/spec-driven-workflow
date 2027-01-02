@@ -62,8 +62,7 @@ test('AC3, AC4 & AC5: Codify Core Directives, Clarification Gates, and Simplicit
     const dir4Match = content.match(/^4\..*$/m);
     assert.ok(dir4Match, 'Directive 4 must be present');
     const dir4 = dir4Match[0];
-    assert.match(dir4, /impossible/i, 'Directive 4 must forbid error handling for impossible scenarios');
-    assert.match(dir4, /boundary|anti_patterns\.md/i, 'Directive 4 must reference the boundary distinction or anti_patterns.md');
+    assert.match(dir4, /or error handling for contract-excluded impossible scenarios; reserve validation for genuine boundary cases instead \(see `references\/anti_patterns\.md`\)/i, 'Directive 4 must forbid error handling for impossible scenarios and reserve validation for genuine boundary cases');
 
     const first = sdwRules.cmdDoctor({ root: repoRoot });
     const second = sdwRules.cmdDoctor({ root: repoRoot });
@@ -75,12 +74,11 @@ test('AC3, AC4 & AC5: Codify Core Directives, Clarification Gates, and Simplicit
     const dir6Match = content.match(/^6\..*$/m);
     assert.ok(dir6Match, 'Directive 6 must be present');
     const dir6 = dir6Match[0];
-    assert.match(dir6, /reproduc/i, 'Directive 6 must require reproduce-first for bugfixes');
-    assert.match(dir6, /enableTestingFeatures/i, 'Directive 6 must gate reproduce-first tests on enableTestingFeatures');
-    assert.match(dir6, /Directive\s*8|repro.*test|failing/i, 'Directive 6 must allow new failing reproduction tests under Directive 8');
-    assert.match(dir6, /manual|CLI/i, 'Directive 6 must specify manual/CLI verification when testing features are disabled');
-    assert.match(dir6, /refactor/i, 'Directive 6 must address refactors');
-    assert.match(dir6, /baseline/i, 'Directive 6 must require a green baseline before/after refactors');
+    assert.match(dir6, /Bugfixes: reproduce-first with a failing reproduction test when `enableTestingFeatures: true`/i, 'Directive 6 must require a failing reproduction test first when enableTestingFeatures is true');
+    assert.match(dir6, /new reproduction tests allowed; existing assertions stay immutable per Directive 8/i, 'Directive 6 must allow new reproduction tests while keeping existing assertions immutable per Directive 8');
+    assert.match(dir6, /otherwise manual\/CLI verification/i, 'Directive 6 must specify manual/CLI verification when testing features are disabled');
+    assert.match(dir6, /Refactors: confirm a green baseline before and after/i, 'Directive 6 must require a green baseline before and after refactors');
+    assert.match(dir6, /Prefer caution over speed, with judgment for trivial tasks/i, 'Directive 6 must prefer caution over speed with trivial-task judgment');
   });
 });
 
@@ -101,17 +99,17 @@ test('AC6: Reference Documentation Details Anti-Patterns and Overengineering Tra
     assert.match(antiPatterns, /Acting Without Explicit Instruction/i, 'Legacy section 6 preserved');
     assert.match(antiPatterns, /Tampering With Test Assertions/i, 'Legacy section 7 preserved');
 
-    // New Karpathy gap entries.
-    assert.match(antiPatterns, /impossible[\s-]scenario/i, 'Documents impossible-scenario handling');
-    assert.match(antiPatterns, /boundary/i, 'Distinguishes genuine boundary validation');
-    assert.match(antiPatterns, /reproduc/i, 'Documents fix-without-reproduction anti-pattern');
-    assert.match(antiPatterns, /enableTestingFeatures/i, 'Notes enableTestingFeatures gating');
-    assert.match(antiPatterns, /Directive\s*8/i, 'Notes Directive 8 compatibility for new failing repro tests');
-    assert.match(antiPatterns, /refactor/i, 'Documents refactor-baseline verification');
-    assert.match(antiPatterns, /baseline/i, 'Documents green baseline before/after');
-    assert.match(antiPatterns, /caution/i, 'Documents caution-over-speed');
-    assert.match(antiPatterns, /trivial/i, 'Documents trivial-task judgment');
+    // New Karpathy gap entries: pin the operative directive sentences, not only keywords.
+    assert.match(antiPatterns, /\*\*Directive:\*\* No error handling for contract-excluded impossible scenarios\. Reserve validation for genuine boundary cases/i, 'Section 8 must forbid impossible-scenario handling and reserve validation for genuine boundary cases');
+    assert.match(antiPatterns, /If a scenario cannot occur by contract, assert the invariant or leave it unhandled; see Directive 4/i, 'Section 8 must leave contract-excluded scenarios unhandled per Directive 4');
+    assert.match(antiPatterns, /\*\*Directive:\*\* Reproduce first\. When `enableTestingFeatures: true`, add a new failing reproduction test/i, 'Section 9 must require reproduce-first with a failing test when enableTestingFeatures is true');
+    assert.match(antiPatterns, /new failing reproduction tests are allowed, while existing assertions stay immutable per Directive 8/i, 'Section 9 must keep existing assertions immutable per Directive 8');
+    assert.match(antiPatterns, /When testing features are disabled, reproduce and verify manually or via CLI commands instead of a test file/i, 'Section 9 must specify manual/CLI verification when testing features are disabled');
+    assert.match(antiPatterns, /\*\*Directive:\*\* Verify a green baseline before a refactor and the same green result after it\./i, 'Section 10 must require a green baseline before and after a refactor');
+    assert.match(antiPatterns, /\*\*Directive:\*\* Prefer caution over speed:/i, 'Section 11 must prefer caution over speed');
+    assert.match(antiPatterns, /a trivial, reversible, clearly scoped change needs only its focused check/i, 'Section 11 must exercise trivial-task judgment');
     assert.match(antiPatterns, /step\s*(?:->|→)\s*verify\s*:/i, 'Documents step -> verify: prompt templates');
+    assert.match(antiPatterns, /apply the smallest fix -> verify: the reproduction now passes/i, 'Documents a step -> verify: template with its check');
     assert.match(antiPatterns, /Karpathy/i, 'Includes Andrej Karpathy attribution');
     assert.match(antiPatterns, /\bMIT\b/, 'Includes MIT license attribution');
   });
