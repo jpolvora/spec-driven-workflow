@@ -1,5 +1,10 @@
 # Changelog
 
+### [2027-01-01 22:11] Agent: agent
+- **Prompt**: Release v0.32.1 (patch): deliver fixes 00580, 00581, 00582, 00583, 00586, 00588 and CI chore 00584.
+- **Done**: Bumped version to 0.32.1, updated README release badges and tag examples, appended changelog entry, regenerated site output via build-site.cjs. Includes: PR #585 (00580 direct Antigravity transcript_full.jsonl probe), PR #587 (00581 stdout JSON evidence recovery for judge/reviewer), PR #589 (00582 show-ref guard before git branch -D), PR #590 (00583 riskEvidence keys in generated task prompt evidence template), PR #591 (00584 adopt agentic-code-reviewers review-remote.yml@release), PR #592 (00586 remove stale conformance command from 00580), PR #593 (00588 remove stale conformance command from 00581).
+- **Result**: Ready for v0.32.1 promotion PR to master, tag, and GitHub Release.
+
 ### [2026-12-31 21:53] Agent: agent
 - **Prompt**: sdw-release
 - **Done**: Released v0.32.0 (minor, features since v0.31.3): fully adapted claude-code harness in sdw-run/sdw-config (00571 / PR #574), fail-closed .sdw/config.json reload at each sdw-run/sdw-batch workflow boundary with schema and role-compatibility validation before any notice/dispatch (00572 / PR #575), abstracted agent runners behind a pluggable SdwRunnerBase with an explicit leaf registry and one implementation per agent CLI (00573 / PR #577), and included Exact-files new paths in writeSet declarations guarded by reason and role segregation (00576 / PR #578); bumped package.json, package-lock.json, and README version refs to 0.32.0 and rebuilt site output.

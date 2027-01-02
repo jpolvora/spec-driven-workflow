@@ -196,6 +196,210 @@ function readArtifactState(file) {
   }
 }
 
+// Spec 00581: stdout JSON evidence recovery for judge/reviewer dispatches
+// that exit 0 without writing --evidence (opencode prints JSON to stdout).
+function parseJsonObjectText(text) {
+  if (typeof text !== 'string') return null;
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = JSON.parse(trimmed);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function scanBalancedJsonObjects(text) {
+  const found = [];
+  if (typeof text !== 'string' || !text.includes('{')) return found;
+  for (let start = text.indexOf('{'); start !== -1; start = text.indexOf('{', start + 1)) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < text.length; i += 1) {
+      const ch = text[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') inString = true;
+      else if (ch === '{') depth += 1;
+      else if (ch === '}') {
+        depth -= 1;
+        if (depth === 0) {
+          const parsed = parseJsonObjectText(text.slice(start, i + 1));
+          if (parsed) found.push(parsed);
+          break;
+        }
+      }
+    }
+  }
+  return found;
+}
+
+function extractJsonObjectCandidatesFromStdout(stdout) {
+  const candidates = [];
+  const seen = new Set();
+  const push = (obj) => {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return;
+    const key = JSON.stringify(obj);
+    if (seen.has(key)) return;
+    seen.add(key);
+    candidates.push(obj);
+  };
+  if (typeof stdout !== 'string' || !stdout.trim()) return candidates;
+  const fenceRe = /```([^\n`]*)\r?\n([\s\S]*?)```/g;
+  let match;
+  while ((match = fenceRe.exec(stdout)) !== null) {
+    const lang = String(match[1] || '').trim().toLowerCase();
+    if (lang && lang !== 'json') continue;
+    const body = match[2] || '';
+    const direct = parseJsonObjectText(body);
+    if (direct) {
+      push(direct);
+      for (const nested of scanBalancedJsonObjects(body)) push(nested);
+    } else {
+      for (const scanned of scanBalancedJsonObjects(body)) push(scanned);
+    }
+  }
+  for (const scanned of scanBalancedJsonObjects(stdout)) push(scanned);
+  return candidates;
+}
+
+function extractJsonObjectFromStdout(stdout) {
+  const candidates = extractJsonObjectCandidatesFromStdout(stdout);
+  return candidates.length > 0 ? candidates[0] : null;
+}
+
+function validateEvidenceCandidateForRole(candidate, llmRole) {
+  if (llmRole === 'judge') {
+    const scoreEvaluator = require('./score_evaluator.cjs');
+    const derivedAcs = Array.isArray(candidate.verdicts)
+      ? candidate.verdicts
+        .filter((entry) => entry && typeof entry === 'object' && typeof entry.id === 'string' && entry.id.trim())
+        .map((entry) => ({ id: entry.id.trim() }))
+      : [];
+    const acs = [...new Map(derivedAcs.map((ac) => [ac.id, ac])).values()];
+    return scoreEvaluator.validateVerdict(candidate, { acs });
+  }
+  const reviewEvaluator = require('./review_evaluator.cjs');
+  return reviewEvaluator.validateReviewReport(candidate);
+}
+
+function recoverMissingEvidenceFromStdout(input) {
+  const opts = input && typeof input === 'object' ? input : {};
+  const roleRaw = opts.role;
+  const llmRole = taskRoleToLlmRole(roleRaw) || (roleRaw ? String(roleRaw).trim().toLowerCase() : null);
+  const evidenceFileRaw = opts.evidenceFile || opts.evidence || opts.evidencePath || opts.file || null;
+  const stdout = typeof opts.stdout === 'string' ? opts.stdout : (typeof opts.output === 'string' ? opts.output : '');
+  if (opts.ok === false || opts.success === false
+    || (typeof opts.exitCode === 'number' && opts.exitCode !== 0)) {
+    return {
+      recovered: false,
+      reason: `stdout JSON evidence recovery skipped: dispatch did not succeed (ok=${opts.ok === false ? false : 'true'}, exitCode=${typeof opts.exitCode === 'number' ? opts.exitCode : 'non-zero'}) for role "${llmRole || roleRaw || ''}".`
+    };
+  }
+  if (llmRole !== 'judge' && llmRole !== 'reviewer') {
+    return {
+      recovered: false,
+      reason: `stdout JSON evidence recovery skipped: role "${roleRaw || ''}" is not judge or reviewer.`
+    };
+  }
+  if (!evidenceFileRaw || !String(evidenceFileRaw).trim()) {
+    return { recovered: false, reason: 'stdout JSON evidence recovery skipped: no --evidence file specified.' };
+  }
+  const evidenceFile = path.resolve(String(evidenceFileRaw));
+  let existing = null;
+  try {
+    existing = fs.readFileSync(evidenceFile, 'utf8');
+  } catch (err) {
+    if (!(err && err.code === 'ENOENT')) {
+      return {
+        recovered: false,
+        reason: `stdout JSON evidence recovery failed: unable to read --evidence file "${evidenceFile}": ${err.message}`
+      };
+    }
+  }
+  if (existing !== null && existing.trim()) {
+    return {
+      recovered: false,
+      reason: 'stdout JSON evidence recovery skipped: --evidence file already exists and is non-empty.'
+    };
+  }
+  const candidates = extractJsonObjectCandidatesFromStdout(stdout);
+  if (candidates.length === 0) {
+    return {
+      recovered: false,
+      reason: `stdout JSON evidence recovery extraction failed: no parseable JSON object found in stdout for role "${llmRole}" evidence "${evidenceFile}".`
+    };
+  }
+  let extracted = null;
+  let lastErrors = 'schema validation failed';
+  for (const candidate of candidates) {
+    let validation;
+    try {
+      validation = validateEvidenceCandidateForRole(candidate, llmRole);
+    } catch (err) {
+      lastErrors = err && err.message ? err.message : String(err);
+      continue;
+    }
+    if (validation && validation.valid === true) {
+      extracted = candidate;
+      break;
+    }
+    if (validation && Array.isArray(validation.errors) && validation.errors.length > 0) {
+      lastErrors = validation.errors.join('; ');
+    }
+  }
+  if (!extracted) {
+    return {
+      recovered: false,
+      reason: `stdout JSON evidence recovery validation failed for role "${llmRole}": ${lastErrors}`
+    };
+  }
+  try {
+    fs.mkdirSync(path.dirname(evidenceFile), { recursive: true });
+    const tmpFile = `${evidenceFile}.tmp-${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
+    try {
+      fs.writeFileSync(tmpFile, `${JSON.stringify(extracted, null, 2)}\n`, 'utf8');
+      fs.renameSync(tmpFile, evidenceFile);
+    } catch (err) {
+      try { fs.unlinkSync(tmpFile); } catch (_) {}
+      throw err;
+    }
+  } catch (err) {
+    return {
+      recovered: false,
+      reason: `stdout JSON evidence recovery write failed for evidence "${evidenceFile}": ${err.message}`
+    };
+  }
+  return { recovered: true };
+}
+
+function applyStdoutEvidenceRecovery({ role, evidenceFile, stdout, ok, exitCode }) {
+  const llmRole = taskRoleToLlmRole(role) || (role ? String(role).trim().toLowerCase() : null);
+  if ((llmRole !== 'judge' && llmRole !== 'reviewer') || !evidenceFile) {
+    return { evidenceRecovery: null, evidenceRecoveryWarning: null };
+  }
+  let needsRecovery = false;
+  try {
+    needsRecovery = !fs.readFileSync(evidenceFile, 'utf8').trim();
+  } catch (err) {
+    needsRecovery = Boolean(err && err.code === 'ENOENT');
+  }
+  const recInput = { role, evidenceFile, stdout: stdout || '' };
+  if (!ok) recInput.ok = false;
+  if (typeof exitCode === 'number' && exitCode !== 0) recInput.exitCode = exitCode;
+  const evidenceRecovery = recoverMissingEvidenceFromStdout(recInput);
+  const evidenceRecoveryWarning = ok && exitCode === 0 && needsRecovery && !evidenceRecovery.recovered
+    ? evidenceRecovery.reason
+    : null;
+  return { evidenceRecovery, evidenceRecoveryWarning };
+}
+
 const SNAPSHOT_SKIP_DIRS = new Set(['.git', 'node_modules']);
 
 function snapshotWatchedFiles(rootDir, excludeDir) {
@@ -1163,6 +1367,15 @@ async function runWatchdogDispatch(ctx) {
   const exitCode = ok ? 0 : (finalOutcome && typeof finalOutcome.exitCode === 'number' && finalOutcome.exitCode !== 0 ? finalOutcome.exitCode : 1);
   const timedOut = Boolean(classification.failureClass && classification.failureClass.startsWith('wall_timeout'));
   const error = ok ? null : (finalOutcome.error || (`dispatch failed (${classification.failureClass || 'failed'}).`));
+  // Spec 00581 AC1-AC5: once on the settled outcome, recover missing
+  // judge/reviewer --evidence from stdout; never on failed dispatches.
+  const { evidenceRecovery, evidenceRecoveryWarning } = applyStdoutEvidenceRecovery({
+    role: ctx.role,
+    evidenceFile: ctx.evidenceFile,
+    stdout: finalOutcome ? finalOutcome.stdout : '',
+    ok,
+    exitCode
+  });
   return {
     ...ctx.base,
     model: ctx.model,
@@ -1195,8 +1408,10 @@ async function runWatchdogDispatch(ctx) {
     },
     evidenceFile: ctx.evidenceFile,
     stdout: finalOutcome ? finalOutcome.stdout : '',
-    stderr: String((finalOutcome && finalOutcome.stderr) || '').trim(),
+    stderr: [String((finalOutcome && finalOutcome.stderr) || '').trim(), evidenceRecoveryWarning].filter(Boolean).join('\n'),
     error,
+    ...(evidenceRecovery ? { evidenceRecovery } : {}),
+    ...(evidenceRecoveryWarning ? { warning: evidenceRecoveryWarning, evidenceRecoveryWarning } : {}),
     durationMs: Date.now() - startedAtMs
   };
 }
@@ -1373,6 +1588,10 @@ function dispatchEnvelope(options = {}) {
       : null;
     const ok = exitCode === 0 && !error;
     const spawnSyncFailureClass = ok ? null : (isFatalNonRetryableOutput(`${String((result && result.stdout) || '')}\n${stderr}`) ? 'fatal_non_retryable' : 'unexpected_exit_transient');
+    // Spec 00581: same settled-outcome recovery as the watchdog path.
+    const { evidenceRecovery, evidenceRecoveryWarning } = applyStdoutEvidenceRecovery({
+      role, evidenceFile, stdout: String((result && result.stdout) || ''), ok, exitCode
+    });
     return {
       ...base, model, effort, binary: built.binary, binaryPath, commandArgs: built.argv,
       pid: null, pgid: null,
@@ -1387,8 +1606,10 @@ function dispatchEnvelope(options = {}) {
       partialProgress: { changedPaths: [] },
       liveness: { startedAt: toIso(startedAt), lastHeartbeatAt: null, lastOutputAt: null, lastFsActivityAt: null, pollIntervalMs: runnerConfig.pollIntervalMs, idleTimeoutMs: runnerConfig.idleTimeoutMs, completionGraceMs: runnerConfig.completionGraceMs, killGraceMs: runnerConfig.killGraceMs },
       stdout: String((result && result.stdout) || ''),
-      stderr,
+      stderr: [stderr, evidenceRecoveryWarning].filter(Boolean).join('\n'),
       error,
+      ...(evidenceRecovery ? { evidenceRecovery } : {}),
+      ...(evidenceRecoveryWarning ? { warning: evidenceRecoveryWarning, evidenceRecoveryWarning } : {}),
       durationMs: Date.now() - startedAt
     };
     } finally {
@@ -1599,5 +1820,7 @@ module.exports = {
   reconcileRunnerRecords,
   getRunnerStatus,
   writeNativeDispatchRecord,
-  closeNativeDispatchRecord
+  closeNativeDispatchRecord,
+  extractJsonObjectFromStdout,
+  recoverMissingEvidenceFromStdout
 };

@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2027-01-01 · Specs folded: 286 · Areas: 16
+- Updated: 2027-01-02 · Specs folded: 293 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 286 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 293 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -44,20 +44,20 @@ The product is currently delivered by 286 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 73 | [area-sdw-run.md](constitution/area-sdw-run.md) |
-| sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 16 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 75 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 18 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 7 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 4 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only scanner for secrets, credentials, and PII leaks. It runs automatically before delivery commit... | 2 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
 | scm | `scm` is the repository's explicit source-control and automation surface. A single configured provider routes GitHub (`gh`) or Azure DevOps (`az`) operations... | 8 | [area-scm.md](constitution/area-scm.md) |
-| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail for SDW: pre-PR verification gates, dirty worktree selection, remote branch publishing, pull-request creation or reuse, ... | 14 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
+| sdw-ship-pr | `sdw-ship-pr` owns the delivery tail for SDW: pre-PR verification gates, dirty worktree selection, remote branch publishing, pull-request creation or reuse, ... | 15 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` owns `sdw-code-review`, the standalone deep reviewer for committed branch diffs and uncommitted working-tree changes. It resolves a comparis... | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill owns: branching policy, specification metadata, test discipline, conformance... | 108 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill owns: branching policy, specification metadata, test discipline, conformance... | 109 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship loops across SDW. It accepts a JSON findings batch (`file`, `line`, `rule`... | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper for traps, gaps, patterns, and errors. It exposes one uniform entry model and delegates every read and ... | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` maintains an append-only delivery log for completed tasks, recording what was requested (`--prompt`), what work was performed (`--done`), and... | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all qu... | 16 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
-| sdw-retro | `sdw-retro` reviews a single completed `sdw-run` run after delivery, surfacing deterministic friction signals and evidence-bound improvement candidates from ... | 17 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
+| sdw-retro | `sdw-retro` reviews a single completed `sdw-run` run after delivery, surfacing deterministic friction signals and evidence-bound improvement candidates from ... | 18 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution—a mutable, current-state rollup of the product—and scaffolds new projects through guided `init`. Re... | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absen... | 10 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
@@ -351,6 +351,13 @@ The product is currently delivered by 286 implemented specification(s) across 16
 | 284 | 00572 | 00572-us-572-feat-sdw-run-sdw-batch-reload-sd | feat(sdw-run,sdw-batch): reload .sdw/config.json at each workflow step boundary | sdw-run |
 | 285 | 00573 | 00573-us-573-refactor-sdw-run-sdw-config-abst | refactor(sdw-run,sdw-config): abstract agent runners behind pluggable base-class interface, one implementation per agent CLI | sdw-run |
 | 286 | 00576 | 00576-us-576-fix-sdw-run-include-exact-files | fix(sdw-run): include Exact-files new paths in writeSetDeclarations and respect dependency order in dag_planner | sdw-run |
+| 287 | 00580 | 00580-us-580-fix-sdw-retro-check-antigravity | fix(sdw-retro): check Antigravity transcript_full.jsonl directly before generic root scan | sdw-retro |
+| 288 | 00581 | 00581-us-581-fix-sdw-run-handle-missing-evide | fix(sdw-run): handle missing --evidence file when opencode judge/reviewer prints valid JSON to stdout | sdw-run |
+| 289 | 00582 | 00582-us-582-fix-sdw-ship-pr-skip-git-branch | fix(sdw-ship-pr): skip git branch -D when local branch was already deleted by merge | sdw-ship-pr |
+| 290 | 00583 | 00583-us-583-fix-sdw-run-include-required-ris | fix(sdw-run): include required riskEvidence.<INV> keys in generated task prompt evidence template | sdw-run |
+| 291 | 00584 | 00584-us-584-chore-ci-adopt-agentic-code-review | chore(ci): adopt agentic-code-reviewers reusable review-remote.yml@release workflow | general |
+| 292 | 00586 | 00586-us-586-fix-sdw-spec-remove-stale-confor | fix(sdw-spec): remove stale conformance validation command from spec 00580 | sdw-spec |
+| 293 | 00588 | 00588-us-588-fix-sdw-spec-remove-stale-confor | fix(sdw-spec): remove stale conformance validation command from spec 00581 | sdw-spec |
 
 ## Delivered features
 
@@ -642,4 +649,11 @@ The product is currently delivered by 286 implemented specification(s) across 16
 | 00572-us-572-feat-sdw-run-sdw-batch-reload-sd | 00572 | feat(sdw-run,sdw-batch): reload .sdw/config.json at each workflow step boundary |
 | 00573-us-573-refactor-sdw-run-sdw-config-abst | 00573 | refactor(sdw-run,sdw-config): abstract agent runners behind pluggable base-class interface, one implementation per agent CLI |
 | 00576-us-576-fix-sdw-run-include-exact-files | 00576 | fix(sdw-run): include Exact-files new paths in writeSetDeclarations and respect dependency order in dag_planner |
+| 00580-us-580-fix-sdw-retro-check-antigravity | 00580 | fix(sdw-retro): check Antigravity transcript_full.jsonl directly before generic root scan |
+| 00581-us-581-fix-sdw-run-handle-missing-evide | 00581 | fix(sdw-run): handle missing --evidence file when opencode judge/reviewer prints valid JSON to stdout |
+| 00582-us-582-fix-sdw-ship-pr-skip-git-branch | 00582 | fix(sdw-ship-pr): skip git branch -D when local branch was already deleted by merge |
+| 00583-us-583-fix-sdw-run-include-required-ris | 00583 | fix(sdw-run): include required riskEvidence.<INV> keys in generated task prompt evidence template |
+| 00584-us-584-chore-ci-adopt-agentic-code-review | 00584 | chore(ci): adopt agentic-code-reviewers reusable review-remote.yml@release workflow |
+| 00586-us-586-fix-sdw-spec-remove-stale-confor | 00586 | fix(sdw-spec): remove stale conformance validation command from spec 00580 |
+| 00588-us-588-fix-sdw-spec-remove-stale-confor | 00588 | fix(sdw-spec): remove stale conformance validation command from spec 00581 |
 <!-- /sdw-constitution:managed -->

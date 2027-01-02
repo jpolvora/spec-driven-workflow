@@ -1146,7 +1146,11 @@ test('AC1 & AC15: GitHub Actions workflow files exist and use official actions o
         actionName.startsWith('actions/checkout') ||
         actionName.startsWith('actions/setup-node') ||
         actionName.startsWith('actions/upload-artifact') ||
-        actionName.startsWith('actions/download-artifact'),
+        actionName.startsWith('actions/download-artifact') ||
+        // The review workflow delegates to the agentic-code-reviewers
+        // reusable workflow (spec 00584); it is the one allowed non-actions
+        // `uses:` reference, pinned to the release branch.
+        actionName === 'jpolvora/agentic-code-reviewers/.github/workflows/review-remote.yml@release',
         `Workflow ${path.basename(file)} must only use official GitHub actions, found: ${actionName}`
       );
     }
@@ -1202,10 +1206,12 @@ test('AC5 (00147): repository rulesets require the Node matrix test check contex
 });
 
 test('AC4 (00147): operational workflows keep the supported recommended default Node 22 without a test matrix', () => {
+  // agentic-code-review.yml is excluded: since spec 00584 it delegates to
+  // the reusable review-remote.yml workflow, which owns its own checkout
+  // and Node 22 setup internally.
   const operational = [
     path.join(workflowsDir, 'release.yml'),
-    path.join(workflowsDir, 'deploy-site.yml'),
-    path.join(workflowsDir, 'agentic-code-review.yml')
+    path.join(workflowsDir, 'deploy-site.yml')
   ];
   for (const file of operational) {
     const content = fs.readFileSync(file, 'utf8');
@@ -1224,6 +1230,7 @@ test('AC6, AC7, AC8, AC9, AC10, AC16, AC17 & AC20: Agentic Code Review workflow'
 
   // AC6: Agentic reviewer execution
   assert.ok(content.includes('agentic-code-reviewers'), 'Must invoke agentic code reviewer');
+  assert.ok(content.includes('jpolvora/agentic-code-reviewers/.github/workflows/review-remote.yml@release'), 'Must invoke the review-remote.yml@release reusable workflow');
 
   // AC7: Variables with documented fallback defaults
   assert.ok(content.includes('vars.SDW_CODE_REVIEW_ENGINE'), 'Must check SDW_CODE_REVIEW_ENGINE');
@@ -1234,16 +1241,17 @@ test('AC6, AC7, AC8, AC9, AC10, AC16, AC17 & AC20: Agentic Code Review workflow'
   assert.ok(content.includes("'max'"), 'Default variant must be max');
 
   // AC8 & AC20: Credential check, skip notice and fork safety
-  assert.ok(content.includes('Review skipped: no OPENCODE_API_KEY or CURSOR_API_KEY secret configured'), 'Must emit standardized skip notice');
+  assert.ok(content.includes('skip_on_missing_secrets: true'), 'Must skip cleanly on missing engine secrets (fork-safe)');
 
   // AC9: Unresolved thread blocking
-  assert.ok(content.includes('reviewThreads'), 'Must query reviewThreads via GraphQL');
-  assert.ok(content.includes('isResolved == false and .isOutdated == false'), 'Must filter unresolved and non-outdated threads');
+  assert.ok(content.includes('needs: review'), 'Merge gate must declare needs: review');
+  assert.ok(content.includes('needs.review.outputs.open_bot_threads'), 'Merge gate must consume the open_bot_threads output');
+  assert.ok(content.includes("needs.review.outputs.skipped != 'true'"), 'Merge gate must skip cleanly when the review was skipped');
   assert.ok(content.includes('unresolved review thread(s)'), 'Must block merge with actionable error when threads exist');
 
   // AC10: Review prompt asset usage
-  assert.ok(content.includes('--stack Custom'), 'Must use Custom stack');
-  assert.ok(content.includes('--custom-prompt .github/agentic-code-reviewers-prompt.md'), 'Must pass review prompt asset');
+  assert.ok(content.includes('stack: Custom'), 'Must use Custom stack');
+  assert.ok(content.includes('custom_prompt: .github/agentic-code-reviewers-prompt.md'), 'Must pass review prompt asset');
 
   // AC16: Minimal permissions
   assert.ok(content.includes('contents: read'), 'Must request contents: read');
@@ -1251,7 +1259,7 @@ test('AC6, AC7, AC8, AC9, AC10, AC16, AC17 & AC20: Agentic Code Review workflow'
 
   // AC17: Manual PR dispatch resolution
   assert.ok(content.includes('workflow_dispatch:'), 'Must support workflow_dispatch');
-  assert.ok(content.includes('gh pr view'), 'Must resolve PR metadata using gh CLI');
+  assert.ok(content.includes('github.event.inputs.pr_number'), 'Must pass pr_number from workflow_dispatch to review-remote.yml');
 });
 
 test('AC11: Review prompt asset encoding SDW conformance checks', () => {

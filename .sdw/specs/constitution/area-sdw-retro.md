@@ -1,14 +1,14 @@
 # Area — sdw-retro
 <!-- sdw-constitution:managed area:sdw-retro -->
 <!-- sdw-constitution:agent-state area:sdw-retro -->
-<!-- synthesized-through: 258 -->
+<!-- synthesized-through: 580 -->
 ## Current state
 
 `sdw-retro` reviews a single completed `sdw-run` run after delivery, surfacing deterministic friction signals and evidence-bound improvement candidates from run state, declared step artifacts, explicitly named transcripts, and explicitly declared event logs. It never mutates the working tree, never modifies `skills/` directly, and never changes the completed status or exit code of the run it analyzes.
 
 When `retro.enabled` is `true`, `sdw-run` executes the retrospective automatically after delivery (and `sdw-ship-pr` triggers it after recording a merged run state), storing exit status, report paths, and any error message in `state.retro`. When `retro.enabled` is `false` or absent, `sdw-run` prints the advisory retro command so the operator can invoke it explicitly.
 
-Transcript resolution starts with explicitly configured paths (`retro.transcripts` or `--transcript`), falls back to the bounded, read-only `find_session_transcript.cjs` finder over environment facts and platform data roots (including OpenCode data directories ahead of generic roots), and finally uses an agent-captured session transcript file written with `--transcript-mode captured` when no host transcript is found. `scratch/` directories and draft files are excluded from discovery, and structured `transcript*` / `.system_generated` files score above drafts. The analyzer decodes concatenated zstd frames in memory, cites only paths and line numbers (never line bodies), and collapses duplicate same-round review-finding retry tuples (latest occurrence wins) while reporting `duplicatesCollapsed` and preserving raw recorded round counts.
+Transcript resolution starts with explicitly configured paths (`retro.transcripts` or `--transcript`), falls back to the bounded, read-only `find_session_transcript.cjs` finder over environment facts and platform data roots (probing Antigravity's direct `brain/<sessionId>/.system_generated/logs/transcript_full.jsonl` fast path first when both `ANTIGRAVITY_APP_DATA_DIR` and a valid `sessionId` are present, then OpenCode data directories ahead of generic roots), and finally uses an agent-captured session transcript file written with `--transcript-mode captured` when no host transcript is found. `scratch/` directories and draft files are excluded from discovery, and structured `transcript*` / `.system_generated` files score above drafts. The analyzer decodes concatenated zstd frames in memory, cites only paths and line numbers (never line bodies), and collapses duplicate same-round review-finding retry tuples (latest occurrence wins) while reporting `duplicatesCollapsed` and preserving raw recorded round counts.
 
 Surrounding workflows consume `sdw-retro` outputs cleanly: verified-delivered tracker issues close when the delivering pull request merges into the integration branch, review-loop exhaustion recovery documents resuming with `--review-max-iterations`, worker dispatch prompts pin Node.js >=22.20.0, clean `NODE_TEST_CONTEXT`, and `memo` PATH checks, split-judge completion handles truncated Step 5 diffs from uncapped sources, PR descriptions update through the REST pulls endpoint, and `task finish` accepts evidenced no-change completions for already-satisfied tasks.
 
@@ -98,4 +98,5 @@ Surrounding workflows consume `sdw-retro` outputs cleanly: verified-delivered tr
 | 00219 | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings |
 | 00513 | fix(sdw-retro): Exclude scratch draft files from find_session_transcript.cjs discovery |
 | 00512 | fix(sdw-retro): Deduplicate repeated same-round entries in Review Findings |
+| 00580 | fix(sdw-retro): check Antigravity transcript_full.jsonl directly before generic root scan |
 <!-- /sdw-constitution:managed -->

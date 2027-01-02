@@ -131,6 +131,31 @@ function isEligible(candidate, sessionId) {
   return TRANSCRIPT_ONLY_EXTENSIONS.has(path.extname(candidate.path).toLowerCase());
 }
 
+function probeAntigravityTranscript(env, sessionId) {
+  const appDataDir = env.ANTIGRAVITY_APP_DATA_DIR;
+  if (!appDataDir || !sessionId || !SESSION_ID.test(sessionId)) return null;
+  const brainDir = path.resolve(appDataDir, 'brain');
+  const absolute = path.join(brainDir, sessionId, '.system_generated', 'logs', 'transcript_full.jsonl');
+  if (!absolute.startsWith(`${brainDir}${path.sep}`)) return null;
+  let stat;
+  try {
+    stat = fs.statSync(absolute);
+  } catch {
+    return null;
+  }
+  if (!stat.isFile() || !isTextLike(absolute)) return null;
+  const candidate = {
+    path: absolute,
+    mtimeMs: stat.mtimeMs,
+    source: 'antigravity-direct',
+    sessionMatch: true,
+    dataLike: DATA_LIKE_VARIABLE.test('ANTIGRAVITY_APP_DATA_DIR')
+  };
+  if (!isEligible(candidate, sessionId)) return null;
+  candidate.score = scoreCandidate(candidate);
+  return candidate;
+}
+
 function normalizeForCompare(value) {
   return process.platform === 'win32' ? value.toLowerCase() : value;
 }
@@ -359,8 +384,11 @@ function main(argv) {
     return;
   }
   const facts = collectFacts(process.env);
-  const discovered = searchRoots(facts.roots, facts.sessionId, options, startedAt);
-  const candidates = facts.files.concat(discovered.candidates);
+  const direct = probeAntigravityTranscript(process.env, facts.sessionId);
+  const discovered = direct
+    ? { candidates: [], entriesScanned: 0 }
+    : searchRoots(facts.roots, facts.sessionId, options, startedAt);
+  const candidates = direct ? [direct] : facts.files.concat(discovered.candidates);
 
   for (const candidate of candidates) {
     if (candidate.sessionMatch === undefined) {

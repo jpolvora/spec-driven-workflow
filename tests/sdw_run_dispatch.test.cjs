@@ -3994,6 +3994,214 @@ test('00475 AC1-AC3: sdw_yolo plan CLI discloses state-dir, evidence, and watchd
     assert.ok(run.stderr.trim().length > 0, `AC3/NS2: a clear error is required for ${args.join(' ')}`);
   }
 
+  const sdwRunner581 = require('../skills/sdw-run/scripts/sdw_runner.cjs');
+  const judgeVerdict581 = { score: 9, verdicts: [{ id: 'AC1', verdict: 'verified', evidence: 'skills/sdw-run/scripts/sdw_runner.cjs:1 recovered' }] };
+  const reviewerReport581 = { passed: true, blockingCount: 0, findings: [], summary: 'ok {braces} and "quotes"' };
+  const tmp581 = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-581-'));
+
+  await t.test('00581 AC1-AC2: judge fenced JSON recovery writes schema-valid verdict to missing --evidence', () => {
+    const root581 = tmp581();
+    try {
+      const evidence581 = path.join(root581, 'nested', 'verdict.json');
+      const stdout581 = 'judge prose\n```json\n' + JSON.stringify(judgeVerdict581, null, 2) + '\n```\nDone.';
+      assert.deepEqual(sdwRunner581.extractJsonObjectFromStdout(stdout581), judgeVerdict581, 'AC1: fenced json block is extracted first');
+      const rec = sdwRunner581.recoverMissingEvidenceFromStdout({ role: 'judge', evidenceFile: evidence581, stdout: stdout581 });
+      assert.equal(rec.recovered, true, `AC2: recovery must succeed: ${JSON.stringify(rec)}`);
+      assert.deepEqual(JSON.parse(fs.readFileSync(evidence581, 'utf8')), judgeVerdict581, 'AC2: parent dir created and verdict written atomically');
+      const wsEvidence = path.join(root581, 'ws.json');
+      fs.writeFileSync(wsEvidence, ' \n\t', 'utf8');
+      const recWs = sdwRunner581.recoverMissingEvidenceFromStdout({ role: 'judge', evidenceFile: wsEvidence, stdout: stdout581 });
+      assert.equal(recWs.recovered, true, 'AC1: whitespace-empty evidence file also recovers');
+      assert.deepEqual(JSON.parse(fs.readFileSync(wsEvidence, 'utf8')), judgeVerdict581);
+      assert.deepEqual(
+        sdwRunner581.extractJsonObjectFromStdout('```\n' + JSON.stringify(reviewerReport581) + '\n```'),
+        reviewerReport581, 'AC1: unlabeled fenced block is extracted');
+      assert.equal(sdwRunner581.extractJsonObjectFromStdout('```json\n{broken\n``` plain {also broken'), null, 'AC1: malformed input returns null without throwing');
+    } finally {
+      fs.rmSync(root581, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00581 AC1-AC2: reviewer raw and balanced JSON recovery from prose stdout', () => {
+    const root581 = tmp581();
+    try {
+      const evidence581 = path.join(root581, 'report.json');
+      const stdout581 = 'prefix {not json} then ' + JSON.stringify(reviewerReport581) + ' trailing';
+      assert.deepEqual(sdwRunner581.extractJsonObjectFromStdout(stdout581), reviewerReport581, 'AC1: balanced object scan skips non-JSON braces and honors strings');
+      const rec = sdwRunner581.recoverMissingEvidenceFromStdout({ role: 'code_reviewer', evidenceFile: evidence581, stdout: stdout581 });
+      assert.equal(rec.recovered, true, `AC2: normalized reviewer role must recover: ${JSON.stringify(rec)}`);
+      assert.deepEqual(JSON.parse(fs.readFileSync(evidence581, 'utf8')), reviewerReport581, 'AC2: report written with no wrapper envelope');
+      const rawEvidence = path.join(root581, 'raw.json');
+      const recRaw = sdwRunner581.recoverMissingEvidenceFromStdout({ role: 'reviewer', evidenceFile: rawEvidence, stdout: JSON.stringify(reviewerReport581) });
+      assert.equal(recRaw.recovered, true, 'AC1-AC2: raw JSON stdout recovers for reviewer');
+      assert.deepEqual(JSON.parse(fs.readFileSync(rawEvidence, 'utf8')), reviewerReport581);
+
+      const multiEvidence = path.join(root581, 'multi.json');
+      const multiStdout = '```json\n{"example":true}\n```\nwrapper ' + JSON.stringify({ wrapper: reviewerReport581 });
+      const recMulti = sdwRunner581.recoverMissingEvidenceFromStdout({ role: 'reviewer', evidenceFile: multiEvidence, stdout: multiStdout });
+      assert.equal(recMulti.recovered, true, 'PR #587: recovery skips invalid earlier candidates and accepts valid nested payload');
+      assert.deepEqual(JSON.parse(fs.readFileSync(multiEvidence, 'utf8')), reviewerReport581);
+    } finally {
+      fs.rmSync(root581, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00581 AC3: existing non-empty --evidence is never overwritten from stdout', () => {
+    const root581 = tmp581();
+    try {
+      const evidence581 = path.join(root581, 'verdict.json');
+      const sentinel = '{"sentinel":"keep-me"}\n';
+      fs.writeFileSync(evidence581, sentinel, 'utf8');
+      const rec = sdwRunner581.recoverMissingEvidenceFromStdout({
+        role: 'judge', evidenceFile: evidence581, stdout: JSON.stringify(judgeVerdict581)
+      });
+      assert.equal(rec.recovered, false, 'AC3: recovery must not run over a populated file');
+      assert.match(rec.reason, /already exists.*non-empty/i, `AC3: reason must explain precedence: ${rec.reason}`);
+      assert.equal(fs.readFileSync(evidence581, 'utf8'), sentinel, 'AC3: existing bytes remain unchanged');
+    } finally {
+      fs.rmSync(root581, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00581 AC4: schema validation rejection writes no file and reports a validation diagnostic', () => {
+    const root581 = tmp581();
+    try {
+      const revEvidence = path.join(root581, 'report.json');
+      const revRec = sdwRunner581.recoverMissingEvidenceFromStdout({
+        role: 'reviewer', evidenceFile: revEvidence, stdout: JSON.stringify({ passed: true })
+      });
+      assert.equal(revRec.recovered, false, 'AC4/NS2: reviewer JSON missing required fields must be rejected');
+      assert.match(revRec.reason, /validation failed/i, `AC4: diagnostic must name validation failure: ${revRec.reason}`);
+      assert.equal(fs.existsSync(revEvidence), false, 'AC4: no file is written on validation failure');
+      const judgeEvidence = path.join(root581, 'verdict.json');
+      const judgeRec = sdwRunner581.recoverMissingEvidenceFromStdout({
+        role: 'judge', evidenceFile: judgeEvidence,
+        stdout: JSON.stringify({ score: 99, verdicts: [{ id: 'AC1', verdict: 'maybe', evidence: '' }] })
+      });
+      assert.equal(judgeRec.recovered, false, 'AC4: judge JSON failing validateVerdict must be rejected');
+      assert.match(judgeRec.reason, /validation failed/i, `AC4: diagnostic must name validation failure: ${judgeRec.reason}`);
+      assert.match(judgeRec.reason, /score/i, 'AC4: diagnostic must carry validator errors');
+      assert.equal(fs.existsSync(judgeEvidence), false, 'AC4: no file is written on judge validation failure');
+    } finally {
+      fs.rmSync(root581, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00581 AC4: stdout with no parseable JSON writes no file and reports an extraction diagnostic', () => {
+    const root581 = tmp581();
+    try {
+      for (const [role581, name581] of [['judge', 'verdict.json'], ['reviewer', 'report.json']]) {
+        const evidence581 = path.join(root581, name581);
+        const rec = sdwRunner581.recoverMissingEvidenceFromStdout({
+          role: role581, evidenceFile: evidence581, stdout: 'plain prose with {unclosed braces and no JSON object'
+        });
+        assert.equal(rec.recovered, false, `AC4/NS1: ${role581} prose stdout must not recover`);
+        assert.match(rec.reason, /extraction failed.*no parseable JSON object/i, `AC4: diagnostic must name extraction failure: ${rec.reason}`);
+        assert.equal(fs.existsSync(evidence581), false, 'AC4: no file is written when extraction fails');
+      }
+      assert.equal(sdwRunner581.extractJsonObjectFromStdout(''), null, 'AC4: empty stdout extracts null');
+      assert.equal(sdwRunner581.extractJsonObjectFromStdout('no braces here'), null, 'AC4: braceless stdout extracts null');
+    } finally {
+      fs.rmSync(root581, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00581 AC5: no recovery for non-judge/reviewer roles or failed dispatches (helpers, spawnSync, watchdog)', async () => {
+    const root581 = tmp581();
+    try {
+      const implEvidence = path.join(root581, 'impl.json');
+      const implRec = sdwRunner581.recoverMissingEvidenceFromStdout({
+        role: 'implement', evidenceFile: implEvidence, stdout: JSON.stringify(reviewerReport581)
+      });
+      assert.equal(implRec.recovered, false, 'AC5/NS4: implement role must not recover');
+      assert.match(implRec.reason, /not judge or reviewer/i, `AC5: reason must name the role gate: ${implRec.reason}`);
+      assert.equal(fs.existsSync(implEvidence), false, 'AC5: no file for implement dispatch');
+      const failedEvidence = path.join(root581, 'failed.json');
+      const failedRec = sdwRunner581.recoverMissingEvidenceFromStdout({
+        role: 'judge', evidenceFile: failedEvidence, stdout: JSON.stringify(judgeVerdict581), exitCode: 1
+      });
+      assert.equal(failedRec.recovered, false, 'AC5/NS5: exitCode 1 must not recover');
+      assert.match(failedRec.reason, /did not succeed/i, `AC5: reason must name the failed dispatch: ${failedRec.reason}`);
+      assert.equal(fs.existsSync(failedEvidence), false, 'AC5: no file after a failed dispatch');
+      const notOkRec = sdwRunner581.recoverMissingEvidenceFromStdout({
+        role: 'reviewer', evidenceFile: path.join(root581, 'not-ok.json'), stdout: JSON.stringify(reviewerReport581), ok: false
+      });
+      assert.equal(notOkRec.recovered, false, 'AC5: ok:false must not recover');
+
+      // dispatchEnvelope wiring: fake opencode binary on PATH plus injected spawn paths.
+      const binDir581 = path.join(root581, 'bin');
+      fs.mkdirSync(binDir581, { recursive: true });
+      const binName581 = process.platform === 'win32' ? 'opencode.cmd' : 'opencode';
+      fs.writeFileSync(path.join(binDir581, binName581),
+        process.platform === 'win32' ? '@echo off\r\nexit /b 0\r\n' : '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+      const prompt581 = path.join(root581, 'prompt.md');
+      fs.writeFileSync(prompt581, '# prompt\n', 'utf8');
+      const stateDir581 = path.join(root581, '.sdw', 'state');
+      fs.mkdirSync(stateDir581, { recursive: true });
+      const env581 = { PATH: `${binDir581}${path.delimiter}${process.env.PATH || '/usr/bin:/bin'}`, HOME: root581 };
+      const runSync581 = (role581, evidence581, status581, stdout581) => sdwRunner581.dispatchEnvelope({
+        root: root581, cwd: root581, role: role581, agent: 'opencode', model: 'opencode-go/test',
+        promptFile: prompt581, evidenceFile: evidence581, stateDir: stateDir581, env: env581,
+        spawnSync: () => ({ status: status581, stdout: stdout581, stderr: '' })
+      });
+
+      const okEvidence = path.join(root581, 'state', 'ok-verdict.json');
+      const okRes = runSync581('judge', okEvidence, 0, '```json\n' + JSON.stringify(judgeVerdict581) + '\n```');
+      assert.equal(okRes.ok, true, `AC1-AC2 wiring: judge dispatch must succeed: ${okRes.error || ''}`);
+      assert.equal(okRes.evidenceRecovery && okRes.evidenceRecovery.recovered, true, 'AC1-AC2 wiring: envelope reports recovery');
+      assert.deepEqual(JSON.parse(fs.readFileSync(okEvidence, 'utf8')), judgeVerdict581, 'AC2 wiring: recovered file on disk');
+
+      const proseEvidence = path.join(root581, 'state', 'prose-verdict.json');
+      const proseRes = runSync581('judge', proseEvidence, 0, 'plain prose without JSON');
+      assert.equal(proseRes.ok, true, 'AC4 wiring: dispatch itself succeeded');
+      assert.equal(fs.existsSync(proseEvidence), false, 'AC4 wiring: no file faked from prose stdout');
+      assert.match(String(proseRes.warning || proseRes.evidenceRecoveryWarning || proseRes.evidenceRecovery.reason || proseRes.stderr),
+        /extraction failed.*no parseable JSON object/i, 'AC4 wiring: envelope carries a clear extraction diagnostic');
+
+      const exitEvidence = path.join(root581, 'state', 'exit-verdict.json');
+      const exitRes = runSync581('judge', exitEvidence, 1, JSON.stringify(judgeVerdict581));
+      assert.equal(exitRes.ok, false, 'AC5 wiring: exit 1 dispatch fails');
+      assert.equal(fs.existsSync(exitEvidence), false, 'AC5/NS5 wiring: no recovery after exit 1');
+
+      const implDispatchEvidence = path.join(root581, 'state', 'impl-evidence.json');
+      const implRes = runSync581('implement', implDispatchEvidence, 0, JSON.stringify(reviewerReport581));
+      assert.equal(implRes.ok, true, 'AC5 wiring: implement dispatch succeeds on its own path');
+      assert.equal(fs.existsSync(implDispatchEvidence), false, 'AC5/NS4 wiring: no recovery for implement dispatch');
+
+      // Watchdog path (runWatchdogDispatch): fake async child emitting stdout then closing.
+      const { EventEmitter } = require('events');
+      const fakeChild581 = (code581, out581) => {
+        const child581 = new EventEmitter();
+        child581.pid = 424242;
+        child581.stdout = new EventEmitter();
+        child581.stderr = new EventEmitter();
+        child581.kill = () => {};
+        setImmediate(() => {
+          if (out581) child581.stdout.emit('data', Buffer.from(out581, 'utf8'));
+          child581.emit('close', code581, null);
+        });
+        return child581;
+      };
+      const runWatch581 = (role581, evidence581, code581, stdout581) => sdwRunner581.dispatchEnvelope({
+        root: root581, cwd: root581, role: role581, agent: 'opencode', model: 'opencode-go/test',
+        promptFile: prompt581, evidenceFile: evidence581, stateDir: stateDir581, env: env581,
+        timeoutMs: 5000, pollIntervalMs: 20, idleTimeoutMs: 60000, maxRetries: 0,
+        spawn: () => fakeChild581(code581, stdout581)
+      });
+      const wdEvidence = path.join(root581, 'state', 'wd-report.json');
+      const wdRes = await runWatch581('reviewer', wdEvidence, 0, 'prose ' + JSON.stringify(reviewerReport581) + ' tail');
+      assert.equal(wdRes.ok, true, `AC1-AC2 watchdog: reviewer dispatch must succeed: ${wdRes.error || ''}`);
+      assert.equal(wdRes.evidenceRecovery && wdRes.evidenceRecovery.recovered, true, 'AC1-AC2 watchdog: recovery reported');
+      assert.deepEqual(JSON.parse(fs.readFileSync(wdEvidence, 'utf8')), reviewerReport581, 'AC2 watchdog: recovered file on disk');
+      const wdFailEvidence = path.join(root581, 'state', 'wd-failed.json');
+      const wdFailRes = await runWatch581('judge', wdFailEvidence, 1, JSON.stringify(judgeVerdict581));
+      assert.equal(wdFailRes.ok, false, 'AC5 watchdog: exit 1 dispatch fails');
+      assert.equal(fs.existsSync(wdFailEvidence), false, 'AC5/NS5 watchdog: no recovery after exit 1');
+    } finally {
+      fs.rmSync(root581, { recursive: true, force: true });
+    }
+  });
+
 await t.test('00515 AC1-AC4 / NS1-NS3 / INV1-INV2: dispatchChannel routing across envelopes, prompts, and fail-closed host mismatch', async (t) => {
   const implRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
   const scoreEval = require('../skills/sdw-run/scripts/score_evaluator.cjs');

@@ -2303,8 +2303,21 @@ function cleanupFeatureBranchAfterMerge(options = {}) {
         : options.base;
       if (switchTarget && switchTarget !== head) executor(`git switch ${switchTarget}`);
     }
-    executor(`git branch -D ${head}`);
-    outcome.localDeleted = true;
+    let localRefExists = true;
+    try {
+      executor(`git show-ref --verify --quiet refs/heads/${head}`);
+    } catch (showRefErr) {
+      const missingRef = showRefErr && (showRefErr.status === 1
+        || (typeof showRefErr.status !== 'number' && /does not exist/i.test(showRefErr.message || '')));
+      if (!missingRef) throw showRefErr;
+      localRefExists = false;
+    }
+    if (!localRefExists) {
+      outcome.localDeleted = true;
+    } else {
+      executor(`git branch -D ${head}`);
+      outcome.localDeleted = true;
+    }
   } catch (localErr) {
     reasons.push(`local branch deletion failed: ${localErr.message}`);
   }
