@@ -1327,4 +1327,80 @@ test('AC14 & AC15: a successful sdw-run run records the exact retro command with
       'CR-004: retries.total stays finite, counting only the valid active-thread fallback');
     assert.equal(hugeReport.signals.unresolvedThreads.active, 3, 'CR-004: valid active-thread count still surfaces');
   });
+
+  await t.test('CR-002 (00605 fix round 2): invalid structured counts fall back to parsed Step 8 error counts, valid zero and numeric strings stay authoritative', (t2) => {
+    const cases = [
+      {
+        mode: 'null-counts',
+        convergence: { activeThreads: null, failingChecks: null, resolvedThreads: null, rounds: 0 },
+        step8FailingChecks: 2, step8ActiveThreads: 3, unresolvedActive: 3, resolved: null, ciRounds: 0, total: 5
+      },
+      {
+        mode: 'junk-strings',
+        convergence: { activeThreads: 'junk', failingChecks: 'junk', resolvedThreads: 'junk', rounds: 'junk' },
+        step8FailingChecks: 2, step8ActiveThreads: 3, unresolvedActive: 3, resolved: null, ciRounds: 0, total: 5
+      },
+      {
+        mode: 'booleans',
+        convergence: { activeThreads: true, failingChecks: true, resolvedThreads: true, rounds: true },
+        step8FailingChecks: 2, step8ActiveThreads: 3, unresolvedActive: 3, resolved: null, ciRounds: 0, total: 5
+      },
+      {
+        mode: 'arrays-objects-negative',
+        convergence: { activeThreads: [3], failingChecks: -1, resolvedThreads: [2], rounds: {} },
+        step8FailingChecks: 2, step8ActiveThreads: 3, unresolvedActive: 3, resolved: null, ciRounds: 0, total: 5
+      },
+      {
+        mode: 'whitespace-and-object',
+        convergence: { activeThreads: '   ', failingChecks: {}, resolvedThreads: {}, rounds: 0 },
+        step8FailingChecks: 2, step8ActiveThreads: 3, unresolvedActive: 3, resolved: null, ciRounds: 0, total: 5
+      },
+      {
+        mode: 'valid-zero',
+        convergence: { activeThreads: 0, failingChecks: 0, resolvedThreads: 0, rounds: 0 },
+        step8FailingChecks: 0, step8ActiveThreads: 0, unresolvedActive: 0, resolved: 0, ciRounds: 0, total: 0
+      },
+      {
+        mode: 'valid-strings',
+        convergence: { activeThreads: '3', failingChecks: '2', resolvedThreads: '4', rounds: '1' },
+        step8FailingChecks: 2, step8ActiveThreads: 3, unresolvedActive: 3, resolved: 4, ciRounds: 1, total: 1
+      }
+    ];
+    for (const fixture of cases) {
+      const retroRoot = makeProject(t2);
+      const runId = `run-00605-cr002r2-${fixture.mode}`;
+      const state = makeState({ runId, slug: `00598-cr002r2-${fixture.mode}`, status: 'failed' });
+      state.scoreIteration = 0;
+      state.reviewIteration = 0;
+      state.steps['4'].dispatch.abandonments = [];
+      state.steps['7'].output = { findings: [], blockingCount: 0 };
+      state.steps['8'] = {
+        name: 'pr_preparation',
+        status: 'failed',
+        artifact: null,
+        output: {
+          error: 'Pull request did not converge: 2 failing check(s), 3 active thread(s) remain',
+          reviewConvergence: fixture.convergence
+        }
+      };
+      writeState(retroRoot, state);
+      writeDefaultArtifacts(retroRoot, state);
+
+      const res = runRetroCli(retroRoot, ['run', '--run-id', state.runId, '--json']);
+      assert.equal(res.status, 0, res.stderr);
+      const report = JSON.parse(res.stdout);
+      assert.equal(report.signals.retries.step8FailingChecks, fixture.step8FailingChecks,
+        `CR-002 round 2 (${fixture.mode}): failing checks`);
+      assert.equal(report.signals.retries.step8ActiveThreads, fixture.step8ActiveThreads,
+        `CR-002 round 2 (${fixture.mode}): active threads`);
+      assert.equal(report.signals.unresolvedThreads.active, fixture.unresolvedActive,
+        `CR-002 round 2 (${fixture.mode}): unresolvedThreads.active`);
+      assert.equal(report.signals.unresolvedThreads.resolved, fixture.resolved,
+        `CR-002 round 2 (${fixture.mode}): unresolvedThreads.resolved`);
+      assert.equal(report.signals.retries.ciReviewRounds, fixture.ciRounds,
+        `CR-002 round 2 (${fixture.mode}): ciReviewRounds`);
+      assert.equal(report.signals.retries.total, fixture.total,
+        `CR-002 round 2 (${fixture.mode}): retries.total`);
+    }
+  });
 });

@@ -9378,5 +9378,94 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
       }
     }
   });
+
+  await t.test('CR-001 (00605 fix round 2): in-dir symlink, hardlink and internal-runId aliases do not overwrite or adopt a sibling run state', () => {
+    for (const mode of ['symlink', 'hardlink', 'mismatch']) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-batch-00605-cr001r2-${mode}-`));
+      try {
+        const specFile = writeSpec(root, `00598-cr001r2-${mode}.md`, `00598-cr001r2-${mode}`);
+        const cfgPath = path.join(root, '.sdw', 'config.json');
+        fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+        fs.writeFileSync(cfgPath, JSON.stringify({
+          specsDir: '{projectRoot}/.sdw/specs',
+          branching: { autoMerge: true }
+        }, null, 2), 'utf8');
+
+        const config = queue.loadConfig(root);
+        const stateDir = path.join(root, '.sdw', 'state');
+        fs.mkdirSync(stateDir, { recursive: true });
+        const victimId = 'run-00605-victim';
+        const aliasId = 'run-00605-alias';
+        const victimPath = path.join(stateDir, `${victimId}.state.json`);
+        const aliasPath = path.join(stateDir, `${aliasId}.state.json`);
+        const victimState = {
+          runId: victimId,
+          status: 'failed',
+          specSlug: '00598-cr001r2',
+          steps: {
+            '8': {
+              name: 'pr_preparation',
+              status: 'failed',
+              output: { error: 'sentinel-victim-state' }
+            }
+          }
+        };
+        fs.writeFileSync(victimPath, JSON.stringify(victimState, null, 2), 'utf8');
+        let aliasState = null;
+        if (mode === 'symlink') {
+          fs.symlinkSync(victimPath, aliasPath);
+        } else if (mode === 'hardlink') {
+          fs.linkSync(victimPath, aliasPath);
+        } else {
+          aliasState = {
+            runId: victimId,
+            status: 'failed',
+            specSlug: '00598-cr001r2',
+            steps: {
+              '8': {
+                name: 'pr_preparation',
+                status: 'failed',
+                output: { error: 'sentinel-alias-mismatch' }
+              }
+            }
+          };
+          fs.writeFileSync(aliasPath, JSON.stringify(aliasState, null, 2), 'utf8');
+        }
+
+        const manifest = queue.createManifest({ specs: [specFile], options: { batchId: `batch-00605-cr001r2-${mode}` }, config });
+        manifest.status = 'paused';
+        manifest.queue[0].status = 'awaiting_merge';
+        manifest.queue[0].runId = aliasId;
+        manifest.queue[0].pullRequest = { number: 606, state: 'OPEN', url: 'https://example.invalid/pull/606' };
+        manifest.queue[0].prNumber = 606;
+        manifest.queue[0].prState = 'OPEN';
+        queue.saveManifest(config, manifest);
+
+        const { result, logs } = captureLogs(() => queue.resumeBatch(manifest.batchId, {
+          root,
+          noSync: true,
+          autoMerge: true,
+          observePullRequest: () => ({ number: 606, state: 'MERGED', merged: true }),
+          _invoke: () => { throw new Error('must not re-invoke'); }
+        }));
+        assert.equal(result, 0, `CR-001 round 2 (${mode}): MERGED reconciliation completes the batch item without throwing`);
+        const afterManifest = queue.loadManifest(config, manifest.batchId);
+        assert.equal(afterManifest.queue[0].status, 'completed', `CR-001 round 2 (${mode}): batch item completes`);
+        assert.equal(afterManifest.queue[0].runId, aliasId,
+          `CR-001 round 2 (${mode}): batch item must not adopt the sibling runId`);
+        assert.deepEqual(JSON.parse(fs.readFileSync(victimPath, 'utf8')), victimState,
+          `CR-001 round 2 (${mode}): sibling victim run state must be unchanged`);
+        if (aliasState) {
+          assert.deepEqual(JSON.parse(fs.readFileSync(aliasPath, 'utf8')), aliasState,
+            `CR-001 round 2 (${mode}): identity-mismatched alias run state must be unchanged`);
+        }
+        const diagnosticSource = `${logs.join('\n')}\n${JSON.stringify(afterManifest.queue[0].runStateReconciliation || '')}`;
+        assert.match(diagnosticSource, /escapes state dir|identity mismatch/i,
+          `CR-001 round 2 (${mode}): reconciliation records an alias diagnostic`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
 });
 }

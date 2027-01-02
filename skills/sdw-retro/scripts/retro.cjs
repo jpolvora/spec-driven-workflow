@@ -831,18 +831,23 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
   const step8ErrorFailingMatch = step8ErrorText.match(/(\d+)\s+failing check\(s\)/i);
   const step8ErrorActiveMatch = step8ErrorText.match(/(\d+)\s+active thread\(s\)/i);
   const finiteCount = (value) => {
-    if (value === null || value === undefined || value === '') return null;
+    if (typeof value !== 'number' && typeof value !== 'string') return null;
+    if (typeof value === 'string' && value.trim() === '') return null;
     const n = Number(value);
     return Number.isFinite(n) && n >= 0 ? n : null;
   };
   const parsedStep8FailingChecks = step8ErrorFailingMatch ? finiteCount(step8ErrorFailingMatch[1]) : null;
   const parsedStep8ActiveThreads = step8ErrorActiveMatch ? finiteCount(step8ErrorActiveMatch[1]) : null;
   const hasStep8ErrorCounts = parsedStep8FailingChecks !== null || parsedStep8ActiveThreads !== null;
+  const structuredFailingChecks = convergence && !Array.isArray(convergence.failingChecks)
+    ? finiteCount(convergence.failingChecks)
+    : null;
   const step8FailingChecks = convergence && Array.isArray(convergence.failingChecks)
     ? convergence.failingChecks.length
-    : (convergence && typeof convergence.failingChecks === 'number' ? finiteCount(convergence.failingChecks) : parsedStep8FailingChecks);
-  const step8ActiveThreads = convergence && convergence.activeThreads !== undefined
-    ? finiteCount(convergence.activeThreads)
+    : (structuredFailingChecks !== null ? structuredFailingChecks : parsedStep8FailingChecks);
+  const structuredActiveThreads = convergence ? finiteCount(convergence.activeThreads) : null;
+  const step8ActiveThreads = structuredActiveThreads !== null
+    ? structuredActiveThreads
     : parsedStep8ActiveThreads;
 
   const dispatch = step4.dispatch && typeof step4.dispatch === 'object' ? step4.dispatch : {};
@@ -869,7 +874,7 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
     ? step7Output.codeReview
     : null;
   const localRounds = codeReview && Array.isArray(codeReview.rounds) ? codeReview.rounds : null;
-  const ciReviewRounds = convergence ? toNumber(convergence.rounds) : 0;
+  const ciReviewRounds = convergence ? (finiteCount(convergence.rounds) ?? 0) : 0;
 
   const scoreIterations = toNumber(state.scoreIteration);
   let reviewIterations;
@@ -888,8 +893,8 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
     reviewRounds = 0;
   }
   const hasAuthoritativeFailingChecks = Boolean(convergence)
-    && (Array.isArray(convergence.failingChecks) || typeof convergence.failingChecks === 'number');
-  const hasAuthoritativeActiveThreads = Boolean(convergence) && convergence.activeThreads !== undefined;
+    && (Array.isArray(convergence.failingChecks) || structuredFailingChecks !== null);
+  const hasAuthoritativeActiveThreads = Boolean(convergence) && structuredActiveThreads !== null;
   const step8FailureRetryCount =
     (hasAuthoritativeFailingChecks ? 0 : (parsedStep8FailingChecks || 0))
     + (hasAuthoritativeActiveThreads ? 0 : (parsedStep8ActiveThreads || 0));

@@ -564,12 +564,16 @@ function readRunState(config, runId) {
   const file = path.join(runStateDir(config), `${runId}.state.json`);
   if (!fs.existsSync(file)) return null;
   try {
-    if (path.dirname(fs.realpathSync(file)) !== fs.realpathSync(runStateDir(config))) return null;
+    if (fs.realpathSync(file) !== path.join(fs.realpathSync(runStateDir(config)), `${runId}.state.json`)) return null;
+    if (fs.statSync(file).nlink > 1) return null;
   } catch (e) {
     return null;
   }
   try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
+    const state = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (state && typeof state === 'object' && !Array.isArray(state)
+      && typeof state.runId === 'string' && state.runId !== runId) return null;
+    return state;
   } catch (e) {
     return null;
   }
@@ -599,7 +603,8 @@ function reconcileRunStateAfterMerge(config, item, options) {
   if (fs.existsSync(file)) {
     let escapesStateDir = false;
     try {
-      escapesStateDir = path.dirname(fs.realpathSync(file)) !== fs.realpathSync(runStateDir(config));
+      escapesStateDir = fs.realpathSync(file) !== path.join(fs.realpathSync(runStateDir(config)), `${item.runId}.state.json`)
+        || fs.statSync(file).nlink > 1;
     } catch (e) {
       escapesStateDir = true;
     }
@@ -618,6 +623,9 @@ function reconcileRunStateAfterMerge(config, item, options) {
   }
   if (!state || typeof state !== 'object' || Array.isArray(state)) {
     return diagnose(`run-state unreadable/invalid for run ${item.runId}; reconciliation skipped`);
+  }
+  if (typeof state.runId === 'string' && state.runId !== item.runId) {
+    return diagnose(`run-state identity mismatch for run ${item.runId}; reconciliation skipped`);
   }
   if (state.status === 'completed') return state;
   if (typeof state.status !== 'string' || !state.status) {
@@ -1990,7 +1998,7 @@ function reconcileAwaitingMerge({ config, options, item, state }) {
 
 function applyRunState(item, state) {
   if (!state) return;
-  item.runId = state.runId || item.runId;
+  item.runId = (!item.runId || state.runId === item.runId) ? (state.runId || item.runId) : item.runId;
   item.branch = state.branch || item.branch || null;
   item.deliveryCommit = state.deliveryCommit || item.deliveryCommit || null;
   recordPullRequest(item, state);
