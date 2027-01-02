@@ -748,16 +748,16 @@ function conflictTokens(text) {
 // prohibition names, when the step itself instructs no mutating action.
 // Affirmative steps contradicting a prohibition still fail closed.
 function isProhibitionCompatibleStep(step, line) {
-  const mutating = /\b(?:modif\w*|alter\w*|chang\w*|increas\w*|delet\w*|remov\w*|edit\w*|writ\w*|updat\w*|renam\w*|rewrit\w*|creat\w*|add(?:s|ed|ing)?|bump\w*|rais\w*)\b/i;
-  // Strip clauses that only restate or negate the prohibition so an
-  // affirmative mutator in the remainder still triggers area-conflict.
+  const mutating = /\b(?:modif\w*|alter\w*|chang\w*|increas\w*|delet\w*|remov\w*|edit\w*|writ\w*|updat\w*|renam\w*|rewrit\w*|creat\w*|refact\w*|migrat\w*|replac\w*|mov\w*|drop\w*|merg\w*|add(?:s|ed|ing)?|bump\w*|rais\w*)\b/i;
+  // Strip only the bounded negated/compliance verb phrase so an affirmative
+  // mutator later in the same sentence still triggers area-conflict.
   const affirmText = step
-    .replace(/\bwithout[^.;,]*/gi, '')
+    .replace(/\bwithout\s+\w+ing(?:\s+[a-z]+){0,3}/gi, '')
     .replace(/\b(?:confirm\w*|assert\w*|verify\w*|check\w*)[^.;,]*\bout of scope\b/gi, '')
     .replace(/\b\w+\s+(?:are|is|remains|stays)\s+unchanged\b/gi, '')
     .replace(/\bno\s+(?:[a-z]+\s+){0,3}(?:changed|modified|modification|change|increase|deletion)\w*/gi, '')
-    .replace(/\bunrelated[^.;,]*/gi, '')
-    .replace(/\bhonor\w*[^.;,]*/gi, '');
+    .replace(/\bunrelated(?:\s+to\s+\w+ing(?:\s+[a-z]+){0,3})?/gi, '')
+    .replace(/\bhonor\w*(?:\s+(?:the\s+)?[a-z0-9,_-]+){0,4}/gi, '');
   const affirmTokens = conflictTokens(affirmText);
   const affirmRoots = new Set([...affirmTokens].map(actionVerbRoot));
   const lineClauses = String(line || '').split(/[;]/).map((c) => c.trim()).filter(Boolean);
