@@ -4,7 +4,7 @@
 
 ## Modes
 
-- **Manual mode (default):** `/sdw-watch-verify [batchId]` — watch read-only, probe each merged PR in isolation, present a numbered findings report, and wait for explicit per-finding user approval before opening any GitHub issue.
+- **Manual mode (default):** `/sdw-watch-verify [batchId]` — watch read-only, probe each merged PR and open PRs of `failed` items in halted/finished batches in isolation, present a numbered findings report, and wait for explicit per-finding user approval before opening any GitHub issue.
 - **Auto mode:** `/sdw-watch-verify [batchId] --auto` — pre-authorizes isolated `/tmp` adversarial probes and automatic GitHub issue creation for confirmed defects via `sdw-spec issue create --provider github`, using scratch files outside the repo and zero local repo writes.
 
 ## Event Waiting
@@ -36,7 +36,7 @@ Run targeted adversarial probes in `$VERIFY_DIR`: the specification's validation
 
 ## Halted/Finished Batch Open-PR Inspection
 
-When a batch halts or finishes, enumerate `failed` items that reference an open pull request (item `prNumber`, in queue order) from the batch manifest. For each open PR, inspect read-only, in an isolated `/tmp` temp checkout: its checks (`gh pr checks <n>`), active review threads, and diff vs specification criteria (`gh pr diff <n>` compared with the spec's EARS ACs). Archive the PR head commit into `$VERIFY_DIR` exactly as for a merged PR, and run the same targeted probes there. Re-running the watcher over a halted batch repeats this sweep read-only and idempotently.
+When a batch halts or finishes, enumerate `failed` items that reference an open pull request (item `prNumber`, in queue order) from the batch manifest. For each open PR, inspect read-only, in an isolated `/tmp` temp checkout: its checks (`gh pr checks <n>`), active review threads, and diff vs specification criteria (`gh pr diff <n>` compared with the spec's EARS ACs). Get the head with `gh pr view <n> --json headRefOid`, fetching it first if absent locally e.g. `git fetch origin pull/<n>/head`, then archive that PR head commit into `$VERIFY_DIR` exactly as for a merged PR, and run the same targeted probes there. Re-running the watcher over a halted batch repeats this sweep read-only and idempotently.
 
 ## Report
 

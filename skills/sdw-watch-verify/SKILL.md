@@ -1,6 +1,6 @@
 ---
 name: sdw-watch-verify
-description: Watch an active sdw-batch/sdw-run session read-only in parallel, run isolated /tmp sdw-verify adversarial probes on each merged PR, and file follow-up GitHub issues (manual approval by default, or --auto).
+description: Watch an active sdw-batch/sdw-run session read-only in parallel, run isolated /tmp sdw-verify adversarial probes on each merged PR and on open PRs of failed items in halted/finished batches, and file follow-up GitHub issues (manual approval by default, or --auto).
 invocation_names:
   - sdw-watch-verify
   - /sdw-watch-verify
@@ -16,7 +16,7 @@ Read-only parallel watcher and verifier for an active `sdw-batch` / `sdw-run` se
 
 ## Invocation & Modes
 
-- `/sdw-watch-verify [batchId]` — **Manual mode (default):** watch read-only, run isolated `/tmp` adversarial probes on each merged PR, present a numbered findings report, and **wait for explicit per-finding user approval** before opening any GitHub issue.
+- `/sdw-watch-verify [batchId]` — **Manual mode (default):** watch read-only, run isolated `/tmp` adversarial probes on each merged PR and on open PRs of `failed` items in halted/finished batches, present a numbered findings report, and **wait for explicit per-finding user approval** before opening any GitHub issue.
 - `/sdw-watch-verify [batchId] --auto` — **Auto mode:** pre-authorizes isolated `/tmp` adversarial probes AND automatic GitHub issue creation for confirmed defects via `sdw-spec issue create --provider github` (using scratch files outside the repo, zero local repo writes).
 
 ## Steps
@@ -31,7 +31,7 @@ Read-only parallel watcher and verifier for an active `sdw-batch` / `sdw-run` se
 
 3. **Inspect the merged PR and spec (read-only); cover halted-batch open PRs.**
    Fetch the merged PR metadata and diff from GitHub (`gh pr view <n> --json number,state,mergedAt,mergeCommit,files`, `gh pr diff <n>`) and read the delivered specification under `.sdw/specs/` (or via `git show <mergeSha>:<specPath>`).
-   - **Batch halt/end open-PR inspection:** when a batch halts or finishes, enumerate `failed` items that reference an open pull request (item `prNumber` in queue order) and, for each open PR, inspect its checks (`gh pr checks <n>`), active review threads, and diff vs specification criteria read-only in an isolated temp checkout under `/tmp` (archive the PR head commit as in Step 4; never the watched working tree). Re-running this enumeration over a halted batch is read-only and idempotent.
+   - **Batch halt/end open-PR inspection:** when a batch halts or finishes, enumerate `failed` items that reference an open pull request (item `prNumber` in queue order) and, for each open PR, inspect its checks (`gh pr checks <n>`), active review threads, and diff vs specification criteria read-only in an isolated temp checkout under `/tmp` (get the head with `gh pr view <n> --json headRefOid`, fetching it first if absent locally e.g. `git fetch origin pull/<n>/head`, then archive that commit as in Step 4; never the watched working tree). Re-running this enumeration over a halted batch is read-only and idempotent.
    - Done when: `mergeSha`, changed files, and all EARS ACs, invariants, and negative scenarios are mapped, and any `failed` item with an open PR has its checks, review threads, and diff vs specification criteria mapped.
 
 4. **Run isolated `/tmp` adversarial `sdw-verify` probes.**
@@ -42,7 +42,7 @@ Read-only parallel watcher and verifier for an active `sdw-batch` / `sdw-run` se
    git archive <mergeSha> | tar -x -C "$VERIFY_DIR"
    cd "$VERIFY_DIR"
    ```
-   For an open PR from a `failed` item, archive its head commit the same way into the isolated `/tmp` temp checkout instead of a merge commit. Execute targeted adversarial probes in `$VERIFY_DIR`: spec validation commands, cross-harness determinism (`ANTIGRAVITY_AGENT=1`, `OPENCODE=1`, `env -i`), boundary/negative inputs, and non-regression invariants.
+   For an open PR from a `failed` item, get its head with `gh pr view <n> --json headRefOid` (fetching it first if absent locally, e.g. `git fetch origin pull/<n>/head`) and archive that head commit the same way into the isolated `/tmp` temp checkout instead of a merge commit. Execute targeted adversarial probes in `$VERIFY_DIR`: spec validation commands, cross-harness determinism (`ANTIGRAVITY_AGENT=1`, `OPENCODE=1`, `env -i`), boundary/negative inputs, and non-regression invariants.
    - Done when: all probes finish and `$VERIFY_DIR` is removed; repository working tree remains untouched.
 
 5. **Report findings and route follow-up issues.**

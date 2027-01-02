@@ -155,18 +155,18 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 150 lin
     const watchLines = watchContent.split(/\r?\n/);
     assert.ok(watchLines.length <= 150, `skills/sdw-watch-verify/SKILL.md must stay <= 150 lines (got ${watchLines.length})`);
 
-    // Inspect Steps 3-6 (exclude Step 1's snapshot mention of "open PRs").
-    const stepsAfterSnapshot = watchContent.split(/^3\.\s+/m)[1] || '';
-    assert.ok(stepsAfterSnapshot.length > 0, 'SKILL.md must contain Step 3 onward');
-
-    assert.match(stepsAfterSnapshot, /`?failed`?\s+items?/i, 'Steps 3-6 must instruct inspecting failed items');
-    assert.match(stepsAfterSnapshot, /open\s+(?:PRs?|pull requests?)/i, 'Steps 3-6 must cover open pull requests');
-    assert.match(stepsAfterSnapshot, /\bchecks\b/i, 'open-PR inspection must cover checks');
-    assert.match(stepsAfterSnapshot, /review\s+threads?/i, 'open-PR inspection must cover active review threads');
-    assert.match(stepsAfterSnapshot, /\bdiff\b/i, 'open-PR inspection must cover PR diff');
-    assert.match(stepsAfterSnapshot, /spec(?:ification)?\s+(?:ACs?|criteria)/i, 'open-PR inspection must compare diff vs specification criteria');
-    assert.match(stepsAfterSnapshot, /read-only/i, 'open-PR inspection must be read-only');
-    assert.match(stepsAfterSnapshot, /\/tmp|temp(?:orary)?\s+checkout|isolated/i, 'open-PR inspection must run in an isolated temp checkout');
+    // CR-001: one instruction (single line) must bind every AC1 element;
+    // keywords scattered anywhere in Steps 3-6 must not satisfy this test.
+    const ac1Line = watchLines.find((l) =>
+      /failed/.test(l) &&
+      /open\s+(?:PRs?|pull requests?)/i.test(l) &&
+      /\bchecks\b/i.test(l) &&
+      /review\s+threads?/i.test(l) &&
+      /\bdiff\b/i.test(l) &&
+      /spec(?:ification)?\s+(?:ACs?|criteria)/i.test(l) &&
+      /read-only/i.test(l) &&
+      /\/tmp/.test(l));
+    assert.ok(ac1Line, 'one instruction must bind failed+open PR+checks+review threads+diff+spec criteria+read-only+/tmp');
   });
 
   await t.test('00607 AC2: sdw-watch-verify consolidated summary includes open PR verdicts alongside merged PR verdicts', () => {
@@ -174,13 +174,16 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 150 lin
     const watchSkillPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'SKILL.md');
     const watchContent = fs.readFileSync(watchSkillPath, 'utf8');
 
-    const reportSection = watchContent.split(/^5\.\s+/m)[1] || '';
-    assert.ok(reportSection.length > 0, 'SKILL.md must contain Step 5 onward');
-
-    assert.match(reportSection, /halted|halts/i, 'reporting/summary must cover halted batches');
-    assert.match(reportSection, /consolidated.*summary|batch[- ]end.*summary/is, 'SKILL.md must require a consolidated batch summary');
-    assert.match(reportSection, /open[\s-]+(?:PRs?|pull requests?)/i, 'report/summary must include a section or verdicts for open pull requests');
-    assert.match(reportSection, /merged[\s-]+(?:PRs?|pull requests?)/i, 'report/summary must preserve merged pull request verdicts');
+    const watchLines = watchContent.split(/\r?\n/);
+    // CR-001: one summary instruction (single line) must bind halt/finish +
+    // open PR + merged PR + consolidated summary + report section/verdict.
+    const ac2Line = watchLines.find((l) =>
+      /halted|finish(?:es|ed)/i.test(l) &&
+      /open[\s-]+(?:PRs?|pull requests?)/i.test(l) &&
+      /merged[\s-]*(?:PRs?|pull requests?)/i.test(l) &&
+      /consolidated/i.test(l) &&
+      /(?:report\s+section|section\s+and\s+verdict|section\s+for\s+each|verdicts?)/i.test(l));
+    assert.ok(ac2Line, 'one summary instruction must bind halted/finished+open PR+merged PR+consolidated summary+section/verdict');
 
     // Legacy merged-PR probing contract stays intact.
     assert.ok(watchContent.includes('git archive <mergeSha>'), 'merged-PR git archive isolation must remain documented');
@@ -192,9 +195,15 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 150 lin
     const watchSkillPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'SKILL.md');
     const watchContent = fs.readFileSync(watchSkillPath, 'utf8');
 
-    const reportSection = watchContent.split(/^5\.\s+/m)[1] || '';
-    assert.ok(reportSection.length > 0, 'SKILL.md must contain Step 5 onward');
-    assert.match(reportSection, /open[\s-]+(?:PRs?|pull requests?)/i, 'Step 5/6 routing must explicitly cover findings from open PRs');
+    const watchLines = watchContent.split(/\r?\n/);
+    // CR-001: the Open-PR routing bullet line itself must bind open-PR +
+    // manual/auto gates + no-bypass + never-edit-worktree, not legacy text elsewhere.
+    const ac3Line = watchLines.find((l) =>
+      /open[\s-]*PR/i.test(l) &&
+      /manual\/auto/i.test(l) &&
+      /never\s+bypass/i.test(l) &&
+      /never\s+edits?\s+the watched working tree/i.test(l));
+    assert.ok(ac3Line, 'the Open-PR routing bullet itself must name manual/auto gates, no-bypass, and never-edit-worktree');
 
     // Existing manual/auto gates and working-tree prohibitions remain intact.
     assert.match(watchContent, /manual\s+mode/i, 'manual mode must remain documented');
@@ -204,6 +213,40 @@ test('AC1 & AC2: Autoloaded Router & Minimal Context Budget (SKILL.md <= 150 lin
     assert.match(watchContent, /fail(?:s|ed)?\s+closed/i, 'issue filing must fail closed on validation failure');
     assert.match(watchContent, /never\s+(?:edit|modify|stage|commit).*working\s+tree/is, 'SKILL.md must forbid editing the watched working tree');
     assert.match(watchContent, /never\s+run\s+`?git worktree add`?/i, 'SKILL.md must forbid git worktree add inside the watched repo');
+  });
+
+  await t.test('00607 CR-003/CR-005/CR-002: head acquisition specified, trigger surface covers halted open PRs, docs island fresh', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const watchSkillPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'SKILL.md');
+    const watchProtocolPath = path.join(repoRoot, 'skills', 'sdw-watch-verify', 'references', 'watch_verify_protocol.md');
+    const watchContent = fs.readFileSync(watchSkillPath, 'utf8');
+    const protocolContent = fs.readFileSync(watchProtocolPath, 'utf8');
+
+    // CR-003: each open-PR archive instruction must itself say how to get the
+    // head (headRefOid, fetch pull/<n>/head if absent) before archiving.
+    const headLines = (content) => content.split(/\r?\n/).filter((l) =>
+      /headRefOid/.test(l) && /pull\/<n>\/head/.test(l) && /fetch/i.test(l) && /archive/i.test(l));
+    assert.ok(headLines(watchContent).length >= 2, 'SKILL.md Steps 3 and 4 must each specify headRefOid + fetch + archive on one line');
+    assert.ok(headLines(protocolContent).length >= 1, 'protocol.md halted-batch section must specify headRefOid + fetch + archive on one line');
+
+    // CR-005: frontmatter description and both Manual-mode lines must scope
+    // probing to merged PRs and open PRs of failed items in halted/finished batches.
+    const triggerRe = /open PRs of `?failed`? items in halted\/finished batches/i;
+    const descriptionLine = watchContent.split(/\r?\n/).find((l) => /^description:/.test(l)) || '';
+    assert.match(descriptionLine, /merged PR/, 'frontmatter description must keep merged-PR probing');
+    assert.match(descriptionLine, triggerRe, 'frontmatter description must cover open PRs of failed items in halted/finished batches');
+    const skillManualLine = watchContent.split(/\r?\n/).find((l) => l.includes('Manual mode (default)')) || '';
+    assert.match(skillManualLine, triggerRe, 'SKILL.md Manual-mode line must cover halted/finished open PRs');
+    const protocolManualLine = protocolContent.split(/\r?\n/).find((l) => l.includes('Manual mode (default)')) || '';
+    assert.match(protocolManualLine, triggerRe, 'protocol.md Manual-mode line must cover halted/finished open PRs');
+
+    // CR-002: committed docs island must embed the current SKILL.md verbatim
+    // (regenerate with node scripts/build-site.cjs; never hand-edit the island).
+    const html = fs.readFileSync(path.join(repoRoot, 'docs', 'index.html'), 'utf8');
+    const islandMatch = html.match(/<script[^>]*type=["']application\/json["'][^>]*\bid=["']skills-data["'][^>]*>([\s\S]*?)<\/script>/i);
+    assert.ok(islandMatch, 'docs/index.html must include the skills-data JSON island');
+    const island = JSON.parse(islandMatch[1].trim());
+    assert.equal(island['sdw-watch-verify'], watchContent, 'skills-data island must embed current sdw-watch-verify SKILL.md verbatim (regenerate with node scripts/build-site.cjs)');
   });
 });
 
