@@ -273,6 +273,7 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
       '2. Add a non-trigger test asserting legacy parser behaviour remains unchanged without modifying legacy parser files.',
       '2. Run a non-mutating check over legacy parser files and confirm modifying legacy parser files stays out of scope.',
       '2. Assert legacy parser files are unchanged and unrelated to modifying legacy parser files.',
+      '2. Add a non-trigger test avoiding modifying legacy parser files.',
     ]) {
       const res = validate(fixture('Out of scope: modifying legacy parser files.', step), { mode: 'authoring' });
       assert.equal(res.ok, true, `prohibition-compatible step must pass: ${step} :: ${JSON.stringify(res.errors)}`);
@@ -320,6 +321,9 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
       ['Out of scope: record legacy parser decisions in the vault.', '2. Run the legacy parser checker to record legacy parser decisions in the vault.'],
       ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files, add fallback to legacy parser files.'],
       ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep honoring the 1,938 ceiling, boost top-level tests.'],
+      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep top-level tests within the 1,938 ceiling by loosening the ceiling for top-level tests.'],
+      ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test to confirm modifying legacy parser files is required.'],
+      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Verify `tests/sdw_spec_dual_layer_areas.test.cjs` by erasing it completely.'],
       ['Out of scope: modifying legacy parser files in tests.', '2. Add a non-trigger test and purge legacy parser files in tests.'],
       ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files and rewrite the parser completely.'],
       ['Out of scope: test legacy parser files in production.', '2. Add a non-trigger test and test legacy parser files in production.'],
