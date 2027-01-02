@@ -740,6 +740,27 @@ function conflictTokens(text) {
 // describe intent and state, not prohibitions, and overlap must include a
 // shared action verb so incidental file-path/config vocabulary alone never
 // looks like a contradiction.
+// Spec 00597: prohibition-compatible steps are not conflicts. That covers
+// negated/non-trigger assertions (`non-*`, `unrelated`, `unchanged`,
+// `without`, `avoid`, `no`), staying within or honoring a ceiling/cap/limit
+// the prohibition bars increasing, and read-only steps (run/verify/assert/
+// check/inspect/read/validate/execute/confirm) against a file a modification
+// prohibition names, when the step itself instructs no mutating action.
+// Affirmative steps contradicting a prohibition still fail closed.
+function isProhibitionCompatibleStep(step, line) {
+  if (/\b(?:non-[a-z]+|nontrigger\w*|nonmutat\w*|unrelated|unchanged|without|avoid\w*|no)\b/i.test(step)) return true;
+  const ceilingWord = /\b(?:ceiling|cap|limit|maximum|threshold)\b/i;
+  const lineMentionsCeiling = ceilingWord.test(line) || /\b(?:increas\w*|beyond|exceed\w*)\b/i.test(line);
+  const stepMentionsCeiling = ceilingWord.test(step) || /\bat\s+or\s+below\b/i.test(step);
+  const ceilingCompliant = /\b(?:stay\w*|keep\w*|remain\w*|honor\w*|honour\w*|respect\w*|hold\w*|within)\b/i.test(step)
+    || /\bat\s+or\s+below\b/i.test(step);
+  if (lineMentionsCeiling && stepMentionsCeiling && ceilingCompliant) return true;
+  const mutating = /\b(?:modif\w*|alter\w*|chang\w*|increas\w*|delet\w*|remov\w*|edit\w*|writ\w*|updat\w*|renam\w*|rewrit\w*|creat\w*|add(?:s|ed|ing)?|bump\w*|rais\w*)\b/i;
+  const readOnly = /\b(?:run\w*|verif\w*|assert\w*|check\w*|inspect\w*|read\w*|validat\w*|execut\w*|confirm\w*)\b/i;
+  if (mutating.test(line) && readOnly.test(step) && !mutating.test(step)) return true;
+  return false;
+}
+
 function areaConflictFindings(body1, body2) {
   const errors = [];
   const prohibitionLines = String(body1 || '').split('\n')
@@ -751,8 +772,9 @@ function areaConflictFindings(body1, body2) {
     const prohibited = conflictTokens(line);
     for (const step of stepLines) {
       if (/\b(?:do not|must not|shall not|never|not)\b/i.test(step)) continue;
-      const stepTokens = conflictTokens(step);
-      const overlap = [...prohibited].filter((token) => stepTokens.has(token));
+      if (isProhibitionCompatibleStep(step, line)) continue;
+      const stepRoots = new Set([...conflictTokens(step)].map(actionVerbRoot));
+      const overlap = [...prohibited].filter((token) => stepRoots.has(actionVerbRoot(token)));
       const sharedAction = overlap.some((token) => ACTION_VERB_ROOTS.has(actionVerbRoot(token)));
       if (overlap.length >= 3 && sharedAction) {
         errors.push({

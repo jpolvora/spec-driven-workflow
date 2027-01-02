@@ -235,7 +235,7 @@ test('area-conflict: path-bearing prohibition with a shared action verb still re
 // 00188 AC3: the detector must keep protecting hand-authored specs even while
 // generated output is taught to avoid the lexical collision. The control
 // proves the failure is caused by the conflict, not by a malformed fixture.
-test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step still fails validation and exits non-zero', (t) => {
+test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step still fails validation and exits non-zero', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-188-genuine-conflict-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
@@ -258,6 +258,61 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
   const res = validate(conflicted, { mode: 'authoring' });
   assert.equal(res.ok, false, 'the genuine conflict still fails authoring validation (exact fallback false)');
   assert.ok(res.errors.some((e) => e.code === 'area-conflict'), `expected the exact area-conflict code, got: ${JSON.stringify(res.errors)}`);
+
+  // 00597 AC1-AC4: prohibition-compatible steps pass while genuine
+  // contradictions still fail. Nested subtests keep the counted
+  // top-level test() total within the 1,938 ceiling.
+  const OUT_OF_SCOPE = 'Out of scope: forced migration of existing specs.';
+  const STEP_2 = '2. Enforce per-area required content in validate_spec.cjs.';
+  function fixture(prohibition, step) {
+    return canonicalWellFormed().replace(OUT_OF_SCOPE, prohibition).replace(STEP_2, step);
+  }
+
+  await t.test('00597 AC1: non-trigger, non-mutating, without, and unchanged steps do not emit area-conflict', () => {
+    for (const step of [
+      '2. Add a non-trigger test asserting legacy parser behaviour remains unchanged without modifying legacy parser files.',
+      '2. Run a non-mutating check over legacy parser files and confirm modifying legacy parser files stays out of scope.',
+      '2. Assert legacy parser files are unchanged and unrelated to modifying legacy parser files.',
+    ]) {
+      const res = validate(fixture('Out of scope: modifying legacy parser files.', step), { mode: 'authoring' });
+      assert.equal(res.ok, true, `prohibition-compatible step must pass: ${step} :: ${JSON.stringify(res.errors)}`);
+      assert.ok(!res.errors.some((e) => e.code === 'area-conflict'), `no area-conflict for compatible step: ${step}`);
+    }
+  });
+
+  await t.test('00597 AC2: staying within or honoring a ceiling does not emit area-conflict', () => {
+    for (const step of [
+      '2. Keep top-level tests/ at or below the 1,938 ceiling.',
+      '2. Stay within the 1,938 ceiling for top-level tests by honoring the limit on increasing top-level tests.',
+      '2. Honor the ceiling by keeping top-level tests at or below the limit.',
+    ]) {
+      const res = validate(fixture('Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', step), { mode: 'authoring' });
+      assert.equal(res.ok, true, `ceiling-compliant step must pass: ${step} :: ${JSON.stringify(res.errors)}`);
+      assert.ok(!res.errors.some((e) => e.code === 'area-conflict'), `no area-conflict for ceiling-compliant step: ${step}`);
+    }
+  });
+
+  await t.test('00597 AC3: running or asserting against an existing test file does not emit area-conflict', () => {
+    for (const step of [
+      '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` to verify the existing test file still passes.',
+      '2. Assert against the existing test file `tests/sdw_spec_dual_layer_areas.test.cjs` by running it and checking its assertions.',
+    ]) {
+      const res = validate(fixture('Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', step), { mode: 'authoring' });
+      assert.equal(res.ok, true, `read-only test step must pass: ${step} :: ${JSON.stringify(res.errors)}`);
+      assert.ok(!res.errors.some((e) => e.code === 'area-conflict'), `no area-conflict for read-only step: ${step}`);
+    }
+  });
+
+  await t.test('00597 AC4: affirmative steps contradicting a prohibition still emit area-conflict', () => {
+    for (const [prohibition, step] of [
+      ['Out of scope: modifying legacy parser files.', '2. Modify legacy parser files to add fallback.'],
+      ['Out of scope: must not delete existing state records.', '2. Delete existing state records before writing.'],
+    ]) {
+      const res = validate(fixture(prohibition, step), { mode: 'authoring' });
+      assert.equal(res.ok, false, `genuine contradiction must fail: ${step}`);
+      assert.ok(res.errors.some((e) => e.code === 'area-conflict'), `expected area-conflict for: ${step} :: ${JSON.stringify(res.errors)}`);
+    }
+  });
 });
 
 test('canonical scaffold producer: new-spec scaffolding emits the full title H1, human prose, and one Implementation Plan area', () => {
