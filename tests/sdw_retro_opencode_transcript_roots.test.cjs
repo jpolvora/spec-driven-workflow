@@ -140,7 +140,7 @@ function buildHomeFixture(t) {
   return { root, home, transcript, env };
 }
 
-test('AC1: OpenCode data and state roots precede generic environment roots', (t) => {
+test('AC1: OpenCode data and state roots precede generic environment roots', async (t) => {
   const fixture = buildXdgFixture(t);
 
   const output = parseResult(runFinder(fixture.env, [], fixture.root));
@@ -156,9 +156,58 @@ test('AC1: OpenCode data and state roots precede generic environment roots', (t)
   assert.ok(stateIndex >= 0, `OpenCode state root ${fixture.opencodeState} reported, roots=${JSON.stringify(rootPaths)}`);
   assert.ok(dataIndex < genericIndex, `data root ahead of generic HOME root: data=${dataIndex} generic=${genericIndex}`);
   assert.ok(stateIndex < genericIndex, `state root ahead of generic HOME root: state=${stateIndex} generic=${genericIndex}`);
+
+  await t.test('excludes FONTCONFIG_PATH, XDG_CACHE_HOME, and /etc/* roots while ordering OpenCode roots ahead of generic HOME', (st) => {
+    const sub = buildXdgFixture(st);
+    const xdgCache = path.join(sub.root, 'xdg-cache');
+    const xdgConfig = path.join(sub.root, 'xdg-config');
+    const fakeFontconfig = path.join(sub.root, 'fontconfig');
+    fs.mkdirSync(xdgCache, { recursive: true });
+    fs.mkdirSync(xdgConfig, { recursive: true });
+    fs.mkdirSync(fakeFontconfig, { recursive: true });
+    const fontconfigPath = fs.existsSync('/etc/fonts') ? '/etc/fonts' : fakeFontconfig;
+    const etcConfigPath = fs.existsSync('/etc/ssl') ? '/etc/ssl' : null;
+    const env = {
+      ...sub.env,
+      XDG_CACHE_HOME: xdgCache,
+      XDG_CONFIG_HOME: xdgConfig,
+      FONTCONFIG_PATH: fontconfigPath,
+      FONTCONFIG_FILE_DIR: fakeFontconfig
+    };
+    if (etcConfigPath) env.CUSTOM_ETC_DIR = etcConfigPath;
+
+    const result = parseResult(runFinder(env, [], sub.root));
+    const vars = result.roots.map((entry) => entry.variable);
+    const paths = result.roots.map((entry) => entry.path);
+
+    assert.equal(vars.includes('FONTCONFIG_PATH'), false, `FONTCONFIG_PATH must be excluded, roots=${JSON.stringify(result.roots)}`);
+    assert.equal(vars.includes('FONTCONFIG_FILE_DIR'), false, `FONTCONFIG* env var must be excluded, roots=${JSON.stringify(result.roots)}`);
+    assert.equal(vars.includes('XDG_CACHE_HOME'), false, `XDG_CACHE_HOME must be excluded, roots=${JSON.stringify(result.roots)}`);
+    assert.equal(paths.includes(xdgCache), false, `cache path must be excluded, roots=${JSON.stringify(result.roots)}`);
+    assert.equal(paths.includes(fakeFontconfig), false, `fontconfig path must be excluded, roots=${JSON.stringify(result.roots)}`);
+    assert.equal(
+      paths.some((p) => p === '/etc' || p.startsWith('/etc/')),
+      false,
+      `/etc/* paths must be excluded, roots=${JSON.stringify(result.roots)}`
+    );
+
+    const subDataIndex = paths.indexOf(sub.opencodeData);
+    const subStateIndex = paths.indexOf(sub.opencodeState);
+    const subHomeIndex = paths.indexOf(sub.genericHome);
+    const subConfigIndex = paths.indexOf(xdgConfig);
+    assert.ok(subDataIndex >= 0, `OpenCode data root included, roots=${JSON.stringify(paths)}`);
+    assert.ok(subStateIndex >= 0, `OpenCode state root included, roots=${JSON.stringify(paths)}`);
+    assert.ok(subHomeIndex >= 0, `generic HOME included, roots=${JSON.stringify(paths)}`);
+    assert.ok(subDataIndex < subHomeIndex, `data root ahead of generic HOME: data=${subDataIndex} home=${subHomeIndex}`);
+    assert.ok(subStateIndex < subHomeIndex, `state root ahead of generic HOME: state=${subStateIndex} home=${subHomeIndex}`);
+    if (subConfigIndex >= 0) {
+      assert.ok(subDataIndex < subConfigIndex, `data root ahead of XDG_CONFIG_HOME: data=${subDataIndex} config=${subConfigIndex}`);
+      assert.ok(subStateIndex < subConfigIndex, `state root ahead of XDG_CONFIG_HOME: state=${subStateIndex} config=${subConfigIndex}`);
+    }
+  });
 });
 
-test('AC2: the current OpenCode session transcript under the data root is found without printing content', (t) => {
+test('AC2: the current OpenCode session transcript under the data root is found without printing content', async (t) => {
   const fixture = buildHomeFixture(t);
 
   const run = runFinder(fixture.env, ['--root', fixture.root, '--max-entries', '60'], fixture.root);
@@ -172,6 +221,69 @@ test('AC2: the current OpenCode session transcript under the data root is found 
   assert.equal(output.score, 100);
   assert.equal(run.stdout.includes(MARKER), false);
   assert.equal(run.stderr.includes(MARKER), false);
+
+  await t.test('finds active OpenCode session under prioritized data root alongside large HOME and noisy env roots within 4,000-entry budget', (st) => {
+    const sub = buildXdgFixture(st);
+    const xdgCache = path.join(sub.root, 'xdg-cache');
+    const xdgConfig = path.join(sub.root, 'xdg-config');
+    const fakeFontconfig = path.join(sub.root, 'fontconfig');
+    const extraDir = path.join(sub.root, 'extra-root');
+    fs.mkdirSync(xdgCache, { recursive: true });
+    fs.mkdirSync(xdgConfig, { recursive: true });
+    fs.mkdirSync(fakeFontconfig, { recursive: true });
+    fs.mkdirSync(extraDir, { recursive: true });
+
+    // Place 700 prior entries under opencodeData so that when non-session
+    // roots (FONTCONFIG_PATH, XDG_CACHE_HOME) fill the 6-root cap, the
+    // per-root budget share (ceil(4000 / 6) = 667) starves the hit.
+    // Once those non-session roots are excluded, the per-root share grows
+    // large enough to locate the active session well inside 4,000 entries.
+    const historyDir = path.join(sub.opencodeData, 'history');
+    for (let index = 0; index < 700; index += 1) {
+      writeFile(path.join(historyDir, `old-${String(index).padStart(4, '0')}.txt`), 'old\n');
+    }
+    const transcript = path.join(sub.opencodeData, 'projects', SESSION_ID, 'messages.jsonl');
+    writeFile(transcript, `user: ${MARKER}\nassistant: fixture reply\n`);
+
+    // Large HOME directory that sorts ahead of any fallback session discovery.
+    for (let index = 0; index < 40; index += 1) {
+      const dir = path.join(sub.genericHome, `.flood${String(index).padStart(2, '0')}`);
+      for (let file = 0; file < 10; file += 1) {
+        writeFile(path.join(dir, `file-${file}.txt`), 'home flood\n');
+      }
+    }
+    // Noisy cache root that must be excluded.
+    for (let index = 0; index < 20; index += 1) {
+      writeFile(path.join(xdgCache, `cache-${String(index).padStart(2, '0')}.txt`), 'cache flood\n');
+    }
+
+    const fontconfigPath = fs.existsSync('/etc/fonts') ? '/etc/fonts' : fakeFontconfig;
+    const env = {
+      ...sub.env,
+      XDG_CACHE_HOME: xdgCache,
+      XDG_CONFIG_HOME: xdgConfig,
+      FONTCONFIG_PATH: fontconfigPath,
+      EXTRA_APP_DIR: extraDir
+    };
+
+    const subRun = runFinder(env, ['--root', sub.root], sub.root);
+    const result = parseResult(subRun);
+
+    assert.equal(result.found, true, `expected active session hit within 4,000-entry budget, result=${JSON.stringify(result)}`);
+    assert.equal(result.path, `xdg-data/opencode/projects/${SESSION_ID}/messages.jsonl`);
+    assert.equal(path.resolve(sub.root, result.path), transcript);
+    assert.equal(result.source, 'search-root');
+    assert.equal(result.sessionId, SESSION_ID);
+    assert.equal(result.score, 100);
+    assert.ok(Number.isInteger(result.entriesScanned) && result.entriesScanned > 0 && result.entriesScanned <= 4000,
+      `entriesScanned within 4,000-entry budget: ${result.entriesScanned}`);
+    assert.ok(Number.isInteger(result.elapsedMs) && result.elapsedMs >= 0);
+    assert.equal(subRun.stdout.includes(MARKER), false);
+    assert.equal(subRun.stderr.includes(MARKER), false);
+    const rootVars = result.roots.map((entry) => entry.variable);
+    assert.equal(rootVars.includes('FONTCONFIG_PATH'), false);
+    assert.equal(rootVars.includes('XDG_CACHE_HOME'), false);
+  });
 });
 
 test('AC2: repeated finder invocations are idempotent and read-only', (t) => {
@@ -192,7 +304,7 @@ test('AC2: repeated finder invocations are idempotent and read-only', (t) => {
   assert.deepEqual(snapshotTree(fixture.root), before);
 });
 
-test('AC3: no match returns the exact not-found fallback within bounds and writes no files', (t) => {
+test('AC3: no match returns the exact not-found fallback within bounds and writes no files', async (t) => {
   const fixture = buildXdgFixture(t);
   for (let index = 0; index < 20; index += 1) {
     writeFile(path.join(fixture.genericHome, `flood-${String(index).padStart(2, '0')}.txt`), 'user: flood fixture\n');
@@ -225,6 +337,39 @@ test('AC3: no match returns the exact not-found fallback within bounds and write
   assert.equal(bounded.entriesScanned, 3);
   assert.ok(Number.isInteger(bounded.elapsedMs) && bounded.elapsedMs >= 0);
   assert.deepEqual(snapshotTree(fixture.root), before);
+
+  await t.test('preserves 4,000-entry bound, no-content guarantee, and reports entriesScanned/elapsedMs when no match exists with noisy roots', (st) => {
+    const sub = buildXdgFixture(st);
+    const xdgCache = path.join(sub.root, 'xdg-cache');
+    const fakeFontconfig = path.join(sub.root, 'fontconfig');
+    fs.mkdirSync(xdgCache, { recursive: true });
+    fs.mkdirSync(fakeFontconfig, { recursive: true });
+    writeFile(path.join(sub.opencodeData, 'unrelated.jsonl'), `user: ${MARKER}\n`);
+    const fontconfigPath = fs.existsSync('/etc/fonts') ? '/etc/fonts' : fakeFontconfig;
+    const env = {
+      ...sub.env,
+      XDG_CACHE_HOME: xdgCache,
+      FONTCONFIG_PATH: fontconfigPath
+    };
+    const subBefore = snapshotTree(sub.root);
+
+    const subRun = runFinder(env, [], sub.root);
+    const result = parseResult(subRun);
+
+    assert.equal(result.found, false);
+    assert.equal(result.path, null);
+    assert.equal(result.source, null);
+    assert.equal(result.score, 0);
+    assert.equal(result.sessionId, SESSION_ID);
+    assert.ok(Number.isInteger(result.entriesScanned) && result.entriesScanned >= 0 && result.entriesScanned <= 4000);
+    assert.ok(Number.isInteger(result.elapsedMs) && result.elapsedMs >= 0);
+    assert.equal(subRun.stdout.includes(MARKER), false);
+    assert.equal(subRun.stderr.includes(MARKER), false);
+    const rootVars = result.roots.map((entry) => entry.variable);
+    assert.equal(rootVars.includes('FONTCONFIG_PATH'), false, `FONTCONFIG_PATH must be excluded on no-match, roots=${JSON.stringify(result.roots)}`);
+    assert.equal(rootVars.includes('XDG_CACHE_HOME'), false, `XDG_CACHE_HOME must be excluded on no-match, roots=${JSON.stringify(result.roots)}`);
+    assert.deepEqual(snapshotTree(sub.root), subBefore);
+  });
 });
 
 test('consumer contract: sdw-retro Step 2 finds the session under the OpenCode root and reads every documented JSON key', (t) => {
