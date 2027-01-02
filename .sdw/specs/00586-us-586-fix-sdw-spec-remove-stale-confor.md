@@ -8,10 +8,9 @@ sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/586
 priority: low
 type: feature
-status: draft
+status: implemented
 specDate: 2027-01-02
 ---
-
 # fix(sdw-spec): remove stale conformance validation command from spec 00580
 
 Goal: Correct the delivered specification 00580-us-580-fix-sdw-retro-check-antigravity so every validation command it lists resolves to an existing file.
