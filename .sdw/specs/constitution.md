@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2027-01-02 · Specs folded: 294 · Areas: 16
+- Updated: 2027-01-02 · Specs folded: 295 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 294 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 295 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -56,7 +56,7 @@ The product is currently delivered by 294 implemented specification(s) across 16
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship loops across SDW. It accepts a JSON findings batch (`file`, `line`, `rule`... | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper for traps, gaps, patterns, and errors. It exposes one uniform entry model and delegates every read and ... | 3 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` maintains an append-only delivery log for completed tasks, recording what was requested (`--prompt`), what work was performed (`--done`), and... | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
-| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all qu... | 16 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
+| sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` as an independent single-specification run. The batch validates all qu... | 17 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
 | sdw-retro | `sdw-retro` reviews a single completed `sdw-run` run after delivery, surfacing deterministic friction signals and evidence-bound improvement candidates from ... | 18 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution—a mutable, current-state rollup of the product—and scaffolds new projects through guided `init`. Re... | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | `sdw-config` manages the `.sdw/` workspace configuration and directory layout for consumer projects. It scaffolds new workspaces (`init`), materializes absen... | 10 | [area-sdw-config.md](constitution/area-sdw-config.md) |
@@ -359,6 +359,7 @@ The product is currently delivered by 294 implemented specification(s) across 16
 | 292 | 00586 | 00586-us-586-fix-sdw-spec-remove-stale-confor | fix(sdw-spec): remove stale conformance validation command from spec 00580 | sdw-spec |
 | 293 | 00588 | 00588-us-588-fix-sdw-spec-remove-stale-confor | fix(sdw-spec): remove stale conformance validation command from spec 00581 | sdw-spec |
 | 294 | 00598 | 00598-us-598-fix-sdw-run-exclude-untracked-pe | fix(sdw-run): exclude untracked pending rows from index.specs.md in Step 6 delivery commit | sdw-run |
+| 295 | 00596 | 00596-us-596-fix-sdw-batch-skip-already-autho | fix(sdw-batch): skip already-authored untracked specs in --loop issue discovery | sdw-batch |
 
 ## Delivered features
 
@@ -658,4 +659,5 @@ The product is currently delivered by 294 implemented specification(s) across 16
 | 00586-us-586-fix-sdw-spec-remove-stale-confor | 00586 | fix(sdw-spec): remove stale conformance validation command from spec 00580 |
 | 00588-us-588-fix-sdw-spec-remove-stale-confor | 00588 | fix(sdw-spec): remove stale conformance validation command from spec 00581 |
 | 00598-us-598-fix-sdw-run-exclude-untracked-pe | 00598 | fix(sdw-run): exclude untracked pending rows from index.specs.md in Step 6 delivery commit |
+| 00596-us-596-fix-sdw-batch-skip-already-autho | 00596 | fix(sdw-batch): skip already-authored untracked specs in --loop issue discovery |
 <!-- /sdw-constitution:managed -->
