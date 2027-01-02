@@ -1,14 +1,14 @@
 # Area — agent-entrypoints
 <!-- sdw-constitution:managed area:agent-entrypoints -->
 <!-- sdw-constitution:agent-state area:agent-entrypoints -->
-<!-- synthesized-through: 281 -->
+<!-- synthesized-through: 304 -->
 ## Current state
 
 `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than loading every skill into context, while `sdw-rules` supplies the shared engineering rules that every product skill applies. Keeping the entrypoint compact follows progressive disclosure: only the matched skill body is loaded for a given request, and unrecognized prompts pass through without interception.
 
 At runtime, `sdw-router` discovers skills across the canonical repository `skills/` tree, project-local `.agents/skills/`, and user-wide `$HOME/.agents/skills/`, with local project copies overriding global installations. It honors explicit skill invocations directly, checks deterministic intent rules across setup, planning, execution, quality, delivery, and post-delivery skills, and asks the user with a recommended default when candidate matches tie. Routing also covers working-tree cleanup (`sdw-cleanup`), constitution management (`sdw-project`), session monitoring (`sdw-monitor`), manual verification (`sdw-verify`), workflow skipping (`sdw-yolo`), and read-only merged-PR watching (`sdw-watch-verify`, which feeds `sdw-batch --loop`).
 
-`sdw-rules` serves as the single canonical home for planning before unsolicited change, explicit authorization and interaction modes, simplicity (YAGNI), surgical scope enclosure, empirical verification, and product guarantees. Downstream skills reference `sdw-rules` instead of duplicating its directives, and its CLI audits skill line budgets and cross-references (`doctor`), scans specifications for scope creep (`audit-spec`), and logs verified traps through `sdw-memory` (`log-trap`).
+`sdw-rules` serves as the single canonical home for planning before unsolicited change, explicit authorization and interaction modes, simplicity (YAGNI, forbidding error handling for contract-excluded impossible scenarios and reserving validation for genuine boundary cases), surgical scope enclosure, empirical verification (reproduce-first bugfixes gated on `enableTestingFeatures: true` with new failing reproduction tests allowed while keeping existing assertions immutable per Directive 8, green refactor baselines before and after, and caution over speed with trivial-task judgment), and product guarantees. Detailed anti-patterns and `step -> verify:` templates live in `skills/sdw-rules/references/anti_patterns.md`. Downstream skills reference `sdw-rules` instead of duplicating its directives, and its CLI audits skill line budgets and cross-references (`doctor`), scans specifications for scope creep (`audit-spec`), and logs verified traps through `sdw-memory` (`log-trap`).
 
 ## Architecture & stack
 
@@ -78,4 +78,5 @@ At runtime, `sdw-router` discovers skills across the canonical repository `skill
 | 00403 | Audit all skills and sdw-router routes to cover missing prompt intents |
 | 00404 | Strengthen sdw-rules interaction_modes.md to prevent unconsented file edits |
 | 00566 | chore(sdw-rules,skills): raise SKILL.md budget from 120 to 150 lines, byte and word caps unchanged |
+| 00600 | feat(sdw-rules): adopt missing Karpathy guidelines (reproduce-first, impossible-scenario handling, refactor baseline) |
 <!-- /sdw-constitution:managed -->

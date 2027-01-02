@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2027-01-02 · Specs folded: 303 · Areas: 16
+- Updated: 2027-01-02 · Specs folded: 304 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 303 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 304 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -46,7 +46,7 @@ The product is currently delivered by 303 implemented specification(s) across 16
 |---|---|---|---|
 | sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed pipeline from ingestion and refinement through DAG decomposition, isolated i... | 76 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle end to end: bootstrapping and synchronizing the registry (`index.specs.md`), creating local drafts and remote SCM... | 19 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
-| agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 7 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
+| agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW. `sdw-router` dispatches each user prompt to the single skill that matches its intent rather than ... | 8 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files that install cleanly across local, consumer, and global topologies without coupling t... | 4 | [area-packaging.md](constitution/area-packaging.md) |
 | sdw-security-checks | `sdw-security-checks` is a deterministic, standard-library-only scanner for secrets, credentials, and PII leaks. It runs automatically before delivery commit... | 2 | [area-sdw-security-checks.md](constitution/area-sdw-security-checks.md) |
 | scm | `scm` is the repository's explicit source-control and automation surface. A single configured provider routes GitHub (`gh`) or Azure DevOps (`az`) operations... | 8 | [area-scm.md](constitution/area-scm.md) |
@@ -368,6 +368,7 @@ The product is currently delivered by 303 implemented specification(s) across 16
 | 301 | 00610 | 00610-us-610-feat-sdw-retro-sdw-monitor-surfa | feat(sdw-retro,sdw-monitor): surface missing monitor-event capture in batch retro | sdw-retro |
 | 302 | 00609 | 00609-us-609-feat-sdw-batch-concurrent-sessio | feat(sdw-batch): concurrent-session guard at batch/working-tree level | sdw-batch |
 | 303 | 00607 | 00607-us-607-feat-sdw-watch-verify-cover-halt | feat(sdw-watch-verify): cover halted-batch open PRs, not only merged PRs | sdw-batch |
+| 304 | 00600 | 00600-us-600-feat-sdw-rules-adopt-missing-kar | feat(sdw-rules): adopt missing Karpathy guidelines (reproduce-first, impossible-scenario handling, refactor baseline) | agent-entrypoints |
 
 ## Delivered features
 
@@ -676,4 +677,5 @@ The product is currently delivered by 303 implemented specification(s) across 16
 | 00610-us-610-feat-sdw-retro-sdw-monitor-surfa | 00610 | feat(sdw-retro,sdw-monitor): surface missing monitor-event capture in batch retro |
 | 00609-us-609-feat-sdw-batch-concurrent-sessio | 00609 | feat(sdw-batch): concurrent-session guard at batch/working-tree level |
 | 00607-us-607-feat-sdw-watch-verify-cover-halt | 00607 | feat(sdw-watch-verify): cover halted-batch open PRs, not only merged PRs |
+| 00600-us-600-feat-sdw-rules-adopt-missing-kar | 00600 | feat(sdw-rules): adopt missing Karpathy guidelines (reproduce-first, impossible-scenario handling, refactor baseline) |
 <!-- /sdw-constitution:managed -->
