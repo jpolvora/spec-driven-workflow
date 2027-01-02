@@ -318,10 +318,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00576 | 00576-us-576-fix-sdw-run-include-exact-files | fix(sdw-run): include Exact-files new paths in writeSetDeclarations and respect dependency order in dag_planner | completed | mid | github | 2026-12-31 | PASS | - |
 | 00580 | 00580-us-580-fix-sdw-retro-check-antigravity | fix(sdw-retro): check Antigravity transcript_full.jsonl directly before generic root scan | completed | mid | github | 2027-01-02 | PASS | - |
 | 00581 | 00581-us-581-fix-sdw-run-handle-missing-evide | fix(sdw-run): handle missing --evidence file when opencode judge/reviewer prints valid JSON to stdout | completed | mid | github | 2027-01-02 | PASS | - |
-| 00582 | 00582-us-582-fix-sdw-ship-pr-skip-git-branch | fix(sdw-ship-pr): skip git branch -D when local branch was already deleted by merge | pending | mid | github | 2027-01-02 | PASS | - |
-| 00583 | 00583-us-583-fix-sdw-run-include-required-ris | fix(sdw-run): include required riskEvidence.<INV> keys in generated task prompt evidence template | pending | mid | github | 2027-01-02 | PASS | - |
-| 00584 | 00584-us-584-chore-ci-adopt-agentic-code-review | chore(ci): adopt agentic-code-reviewers reusable review-remote.yml@release workflow | pending | mid | github | 2027-01-02 | PASS | - |
-| 00586 | 00586-us-586-fix-sdw-spec-remove-stale-confor | fix(sdw-spec): remove stale conformance validation command from spec 00580 | pending | low | github | 2027-01-02 | PASS | - |
+| 00582 | 00582-us-582-fix-sdw-ship-pr-skip-git-branch | fix(sdw-ship-pr): skip git branch -D when local branch was already deleted by merge | completed | mid | github | 2027-01-02 | PASS | - |
 ## Lean-Core Cut (2026-10-25)
 
 The `develop` line was reset to `c7b56fa` (2026-10-22, PR #38). The specifications below are archived because their implementation is not part of the lean baseline; each document stays in the tree as a design record.
