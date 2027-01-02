@@ -759,10 +759,19 @@ function isReadOnlyTestStep(step, line) {
     if (/(.)\1$/.test(r)) out.push(r.slice(0, -1)); // committing -> commit, dropping -> drop
     return out;
   };
+  const readOnlyRoots = new Set(['run', 'execute', 'verify', 'assert', 'check', 'test', 'pass'].map(actionVerbRoot));
   const verbs = [...conflictTokens(s)].flatMap((token) => rootCandidates(token)
     .filter((r) => ACTION_VERB_ROOTS.has(r) || mutationRoots.has(r)));
-  const readOnlyRoots = new Set(['run', 'execute', 'verify', 'assert', 'check', 'test', 'pass'].map(actionVerbRoot));
-  return verbs.every((r) => readOnlyRoots.has(r));
+  if (!verbs.every((r) => readOnlyRoots.has(r))) return false;
+  // Fail closed on clause heads the closed verb lists do not recognize
+  // (adjust, tweak, rm, ...): each and/while/then/to/&& clause must head
+  // with a read-only verb, otherwise the exact-token check decides.
+  const headSkip = new Set(['the', 'a', 'an', 'it', 'its', 'this', 'that', 'also', 'please', 'just']);
+  return s.split(/\b(?:and|while|then|to)\b|&&/i).every((clause) => {
+    const head = (clause.toLowerCase().match(/[a-z]+/g) || [])
+      .find((token) => !headSkip.has(token) && !token.endsWith('ly'));
+    return !head || rootCandidates(head).some((r) => readOnlyRoots.has(r));
+  });
 }
 
 function areaConflictFindings(body1, body2) {
