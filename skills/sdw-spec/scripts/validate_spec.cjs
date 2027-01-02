@@ -761,17 +761,20 @@ function isProhibitionCompatibleStep(step, line) {
   const ceilingCheckText = s.replace(/\blimit\s+on\s+\w+ing\b/gi, '');
   const stepIncreases = /\b(?:increas\w*|rais\w*|bump\w*|exceed\w*|beyond|past|above|over|expand\w*|extend\w*|grow\w*|enlarg\w*|surpass\w*|add\w*|creat\w*|push\w*)\b/i.test(ceilingCheckText);
   if (isSimpleSingleClause && lineMentionsCeiling && stepMentionsCeiling && ceilingCompliant && !stepIncreases) return true;
+  const prohibitedActionRoots = new Set(
+    [...conflictTokens(line)].map(actionVerbRoot).filter((r) => ACTION_VERB_ROOTS.has(r))
+  );
   if (isSimpleSingleClause && /\b(?:non-[a-z]+|nontrigger\w*|nonmutat\w*|unrelated|unchanged|without\s+\w+ing|avoid\w*)\b/i.test(s)) {
     const checkText = s.replace(/\b(?:without|confirm|unrelated\s+to)\s+\w+ing\b/gi, '');
     const stepVerbs = [...conflictTokens(checkText)].map(actionVerbRoot).filter((r) => ACTION_VERB_ROOTS.has(r));
     const safeNegationVerbs = new Set(['add', 'assert', 'check', 'confirm', 'verify', 'run', 'test', 'keep', 'stay', 'remain', 'honor', 'honour', 'ensure', 'preserve', 'avoid', 'inspect', 'read', 'validate', 'execute'].map(actionVerbRoot));
-    if (stepVerbs.every((r) => safeNegationVerbs.has(r))) return true;
+    if (stepVerbs.every((r) => safeNegationVerbs.has(r) && !prohibitedActionRoots.has(r))) return true;
   }
   const readOnly = /\b(?:run\w*|verif\w*|assert\w*|check\w*|inspect\w*|read\w*|validat\w*|execut\w*|confirm\w*)\b/i;
   if (readOnly.test(s) && !/\b(?:and\s+(?:then\s+)?|then|but|while|before|after)\b\s+(?!checking|verifying|asserting|confirming|running|reading|inspecting)/i.test(s)) {
     const stepVerbs = [...conflictTokens(s)].map(actionVerbRoot).filter((r) => ACTION_VERB_ROOTS.has(r));
     const readOnlyRoots = new Set(['run', 'verify', 'assert', 'check', 'inspect', 'read', 'validate', 'execute', 'confirm', 'test', 'record', 'keep', 'stay', 'remain', 'pass'].map(actionVerbRoot));
-    if (stepVerbs.every((r) => readOnlyRoots.has(r)) && !/\b(?:purge|overwrite|wipe|demolish|prune|dismantle|overhaul|rework|enlarge|surpass|patch|adjust|revise|amend|tweak|refactor|migrate|replace|modify|alter|change|delete|remove|edit|write|update|rename|rewrite|create|move|drop|merge|bump|raise|expand|extend|reset|restore|fix|generate|save|store|persist|commit|push|publish|configure|disable|enable|install|ship|release|grow)\w*\b/i.test(s)) {
+    if (stepVerbs.every((r) => readOnlyRoots.has(r) && !prohibitedActionRoots.has(r)) && !/\b(?:purge|overwrite|wipe|demolish|prune|dismantle|overhaul|rework|enlarge|surpass|patch|adjust|revise|amend|tweak|refactor|migrate|replace|modify|alter|change|delete|remove|edit|write|update|rename|rewrite|create|move|drop|merge|bump|raise|expand|extend|reset|restore|fix|generate|save|store|persist|commit|push|publish|configure|disable|enable|install|ship|release|grow)\w*\b/i.test(s)) {
       return true;
     }
   }
