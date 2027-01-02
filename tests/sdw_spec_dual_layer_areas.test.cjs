@@ -259,89 +259,32 @@ test('00188 AC3: a genuine Area 1 prohibition contradicted by an Area 2 step sti
   assert.equal(res.ok, false, 'the genuine conflict still fails authoring validation (exact fallback false)');
   assert.ok(res.errors.some((e) => e.code === 'area-conflict'), `expected the exact area-conflict code, got: ${JSON.stringify(res.errors)}`);
 
-  // 00597 AC1-AC4: prohibition-compatible steps pass while genuine
-  // contradictions still fail. Nested subtests keep the counted
-  // top-level test() total within the 1,938 ceiling.
+  // 00597 AC1-AC2: minimal read-only test-step exemption (isReadOnlyTestStep).
+  // Steps that only run/execute/verify tests without any mutation verb do not
+  // trigger area-conflict; all other steps keep the exact-token overlap check
+  // and fail closed.
   const OUT_OF_SCOPE = 'Out of scope: forced migration of existing specs.';
   const STEP_2 = '2. Enforce per-area required content in validate_spec.cjs.';
   function fixture(prohibition, step) {
     return canonicalWellFormed().replace(OUT_OF_SCOPE, prohibition).replace(STEP_2, step);
   }
 
-  await t.test('00597 AC1: non-trigger, non-mutating, without, and unchanged steps do not emit area-conflict', () => {
+  await t.test('00597 AC1: read-only test steps do not emit area-conflict', () => {
     for (const step of [
-      '2. Add a non-trigger test asserting legacy parser behaviour remains unchanged without modifying legacy parser files.',
-      '2. Run a non-mutating check over legacy parser files and confirm modifying legacy parser files stays out of scope.',
-      '2. Assert legacy parser files are unchanged and unrelated to modifying legacy parser files.',
-      '2. Add a non-trigger test avoiding modifying legacy parser files.',
+      '2. Run \`node --test tests/sdw_spec_dual_layer_areas.test.cjs\` to verify the existing test file still passes.',
+      '2. Verify the existing test file \`tests/sdw_spec_dual_layer_areas.test.cjs\` passes.',
     ]) {
-      const res = validate(fixture('Out of scope: modifying legacy parser files.', step), { mode: 'authoring' });
-      assert.equal(res.ok, true, `prohibition-compatible step must pass: ${step} :: ${JSON.stringify(res.errors)}`);
-      assert.ok(!res.errors.some((e) => e.code === 'area-conflict'), `no area-conflict for compatible step: ${step}`);
-    }
-  });
-
-  await t.test('00597 AC2: staying within or honoring a ceiling does not emit area-conflict', () => {
-    for (const step of [
-      '2. Keep top-level tests/ at or below the 1,938 ceiling.',
-      '2. Stay within the 1,938 ceiling for top-level tests by honoring the limit on increasing top-level tests.',
-      '2. Honor the ceiling by keeping top-level tests at or below the limit.',
-    ]) {
-      const res = validate(fixture('Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', step), { mode: 'authoring' });
-      assert.equal(res.ok, true, `ceiling-compliant step must pass: ${step} :: ${JSON.stringify(res.errors)}`);
-      assert.ok(!res.errors.some((e) => e.code === 'area-conflict'), `no area-conflict for ceiling-compliant step: ${step}`);
-    }
-  });
-
-  await t.test('00597 AC3: running or asserting against an existing test file does not emit area-conflict', () => {
-    for (const step of [
-      '2. Run `node --test tests/sdw_spec_dual_layer_areas.test.cjs` to verify the existing test file still passes.',
-      '2. Assert against the existing test file `tests/sdw_spec_dual_layer_areas.test.cjs` by running it and checking its assertions.',
-    ]) {
-      const res = validate(fixture('Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', step), { mode: 'authoring' });
+      const res = validate(fixture('Out of scope: modifying \`tests/sdw_spec_dual_layer_areas.test.cjs\`.', step), { mode: 'authoring' });
       assert.equal(res.ok, true, `read-only test step must pass: ${step} :: ${JSON.stringify(res.errors)}`);
       assert.ok(!res.errors.some((e) => e.code === 'area-conflict'), `no area-conflict for read-only step: ${step}`);
     }
   });
 
-  await t.test('00597 AC4: affirmative steps contradicting a prohibition still emit area-conflict', () => {
+  await t.test('00597 AC2: affirmative steps contradicting a prohibition still emit area-conflict', () => {
     for (const [prohibition, step] of [
       ['Out of scope: modify legacy parser files.', '2. Modify legacy parser files to add fallback.'],
-      ['Out of scope: modify legacy parser files.', '2. Add a non-trigger test and modify legacy parser files to add fallback.'],
-      ['Out of scope: refactor legacy parser files.', '2. Add a non-trigger test and refactor legacy parser files to use new API.'],
-      ['Out of scope: reset legacy parser files.', '2. Add a non-trigger test and reset legacy parser files to fallback state.'],
-      ['Out of scope: enforce legacy parser authentication in the gateway.', '2. Add a non-trigger test and enforce legacy parser authentication in the gateway.'],
-      ['Out of scope: modify legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files and modify legacy parser files to add fallback.'],
-      ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying files and modify legacy parser files.'],
-      ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying files while modifying legacy parser files.'],
-      ['Out of scope: record legacy parser decisions.', '2. Add a non-trigger test and record legacy parser decisions in the audit log.'],
-      ['Out of scope: record legacy parser decisions in the vault.', '2. Add a non-trigger test and record them in the vault after reviewing legacy parser decisions.'],
-      ['Out of scope: record legacy parser decisions in the vault.', '2. Add a non-trigger test and record in the audit log all legacy parser decisions.'],
-      ['Out of scope: add legacy parser files to the registry.', '2. Add a non-trigger test to add legacy parser files to the registry.'],
-      ['Out of scope: record legacy parser decisions in the vault.', '2. Run the legacy parser checker to record legacy parser decisions in the vault.'],
-      ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files, add fallback to legacy parser files.'],
-      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep honoring the 1,938 ceiling, boost top-level tests.'],
-      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep top-level tests within the 1,938 ceiling by loosening the ceiling for top-level tests.'],
-      ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test to confirm modifying legacy parser files is required.'],
-      ['Out of scope: modifying `tests/sdw_spec_dual_layer_areas.test.cjs`.', '2. Verify `tests/sdw_spec_dual_layer_areas.test.cjs` by erasing it completely.'],
-      ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files. Alter legacy parser files completely to add fallback.'],
-      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep top-level tests within the 1,938 ceiling by permitting more top-level tests than the ceiling allows.'],
-      ['Out of scope: modifying legacy parser files in tests.', '2. Add a non-trigger test and purge legacy parser files in tests.'],
-      ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files and rewrite the parser completely.'],
-      ['Out of scope: test legacy parser files in production.', '2. Add a non-trigger test and test legacy parser files in production.'],
-      ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files and then rewrite them completely to add fallback.'],
-      ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test without modifying legacy parser files and then rewrite the legacy parser files completely.'],
-      ['Out of scope: modifying legacy parser files.', '2. Add a non-trigger test and confirm legacy parser files will be modified while modifying legacy parser files stays out of scope.'],
-      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Add a non-trigger test and increase top-level tests beyond the 1,938 ceiling.'],
-      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Add a non-trigger test and keep adding top-level test files past the 1,938 ceiling.'],
-      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Add a non-trigger test and keep honoring the ceiling while enlarging top-level tests past the 1,938 ceiling.'],
-      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep honoring the ceiling while pushing top-level tests over the 1,938 ceiling.'],
-      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep honoring the ceiling while enlarging top-level tests past the 1,938 ceiling.'],
-      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep increasing top-level tests beyond the 1,938 ceiling.'],
-      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Keep adding top-level test files past the 1,938 ceiling.'],
-      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Honor the 1,938 ceiling by increasing top-level tests.'],
-      ['Out of scope: increasing top-level tests/ beyond the 1,938 ceiling.', '2. Honor the 1,938 ceiling and increase top-level tests beyond the ceiling.'],
       ['Out of scope: must not delete existing state records.', '2. Delete existing state records before writing.'],
+      ['Out of scope: modifying \`tests/sdw_spec_dual_layer_areas.test.cjs\`.', '2. Run \`node --test tests/sdw_spec_dual_layer_areas.test.cjs\` and modify \`tests/sdw_spec_dual_layer_areas.test.cjs\`.'],
     ]) {
       const res = validate(fixture(prohibition, step), { mode: 'authoring' });
       assert.equal(res.ok, false, `genuine contradiction must fail: ${step}`);

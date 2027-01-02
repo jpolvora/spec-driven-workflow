@@ -740,49 +740,18 @@ function conflictTokens(text) {
 // describe intent and state, not prohibitions, and overlap must include a
 // shared action verb so incidental file-path/config vocabulary alone never
 // looks like a contradiction.
-// Spec 00597: prohibition-compatible steps are not conflicts. That covers
-// negated/non-trigger assertions (`non-*`, `unrelated`, `unchanged`,
-// `without`, `avoid`, `no`), staying within or honoring a ceiling/cap/limit
-// the prohibition bars increasing, and read-only steps (run/verify/assert/
-// check/inspect/read/validate/execute/confirm) against a file a modification
-// prohibition names, when the step itself instructs no mutating action.
-// Affirmative steps contradicting a prohibition still fail closed.
-function isProhibitionCompatibleStep(step, line) {
+// Spec 00597: a step whose only action is running or asserting against an
+// existing test file (no mutation verb in the step) never contradicts a
+// prohibition against modifying files. All other steps use the unchanged
+// exact-token overlap check and fail closed.
+function isReadOnlyTestStep(step, line) {
   const s = String(step || '');
-  // Compound steps introducing a second clause get no compatibility exemption:
-  // fall through to the standard areaConflictFindings overlap check so any
-  // affirmative contradiction (including synonyms or pronouns) fails closed.
-  const compoundClause = new RegExp(`[;,]\\s*(?:${ACTION_VERB_BASES.join('|')})\\b|[;]|\\b(?:and\\s+(?:then\\s+)?(?!confirm\\s+\\w+ing\\b[^.;]*\\bout of scope\\b|unrelated\\s+to\\s+\\w+ing\\b|(?:checking|verifying|asserting|confirming|running|reading|inspecting)\\b)|then|but|while|before|after)\\b`, 'i');
-  const isSimpleSingleClause = !compoundClause.test(s) && !/\.\s+\w/.test(s);
-  const ceilingWord = /\b(?:ceiling|cap|limit|maximum|threshold)\b/i;
-  const lineMentionsCeiling = ceilingWord.test(line) || /\b(?:increas\w*|beyond|exceed\w*)\b/i.test(line);
-  const stepMentionsCeiling = ceilingWord.test(s) || /\bat\s+or\s+below\b/i.test(s);
-  const ceilingCompliant = /\b(?:stay\w*|keep\w*|remain\w*|honor\w*|honour\w*|respect\w*|hold\w*|within)\b/i.test(s)
-    || /\bat\s+or\s+below\b/i.test(s);
-  const ceilingCheckText = s.replace(/\blimit\s+on\s+\w+ing\b/gi, '');
-  const stepIncreases = /\b(?:increas\w*|rais\w*|ris\w*|bump\w*|boost\w*|lift\w*|elevat\w*|widen\w*|augment\w*|exceed\w*|beyond|past|above|over|expand\w*|extend\w*|grow\w*|enlarg\w*|surpass\w*|add\w*|creat\w*|push\w*|breach\w*|hik\w*|climb\w*|soar\w*|mount\w*|stretch\w*|broaden\w*|loosen\w*|relax\w*|escalat\w*|surg\w*|allow\w*|permit\w*|more\s+than|doubl\w*|tripl\w*|multipl\w*|accumulat\w*)\b/i.test(ceilingCheckText);
-  if (isSimpleSingleClause && lineMentionsCeiling && stepMentionsCeiling && ceilingCompliant && !stepIncreases) return true;
-  const lineWithoutPaths = String(line || '').replace(/`[^`]*`/g, ' ');
-  const prohibitedActionRoots = new Set(
-    [...conflictTokens(lineWithoutPaths)].map(actionVerbRoot).filter((r) => ACTION_VERB_ROOTS.has(r))
-  );
-  const destructiveDenylist = /\b(?:purge|overwrite|wipe|demolish|prune|dismantle|overhaul|rework|enlarge|surpass|patch|adjust|revise|amend|tweak|alter|tamper|damag|corrupt|mangl|defac|refactor|migrate|replace|modify|change|delete|remove|edit|write|update|rename|rewrite|create|move|drop|merge|bump|raise|expand|extend|reset|restore|fix|generate|save|store|persist|commit|push|publish|configure|disable|enable|install|ship|release|grow|eras|destroy|truncat|scrub|clear|obliterat)\w*\b/i;
-  if (isSimpleSingleClause && /\b(?:non-[a-z]+|nontrigger\w*|nonmutat\w*|unrelated|unchanged|without\s+\w+ing|avoid\w*)\b/i.test(s)) {
-    let checkText = s.replace(/\b(?:without|unrelated\s+to|avoid\w*)\s+\w+ing\b/gi, '');
-    if (/\b(?:out of scope|unchanged|stays?|remains?)\b/i.test(s)) checkText = checkText.replace(/\bconfirm\s+\w+ing\b/gi, '');
-    const stepVerbs = [...conflictTokens(checkText)].map(actionVerbRoot).filter((r) => ACTION_VERB_ROOTS.has(r));
-    const safeNegationVerbs = new Set(['add', 'assert', 'check', 'confirm', 'verify', 'run', 'test', 'keep', 'stay', 'remain', 'honor', 'honour', 'ensure', 'preserve', 'avoid', 'inspect', 'read', 'validate', 'execute'].map(actionVerbRoot));
-    if (stepVerbs.every((r) => safeNegationVerbs.has(r) && !prohibitedActionRoots.has(r)) && !destructiveDenylist.test(checkText)) return true;
-  }
-  const readOnly = /\b(?:run\w*|verif\w*|assert\w*|check\w*|inspect\w*|read\w*|validat\w*|execut\w*|confirm\w*)\b/i;
-  if (readOnly.test(s) && !compoundClause.test(s) && !/\.\s+\w/.test(s)) {
-    const stepVerbs = [...conflictTokens(s)].map(actionVerbRoot).filter((r) => ACTION_VERB_ROOTS.has(r));
-    const readOnlyRoots = new Set(['run', 'verify', 'assert', 'check', 'inspect', 'read', 'validate', 'execute', 'confirm', 'test', 'record', 'keep', 'stay', 'remain', 'pass'].map(actionVerbRoot));
-    if (stepVerbs.every((r) => readOnlyRoots.has(r) && !prohibitedActionRoots.has(r)) && !destructiveDenylist.test(s)) {
-      return true;
-    }
-  }
-  return false;
+  if (!/^\s*(?:run|execute|verify)\b/i.test(s)) return false;
+  if (!/\btest\b/i.test(s)) return false;
+  if (/[;]/.test(s)) return false;
+  const verbs = [...conflictTokens(s)].map(actionVerbRoot).filter((r) => ACTION_VERB_ROOTS.has(r));
+  const readOnlyRoots = new Set(['run', 'execute', 'verify', 'assert', 'check', 'test', 'pass'].map(actionVerbRoot));
+  return verbs.every((r) => readOnlyRoots.has(r));
 }
 
 function areaConflictFindings(body1, body2) {
@@ -796,7 +765,7 @@ function areaConflictFindings(body1, body2) {
     const prohibited = conflictTokens(line);
     for (const step of stepLines) {
       if (/\b(?:do not|must not|shall not|never|not)\b/i.test(step)) continue;
-      if (isProhibitionCompatibleStep(step, line)) continue;
+      if (isReadOnlyTestStep(step, line)) continue;
       const stepTokens = conflictTokens(step);
       const overlap = [...prohibited].filter((token) => stepTokens.has(token));
       const sharedAction = overlap.some((token) => ACTION_VERB_ROOTS.has(actionVerbRoot(token)));

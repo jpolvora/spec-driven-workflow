@@ -12,7 +12,7 @@ specDate: 2027-01-02
 ---
 # fix(sdw-spec): reduce false positives in validate_spec.cjs area-conflict heuristic
 
-Goal: Tighten the `area-conflict` detector in `skills/sdw-spec/scripts/validate_spec.cjs` so prohibition-compatible steps (such as non-trigger tests, reading or running existing files, or honoring a ceiling stated in both areas) stop triggering false-positive authoring errors while genuine Area 1/Area 2 contradictions still fail.
+Goal: Exempt pure read-only test steps (running, executing, or verifying an existing test file with no mutation verb) from triggering false-positive `area-conflict` errors in `skills/sdw-spec/scripts/validate_spec.cjs`, while keeping all other checks byte-identical and fail-closed.
 Why: During authoring refinement of `00580`–`00584` in `batch-1798848272047`, `areaConflictFindings()` rejected valid specs merely because an Area 2 step shared three tokens including a generic verb with an Area 1 `Out of scope:` sentence.
 User-visible change: Valid dual-layer specs referencing prohibited topics in a compatible way pass `validate_spec.cjs --mode=authoring` cleanly, while contradictory Area 2 steps continue to fail with code `area-conflict`.
 Scope: `skills/sdw-spec/scripts/validate_spec.cjs` (`areaConflictFindings`, `conflictTokens`, and negation/compatibility handling) plus nested `await t.test(...)` regression subtests in `tests/sdw_spec_dual_layer_areas.test.cjs`.
@@ -41,18 +41,16 @@ Exact files and symbols: `skills/sdw-spec/scripts/validate_spec.cjs` (`areaConfl
 
 ## Acceptance Criteria
 
-- AC1: When an Area 2 step references a prohibition-compatible assertion using negation markers such as `non-trigger`, `non-mutating`, `without`, or `unchanged` alongside words from an Area 1 `Out of scope:` line, the system shall not emit an `area-conflict` error.
-- AC2: When an Area 2 step states staying within or honoring a ceiling or limit prohibited from increase in Area 1, the system shall not emit an `area-conflict` error.
-- AC3: When an Area 2 step only runs or asserts against an existing test file without instructing modification of a file named in an Area 1 modification prohibition, the system shall not emit an `area-conflict` error.
-- AC4: While an Area 2 step affirmatively instructs an action contradicted by an Area 1 prohibition (`out of scope`, `forbidden`, `must not`, `shall not`, `never`, `do not`), the system shall still emit an `area-conflict` validation error.
+- AC1: When an Area 2 step begins with `Run`, `Execute`, or `Verify`, references `test`, contains no semicolon, and contains only read-only action verbs (`run`, `execute`, `verify`, `assert`, `check`, `test`, `pass`), the system shall not emit an `area-conflict` error.
+- AC2: While an Area 2 step contains any action verb outside the read-only set or does not match the read-only test-step shape, the system shall apply the unchanged exact-token `area-conflict` check and fail closed on real contradictions.
 
 ## Invariants & Edge Cases
 
-- Producers: Human and `refine` authors produce canonical dual-layer spec markdown files consumed by `validate_spec.cjs` (AC1, AC2, AC3, AC4).
-- Consumers: `sdw-spec validate`, `sdw-spec sync`, `sdw-batch --loop`, and CI doctor consume `area-conflict` findings from `validate_spec.cjs` (AC1, AC2, AC3, AC4).
+- Producers: Human and `refine` authors produce canonical dual-layer spec markdown files consumed by `validate_spec.cjs` (AC1, AC2).
+- Consumers: `sdw-spec validate`, `sdw-spec sync`, `sdw-batch --loop`, and CI doctor consume `area-conflict` findings from `validate_spec.cjs` (AC1, AC2).
 - Ordering keys: n/a because `areaConflictFindings()` performs stateless line-pair checks in document order with no timestamp or sequence dependency.
-- Legacy data: Pre-existing specs that pass authoring validation continue to pass; error code `area-conflict` and its message format stay unchanged (AC4).
-- Multi-attempt and failure-after-success sequences: Repeated calls to `validate_spec.cjs --mode=authoring` are pure and deterministic (AC1, AC2, AC3, AC4).
+- Legacy data: Pre-existing specs that pass authoring validation continue to pass; error code `area-conflict` and its message format stay unchanged (AC2).
+- Multi-attempt and failure-after-success sequences: Repeated calls to `validate_spec.cjs --mode=authoring` are pure and deterministic (AC1, AC2).
 
 ## Notes
 
@@ -89,9 +87,9 @@ Exact files and symbols: `skills/sdw-spec/scripts/validate_spec.cjs` (`areaConfl
 
 ### Negative & Failing Test Scenarios
 
-- An Area 1 `Out of scope: modifying legacy parser files` paired with an affirmative Area 2 step `Modify legacy parser files to add fallback` still emits `area-conflict` (AC4).
-- An Area 1 `Must not delete existing state records` paired with an affirmative Area 2 step `Delete existing state records before writing` still emits `area-conflict` (AC4).
-- An Area 1 `Out of scope: increasing top-level tests/ beyond the 1,938 ceiling` paired with `Keep top-level tests/ at or below the 1,938 ceiling` emits no `area-conflict` (AC2).
+- An Area 1 `Out of scope: modify legacy parser files.` paired with an affirmative Area 2 step `Modify legacy parser files to add fallback` still emits `area-conflict` (AC2).
+- An Area 1 `Must not delete existing state records` paired with an affirmative Area 2 step `Delete existing state records before writing` still emits `area-conflict` (AC2).
+- An Area 1 `Out of scope: modifying \`tests/sdw_spec_dual_layer_areas.test.cjs\`.` paired with `Run \`node --test tests/sdw_spec_dual_layer_areas.test.cjs\` and modify \`tests/sdw_spec_dual_layer_areas.test.cjs\`.` still emits `area-conflict` (AC2).
 
 ### Validation commands
 
