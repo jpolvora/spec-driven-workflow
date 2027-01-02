@@ -650,6 +650,7 @@ function scanActiveBatchManifests(config) {
     if (manifest.status !== 'in_progress' && manifest.status !== 'paused') continue;
     const currentSlug = currentItemSlugOf(manifest);
     actives.push({
+      fileBatchId: name.slice(0, -'.json'.length),
       batchId: typeof manifest.batchId === 'string' && manifest.batchId
         ? manifest.batchId
         : name.slice(0, -'.json'.length),
@@ -2849,7 +2850,8 @@ function runBatch(specs, options = {}) {
   if (options.force !== true) {
     const active = findActiveBatchManifest(config);
     if (active) {
-      console.error(`Error: refusing to start a new batch while "${active.batchId}" is ${active.status} (current item: ${active.currentItem || 'unknown'}). Resume it with: sdw-batch resume ${active.batchId}, or start anyway with --force.`);
+      const holderId = active.fileBatchId || active.batchId;
+      console.error(`Error: refusing to start a new batch while "${holderId}" is ${active.status} (current item: ${active.currentItem || 'unknown'}). Resume it with: sdw-batch resume ${holderId}, or start anyway with --force.`);
       return 1;
     }
   }
@@ -2890,10 +2892,13 @@ function resumeBatch(batchId, options = {}) {
   // Scan every active manifest: the first sorted active may be this paused
   // target itself, which would hide a later-sorted in_progress holder.
   if (options.force !== true) {
+    const targetFile = findManifestFile(config, batchId);
+    const targetFileId = targetFile ? path.basename(targetFile, '.json') : null;
     const conflict = scanActiveBatchManifests(config)
-      .find(entry => entry.batchId !== manifest.batchId && entry.status === 'in_progress');
+      .find(entry => entry.fileBatchId !== targetFileId && entry.status === 'in_progress');
     if (conflict) {
-      console.error(`Error: refusing to resume "${manifest.batchId}" while "${conflict.batchId}" is in_progress (current item: ${conflict.currentItem || 'unknown'}). Resume it with: sdw-batch resume ${conflict.batchId}, or start anyway with --force.`);
+      const holderId = conflict.fileBatchId || conflict.batchId;
+      console.error(`Error: refusing to resume "${targetFileId || manifest.batchId}" while "${holderId}" is in_progress (current item: ${conflict.currentItem || 'unknown'}). Resume it with: sdw-batch resume ${holderId}, or start anyway with --force.`);
       return 1;
     }
   }

@@ -10232,5 +10232,118 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
     assert.equal(cli.parseArgs(['run', 'a.md', '--force']).force, true,
       'CR-004: CLI parseArgs accepts --force on run');
   });
+
+  // Step 7 review round 2 regression (CR-001): resume-guard identity is keyed
+  // on the contained manifest filename (fileBatchId), not the internal
+  // manifest.batchId field, which may diverge from the filename.
+  await t.test('CR-001 round 2 regression: resume guard keys on manifest filename, not internal batchId', () => {
+    const makeBatch = (root, batchId, status) => {
+      const alpha = writeSpec(root, '00001-alpha.md', '00001-alpha');
+      const config = queue.loadConfig(root);
+      const manifest = queue.createManifest({
+        specs: [alpha],
+        options: { batchId },
+        config
+      });
+      manifest.status = status;
+      queue.saveManifest(config, manifest);
+      return { alpha, config, manifest };
+    };
+    const setInternalId = (config, batchId, value) => {
+      const file = queue.manifestFilePath(config, batchId);
+      const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
+      stored.batchId = value;
+      fs.writeFileSync(file, JSON.stringify(stored, null, 2) + '\n', 'utf8');
+      return file;
+    };
+    const completingInvoke = (root, counter) => ({ runId }) => {
+      counter.calls += 1;
+      writeState(root, runId, 'completed', { deliveryCommit: 'cr001-round2-ok' });
+      return 0;
+    };
+
+    // Numeric and empty internal ids: the in_progress holder must not
+    // refuse its own resume (no fail-closed loop).
+    for (const [label, internalId] of [['numeric', 123], ['empty', '']]) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-batch-cr001r2-${label}-`));
+      try {
+        const fileId = 'batch-001-num';
+        const { config } = makeBatch(root, fileId, 'in_progress');
+        setInternalId(config, fileId, internalId);
+        const active = queue.findActiveBatchManifest(config);
+        assert.equal(active && active.fileBatchId, fileId,
+          `CR-001 round 2 (${label}): scan entry carries the filename-derived fileBatchId`);
+        const counter = { calls: 0 };
+        const resumed = captureAll(() => queue.resumeBatch(fileId, {
+          root,
+          noSync: true,
+          _invoke: completingInvoke(root, counter)
+        }));
+        const combined = `${resumed.logs}\n${resumed.errs}`;
+        assert.equal(resumed.result, 0,
+          `CR-001 round 2 (${label}): self-resume of the in_progress holder delegates, got:\n${combined}`);
+        assert.equal(counter.calls, 1,
+          `CR-001 round 2 (${label}): self-resume delegates exactly once`);
+        assert.ok(!combined.includes('refusing to resume'),
+          `CR-001 round 2 (${label}): self-resume is not refused`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+
+    // Duplicate internal id: a paused target sharing the holder's internal
+    // batchId must still be refused while the holder file is in_progress,
+    // and the remedy must name the holder's filename id.
+    {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-cr001r2-dup-'));
+      try {
+        const { config } = makeBatch(root, 'batch-999-holder', 'in_progress');
+        makeBatch(root, 'batch-001-target', 'paused');
+        setInternalId(config, 'batch-999-holder', 'batch-dup');
+        setInternalId(config, 'batch-001-target', 'batch-dup');
+        let invoked = false;
+        const refused = captureAll(() => queue.resumeBatch('batch-001-target', {
+          root,
+          noSync: true,
+          _invoke: () => { invoked = true; return 0; }
+        }));
+        const combined = `${refused.logs}\n${refused.errs}`;
+        assert.equal(refused.result, 1,
+          'CR-001 round 2 (duplicate): resume refuses despite the shared internal batchId');
+        assert.equal(invoked, false,
+          'CR-001 round 2 (duplicate): refused resume delegates nothing');
+        assert.ok(combined.includes('batch-999-holder')
+          && combined.includes('sdw-batch resume batch-999-holder'),
+          `CR-001 round 2 (duplicate): refusal names the holder filename id and remedy, got:\n${combined}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+
+    // Renamed file (filename diverges from a string internal id): the run
+    // guard remedy must name a resumable filename id, not the stale
+    // internal id that no manifest file resolves to.
+    {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-cr001r2-renamed-'));
+      try {
+        const { alpha, config } = makeBatch(root, 'batch-001-renamed', 'paused');
+        setInternalId(config, 'batch-001-renamed', 'old-id');
+        const refused = captureAll(() => queue.runBatch([alpha], {
+          root,
+          noSync: true,
+          batchId: 'batch-new-run',
+          _invoke: () => { throw new Error('must not invoke while a paused batch exists'); }
+        }));
+        const combined = `${refused.logs}\n${refused.errs}`;
+        assert.equal(refused.result, 1,
+          'CR-001 round 2 (renamed): run refuses while the renamed paused manifest exists');
+        assert.ok(combined.includes('sdw-batch resume batch-001-renamed')
+          && !combined.includes('sdw-batch resume old-id'),
+          `CR-001 round 2 (renamed): run remedy names the filename id, got:\n${combined}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
 });
 }
