@@ -762,7 +762,7 @@ function isProhibitionCompatibleStep(step, line) {
   // triggers area-conflict.
   const affirmText = step
     .replace(/\bwithout\s+\w+ing(?:\s+(?!and\b|then\b|but\b)[a-z]+){0,3}/gi, '')
-    .replace(/\b(?:confirm\w*|assert\w*|verify\w*|check\w*)(?:(?!\s+and\s+(?:modif\w*|alter\w*|chang\w*|increas\w*|delet\w*|remov\w*|refact\w*|rais\w*|expand\w*|extend\w*|reset\w*|restor\w*|grow\w*|patch\w*))[^.;,])*?\bout of scope\b/gi, '')
+    .replace(/\b(?:confirm\w*|assert\w*|verify\w*|check\w*)\s+(?:that\s+)?\w+ing(?:\s+(?!and\b|then\b|but\b)[a-z]+){0,8}?\s+out of scope\b/gi, '')
     .replace(/\b\w+\s+(?:are|is|remains|stays)\s+unchanged\b/gi, '')
     .replace(/\bno\s+(?:[a-z]+\s+){0,3}(?:changed|modified|modification|change|increase|deletion)\w*/gi, '')
     .replace(/\bunrelated(?:\s+to\s+\w+ing(?:\s+(?!and\b|then\b|but\b)[a-z]+){0,3})?/gi, '')
@@ -786,18 +786,21 @@ function isProhibitionCompatibleStep(step, line) {
     const r = actionVerbRoot(t);
     return r !== 'add' && (MUTATING_ROOTS.has(r) || MUTATING_SYNONYMS.has(r));
   });
-  if (affirmMutator && /\b(?:them|it|those|these)\b/i.test(affirmText)) return false;
+  const lineTokens = conflictTokens(line);
+  const sharedClauseTokens = [...affirmTokens].filter((t) => lineTokens.has(t));
+  if (affirmMutator && (/\b(?:them|it|those|these)\b/i.test(affirmText) || sharedClauseTokens.length >= 2)) return false;
+  const ceilingWord = /\b(?:ceiling|cap|limit|maximum|threshold)\b/i;
+  const lineMentionsCeiling = ceilingWord.test(line) || /\b(?:increas\w*|beyond|exceed\w*)\b/i.test(line);
+  const stepIncreases = /\b(?:increas\w*|rais\w*|bump\w*|exceed\w*|beyond|past|above|over|expand\w*|extend\w*|grow\w*|enlarg\w*|surpass\w*)\b/i.test(affirmText)
+    || /\b(?:add\w*|creat\w*|push\w*|increas\w*|rais\w*|bump\w*|expand\w*|extend\w*|grow\w*|enlarg\w*|surpass\w*)\b[^.;]{0,40}\b(?:beyond|past|above|over|exceed\w*)\b/i.test(affirmText);
+  if (lineMentionsCeiling && stepIncreases) return false;
   const scopedNegation = /\b(?:non-[a-z]+|nontrigger\w*|nonmutat\w*|unrelated|unchanged|avoid\w*)\b/i.test(step)
     || /\bwithout\s+\w+ing\b/i.test(step)
     || /\bno\s+(?:[a-z]+\s+){0,3}(?:changed|modified|modification|change|increase|deletion)\w*\b/i.test(step);
   if (scopedNegation) return true;
-  const ceilingWord = /\b(?:ceiling|cap|limit|maximum|threshold)\b/i;
-  const lineMentionsCeiling = ceilingWord.test(line) || /\b(?:increas\w*|beyond|exceed\w*)\b/i.test(line);
   const stepMentionsCeiling = ceilingWord.test(step) || /\bat\s+or\s+below\b/i.test(step);
   const ceilingCompliant = /\b(?:stay\w*|keep\w*|remain\w*|honor\w*|honour\w*|respect\w*|hold\w*|within)\b/i.test(step)
     || /\bat\s+or\s+below\b/i.test(step);
-  const stepIncreases = /\b(?:increas\w*|rais\w*|bump\w*|exceed\w*|beyond|past|above|expand\w*|extend\w*|grow\w*|enlarg\w*|surpass\w*)\b/i.test(affirmText)
-    || /\b(?:add\w*|creat\w*|push\w*|increas\w*|rais\w*|bump\w*|expand\w*|extend\w*|grow\w*|enlarg\w*|surpass\w*)\b[^.;]{0,40}\b(?:beyond|past|above|exceed\w*)\b/i.test(affirmText);
   if (lineMentionsCeiling && stepMentionsCeiling && ceilingCompliant && !stepIncreases) return true;
   const readOnly = /\b(?:run\w*|verif\w*|assert\w*|check\w*|inspect\w*|read\w*|validat\w*|execut\w*|confirm\w*)\b/i;
   if (mutating.test(line) && readOnly.test(step) && !mutating.test(step)) return true;
