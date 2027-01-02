@@ -1117,7 +1117,7 @@ None.
   fs.writeFileSync(path.join(specsDir, `${slug}.md`), content, 'utf8');
 }
 
-test('AC14 & AC15: a successful sdw-run run records the exact retro command without running it', (t) => {
+test('AC14 & AC15: a successful sdw-run run records the exact retro command without running it', async (t) => {
   const root = makeOrchProject(t);
   const slug = 'retro-hook-fixture';
   writeOrchSpec(root, slug);
@@ -1156,4 +1156,60 @@ test('AC14 & AC15: a successful sdw-run run records the exact retro command with
   const jsonPath = path.join(root, state.artifactsDir, `${state.runId}.retro.json`);
   assert.equal(fs.existsSync(markdownPath), false, 'delivery never starts a retro (AC14)');
   assert.equal(fs.existsSync(jsonPath), false, 'delivery never starts a retro (AC14)');
+
+  await t.test('00605 AC2: retro surfaces Step 8 convergence failure counts in retries and unresolvedThreads when reviewConvergence is absent', (t2) => {
+    const retroRoot = makeProject(t2);
+    const state = makeState({ runId: 'run-00605-convergence-fail', slug: '00598-divergence', status: 'failed' });
+    state.scoreIteration = 0;
+    state.reviewIteration = 0;
+    state.steps['4'].dispatch.abandonments = [];
+    state.steps['7'].output = { findings: [], blockingCount: 0 };
+    state.steps['8'] = {
+      name: 'pr_preparation',
+      status: 'failed',
+      artifact: null,
+      output: {
+        error: 'Pull request did not converge: 2 failing check(s), 3 active thread(s) remain'
+      }
+    };
+    writeState(retroRoot, state);
+    writeDefaultArtifacts(retroRoot, state);
+
+    const res = runRetroCli(retroRoot, ['run', '--run-id', state.runId, '--json']);
+    assert.equal(res.status, 0, res.stderr);
+    const report = JSON.parse(res.stdout);
+    assert.ok(report.signals.retries.total > 0,
+      `AC2: retries.total must be > 0 when Step 8 records a convergence failure (got ${report.signals.retries.total})`);
+    assert.equal(report.signals.unresolvedThreads.available, true,
+      'AC2: unresolvedThreads.available must be true when Step 8 error records convergence failure');
+    assert.equal(report.signals.unresolvedThreads.active, 3,
+      'AC2: unresolvedThreads.active must surface the 3 recorded active thread(s)');
+  });
+
+  await t.test('00605 AC2: retro reports zero convergence failures on completed run with no Step 8 error and no reviewConvergence', (t2) => {
+    const retroRoot = makeProject(t2);
+    const state = makeState({ runId: 'run-00605-clean', slug: '00598-clean', status: 'completed' });
+    state.scoreIteration = 0;
+    state.reviewIteration = 0;
+    state.steps['4'].dispatch.abandonments = [];
+    state.steps['7'].output = { findings: [], blockingCount: 0 };
+    state.steps['8'] = {
+      name: 'pr_preparation',
+      status: 'completed',
+      artifact: null,
+      output: {}
+    };
+    writeState(retroRoot, state);
+    writeDefaultArtifacts(retroRoot, state);
+
+    const res = runRetroCli(retroRoot, ['run', '--run-id', state.runId, '--json']);
+    assert.equal(res.status, 0, res.stderr);
+    const report = JSON.parse(res.stdout);
+    assert.equal(report.signals.retries.total, 0,
+      'AC2 negative: clean completed run must report zero retries');
+    assert.equal(report.signals.unresolvedThreads.available, false,
+      'AC2 negative: clean completed run without reviewConvergence or error must keep unresolvedThreads.available false');
+    assert.equal(report.signals.unresolvedThreads.active, null,
+      'AC2 negative: clean completed run without reviewConvergence or error must keep unresolvedThreads.active null');
+  });
 });

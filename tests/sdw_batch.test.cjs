@@ -9051,5 +9051,189 @@ test('00176 AC8: a one-script-plus-one-test 6-AC spec with site-test validation 
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
+
+  await t.test('00605 AC1: reconciling an awaiting_merge item on MERGED PR updates failed and awaiting_merge run states to completed while preserving Step 8 error', () => {
+    for (const priorStatus of ['failed', 'awaiting_merge']) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-batch-00605-${priorStatus}-`));
+      try {
+        const specFile = writeSpec(root, '00598-alpha.md', '00598-alpha');
+        const cfgPath = path.join(root, '.sdw', 'config.json');
+        fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+        fs.writeFileSync(cfgPath, JSON.stringify({
+          specsDir: '{projectRoot}/.sdw/specs',
+          branching: { autoMerge: true }
+        }, null, 2), 'utf8');
+
+        const config = queue.loadConfig(root);
+        const runId = `run-00605-${priorStatus}`;
+        const priorError = 'Pull request did not converge: 2 failing check(s), 1 active thread(s) remain';
+        const statePath = path.join(root, '.sdw', 'state', `${runId}.state.json`);
+        fs.mkdirSync(path.dirname(statePath), { recursive: true });
+        fs.writeFileSync(statePath, JSON.stringify({
+          runId,
+          status: priorStatus,
+          specSlug: '00598-alpha',
+          deliveryCommit: 'commit-00598',
+          branch: 'feature/00598-alpha',
+          pullRequest: { number: 601, state: 'OPEN', url: 'https://example.invalid/pull/601' },
+          steps: {
+            '8': {
+              name: 'pr_preparation',
+              status: priorStatus === 'failed' ? 'failed' : 'awaiting_merge',
+              output: { error: priorError }
+            }
+          }
+        }, null, 2), 'utf8');
+
+        const manifest = queue.createManifest({ specs: [specFile], options: { batchId: `batch-00605-${priorStatus}` }, config });
+        manifest.status = 'paused';
+        manifest.queue[0].status = 'awaiting_merge';
+        manifest.queue[0].runId = runId;
+        manifest.queue[0].deliveryCommit = 'commit-00598';
+        manifest.queue[0].branch = 'feature/00598-alpha';
+        manifest.queue[0].pullRequest = { number: 601, state: 'OPEN', url: 'https://example.invalid/pull/601' };
+        manifest.queue[0].prNumber = 601;
+        manifest.queue[0].prState = 'OPEN';
+        queue.saveManifest(config, manifest);
+
+        // Ordering check: while PR is still OPEN, run state must NOT be reconciled to completed.
+        const { result: openCode } = captureLogs(() => queue.resumeBatch(manifest.batchId, {
+          root,
+          noSync: true,
+          autoMerge: true,
+          observePullRequest: () => ({ number: 601, state: 'OPEN', merged: false }),
+          _invoke: () => { throw new Error('must not re-invoke'); }
+        }));
+        assert.equal(openCode, 1, `AC1 (${priorStatus}): OPEN PR keeps batch paused`);
+        const stillUnchanged = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+        assert.equal(stillUnchanged.status, priorStatus, `AC1 (${priorStatus}): OPEN PR must not transition run state`);
+        assert.equal(stillUnchanged.steps['8'].reconciledFrom, undefined, `AC1 (${priorStatus}): OPEN PR must not stamp reconciledFrom`);
+
+        // Now PR is observed MERGED: run state must transition to completed and preserve Step 8 error.
+        const { result: mergedCode } = captureLogs(() => queue.resumeBatch(manifest.batchId, {
+          root,
+          noSync: true,
+          autoMerge: true,
+          observePullRequest: () => ({ number: 601, state: 'MERGED', merged: true }),
+          _invoke: () => { throw new Error('must not re-invoke'); }
+        }));
+        assert.equal(mergedCode, 0, `AC1 (${priorStatus}): MERGED PR completes batch`);
+        const afterManifest = queue.loadManifest(config, manifest.batchId);
+        assert.equal(afterManifest.queue[0].status, 'completed', `AC1 (${priorStatus}): batch item is completed`);
+        const afterState = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+        assert.equal(afterState.status, 'completed', `AC1 (${priorStatus}): run state status must reconcile to completed`);
+        assert.equal(afterState.steps['8'].reconciledFrom, priorStatus, `AC1 (${priorStatus}): steps[8].reconciledFrom must record prior status`);
+        assert.equal(afterState.steps['8'].output.error, priorError, `AC1 (${priorStatus}): prior Step 8 error must be preserved verbatim`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await t.test('00605 AC1/INV: reconciling an already-completed run state is a no-op', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-batch-00605-noop-'));
+    try {
+      const specFile = writeSpec(root, '00598-noop.md', '00598-noop');
+      const cfgPath = path.join(root, '.sdw', 'config.json');
+      fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+      fs.writeFileSync(cfgPath, JSON.stringify({
+        specsDir: '{projectRoot}/.sdw/specs',
+        branching: { autoMerge: true }
+      }, null, 2), 'utf8');
+
+      const config = queue.loadConfig(root);
+      const runId = 'run-00605-already-completed';
+      const priorError = 'Pull request did not converge: 1 failing check(s), 0 active thread(s) remain';
+      const statePath = path.join(root, '.sdw', 'state', `${runId}.state.json`);
+      fs.mkdirSync(path.dirname(statePath), { recursive: true });
+      const initialState = {
+        runId,
+        status: 'completed',
+        specSlug: '00598-noop',
+        deliveryCommit: 'commit-noop',
+        branch: 'feature/00598-noop',
+        pullRequest: { number: 602, state: 'MERGED', url: 'https://example.invalid/pull/602' },
+        steps: {
+          '8': {
+            name: 'pr_preparation',
+            status: 'completed',
+            reconciledFrom: 'failed',
+            output: { error: priorError }
+          }
+        }
+      };
+      fs.writeFileSync(statePath, JSON.stringify(initialState, null, 2), 'utf8');
+
+      const manifest = queue.createManifest({ specs: [specFile], options: { batchId: 'batch-00605-noop' }, config });
+      manifest.status = 'paused';
+      manifest.queue[0].status = 'awaiting_merge';
+      manifest.queue[0].runId = runId;
+      manifest.queue[0].pullRequest = { number: 602, state: 'OPEN', url: 'https://example.invalid/pull/602' };
+      manifest.queue[0].prNumber = 602;
+      manifest.queue[0].prState = 'OPEN';
+      queue.saveManifest(config, manifest);
+
+      const { result } = captureLogs(() => queue.resumeBatch(manifest.batchId, {
+        root,
+        noSync: true,
+        autoMerge: true,
+        observePullRequest: () => ({ number: 602, state: 'MERGED', merged: true }),
+        _invoke: () => { throw new Error('must not re-invoke'); }
+      }));
+      assert.equal(result, 0);
+      const afterState = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+      assert.deepEqual(afterState, initialState, 'AC1/INV: already-completed run state must be unchanged');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('00605 AC3: missing or unreadable run state file completes batch reconciliation without throwing and records a diagnostic note', () => {
+    for (const mode of ['missing', 'corrupt']) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), `sdw-batch-00605-${mode}-`));
+      try {
+        const specFile = writeSpec(root, `00598-${mode}.md`, `00598-${mode}`);
+        const cfgPath = path.join(root, '.sdw', 'config.json');
+        fs.mkdirSync(path.join(root, '.sdw'), { recursive: true });
+        fs.writeFileSync(cfgPath, JSON.stringify({
+          specsDir: '{projectRoot}/.sdw/specs',
+          branching: { autoMerge: true }
+        }, null, 2), 'utf8');
+
+        const config = queue.loadConfig(root);
+        const runId = mode === 'missing' ? 'run-00605-case-a' : 'run-00605-case-b';
+        const statePath = path.join(root, '.sdw', 'state', `${runId}.state.json`);
+        fs.mkdirSync(path.dirname(statePath), { recursive: true });
+        if (mode === 'corrupt') {
+          fs.writeFileSync(statePath, '{not valid json', 'utf8');
+        }
+
+        const manifest = queue.createManifest({ specs: [specFile], options: { batchId: `batch-00605-ac3-${mode}` }, config });
+        manifest.status = 'paused';
+        manifest.queue[0].status = 'awaiting_merge';
+        manifest.queue[0].runId = runId;
+        manifest.queue[0].pullRequest = { number: 603, state: 'OPEN', url: 'https://example.invalid/pull/603' };
+        manifest.queue[0].prNumber = 603;
+        manifest.queue[0].prState = 'OPEN';
+        queue.saveManifest(config, manifest);
+
+        const { result, logs } = captureLogs(() => queue.resumeBatch(manifest.batchId, {
+          root,
+          noSync: true,
+          autoMerge: true,
+          observePullRequest: () => ({ number: 603, state: 'MERGED', merged: true }),
+          _invoke: () => { throw new Error('must not re-invoke'); }
+        }));
+        assert.equal(result, 0, `AC3 (${mode}): reconciliation must complete without throwing`);
+        const afterManifest = queue.loadManifest(config, manifest.batchId);
+        assert.equal(afterManifest.queue[0].status, 'completed', `AC3 (${mode}): batch item reconciles to completed`);
+        const diagnosticSource = `${logs.join('\n')}\n${JSON.stringify(afterManifest.queue[0].runStateReconciliation || '')}`;
+        assert.match(diagnosticSource, /run[- ]state.*(missing|unreadable|not found|invalid|skip|could not|failed)|reconcil.*(missing|unreadable|not found|invalid|skip|could not|failed)/i,
+          `AC3 (${mode}): reconciliation must record a diagnostic note when run state is ${mode}`);
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
 });
 }
